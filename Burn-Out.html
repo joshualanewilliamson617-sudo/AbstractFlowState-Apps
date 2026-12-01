@@ -74,6 +74,13 @@ button{font:inherit;cursor:pointer;border:0}
 /* the ◀ ▶ pair sits in one solid strip, so a tap in the gap (or just beside a button) lands on the strip, not the road */
 .lr .lrg{position:absolute;bottom:-8px;right:calc(max(20px,env(safe-area-inset-right,0px)) - 8px);display:flex;gap:6px;padding:8px;pointer-events:auto;touch-action:none}
 .lr .lrg .pad-btn{position:static;width:84px;height:84px}
+/* left thumb: FORWARD plus a smaller BACK beside it, in one solid strip like the arrows */
+.lr .lfg{position:absolute;bottom:-8px;left:calc(max(20px,env(safe-area-inset-left,0px)) - 8px);display:flex;align-items:flex-end;gap:6px;padding:8px;pointer-events:auto;touch-action:none}
+.lr .lfg .pad-btn{position:static}
+.lr .b{width:58px;height:58px;border-radius:14px}
+@media (max-width:400px){.lr .lfg .f{width:80px;height:80px}.lr .b{width:52px;height:52px}.lr .lrg .pad-btn{width:72px;height:72px}}
+@media (max-width:380px){.hint{letter-spacing:.06em}}
+@media (max-width:350px){.lr .lfg .f{width:70px;height:70px}.lr .b{width:48px;height:48px}.lr .lrg .pad-btn{width:64px;height:64px}}
 .lr .f.on{color:#111}
 .pausebtn{display:none}
 @media (pointer:coarse){
@@ -163,7 +170,10 @@ button{font:inherit;cursor:pointer;border:0}
     <button class="pad-btn d" type="button" data-dir="down" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 4l8 10h-5v6H9v-6H4z"/></svg></button>
   </div>
   <div class="lr" id="lrPad">
-    <button class="pad-btn f" id="fwdBtn" type="button" data-dir="up" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 10h-5v6H9v-6H4z"/></svg></button>
+    <div class="lfg" id="lfGroup">
+      <button class="pad-btn f" id="fwdBtn" type="button" data-dir="up" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 10h-5v6H9v-6H4z"/></svg></button>
+      <button class="pad-btn b" id="backBtn" type="button" data-dir="down" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 4l8 10h-5v6H9v-6H4z"/></svg></button>
+    </div>
     <div class="lrg" id="lrGroup">
       <button class="pad-btn l" type="button" data-dir="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(-90 12 12)" d="M12 4l8 10h-5v6H9v-6H4z"/></svg></button>
       <button class="pad-btn r" type="button" data-dir="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(90 12 12)" d="M12 4l8 10h-5v6H9v-6H4z"/></svg></button>
@@ -498,7 +508,7 @@ function keyName(c){
 function keysOf(a){return keymap[a].filter(Boolean).map(keyName).join('/')||'—';}
 function updateKeyText(){
   if(isTouch){
-    $('hintText').textContent='LEFT THUMB ▲ FORWARD · RIGHT THUMB ◀ ▶ SIDEWAYS · OR SWIPE';
+    $('hintText').textContent='▲ FORWARD · ▼ BACK · ◀ ▶ SIDEWAYS · OR SWIPE';
     $('startKeys').textContent='TAP START ENGINE';
     $('overKeys').textContent='TAP RUN IT BACK';
     $('pauseKeys').textContent='';
@@ -663,7 +673,7 @@ document.querySelectorAll('.pad-btn').forEach(b=>{
   b.addEventListener('click',e=>{e.preventDefault();b.blur();});
 });
 // the strip around ◀ ▶ swallows taps that miss a button, so they never reach the road
-for(const ev of ['touchstart','touchend','pointerdown'])$('lrGroup').addEventListener(ev,e=>{if(e.target===e.currentTarget)e.preventDefault();},{passive:false});
+for(const g of ['lrGroup','lfGroup'])for(const ev of ['touchstart','touchend','pointerdown'])$(g).addEventListener(ev,e=>{if(e.target===e.currentTarget)e.preventDefault();},{passive:false});
 // light up D-pad when keyboard keys are used (the D-pad itself is hidden now)
 window.addEventListener('keydown',e=>{const d=actionOf(e.code);if(!d)return;const b=document.querySelector('#dpad [data-dir="'+d+'"]');if(b)b.classList.add('on');});
 window.addEventListener('keyup',e=>{const d=actionOf(e.code);if(!d)return;const b=document.querySelector('#dpad [data-dir="'+d+'"]');if(b)b.classList.remove('on');});
