@@ -481,7 +481,8 @@ const SPECIALS={
   slow:{name:'SLOW-MO',ico:'S',col:'#b57bff',t:4},               // traffic, trains, tow truck AND you all run at half speed
   tow:{name:'TOW CABLE',ico:'T',col:'#ff6bd6',t:1.6,push:4},      // shoves the tow truck back 4 rows; it keeps creeping after
   ghost:{name:'GHOST PLATES',ico:'G',col:'#e9e9ee',hops:2,t:6},  // cars pass through you for 2 hops; trains still hit
-  jackpot:{name:'JACKPOT',ico:'$',col:'#ffd21f',t:1.6,pts:25}    // big score bonus; spawns only on roads and rails
+  jackpot:{name:'JACKPOT',ico:'$',col:'#ffd21f',t:1.6,pts:25},   // big score bonus; spawns only on roads and rails
+  big:{name:'BIG TANK',ico:'XL',col:'#ff5a36',t:0,cap:50}        // Gas Tank only: one per run, somewhere in rows 5-60; tank holds 50% more
 };
 const COMMON=['nitro','radar','slow','tow','ghost'];
 const SP_SAFE=12;   // no specials in the first rows
@@ -496,6 +497,8 @@ function spCol(row){
   return null;
 }
 function placeSpecial(row,r){
+  // Gas Tank: one Big Tank per run, on the first open grass row at or after a random row 5-60
+  if(mode==='gas'&&!bigPlaced&&r>=bigAt&&row.type==='grass'&&!row.clear){const c=spCol(row);if(c!==null){row.sp={k:'big',c,taken:false};bigPlaced=true;return;}}
   if(r<SP_SAFE)return;
   const f=D.sp,u=Math.random();
   let k=null;
@@ -516,10 +519,12 @@ function placeSpecial(row,r){
 function pickup(k){
   const S=SPECIALS[k];
   spCount++;
+  // Big Tank is a lasting upgrade, so it doesn't replace the special that's running
+  if(k==='big'){gasMax+=S.cap;gas=Math.min(gasMax,gas+S.cap);popups.push({x:P.col+.5,y:P.row+1.4,txt:'BIG TANK · HOLDS '+gasMax+'%',life:1.8,c:S.col});beep(520,.1,'triangle',.05);setTimeout(()=>beep(780,.1,'triangle',.05),100);setTimeout(()=>beep(1040,.16,'triangle',.05,200),200);lastHud='';return;}
   sp={k,t:S.t,max:S.t,hops:S.hops||0,dir:null};
   P.fast=false;P.gh=false;
   let txt=S.name;
-  if(k==='tank'){gas=Math.min(100,gas+S.gas);txt+=' +GAS';}
+  if(k==='tank'){gas=Math.min(gasMax,gas+S.gas);txt+=' +GAS';}
   else if(k==='tow'){creep=Math.max(P.row-8,creep-S.push);}
   else if(k==='jackpot'){bonus+=S.pts;score=far+bonus;txt+=' +'+S.pts;}
   popups.push({x:P.col+.5,y:P.row+1.4,txt,life:1.5,c:S.col});
@@ -545,10 +550,13 @@ let P, score=0, coins=0, best=0, particles=[], popups=[], deathT=0, deathReason=
 let rails=0, side=0, gas=100, goalsThisRun=0, outOfGas=false, overlapCheckT=0, god=false;
 // far = farthest row reached (lanes crossed); bonus = Jackpot points; sp = the special running now
 let far=0, bonus=0, spCount=0, sp=null, lastSp='';
+// Gas Tank: how much the tank holds (Big Tank raises it) and where this run's Big Tank shows up
+let gasMax=100, bigAt=5, bigPlaced=false;
 best=profile.best[boardKey(profile.mode,profile.diff)]||0;
 $('hBest').textContent='BEST '+best;
 
 function reset(){
+  gasMax=100;bigAt=5+Math.floor(Math.random()*56);bigPlaced=false;  // before the map is built
   camX=0;rows=[];P=null;getRow(40);
   P={col:4,row:1,fc:4,fr:1,t:1,face:0,dead:false,squash:0,bump:0,quiet:false,fast:false,gh:false};
   cam=P.row-3;creep=cam;started=false;score=0;coins=0;particles=[];popups=[];queued=null;shake=0;
@@ -912,7 +920,7 @@ function update(dt){
         const row=getRow(P.row);
         if(coinAt(row,P.col)){
           row.taken.add(P.col);coins++;beep(1320,.09,'square',.04,400);
-          if(mode==='gas')gas=Math.min(100,gas+D.refill);
+          if(mode==='gas')gas=Math.min(gasMax,gas+D.refill);
           popups.push({x:P.col+.5,y:P.row+.5,txt:mode==='gas'?'+GAS':'+1 FUEL',life:.9});
         }
         // count down hop-based specials (Nitro, Ghost Plates)
@@ -1260,11 +1268,11 @@ function hud(){
   const z=zoneOf(far);
   const blk=Math.floor(Math.abs(P.col-4)/4)*100, side=P.col<4?'W':'E';
   const g=mode==='challenge'?CHALLENGES[profile.ch]:null;
-  const s=score+'|'+coins+'|'+z.n+'|'+blk+side+'|'+mode+'|'+Math.ceil(gas)+'|'+profile.ch+'|'+(g?goalProgress(g):'');
+  const s=score+'|'+coins+'|'+z.n+'|'+blk+side+'|'+mode+'|'+Math.ceil(gas)+'|'+gasMax+'|'+profile.ch+'|'+(g?goalProgress(g):'');
   if(s===lastHud)return;lastHud=s;
   if(mode==='gas'){
-    $('hMidLab').textContent='GAS';$('hMidVal').textContent=Math.ceil(gas)+'%';
-    $('hGaugeFill').style.transform=`scaleX(${Math.max(0,gas)/100})`;
+    $('hMidLab').textContent=gasMax>100?'GAS · BIG TANK':'GAS';$('hMidVal').textContent=Math.ceil(gas)+'%'+(gasMax>100?' / '+gasMax+'%':'');
+    $('hGaugeFill').style.transform=`scaleX(${Math.max(0,gas)/gasMax})`;
     $('hGauge').classList.toggle('low',gas<25);$('hGoal').textContent=gas<25?'LOW FUEL · GRAB A CAN':'';
   }else if(mode==='challenge'){
     $('hGauge').classList.remove('low');
@@ -1308,7 +1316,7 @@ requestAnimationFrame(frame);
 window.__BO={get state(){return state},get cam(){return cam},get P(){return P},get rows(){return rows},get camX(){return camX},get gas(){return gas},set gas(v){gas=v},
   get score(){return score},get coins(){return coins},get mode(){return mode},get D(){return D},get overlapHits(){return overlapHits},
   set god(v){god=!!v},get god(){return god},tryMove,startGame,laneOverlaps,getRow,coinAt,obstAt,update:dt=>update(dt),profile,
-  get sp(){return sp},get far(){return far},get bonus(){return bonus},get spCount(){return spCount},get creep(){return creep},set creep(v){creep=v},give:k=>pickup(k),SPECIALS,get scores(){return scores},get keymap(){return keymap}};
+  get sp(){return sp},get far(){return far},get bonus(){return bonus},get spCount(){return spCount},get gasMax(){return gasMax},get bigAt(){return bigAt},get creep(){return creep},set creep(v){creep=v},give:k=>pickup(k),SPECIALS,get scores(){return scores},get keymap(){return keymap}};
 })();
 </script>
 
