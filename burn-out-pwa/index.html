@@ -134,7 +134,7 @@ button{font:inherit;cursor:pointer;border:0}
 .note{font-size:12px;line-height:1.5;color:var(--signal)}
 .note:empty{display:none}
 .board{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
-.board li{display:grid;grid-template-columns:26px 1fr auto 44px;gap:8px;padding:6px 8px;border:1px solid var(--line);align-items:center}
+.board li{display:grid;grid-template-columns:26px 1fr auto minmax(44px,auto);gap:8px;padding:6px 8px;border:1px solid var(--line);align-items:center}
 .board li.me{border-color:var(--signal)}
 .board .rk{color:var(--mute)}.board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board .sc{font-family:var(--display);font-weight:900;font-size:20px}.board .cn{color:var(--signal);text-align:right}
@@ -182,6 +182,14 @@ h1 span{font-weight:600;letter-spacing:.24em}
 .lr .lrg .pad-btn{border-radius:22px}
 @media (max-height:760px){h1{font-size:56px}.card .in{padding:18px 20px 20px}}
 @media (max-width:420px){h1{font-size:min(56px,14vw);white-space:nowrap}}
+/* ===== Specials: the little pill that shows which special is running ===== */
+.spx{position:absolute;left:50%;top:104px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);background:var(--panel);border:2px solid var(--c,#fff);border-radius:999px;padding:5px 16px 7px 6px;pointer-events:none;font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.spx i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--c,#fff);color:#111;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}
+.spx b{color:var(--c,#fff);font-weight:700}
+.spx u{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--c,#fff);transform-origin:left;text-decoration:none}
+@media (pointer:coarse){.spx{top:140px}}
+@media (pointer:coarse) and (max-width:560px){#game.has-mid .spx{top:200px}}
+@media (pointer:fine) and (max-width:560px){#game.has-mid .spx{top:160px}}
 </style>
 
 <div id="game">
@@ -189,7 +197,7 @@ h1 span{font-weight:600;letter-spacing:.24em}
 
   <div class="hud">
     <div class="tile">
-      <div class="lab">LANES CROSSED</div>
+      <div class="lab">SCORE</div>
       <div class="big" id="hScore">0</div>
       <div class="sub" id="hBest">BEST 0</div>
     </div>
@@ -205,6 +213,7 @@ h1 span{font-weight:600;letter-spacing:.24em}
     </div>
   </div>
 
+  <div class="spx" id="spInd" hidden aria-live="polite"><i id="spIco"></i><span id="spName"></span><b id="spLeft"></b><u id="spBar"></u></div>
   <div class="hint" id="hint"><span id="hintText">ARROWS / WASD TO HOP · TAP = FORWARD · SWIPE TO TURN</span></div>
   <button class="mute" id="muteBtn" type="button">SOUND ON</button>
   <button class="mute pausebtn" id="pauseBtn" type="button" aria-label="Pause">II PAUSE</button>
@@ -267,7 +276,7 @@ h1 span{font-weight:600;letter-spacing:.24em}
         <div class="reason" id="oReason"></div>
         <div class="note" id="oNote"></div>
         <div class="stats">
-          <div><span class="lab">LANES</span><b id="oScore">0</b></div>
+          <div><span class="lab">SCORE</span><b id="oScore">0</b></div>
           <div><span class="lab">FUEL</span><b id="oCoins" class="coin">0</b></div>
           <div><span class="lab">BEST</span><b id="oBest">0</b></div>
         </div>
@@ -333,9 +342,9 @@ const isTouch=matchMedia('(pointer:coarse)').matches;
 // spd: car speed · lanes: extra/fewer lanes per road · gap/gapMin: space between cars · rail: train frequency
 // creep: tow truck speed · can/hop/time/refill: Gas Tank tuning
 const DIFF={
-  easy:  {label:'EASY',  spd:.8, lanes:-1,gap:1.3,gapMin:1.9, rail:.65,creep:.75,can:1.35,hop:1.3,time:.55,refill:30},
-  normal:{label:'NORMAL',spd:1,  lanes:0, gap:1,  gapMin:1.5, rail:1,  creep:1,  can:1,   hop:1.6,time:.8, refill:25},
-  hard:  {label:'HARD',  spd:1.25,lanes:1,gap:.8, gapMin:1.25,rail:1.4,creep:1.3,can:1,   hop:1.9,time:.9, refill:22}
+  easy:  {label:'EASY',  spd:.8, lanes:-1,gap:1.3,gapMin:1.9, rail:.65,creep:.75,can:1.35,hop:1.3,time:.55,refill:30,sp:1.4},
+  normal:{label:'NORMAL',spd:1,  lanes:0, gap:1,  gapMin:1.5, rail:1,  creep:1,  can:1,   hop:1.6,time:.8, refill:25,sp:1},
+  hard:  {label:'HARD',  spd:1.25,lanes:1,gap:.8, gapMin:1.25,rail:1.4,creep:1.3,can:1,   hop:1.9,time:.9, refill:22,sp:.65}
 };
 const MODES={endless:'ENDLESS',challenge:'CHALLENGE',gas:'GAS TANK'};
 const ZONE_AT={2:40,3:100,4:180,5:280};
@@ -357,10 +366,11 @@ let mode='endless', dk='normal', D=DIFF.normal;
 // ---------- profile + scoreboard (saved on this device) ----------
 function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?v:def;}catch(e){return def;}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-const profile=Object.assign({name:'DRIVER',mode:'endless',diff:'normal',best:{},cans:0,runs:0,ch:0},load('burnout-profile',{}));
+const profile=Object.assign({name:'DRIVER',mode:'endless',diff:'normal',best:{},cans:0,runs:0,ch:0,sp:0},load('burnout-profile',{}));
 if(!MODES[profile.mode])profile.mode='endless';
 if(!DIFF[profile.diff])profile.diff='normal';
 profile.best=profile.best||{};
+profile.sp=profile.sp|0;
 try{const old=+localStorage.getItem('crosstown-best')||0;if(old>(profile.best['endless|normal']||0))profile.best['endless|normal']=old;}catch(e){}
 let scores=load('burnout-scores',{});
 function saveProfile(){save('burnout-profile',profile);}
@@ -406,7 +416,7 @@ function obstAt(row,c){
   const k=hash(c,row.seed+7);return k<.5?'cone':k<.75?'barrier':'tree';
 }
 function coinAt(row,c){
-  if(row.type!=='grass'||row.clear||row.taken.has(c)||obstAt(row,c))return false;
+  if(row.type!=='grass'||row.clear||row.taken.has(c)||obstAt(row,c)||(row.sp&&row.sp.c===c))return false;
   return hash(row.seed+3,c*7+1)<row.coinP;
 }
 function fillLane(row,r){
@@ -473,21 +483,95 @@ function addSegment(){
   }
 }
 const BELOW={type:'grass',clear:true,taken:new Set()};
-function getRow(r){if(r<0)return BELOW;while(rows.length<=r)addSegment();return rows[r];}
+function getRow(r){
+  if(r<0)return BELOW;
+  while(rows.length<=r){const n=rows.length;addSegment();for(let i=n;i<rows.length;i++)placeSpecial(rows[i],i);}
+  return rows[r];
+}
+
+// ---------- specials ----------
+// 7 rare pickups. Only one runs at a time; a new pickup replaces the old one.
+// Each has a guardrail (noted below) so the maze still has to be solved.
+const SPECIALS={
+  nitro:{name:'NITRO CAN',ico:'N',col:'#3fd3ff',hops:3,t:4},     // 3 quick hops, but locked to the first hop's direction
+  tank:{name:'SPARE TANK',ico:'+',col:'#ff8a1f',t:1.6,gas:55},    // Gas Tank only; spawns only beside a road or on the rails
+  radar:{name:'RADAR PING',ico:'R',col:'#7cff9b',t:5},           // shows gaps in the next lanes; changes nothing
+  slow:{name:'SLOW-MO',ico:'S',col:'#b57bff',t:4},               // traffic, trains, tow truck AND you all run at half speed
+  tow:{name:'TOW CABLE',ico:'T',col:'#ff6bd6',t:1.6,push:4},      // shoves the tow truck back 4 rows; it keeps creeping after
+  ghost:{name:'GHOST PLATES',ico:'G',col:'#e9e9ee',hops:2,t:6},  // cars pass through you for 2 hops; trains still hit
+  jackpot:{name:'JACKPOT',ico:'$',col:'#ffd21f',t:1.6,pts:25}    // big score bonus; spawns only on roads and rails
+};
+const COMMON=['nitro','radar','slow','tow','ghost'];
+const SP_SAFE=12;   // no specials in the first rows
+const SLOW=.5;      // Slow-Mo speed
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function spCol(row){
+  const base=P?P.col:4;
+  for(let k=0;k<8;k++){
+    const c=base-3+Math.floor(Math.random()*7);
+    if(!obstAt(row,c))return c;
+  }
+  return null;
+}
+function placeSpecial(row,r){
+  if(r<SP_SAFE)return;
+  const f=D.sp,u=Math.random();
+  let k=null;
+  if(row.type==='grass'&&!row.clear){
+    const below=rows[r-1];
+    if(mode==='gas'&&below&&below.type==='road'&&u<.07*f)k='tank';
+    else if(u<.05*f)k=COMMON[Math.floor(Math.random()*COMMON.length)];
+  }else if(row.type==='rail'){
+    if(mode==='gas'&&u<.07*f)k='tank';
+    else if(u<.035*f)k='jackpot';
+  }else if(row.type==='road'){
+    if(u<.01*f)k='jackpot';
+  }
+  if(!k)return;
+  const c=spCol(row);
+  if(c!==null)row.sp={k,c,taken:false};
+}
+function pickup(k){
+  const S=SPECIALS[k];
+  spCount++;
+  sp={k,t:S.t,max:S.t,hops:S.hops||0,dir:null};
+  P.fast=false;P.gh=false;
+  let txt=S.name;
+  if(k==='tank'){gas=Math.min(100,gas+S.gas);txt+=' +GAS';}
+  else if(k==='tow'){creep=Math.max(P.row-8,creep-S.push);}
+  else if(k==='jackpot'){bonus+=S.pts;score=far+bonus;txt+=' +'+S.pts;}
+  popups.push({x:P.col+.5,y:P.row+1.4,txt,life:1.5,c:S.col});
+  beep(660,.08,'triangle',.05);setTimeout(()=>beep(990,.12,'triangle',.05,200),90);
+  lastSp='';
+}
+function endSpecial(){sp=null;P.fast=false;P.gh=false;lastSp='';}
+function spLeftText(){
+  if(!sp)return '';
+  const S=SPECIALS[sp.k];
+  if(sp.k==='nitro')return sp.hops+(sp.hops===1?' HOP':' HOPS')+(sp.dir?' · '+sp.dir.toUpperCase()+' ONLY':'');
+  if(sp.k==='ghost')return sp.hops>0?sp.hops+(sp.hops===1?' HOP':' HOPS'):'';
+  if(sp.k==='tank')return '+'+S.gas+'% GAS';
+  if(sp.k==='tow')return 'TRUCK PUSHED BACK';
+  if(sp.k==='jackpot')return '+'+S.pts+' SCORE';
+  return Math.ceil(sp.t)+'s';
+}
 
 // ---------- state ----------
 let state='title', cam=-3, creep=-3, camX=0, started=false;
 let P, score=0, coins=0, best=0, particles=[], popups=[], deathT=0, deathReason='', deathTitle='', queued=null, shake=0, warnPulse=0;
 // per-run counters (used by Challenge goals and Gas Tank)
 let rails=0, side=0, gas=100, goalsThisRun=0, outOfGas=false, overlapCheckT=0, god=false;
+// far = farthest row reached (lanes crossed); bonus = Jackpot points; sp = the special running now
+let far=0, bonus=0, spCount=0, sp=null, lastSp='';
 best=profile.best[boardKey(profile.mode,profile.diff)]||0;
 $('hBest').textContent='BEST '+best;
 
 function reset(){
-  camX=0;rows=[];getRow(40);
-  P={col:4,row:1,fc:4,fr:1,t:1,face:0,dead:false,squash:0,bump:0,quiet:false};
+  camX=0;rows=[];P=null;getRow(40);
+  P={col:4,row:1,fc:4,fr:1,t:1,face:0,dead:false,squash:0,bump:0,quiet:false,fast:false,gh:false};
   cam=P.row-3;creep=cam;started=false;score=0;coins=0;particles=[];popups=[];queued=null;shake=0;
   rails=0;side=0;gas=100;goalsThisRun=0;outOfGas=false;
+  far=0;bonus=0;spCount=0;sp=null;lastSp='';
 }
 reset();
 
@@ -518,12 +602,16 @@ function tryMove(name){
   if(state!=='play'||P.dead)return;
   if(P.t<1){queued=name;return;}
   const [dc,dr,face]=DIRS[name];
+  // Nitro guardrail: the burst is locked to the direction of its first hop
+  if(sp&&sp.k==='nitro'&&sp.dir&&sp.dir!==name){P.bump=1;beep(90,.06,'square',.04);return;}
   P.face=face;
   const nc=P.col+dc, nr=P.row+dr;
   if(nr<Math.floor(cam)-0){P.bump=1;return;}
   const tr=getRow(nr);
   if(obstAt(tr,nc)){P.bump=1;beep(90,.06,'square',.04);return;}
   P.fc=P.col;P.fr=P.row;P.col=nc;P.row=nr;P.t=0;started=true;
+  P.fast=!!(sp&&sp.k==='nitro'&&sp.hops>0);if(P.fast&&!sp.dir)sp.dir=name;
+  P.gh=!!(sp&&sp.k==='ghost'&&sp.hops>0);
   if(dc)side++;
   if(mode==='gas')gas-=dr>0?D.hop:D.hop*.6;
   beep(dr>0?520:380,.05,'square',.035,dr>0?180:-60);
@@ -623,7 +711,7 @@ function setSeg(id,v){for(const b of $(id).querySelectorAll('button'))b.setAttri
 function wireSeg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v);});}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function goalTarget(g){return g.t==='zone'?ZONE_AT[g.n]:g.n;}
-function goalProgress(g){return g.t==='cans'?coins:g.t==='rails'?rails:g.t==='side'?side:score;}
+function goalProgress(g){return g.t==='cans'?coins:g.t==='rails'?rails:g.t==='side'?side:far;}
 function refreshStart(){
   setSeg('modeSeg',profile.mode);setSeg('diffSeg',profile.diff);
   const dl=DIFF[profile.diff].label, bestHere=profile.best[boardKey(profile.mode,profile.diff)]||0, N=CHALLENGES.length;
@@ -655,10 +743,10 @@ function renderBoard(){
   if(!list.length){const li=document.createElement('li');li.className='empty';li.textContent='NO RUNS YET ON '+MODES[bMode]+' · '+DIFF[bDiff].label;ol.appendChild(li);}
   list.forEach((s,i)=>{
     const li=document.createElement('li');if(s.d===lastEntry)li.className='me';
-    li.innerHTML=`<span class="rk">${i+1}</span><span class="nm">${esc(s.n)}</span><span class="sc">${s.s|0}</span><span class="cn">${s.c|0} F</span>`;
+    li.innerHTML=`<span class="rk">${i+1}</span><span class="nm">${esc(s.n)}</span><span class="sc">${s.s|0}</span><span class="cn">${s.c|0} F${s.x?' · '+(s.x|0)+' ★':''}</span>`;
     ol.appendChild(li);
   });
-  $('profileInfo').innerHTML=`<b>${esc(profile.name)}</b> · ${profile.runs} run${profile.runs===1?"":"s"} · ${profile.cans} fuel can${profile.cans===1?"":"s"} in total · challenges ${Math.min(profile.ch,CHALLENGES.length)}/${CHALLENGES.length} · best here <b>${profile.best[key]||0}</b>`;
+  $('profileInfo').innerHTML=`<b>${esc(profile.name)}</b> · ${profile.runs} run${profile.runs===1?"":"s"} · ${profile.cans} fuel can${profile.cans===1?"":"s"} in total · ${profile.sp} special${profile.sp===1?"":"s"} · challenges ${Math.min(profile.ch,CHALLENGES.length)}/${CHALLENGES.length} · best here <b>${profile.best[key]||0}</b>`;
 }
 function openBoard(){bMode=profile.mode;bDiff=profile.diff;renderBoard();openSub('boardScreen');setTimeout(()=>$('boardBack').focus({preventScroll:true}),30);}
 wireSeg('bModeSeg',v=>{bMode=v;renderBoard();});
@@ -741,7 +829,7 @@ function pauseGame(){
   show('pauseScreen');setTimeout(()=>$('resumeBtn').focus({preventScroll:true}),30);
 }
 function resumeGame(){if(state!=='pause')return;state='play';show(null);last=performance.now();}
-function toMenu(){state='title';$('hMid').hidden=true;$('game').classList.remove('has-mid');show('startScreen');refreshStart();}
+function toMenu(){state='title';endSpecial();$('hMid').hidden=true;$('game').classList.remove('has-mid');show('startScreen');refreshStart();}
 $('startBtn').addEventListener('click',startGame);
 $('retryBtn').addEventListener('click',startGame);
 $('menuBtn').addEventListener('click',toMenu);
@@ -777,12 +865,13 @@ function finishRun(){
   const key=boardKey(mode,dk),prevBest=profile.best[key]||0;
   if(score>prevBest)profile.best[key]=score;
   best=profile.best[key]||0;
-  profile.cans+=coins;profile.runs++;saveProfile();
+  profile.cans+=coins;profile.runs++;profile.sp+=spCount;saveProfile();
+  endSpecial();
   if(key==='endless|normal'){try{localStorage.setItem('crosstown-best',best);}catch(e){}}
   let rank=0;
   if(score>0){
     const list=scores[key]||(scores[key]=[]);
-    const entry={n:profile.name,s:score,c:coins,d:Date.now()};
+    const entry={n:profile.name,s:score,c:coins,x:spCount,d:Date.now()};
     list.push(entry);list.sort((a,b)=>b.s-a.s||b.c-a.c||a.d-b.d);
     if(list.length>10)list.length=10;
     rank=list.indexOf(entry)+1;lastEntry=rank?entry.d:0;
@@ -790,13 +879,14 @@ function finishRun(){
   }
   const notes=[];
   if(score>prevBest&&prevBest>0)notes.push('NEW BEST!');
+  if(spCount)notes.push(spCount+(spCount>1?' SPECIALS':' SPECIAL')+(bonus?' · +'+bonus+' JACKPOT':''));
   if(rank)notes.push('SCOREBOARD #'+rank+' ON '+MODES[mode]+' · '+D.label);
   if(mode==='challenge'){
     if(goalsThisRun)notes.push(goalsThisRun+(goalsThisRun>1?' GOALS':' GOAL')+' COMPLETE');
     const g=CHALLENGES[profile.ch];
     notes.push(g?'NEXT: '+g.txt.toUpperCase()+(g.diff&&g.diff!==dk?' (ON '+DIFF[g.diff].label+')':'')+(!g.diff||g.diff===dk?' · '+Math.min(goalProgress(g),goalTarget(g))+'/'+goalTarget(g)+' THIS RUN':''):'ALL CHALLENGES COMPLETE');
   }
-  const z=zoneOf(score);
+  const z=zoneOf(far);
   $('oHead').textContent=(outOfGas?'STALLED':'WRECKED')+' · '+MODES[mode];
   $('oTitle').textContent=deathTitle;$('oReason').textContent=deathReason;
   $('oNote').textContent=notes.join(' · ');
@@ -810,22 +900,24 @@ function lerp(a,b,t){return a+(b-a)*t;}
 // ---------- update ----------
 function update(dt){
   warnPulse+=dt;
+  // Slow-Mo: the world (and you) run slower; wdt is the world's time step
+  const wdt=dt*(sp&&sp.k==='slow'?SLOW:1);
   overlapCheckT-=dt;const checkNow=overlapCheckT<=0;if(checkNow)overlapCheckT=.5;
   const top=Math.ceil(cam+H/cell)+3;
   for(let r=Math.max(0,Math.floor(cam)-2);r<=top;r++){
     const row=getRow(r);
     if(row.type==='road'){
-      for(const v of row.veh)v.x+=row.dir*row.speed*dt;
+      for(const v of row.veh)v.x+=row.dir*row.speed*wdt;
       wrapLane(row);
       if(checkNow&&laneOverlaps(row)){overlapHits++;if(overlapHits===1)console.warn('Burn-Out: two cars overlap in row',r);}
     }else if(row.type==='rail'){
-      row.t-=dt;
+      row.t-=wdt;
       if(row.state==='idle'&&row.t<=0){row.state='warn';row.t=1.4;}
       else if(row.state==='warn'){
-        row.bell-=dt;if(row.bell<=0&&Math.abs(r-P.row)<9){row.bell=.28;beep(980,.08,'triangle',.03);}
+        row.bell-=wdt;if(row.bell<=0&&Math.abs(r-P.row)<9){row.bell=.28;beep(980,.08,'triangle',.03);}
         if(row.t<=0){row.state='pass';row.tx=row.dir>0?camX-row.len-M:camX+COLS+M;}
       }else if(row.state==='pass'){
-        row.tx+=row.dir*row.speed*dt;
+        row.tx+=row.dir*row.speed*wdt;
         if((row.dir>0&&row.tx>camX+COLS+M)||(row.dir<0&&row.tx+row.len<camX-M)){row.state='idle';row.t=(2.5+Math.random()*5)/D.rail;}
       }
     }
@@ -833,7 +925,7 @@ function update(dt){
 
   if(state==='play'&&!P.dead){
     if(P.t<1){
-      P.t=Math.min(1,P.t+dt/HOP_T);
+      P.t=Math.min(1,P.t+wdt/(P.fast?HOP_T*.45:HOP_T));
       if(P.t>=1){
         const row=getRow(P.row);
         if(coinAt(row,P.col)){
@@ -841,10 +933,17 @@ function update(dt){
           if(mode==='gas')gas=Math.min(100,gas+D.refill);
           popups.push({x:P.col+.5,y:P.row+.5,txt:mode==='gas'?'+GAS':'+1 FUEL',life:.9});
         }
-        if(P.row>score){
-          for(let r=score+1;r<=P.row;r++)if(getRow(r-1).type==='rail')rails++;
-          score=P.row;
-          if(score%25===0){popups.push({x:P.col+.5,y:P.row+1.5,txt:zoneOf(score).name,life:1.4});}
+        // count down hop-based specials (Nitro, Ghost Plates)
+        if(sp&&((P.fast&&sp.k==='nitro')||(P.gh&&sp.k==='ghost'))){
+          sp.hops--;lastSp='';
+          if(sp.hops<=0){if(sp.k==='ghost')sp.t=Math.min(sp.t,.25);else endSpecial();}
+        }
+        P.fast=false;P.gh=false;
+        if(row.sp&&!row.sp.taken&&row.sp.c===P.col){row.sp.taken=true;pickup(row.sp.k);}
+        if(P.row>far){
+          for(let r=far+1;r<=P.row;r++)if(getRow(r-1).type==='rail')rails++;
+          far=P.row;score=far+bonus;
+          if(far%25===0){popups.push({x:P.col+.5,y:P.row+1.5,txt:zoneOf(far).name,life:1.4});}
         }
         checkGoals();
         if(queued){const q=queued;queued=null;tryMove(q);}
@@ -855,7 +954,7 @@ function update(dt){
     const px=lerp(P.fc,P.col,P.t)+.5;
     const cr=P.t<.5?P.fr:P.row;
     const row=getRow(cr);
-    if(row.type==='road'&&!god){
+    if(row.type==='road'&&!god&&!(sp&&sp.k==='ghost')){  // Ghost Plates: cars pass through (trains don't)
       for(const v of row.veh){
         if(px+.3>v.x+.04&&px-.3<v.x+v.len-.04){
           const k=KINDS[v.kind];
@@ -869,8 +968,8 @@ function update(dt){
     }
     // camera + tow truck
     if(started){
-      const rate=(.34+Math.min(.62,score*.0045))*D.creep;
-      creep+=rate*dt;
+      const rate=(.34+Math.min(.62,far*.0045))*D.creep;
+      creep+=rate*wdt;
       creep=Math.max(creep,P.row-8);
     }
     const ry=lerp(P.fr,P.row,P.t);
@@ -881,9 +980,10 @@ function update(dt){
     if(started&&ry<creep-0.55&&!god)die('TOWED.','You stalled behind the line and the tow truck hooked your bumper.');
     // Gas Tank: slow drain over time (hops drain in tryMove)
     if(mode==='gas'&&started&&!P.dead){
-      gas-=D.time*dt;
-      if(gas<=0){gas=0;outOfGas=true;die('OUT OF GAS.',`The tank ran dry after ${score} lanes. Grab fuel cans to keep it topped up.`,true);}
+      gas-=D.time*wdt;
+      if(gas<=0){gas=0;outOfGas=true;die('OUT OF GAS.',`The tank ran dry after ${far} lanes. Grab fuel cans to keep it topped up.`,true);}
     }
+    if(sp){sp.t-=dt;if(sp.t<=0)endSpecial();}
   }
 
   if(P.dead){
@@ -940,6 +1040,34 @@ function drawGrass(r,y,row){
     ctx.fillStyle='#111';ctx.fillRect(cx-cell*.06,cy-cell*.3+b,cell*.12,cell*.1);
     ctx.font=`900 ${cell*.22}px ${FONT_DISPLAY}`;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText('F',cx,cy+b+1);
+  }
+  drawSpecialAt(row,y);
+}
+// a special's badge: coloured circle, white ring, letter. No bobbing with reduced motion.
+function drawSpecialAt(row,y){
+  const s=row.sp;if(!s||s.taken)return;
+  const S=SPECIALS[s.k],x=sx(s.c);if(x<-cell||x>W+cell)return;
+  const cx=x+cell/2,cy=y+cell/2+(RM.matches?0:Math.sin(warnPulse*3+s.c)*cell*.04),rr=cell*.27;
+  ctx.save();ctx.shadowColor=S.col;ctx.shadowBlur=16;
+  ctx.fillStyle=S.col;ctx.beginPath();ctx.arc(cx,cy,rr,0,7);ctx.fill();ctx.restore();
+  ctx.lineWidth=Math.max(2,cell*.05);ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,rr,0,7);ctx.stroke();
+  if(s.k==='jackpot'){ctx.strokeStyle='#ff3d57';ctx.beginPath();ctx.arc(cx,cy,rr+ctx.lineWidth,0,7);ctx.stroke();}
+  ctx.fillStyle='#111';ctx.font=`700 ${cell*.3}px ${FONT_DISPLAY}`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(S.ico,cx,cy+1);
+}
+// Radar Ping: tint the open spaces in the next few road lanes (draw only; nothing is changed)
+function drawRadar(){
+  if(!sp||sp.k!=='radar'||!P)return;
+  const a=Math.min(1,sp.t/.6)*.28,[c0,c1]=visCols();
+  for(let r=P.row+1;r<=P.row+5;r++){
+    const row=getRow(r);if(row.type!=='road')continue;
+    const y=rowY(r);
+    for(let c=c0;c<=c1;c++){
+      let open=true;
+      for(const v of row.veh){if(c+1>v.x-.15&&c<v.x+v.len+.15){open=false;break;}}
+      if(!open)continue;
+      ctx.fillStyle=`rgba(124,255,155,${a})`;rrect(sx(c)+3,y+4,cell-6,cell-8,6);ctx.fill();
+    }
   }
 }
 const FONT_DISPLAY='"Fredoka","Arial Rounded MT Bold","Nunito",sans-serif';
@@ -1054,14 +1182,16 @@ function drawPlayer(){
   if(!P.dead){ctx.save();ctx.globalCompositeOperation='lighter';
     const g=ctx.createLinearGradient(0,-bh/2,0,-bh/2-cell*1.8);g.addColorStop(0,'rgba(255,240,180,.35)');g.addColorStop(1,'rgba(255,240,180,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-bw*.3,-bh/2);ctx.lineTo(-bw*.9,-bh/2-cell*1.8);ctx.lineTo(bw*.9,-bh/2-cell*1.8);ctx.lineTo(bw*.3,-bh/2);ctx.fill();ctx.restore();}
-  ctx.shadowColor='#ffd21f';ctx.shadowBlur=P.dead?0:12;
+  const ghost=sp&&sp.k==='ghost'&&!P.dead,nitro=sp&&sp.k==='nitro'&&!P.dead;
+  if(ghost)ctx.globalAlpha=.5;
+  ctx.shadowColor=nitro?'#3fd3ff':'#ffd21f';ctx.shadowBlur=P.dead?0:(nitro?22:12);
   ctx.fillStyle='#ffd21f';rrect(-bw/2,-bh/2,bw,bh,bw*.32);ctx.fill();ctx.shadowBlur=0;
   ctx.fillStyle='#111';ctx.fillRect(-bw*.14,-bh/2,bw*.08,bh);ctx.fillRect(bw*.06,-bh/2,bw*.08,bh);
   ctx.fillStyle='#0b0c10';rrect(-bw*.38,-bh*.26,bw*.76,bh*.2,3);ctx.fill();
   rrect(-bw*.34,bh*.16,bw*.68,bh*.14,3);ctx.fill();
   ctx.fillStyle='#fff6d0';ctx.fillRect(-bw*.42,-bh/2,bw*.18,3);ctx.fillRect(bw*.24,-bh/2,bw*.18,3);
   ctx.fillStyle='#ff2240';ctx.fillRect(-bw*.42,bh/2-3,bw*.18,3);ctx.fillRect(bw*.24,bh/2-3,bw*.18,3);
-  ctx.restore();
+  ctx.restore();ctx.globalAlpha=1;
 }
 function drawTowTruck(){
   if(!started||state!=='play')return;
@@ -1089,9 +1219,10 @@ function render(){
   for(let r=r0;r<=r1;r++){
     const row=getRow(r),y=rowY(r);
     if(row.type==='grass')drawGrass(r,y,row);
-    else if(row.type==='road')drawRoadBase(r,y,row);
-    else drawRailBase(r,y,row);
+    else if(row.type==='road'){drawRoadBase(r,y,row);drawSpecialAt(row,y);}
+    else{drawRailBase(r,y,row);drawSpecialAt(row,y);}
   }
+  drawRadar();
   for(let r=r0;r<=r1;r++){
     const row=getRow(r),y=rowY(r);
     if(row.type==='road')for(const v of row.veh)drawVehicle(v,row,y);
@@ -1103,11 +1234,12 @@ function render(){
   for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.c;ctx.fillRect(sx(p.x),H-(p.y-cam)*cell,p.sz,p.sz);}
   ctx.globalAlpha=1;
   for(const p of popups){
-    ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle='#ffd21f';
+    ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.c||'#ffd21f';
     ctx.font=`900 ${Math.max(16,cell*.42)}px ${FONT_DISPLAY}`;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(p.txt,sx(p.x),H-(p.y-cam)*cell);
   }
   ctx.globalAlpha=1;
+  if(sp&&sp.k==='slow'&&state==='play'){ctx.fillStyle='rgba(181,123,255,.08)';ctx.fillRect(0,0,W,H);}
   // vignette
   const vg=ctx.createRadialGradient(W/2,H*.55,H*.25,W/2,H*.55,Math.max(W,H)*.85);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
@@ -1127,9 +1259,23 @@ function render(){
   ctx.fillStyle='rgba(255,255,255,.025)';for(let y=0;y<H;y+=3)ctx.fillRect(0,y,W,1);
 }
 
+function hudSpecial(){
+  const on=!!(sp&&state==='play');
+  if($('spInd').hidden===on)$('spInd').hidden=!on;
+  if(!on){lastSp='';return;}
+  const S=SPECIALS[sp.k],key=sp.k+'|'+spLeftText();
+  if(key!==lastSp){
+    lastSp=key;
+    $('spInd').style.setProperty('--c',S.col);
+    $('spIco').textContent=S.ico;$('spName').textContent=S.name;$('spLeft').textContent=spLeftText();
+  }
+  const frac=sp.hops&&sp.k!=='ghost'?sp.hops/SPECIALS[sp.k].hops:sp.k==='ghost'&&sp.hops>0?sp.hops/SPECIALS.ghost.hops:Math.max(0,sp.t/sp.max);
+  $('spBar').style.transform=`scaleX(${frac})`;
+}
 let lastHud='';
 function hud(){
-  const z=zoneOf(score);
+  hudSpecial();
+  const z=zoneOf(far);
   const blk=Math.floor(Math.abs(P.col-4)/4)*100, side=P.col<4?'W':'E';
   const g=mode==='challenge'?CHALLENGES[profile.ch]:null;
   const s=score+'|'+coins+'|'+z.n+'|'+blk+side+'|'+mode+'|'+Math.ceil(gas)+'|'+profile.ch+'|'+(g?goalProgress(g):'');
@@ -1179,7 +1325,8 @@ requestAnimationFrame(frame);
 // test hook (used by the self-test; harmless in normal play)
 window.__BO={get state(){return state},get cam(){return cam},get P(){return P},get rows(){return rows},get camX(){return camX},get gas(){return gas},set gas(v){gas=v},
   get score(){return score},get coins(){return coins},get mode(){return mode},get D(){return D},get overlapHits(){return overlapHits},
-  set god(v){god=!!v},get god(){return god},tryMove,startGame,laneOverlaps,getRow,coinAt,obstAt,update:dt=>update(dt),profile,get scores(){return scores},get keymap(){return keymap}};
+  set god(v){god=!!v},get god(){return god},tryMove,startGame,laneOverlaps,getRow,coinAt,obstAt,update:dt=>update(dt),profile,
+  get sp(){return sp},get far(){return far},get bonus(){return bonus},get spCount(){return spCount},get creep(){return creep},set creep(v){creep=v},give:k=>pickup(k),SPECIALS,get scores(){return scores},get keymap(){return keymap}};
 })();
 
 // ---------- install as an app ----------
