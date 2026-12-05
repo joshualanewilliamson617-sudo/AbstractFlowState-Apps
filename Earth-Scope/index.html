@@ -126,6 +126,14 @@ input[type=range]{width:100%;accent-color:#9fd2ff;min-width:0}
 .moonnow{display:flex;gap:12px;align-items:center;margin-bottom:6px}
 .moonnow .readout{min-width:0;flex:1 1 auto}
 .mseg{display:flex;margin-bottom:12px}.mseg button{flex:1 1 0;min-width:0;font-size:18px}.mseg button:first-child{border-right:none}
+details.lesson{border:1px solid var(--ink-faint);border-radius:2px;margin:0 0 6px;padding:0 10px}
+details.lesson summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-family:var(--font-big);font-size:20px;letter-spacing:.04em}
+details.lesson[open]{padding-bottom:10px}details.lesson p{margin:0 0 8px}
+details.lesson button{font-family:var(--font);font-size:13px;min-height:36px}
+.quiz .big{font-family:var(--font-big);font-size:30px;margin:0}
+.qz{display:grid;gap:6px;margin-top:8px}.qz button{font-family:var(--font);font-size:14px;text-align:left;padding:8px 10px;min-height:44px;line-height:1.3}
+.qz button.right{border-color:#7ee08a;color:#7ee08a}.qz button.wrong{border-color:var(--lava);color:var(--lava)}
+.qwhy{color:var(--ink-dim)}.qnext{margin-top:8px;width:100%}
 @media (max-width:720px){
   body.sb-open #stage{right:0}
   #side{width:min(88vw,calc(var(--sbw) + env(safe-area-inset-right,0px)));box-shadow:-14px 0 34px rgba(0,0,0,.65)}
@@ -173,6 +181,7 @@ input[type=range]{width:100%;accent-color:#9fd2ff;min-width:0}
       <button role="tab" id="tab-info" aria-selected="true" aria-controls="pane-info">Details</button>
       <button role="tab" id="tab-layers" aria-selected="false" aria-controls="pane-layers">Layers</button>
       <button role="tab" id="tab-moon" aria-selected="false" aria-controls="pane-moon">Moon</button>
+      <button role="tab" id="tab-drift" aria-selected="false" aria-controls="pane-drift">Drift</button>
     </div>
     <section class="pane" id="pane-info" role="tabpanel" aria-labelledby="tab-info" aria-live="polite">
       <h2><span id="sh-title">—</span><button class="close" id="sh-close" aria-label="Clear details">Clear</button></h2>
@@ -183,6 +192,9 @@ input[type=range]{width:100%;accent-color:#9fd2ff;min-width:0}
     </section>
     <section class="pane" id="pane-moon" role="tabpanel" aria-labelledby="tab-moon" hidden>
       <div id="mo-body"></div>
+    </section>
+    <section class="pane" id="pane-drift" role="tabpanel" aria-labelledby="tab-drift" hidden>
+      <div id="df-body"></div>
     </section>
   </div>
 </aside>
@@ -822,9 +834,10 @@ const tmpV=new THREE.Vector3(),tmpW=new THREE.Vector3();
 let fly=null;
 const bodyR=()=>state.body==="moon"?MR:1;   // radius of the body the camera orbits, in Earth radii
 function clampState(){state.lat=Math.max(-89.9,Math.min(89.9,state.lat));state.lon=((state.lon+540)%360)-180;const R=bodyR(),moonV=state.body==="moon";
-  state.dist=Math.max(moonV?0.0003:0.0008,Math.min(moonV?70:95,state.dist));const dr=state.dist/R;const maxTilt=dr>1.5?20:dr>0.4?55:78;state.tilt=Math.max(0,Math.min(maxTilt,state.tilt));}
+  state.dist=Math.max(moonV?0.0003:drift.on?0.05:0.0008,Math.min(moonV?70:95,state.dist));const dr=state.dist/R;const maxTilt=dr>1.5?20:dr>0.4?55:78;state.tilt=Math.max(0,Math.min(maxTilt,state.tilt));}
 function updateCamera(){clampState();const f=frameLL(state.lat,state.lon),hd=state.heading*D2R,tl=state.tilt*D2R;let P;
   if(state.body==="moon"){f.up.applyQuaternion(moonQ);f.east.applyQuaternion(moonQ);f.north.applyQuaternion(moonQ);P=moonSurf(state.lat,state.lon,0,tmpV);}
+  else if(drift.on){P=dirLL(state.lat,state.lon,tmpV);P.y*=FLAT;}
   else P=surfPoint(state.lat,state.lon,0,tmpV);
   const fwd=f.north.clone().multiplyScalar(Math.cos(hd)).add(f.east.clone().multiplyScalar(Math.sin(hd)));
   const off=f.up.clone().multiplyScalar(Math.cos(tl)).sub(fwd.clone().multiplyScalar(Math.sin(tl)));
@@ -912,11 +925,12 @@ function pick(x,y,center=false){
       if(d<bd&&!occluded(v)){bd=d;best={type:"sat",i};}}}
   if(state.volc&&!onMoon){const v=new THREE.Vector3();for(let i=0;i<VT;i++){surfPoint(vLat[i],vLon[i],0,v);if(!facing(v))continue;const p=project(v);if(p.z>1)continue;
       const d=Math.hypot(p.x-x,p.y-y)-(vKind[i]>0.5?4:0);if(d<bd){bd=d;best={type:"volc",i};}}}
+  if(drift.on)best=null;                                   // ancient Earth: no volcanoes or satellites to pick
   if(best&&best.type==="volc")return showVolcano(best.i);
   if(best&&best.type==="sat")return showSat(best.i);
   const g=globeHit(x,y),mh=moonHit(x,y);
   if(mh&&(!g||mh.t<camera.position.distanceTo(tmpV.copy(dirLL(g.lat,g.lon)).setY(tmpV.y*FLAT))))return showMoonPoint(mh.lat,mh.lon);
-  if(g)showPoint(g.lat,g.lon);}
+  if(g){if(drift.on)showPaleoPoint(g.lat,g.lon);else showPoint(g.lat,g.lon);}}
 function moonHit(x,y){if(!state.moon)return null;ndc.set(x/VW*2-1,-(y/VH)*2+1);ray.setFromCamera(ndc,camera);   // ray vs Moon sphere
   const o=ray.ray.origin.clone().sub(moonW),d=ray.ray.direction,b=o.dot(d),c=o.lengthSq()-MR*MR,disc=b*b-c;if(disc<0)return null;
   const t=-b-Math.sqrt(disc);if(t<0)return null;const ll=moonLocalLL(ray.ray.origin.clone().addScaledVector(d,t));return{lat:ll.lat,lon:ll.lon,t};}
@@ -931,15 +945,15 @@ function closeSide(){document.body.classList.remove("sb-open");$("sbOpen").setAt
 function store(k,v){try{localStorage.setItem("earthscope."+k,v);}catch(e){}}
 function recall(k){try{return localStorage.getItem("earthscope."+k);}catch(e){return null;}}
 function selectTab(mode){sheetMode=mode;
-  for(const m of["info","layers","moon"]){$("tab-"+m).setAttribute("aria-selected",m===mode);$("pane-"+m).hidden=m!==mode;}
+  for(const m of["info","layers","moon","drift"]){$("tab-"+m).setAttribute("aria-selected",m===mode);$("pane-"+m).hidden=m!==mode;}
   if(mode==="moon")moonReadout();}
-function openSheet(title,html,mode,open=true){if(mode==="layers")$("ly-body").innerHTML=html;else if(mode==="moon")$("mo-body").innerHTML=html;else{$("sh-title").innerHTML=title;$("sh-body").innerHTML=html;$("sh-close").hidden=false;}
+function openSheet(title,html,mode,open=true){if(mode==="layers")$("ly-body").innerHTML=html;else if(mode==="moon")$("mo-body").innerHTML=html;else if(mode==="drift")$("df-body").innerHTML=html;else{$("sh-title").innerHTML=title;$("sh-body").innerHTML=html;$("sh-close").hidden=false;}
   if(open){selectTab(mode);openSide();}}
 function closeSheet(){$("sh-title").innerHTML='<span>Nothing selected<small>Details</small></span>';
   $("sh-body").innerHTML='<p>Click or tap anything on the globe to see it here: a volcano, a satellite, a continent or ocean name, any spot on land or seafloor, or any spot on the Moon.</p>';$("sh-close").hidden=true;}
 function toggleLayers(){if(document.body.classList.contains("sb-open")&&sheetMode==="layers")closeSide();else{selectTab("layers");openSide();}}
 $("sh-close").onclick=closeSheet;
-$("tab-info").onclick=()=>selectTab("info");$("tab-layers").onclick=()=>selectTab("layers");$("tab-moon").onclick=()=>selectTab("moon");
+$("tab-info").onclick=()=>selectTab("info");$("tab-layers").onclick=()=>selectTab("layers");$("tab-moon").onclick=()=>selectTab("moon");$("tab-drift").onclick=()=>selectTab("drift");
 $("sbOpen").onclick=()=>{openSide();};$("sbClose").onclick=closeSide;
 closeSheet();
 if(wide()?recall("sb")!=="0":false)openSide();
@@ -1020,14 +1034,14 @@ $("poles").onclick=()=>{if(state.body==="moon")return moonPoles();poleStep=(pole
 $("erupt").onclick=()=>{state.eruptAll=!state.eruptAll;$("erupt").setAttribute("aria-pressed",state.eruptAll);volcU.eruptAll.value=state.eruptAll?1:0;
   if(state.eruptAll&&!state.volc)toggle("volc");
   ensureAllPlumes();allPlumes.visible=state.eruptAll&&state.volc;toast(state.eruptAll?`All ${VT.toLocaleString()} volcanoes erupting (simulation)`:"Only currently active volcanoes erupting");};
-function goHome(){if(state.body==="moon")leaveMoon(false);flyTo(HOME.lat,HOME.lon,3.2,0,0);}
+function goHome(){if(state.body==="moon")leaveMoon(false);const a=drift.on?paleoLL(HOME.lat,HOME.lon):HOME;flyTo(a.lat,a.lon,3.2,0,0);}
 const SPEEDS=[1,60,600,3600,21600];let speedIdx=0;
 function setSpeed(d){speedIdx=Math.max(0,Math.min(SPEEDS.length-1,speedIdx+d));state.speed=SPEEDS[speedIdx];toast(`Time ×${state.speed.toLocaleString()}`);renderLayers(false);}
 const LAYERS=[["sunMode","Real sunlight (day/night)"],["night","City lights"],["grid","Hour grid"],["borders","Borders"],["labels","Labels"],["volc","Volcanoes"],["sats","Satellites"],["orbits","Orbit paths"],["moon","Moon"],["atmo","Atmosphere"],["auto","Auto-rotate"]];
 function toggle(k){state[k]=!state[k];if(k==="moon"&&!state.moon)leaveMoon(true);applyLayers();renderLayers(false);renderMoon(false);}
-function applyLayers(){U.sunMode.value=state.sunMode?1:0;U.night.value=state.night?1:0;if(borders)borders.visible=state.borders;
-  if(volcPts){volcPts.visible=state.volc;activePlumes.visible=state.volc;}if(allPlumes)allPlumes.visible=state.volc&&state.eruptAll;
-  satGroup.visible=geoGroup.visible=state.sats;orbitGroup.visible=state.orbits;geoGroup.children[1]&&(geoGroup.children[1].visible=state.orbits);
+function applyLayers(){const now=!drift.on;U.sunMode.value=state.sunMode?1:0;U.night.value=state.night?1:0;if(borders)borders.visible=state.borders&&now;if(earth)earth.visible=now;
+  if(volcPts){volcPts.visible=state.volc&&now;activePlumes.visible=state.volc&&now;}if(allPlumes)allPlumes.visible=state.volc&&state.eruptAll&&now;
+  satGroup.visible=geoGroup.visible=state.sats&&now;orbitGroup.visible=state.orbits;geoGroup.children[1]&&(geoGroup.children[1].visible=state.orbits);
   moon.visible=state.moon;moonOrbitLine.visible=state.moon&&state.moonOrbit;MU_.mGrid.value=state.moonGrid?1:0;atmo.visible=state.atmo;
   $("moonBtn").textContent=state.body==="moon"?"Back to Earth":"Zoom to Moon";$("autoBtn").setAttribute("aria-pressed",state.auto);$("dayBtn").setAttribute("aria-pressed",!state.sunMode);}
 function renderLayers(open=true){
@@ -1191,16 +1205,19 @@ function hud(){const onM=state.body==="moon",h=onM?moonH(state.lat,state.lon):he
   const d=new Date(state.simT);$("clock").textContent=d.toISOString().slice(11,19)+" UTC";
   const s=sunInfo(state.simT);$("sun").textContent=`Sun over ${fmtLL(s.lat,s.lon)}`+(state.speed>1?` · ×${state.speed.toLocaleString()}`:"");
   if(sheetMode==="moon"&&document.body.classList.contains("sb-open"))moonReadout();
+  if(drift.on&&!onM){$("where").textContent="ANCIENT "+fmtLL(state.lat,state.lon,1);$("elev").textContent=`${fmtMa(drift.T)} · ${eraName(drift.T)}`;
+    $("feed").className="num";$("feed").textContent=`Continental drift view · plate model Merdith 2021 · ${climateBelt(state.lat)}`;return;}
   const f=$("feed");if(onM){const p=moonPhase(state.simT);f.className="num";f.textContent=`Moon · ${p.name} · ${Math.round(p.frac*100)}% lit · relief ${state.moonRelief}× · ${moonTexState}`;return;}
   f.textContent=`Relief ${state.exag}× · Sea ${Math.round(state.sea).toLocaleString()} m · Terrain ${TER.status} · Map ${IMT.status||earthMaps.day}`+(state.eruptAll?" · ALL ERUPTING":"");f.className=state.eruptAll||state.sea<-50?"num warn":"num";}
 
 /* ============================ labels per frame ============================ */
-function updateLabels(){const show=state.labels;const onE=state.body==="earth",mpx=state.moon?moonPx():0;
+function updateLabels(){const show=state.labels;const onE=state.body==="earth"&&!drift.on,mpx=state.moon?moonPx():0;
   for(const L of LBL){let on=false;
-    if(L.mark){on=state.moon&&onE&&mpx<40;if(on){tmpV.copy(moonW);on=!occluded(tmpV);}}
+    if(L.drift){on=drift.on&&show&&state.body==="earth"&&state.dist>=0.3;if(on){on=!!driftScene(L.drift,tmpV)&&facing(tmpV);}}
+    else if(L.mark){on=state.moon&&state.body==="earth"&&mpx<40;if(on){tmpV.copy(moonW);on=!occluded(tmpV);}}
     else if(L.moon){on=state.moon&&(L.cls==="apollo"?state.apollo:state.moonLabels)&&mpx>=L.minPx;
       if(on){moonSurf(L.lat,L.lon,0.002,tmpV);on=moonFacing(tmpV)&&!occluded(tmpV);}}
-    else if(L.sat!==undefined){on=state.sats&&satWorld[L.sat*3+0]!==0;if(on){tmpV.set(satWorld[L.sat*3],satWorld[L.sat*3+1],satWorld[L.sat*3+2]);on=!occluded(tmpV)&&!moonBlocks(tmpV);}}
+    else if(L.sat!==undefined){on=state.sats&&!drift.on&&satWorld[L.sat*3+0]!==0;if(on){tmpV.set(satWorld[L.sat*3],satWorld[L.sat*3+1],satWorld[L.sat*3+2]);on=!occluded(tmpV)&&!moonBlocks(tmpV);}}
     else if(L.cls==="hour"||L.cls==="solar"||L.cls==="gline"){on=onE&&state.grid&&state.dist<20;if(on){surfPoint(L.lat,L.lon,0.004,tmpV);on=facing(tmpV);}
       if(on&&L.cls==="solar")L.e.textContent=solarTime(L.lon);}
     else {on=onE&&show&&state.dist>=L.min&&state.dist<=L.max;if(on){surfPoint(L.lat,L.lon,0.003,tmpV);on=facing(tmpV);}}
@@ -1347,6 +1364,195 @@ async function updateImagery(now){
   IMT.busy=false;
   const M=IMT.day;IMT.status=M?`${Math.round(288/2**M.z/512*111320)} m NASA tiles`+(M.fails?` (${M.fails}/${M.tiles} missing, using base map there)`:""):"";}
 
+/* ============================ Continental drift (Drift tab) ============================ */
+// Plate model: Merdith et al. 2021 via GPlates, downloaded once into drift/. plates.png = 1° grid of plate numbers (R*256+G, 0 = no continent);
+// rotations.json = finite rotations every 5 Myr, [pole lon, pole lat, angle°] per plate. Today's continents are rotated back and painted on a plain sphere.
+const drift={on:false,T:0,want:0,ready:false,loading:null,play:false,lastGen:0,plate:null,rot:null,q:null,
+  S:null,OW:0,OH:0,img:null,ctx:null,canvas:null,tex:null,src:null,mesh:null};
+const ERAS=[[2.58,"Quaternary"],[23.03,"Neogene"],[66,"Paleogene"],[145,"Cretaceous"],[201.4,"Jurassic"],[251.9,"Triassic"],[999,"Permian"]];
+const eraName=T=>T<0.5?"Today":ERAS.find(e=>T<=e[0])[1]+" period";
+function driftLoad(){if(drift.loading)return drift.loading;
+  drift.loading=(async()=>{const [pj,img]=await Promise.all([fetch("drift/rotations.json").then(r=>{if(!r.ok)throw new Error("rotations "+r.status);return r.json();}),
+      fetch("drift/plates.png").then(r=>{if(!r.ok)throw new Error("plates "+r.status);return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:"none",colorSpaceConversion:"none"}))]);
+    const c=document.createElement("canvas");c.width=360;c.height=180;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0);
+    const d=g.getImageData(0,0,360,180).data,P=new Uint16Array(360*180);for(let i=0;i<P.length;i++)P[i]=d[i*4]*256+d[i*4+1];
+    drift.plate=P;drift.rot=pj;
+    // each rotation as a quaternion [w,x,y,z] in Earth-centred x/y/z (x = 0°E on the equator, z = north pole)
+    drift.Qs=pj.euler.map(row=>row.map(([lo,la,an])=>{const a=la*D2R,b=lo*D2R,h=an*D2R/2,s=Math.sin(h);
+      return[Math.cos(h),Math.cos(a)*Math.cos(b)*s,Math.cos(a)*Math.sin(b)*s,Math.sin(a)*s];}));
+    drift.q=new Float32Array(pj.pids.length*4+4);driftPrep();drift.ready=true;})();
+  drift.loading.catch(e=>{console.warn("drift data",e);drift.loading=null;toast("Couldn't load the ancient-map data. Check the connection and try again.");});
+  return drift.loading;}
+function plateAt(lat,lon){const r=Math.min(179,Math.max(0,Math.floor(90-lat))),c=((Math.floor(lon+180))%360+360)%360;return drift.plate[r*360+c];}
+function driftPrep(){   // one-time: sample today's continents and shelves, with colour, shading and ice type
+  const small=isMobile||quality==="phone",SW=small?1024:2048,SH=SW/2;drift.OW=SW;drift.OH=SH;
+  const xs=[],ys=[],zs=[],pl=[],col=[],ice=[],hs=[],gi=[],st=360/SW;
+  const shade=(lat,lon)=>{const e=baseHeight(lat,lon+st)-baseHeight(lat,lon-st),n=baseHeight(lat+st,lon)-baseHeight(lat-st,lon);
+    const k=2*st*111320;return Math.max(0.55,Math.min(1.25,1+(-e*Math.max(Math.cos(lat*D2R),0.1)*0.6-n*0.8)/k*8));};
+  for(const pass of[0,1])for(let j=0;j<SH;j++){const lat=90-(j+0.5)*180/SH,cl=Math.cos(lat*D2R),sl=Math.sin(lat*D2R);
+    for(let i=0;i<SW;i++){const lon=-180+(i+0.5)*360/SW,p=plateAt(lat,lon);if(!p)continue;
+      const h=baseHeight(lat,lon);if(h<-200||(pass===0)!==(h<=0))continue;   // shelves first, then land on top
+      let r,g,b;
+      if(h<=0){const f=-h/200;r=86-30*f;g=160-40*f;b=172-10*f;}
+      else{const t=[[0,[96,128,66]],[400,[122,134,78]],[1000,[146,122,84]],[2200,[136,112,92]],[3800,[150,140,128]],[6000,[172,164,154]]];
+        let k=0;while(k<t.length-2&&h>t[k+1][0])k++;const f=Math.min(1,Math.max(0,(h-t[k][0])/(t[k+1][0]-t[k][0])));
+        [r,g,b]=t[k][1].map((v,m)=>v+(t[k+1][1][m]-v)*f);}
+      const s=h>0?shade(lat,lon):1;
+      xs.push(cl*Math.cos(lon*D2R));ys.push(cl*Math.sin(lon*D2R));zs.push(sl);pl.push(p);hs.push(h);gi.push(j*SW+i);
+      col.push((255<<24)|(Math.min(255,b*s)<<16)|(Math.min(255,g*s)<<8)|Math.min(255,r*s));
+      const iv=Math.min(255,236*Math.min(1.1,s*1.05));ice.push(lat<-60?1:(drift.rot.pids[p-1]===102&&h>450)?2:0);
+      col.push((255<<24)|(Math.min(255,iv+12)<<16)|(Math.min(255,iv+6)<<8)|Math.min(255,iv-4));}}
+  const n=xs.length,c2=new Uint32Array(col);
+  drift.S={n,x:Float32Array.from(xs),y:Float32Array.from(ys),z:Float32Array.from(zs),p:Uint16Array.from(pl),h:Int16Array.from(hs),g:Int32Array.from(gi),
+    col:c2.filter((_,k)=>k%2===0),iceCol:c2.filter((_,k)=>k%2===1),ice:Uint8Array.from(ice)};
+  const cv=document.createElement("canvas");cv.width=SW;cv.height=SH;drift.canvas=cv;drift.ctx=cv.getContext("2d");
+  drift.img=drift.ctx.createImageData(SW,SH);drift.src=new Int32Array(SW*SH);
+  drift.tex=new THREE.CanvasTexture(cv);drift.tex.anisotropy=Math.min(MAXANI,Q().aniso);drift.tex.wrapS=THREE.RepeatWrapping;
+  drift.mesh=new THREE.Mesh(buildSphere(256),driftMat);drift.mesh.scale.y=FLAT;drift.mesh.visible=false;drift.mesh.frustumCulled=false;scene.add(drift.mesh);
+  DU.map.value=drift.tex;}
+function driftQuats(T){const st=drift.rot.step,n=drift.rot.pids.length,i=Math.min(drift.Qs.length-2,Math.floor(T/st)),f=Math.min(1,(T-i*st)/st),A=drift.Qs[i],B=drift.Qs[i+1],q=drift.q;
+  q[0]=1;q[1]=q[2]=q[3]=0;
+  for(let p=0;p<n;p++){const a=A[p],b=B[p];let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],sg=d<0?-1:1;d*=sg;     // slerp between the two 5-Myr steps
+    let wa=1-f,wb=f*sg;if(d<0.9995){const th=Math.acos(d),s=Math.sin(th);wa=Math.sin((1-f)*th)/s;wb=Math.sin(f*th)/s*sg;}
+    let w=a[0]*wa+b[0]*wb,x=a[1]*wa+b[1]*wb,y=a[2]*wa+b[2]*wb,z=a[3]*wa+b[3]*wb;const L=Math.hypot(w,x,y,z);
+    q[(p+1)*4]=w/L;q[(p+1)*4+1]=x/L;q[(p+1)*4+2]=y/L;q[(p+1)*4+3]=z/L;}}
+function qRot(q,o,x,y,z,out){const w=q[o],qx=q[o+1],qy=q[o+2],qz=q[o+3];
+  const tx=2*(qy*z-qz*y),ty=2*(qz*x-qx*z),tz=2*(qx*y-qy*x);
+  out[0]=x+w*tx+(qy*tz-qz*ty);out[1]=y+w*ty+(qz*tx-qx*tz);out[2]=z+w*tz+(qx*ty-qy*tx);return out;}
+const _r3=[0,0,0];
+function paleoLL(lat,lon){if(!drift.ready)return{lat,lon};const p=plateAt(lat,lon);if(!p)return null;
+  const a=lat*D2R,b=lon*D2R;qRot(drift.q,p*4,Math.cos(a)*Math.cos(b),Math.cos(a)*Math.sin(b),Math.sin(a),_r3);
+  return{lat:Math.asin(Math.max(-1,Math.min(1,_r3[2])))/D2R,lon:Math.atan2(_r3[1],_r3[0])/D2R};}
+function antIceH(T){return T>34?Infinity:T>14?(T-14)/20*1800:-1e9;}   // Antarctic ice: none before 34 Ma, highlands first, whole continent by ~14 Ma
+function driftGen(){const S=drift.S,W=drift.OW,H=drift.OH,px=new Uint32Array(drift.img.data.buffer),src=drift.src,q=drift.q,T=drift.T;
+  driftQuats(T);px.fill(0);src.fill(-1);
+  const aT=antIceH(T),grn=T<=2.7,o=_r3,kx=W/(2*Math.PI),ky=H/Math.PI;
+  for(let k=0;k<S.n;k++){qRot(q,S.p[k]*4,S.x[k],S.y[k],S.z[k],o);
+    const lat=Math.asin(o[2]>1?1:o[2]<-1?-1:o[2]),lon=Math.atan2(o[1],o[0]);
+    let X=Math.floor((lon+Math.PI)*kx),Y=Math.floor((Math.PI/2-lat)*ky);if(Y<0)Y=0;else if(Y>=H)Y=H-1;
+    const ic=S.ice[k],iced=ic===1?S.h[k]>aT:ic===2?grn:false,c=iced?S.iceCol[k]:S.col[k];
+    const span=Math.min(24,Math.ceil(0.9/Math.max(Math.cos(lat),0.04)));             // widen near the poles so there are no gaps
+    for(let s=0;s<span;s++){const i=Y*W+((X+s)%W);px[i]=c;src[i]=k;}}
+  for(let y=1;y<H-1;y++)for(let x=0;x<W;x++){const i=y*W+x;if(src[i]>=0)continue;      // fill single-pixel cracks
+    const l=y*W+(x+W-1)%W,r=y*W+(x+1)%W;
+    if(src[l]>=0&&src[r]>=0){px[i]=px[l];src[i]=src[l];}else if(src[i-W]>=0&&src[i+W]>=0){px[i]=px[i-W];src[i]=src[i-W];}}
+  drift.ctx.putImageData(drift.img,0,0);drift.tex.needsUpdate=true;
+  DU.seaIce.value=T<=2.7?1:T<=34?Math.max(0,1-(T-2.7)/31.3)*0.35:0;}                // Arctic sea ice: year-round since ~2.7 Ma, patchy before
+const DU={map:{value:null},camDir:U.camDir,seaIce:{value:0},grid:{value:1}};
+const driftMat=new THREE.ShaderMaterial({uniforms:DU,extensions:{derivatives:true,fragDepth:true},
+vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec2 vUv; varying vec3 vN;
+void main(){ vUv=uv; vN=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+#include <logdepthbuf_vertex>
+}`,
+fragmentShader:`#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform sampler2D map; uniform vec3 camDir; uniform float seaIce,grid; varying vec2 vUv; varying vec3 vN;
+float lineAA(float v,float w){ float x=v-floor(v+0.5), d=fwidth(v); return 1.0-smoothstep(w*d,(w+1.2)*d,abs(x)); }   // width from the smooth value, so no seams between lines
+void main(){
+#include <logdepthbuf_fragment>
+  vec4 t=texture2D(map,vUv); float lat=(vUv.y-0.5)*180.0;
+  vec3 ocean=mix(vec3(0.035,0.13,0.25),vec3(0.02,0.08,0.18),smoothstep(0.0,60.0,abs(lat)));
+  ocean=mix(ocean,vec3(0.80,0.87,0.93),seaIce*smoothstep(81.0,77.0,90.0-lat));                    // Arctic sea ice cap
+  vec3 col=t.rgb+ocean*(1.0-t.a);
+  col*=0.55+0.55*max(dot(vN,normalize(camDir+vec3(0.0,0.35,0.0))),0.0);
+  if(grid>0.5){ float pf=smoothstep(83.0,74.0,abs(lat)); float g=lineAA(lat/30.0,1.1)*pf; col=mix(col,vec3(0.7,0.85,1.0),0.3*g);
+    col=mix(col,vec3(1.0,0.82,0.4),0.75*lineAA(lat/180.0,1.0)); }
+  gl_FragColor=vec4(col,1.0);
+}`});
+const DCONT=[["North America",45,-100],["South America",-12,-58],["Africa",8,20],["Europe",50,15],["Asia",52,95],["India",21,78],["Australia",-25,134],
+  ["Antarctica",-80,30],["Greenland",73,-40],["Arabia",23,46],["Madagascar",-19.5,46.6]];
+const driftLbl=[...DCONT.map(c=>{const L=mkLabel(c[0],"cont",c[1],c[2],0,30,()=>showDriftCont(c));L.drift=c;return L;}),
+  (()=>{const L=mkLabel("Spartanburg","feat",HOME.lat,HOME.lon,0,30,()=>showPaleoPoint(null,null,{lat:HOME.lat,lon:HOME.lon}));L.drift=[HOME.name,HOME.lat,HOME.lon];return L;})()];
+function driftScene(p,out){const ll=paleoLL(p[1],p[2]);if(!ll)return null;return dirLL(ll.lat,ll.lon,out).multiplyScalar(1.004).setY(out.y*FLAT);}
+const earthKm=(a,b,c,e)=>angKm(a,b,c,e)*RE/1737.4;
+function climateBelt(lat){const a=Math.abs(lat);return a<10?"Tropical rain belt":a<35?"Subtropical dry belt (where most deserts form)":a<60?"Mid-latitude (stormy, seasons)":"Polar or sub-polar";}
+function fmtMa(T){return T<0.5?"today":`${Math.round(T)} million years ago`;}
+function showPaleoPoint(lat,lon,known){if(!drift.ready)return;let pres=known,anc;
+  if(!pres){const W=drift.OW,H=drift.OH,X=Math.floor((lon+180)/360*W)%W,Y=Math.min(H-1,Math.floor((90-lat)/180*H)),k=drift.src[Y*W+X];
+    if(k<0)return showInfo(fmtLL(lat,lon),`Ocean · ${fmtMa(drift.T)}`,[["Position then",fmtLL(lat,lon)],["Climate belt",climateBelt(lat)]],
+      "Open ocean. Almost all seafloor this old has since slid back into the mantle at trenches, so its shape here isn't drawn. The oldest seafloor left today is only about 180–200 million years old (apart from a few scraps).");
+    const g=drift.S.g[k],SW=drift.OW;pres={lat:90-(Math.floor(g/SW)+0.5)*180/(SW/2),lon:-180+(g%SW+0.5)*360/SW};anc={lat,lon};}
+  else anc=paleoLL(pres.lat,pres.lon);
+  const h=baseHeight(pres.lat,pres.lon),dHome=earthKm(pres.lat,pres.lon,HOME.lat,HOME.lon);
+  showInfo(known?HOME.name:fmtLL(anc.lat,anc.lon),`Ancient Earth · ${fmtMa(drift.T)}`,[["Position then",fmtLL(anc.lat,anc.lon,1)],
+    ["Climate belt then",climateBelt(anc.lat)],["Where this rock is today",fmtLL(pres.lat,pres.lon,1)+(dHome<300?` · ${Math.round(dHome)} km from ${HOME.name}`:"")],
+    ["Today it is",h>0?`Land, ${fmtM(h)} high`:`Continental shelf, ${fmtM(-h)} under the sea`],["Moved since then",`${Math.round(earthKm(anc.lat,anc.lon,pres.lat,pres.lon)).toLocaleString()} km in a straight line`]],
+    "Today's coastlines are drawn moved back in time. Real ancient coasts were different because sea level rose and fell, and mountains such as the Himalaya hadn't formed yet.");}
+function showDriftCont(c){const a=paleoLL(c[1],c[2]);if(!a)return;flyTo(a.lat,a.lon,Math.max(state.dist,1.8));
+  showInfo(c[0],`Ancient Earth · ${fmtMa(drift.T)}`,[["Centre then",fmtLL(a.lat,a.lon,1)],["Centre today",fmtLL(c[1],c[2],1)],["Climate belt then",climateBelt(a.lat)],
+    ["Moved since then",`${Math.round(earthKm(a.lat,a.lon,c[1],c[2])).toLocaleString()} km`]]);}
+async function setDriftT(T,opts={}){T=Math.max(0,Math.min(250,T));drift.want=T;
+  if(T<0.5){if(drift.on)driftExit();drift.T=0;driftUI();return;}
+  if(!drift.ready){toast("Loading ancient maps…");try{await driftLoad();}catch(e){return;}if(drift.want!==T)return;}
+  if(state.body==="moon"&&opts.fly)leaveMoon(false);
+  drift.T=T;if(!drift.on)driftEnter();driftGen();driftUI();
+  if(opts.fly){const a=paleoLL(opts.fly[0],opts.fly[1]);if(a)flyTo(a.lat,a.lon,opts.dist||3.0,0,0);}}
+function driftEnter(){drift.on=true;drift.mesh.visible=true;setDetail(0,null);setDetail(1,null);applyLayers();}
+function driftExit(){drift.on=false;drift.play=false;if(drift.mesh)drift.mesh.visible=false;applyLayers();}
+function driftStep(now,dt){if(!drift.play)return;drift.want=Math.max(0,drift.want-dt*10);   // 10 million years per second
+  if(drift.want<0.5){drift.play=false;setDriftT(0);toast("Today");return;}
+  if(now-drift.lastGen>90){drift.lastGen=now;drift.T=drift.want;driftGen();driftUI();}}
+const MOMENTS=[[250,"Pangaea","Every continent is joined in one supercontinent, Pangaea, wrapped by one huge ocean, Panthalassa. The rock under Spartanburg sits near the equator, deep inside it.",HOME],
+  [200,"Atlantic opens","North America starts pulling away from Africa. The crack fills with lava, then seawater: the start of the Atlantic Ocean.",HOME],
+  [150,"Jurassic","The young Atlantic is a narrow sea. The southern half of Pangaea (Gondwana: South America, Africa, India, Antarctica, Australia) is starting to split.",{lat:-20,lon:20}],
+  [100,"Cretaceous","South America and Africa have parted, so the South Atlantic exists. India has broken away and is an island heading north.",{lat:-10,lon:70}],
+  [66,"Dinosaurs' end","An asteroid hits Chicxulub, Mexico. India is racing north at about 15 cm a year, among the fastest plate speeds known.",{lat:20,lon:78}],
+  [50,"India meets Asia","India starts crashing into Asia. The squeeze is still pushing up the Himalaya and Tibet today.",{lat:21,lon:78}],
+  [34,"Antarctic ice","Antarctica is over the South Pole and the seaways around it open up. Earth cools and the Antarctic ice sheet forms.",{lat:-80,lon:30}],
+  [0,"Today","The Atlantic is still widening by about 2.5 cm a year, roughly how fast your fingernails grow.",HOME]];
+const DLESSONS=[
+  ["The ground is moving","Earth's outer shell is cracked into about 15 big plates and many small ones. They float on hot, slowly flowing rock and move 2–10 cm a year. That's slow, but over 100 million years it adds up to thousands of kilometres. GPS stations measure the motion today."],
+  ["Pangaea","About 335 to 175 million years ago nearly all land was joined as one supercontinent. When Africa pushed into North America to make it, the Appalachians rose, then far taller than today. The rock under Spartanburg sat near the equator, in the middle of the continent.",250],
+  ["Breaking up","About 200 million years ago Pangaea began to rip apart. Huge lava floods poured out along the cracks, and the Atlantic was born. Over the next 100 million years Gondwana also split into South America, Africa, India, Antarctica and Australia.",180],
+  ["India's sprint","India broke away from Gondwana and raced north across the ocean. When it hit Asia about 50 million years ago, the crust crumpled into the Himalaya and the Tibetan Plateau. India is still pushing north about 4–5 cm a year, so Everest keeps rising.",60],
+  ["The evidence","In 1912 Alfred Wegener noticed that the coasts of South America and Africa fit like puzzle pieces. The same fossils (the small reptile Mesosaurus, the fern Glossopteris) are found on continents now oceans apart. The same rock belts continue across oceans: the Appalachians match mountains in Scotland and Norway. Later, magnetic stripes on the seafloor proved new ocean floor is made at mid-ocean ridges."],
+  ["How this globe is made","Continents are today's shapes, moved back along the paths in a published plate model (Merdith and others, 2021, run through GPlates). Ancient positions come from rock magnetism, seafloor ages and matching geology. They get less certain further back, especially east–west. Coastlines and mountains are drawn as they are now; real ancient coasts changed with sea level."]];
+const DQUIZ=[["About how fast do plates move?",["2–10 cm a year, about as fast as fingernails grow","About 1 metre a year","About 1 km a year","They don't move"],0,"Slow, but 5 cm a year for 100 million years is 5,000 km."],
+  ["What was Pangaea?",["A supercontinent made of nearly all the land","An ancient ocean","A giant volcano","The first animal on land"],0,"Its ocean was Panthalassa."],
+  ["Which ocean opened when Pangaea broke apart and is still getting wider?",["Atlantic","Pacific","Arctic","Indian"],0,"About 2.5 cm wider every year."],
+  ["What did India crashing into Asia build?",["The Himalaya and Tibet","The Andes","The Alps","The Appalachians"],0,"The collision started about 50 million years ago and is still going."],
+  ["Mesosaurus fossils are found in both Brazil and South Africa. Why?",["Those lands were joined when it lived","It swam across the Atlantic","People carried the bones","It could fly"],0,"It lived in lakes and couldn't cross an ocean."],
+  ["250 million years ago, the rock under Spartanburg was near…",["The equator","The North Pole","The South Pole","Exactly where it is now"],0,"About 4°N, in the middle of Pangaea."],
+  ["Who proposed continental drift in 1912?",["Alfred Wegener","Charles Darwin","Isaac Newton","Marie Curie"],0,"Few believed him until seafloor evidence arrived in the 1960s."]];
+function mkQuiz(box,QZ,key){let i=0,score=0,answered=false;const order=QZ.map(q=>{const o=q[1].map((t,k)=>[t,k===q[2]]);for(let k=o.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[o[k],o[j]]=[o[j],o[k]];}return o;});
+  const draw=()=>{if(i>=QZ.length){const best=+(recall(key)||0);if(score>best)store(key,score);
+      box.innerHTML=`<p class="big">${score} / ${QZ.length}</p><p>${score===QZ.length?"Perfect!":score>=QZ.length-2?"Nicely done.":"Read the lessons above and try again."} Best: ${Math.max(score,best)} / ${QZ.length}</p><div class="layers"><button data-again>Try again</button></div>`;
+      box.querySelector("[data-again]").onclick=()=>mkQuiz(box,QZ,key);return;}
+    const q=QZ[i];answered=false;
+    box.innerHTML=`<p class="dim">Question ${i+1} of ${QZ.length} · score ${score}</p><p>${esc(q[0])}</p><div class="qz">${order[i].map((o,k)=>`<button data-a="${k}">${esc(o[0])}</button>`).join("")}</div><p class="qwhy" hidden></p>`;
+    box.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(answered)return;answered=true;const ok=order[i][+b.dataset.a][1];if(ok)score++;
+      box.querySelectorAll("[data-a]").forEach(x=>{const r=order[i][+x.dataset.a][1];if(r)x.classList.add("right");else if(x===b)x.classList.add("wrong");});
+      const w=box.querySelector(".qwhy");w.hidden=false;w.textContent=(ok?"Right. ":"Not quite. ")+q[3];
+      const nx=document.createElement("button");nx.textContent=i+1<QZ.length?"Next question":"See score";nx.className="qnext";nx.onclick=()=>{i++;draw();};box.appendChild(nx);});};
+  draw();}
+function driftUI(){if(!$("dfT"))return;const T=drift.on?drift.T:0;$("dfT").value=Math.round(T);$("dfTO").textContent=T<0.5?"Today":Math.round(T)+" Ma";
+  $("dfAge").textContent=T<0.5?"Today":fmtMa(T);$("dfEra").textContent=eraName(T)+(T>=195?" · Pangaea":"");
+  $("dfPlay").textContent=drift.play?"❚❚ Pause":"▶ Play to today";
+  if(drift.ready&&T>=0.5){const s=paleoLL(HOME.lat,HOME.lon);$("dfHome").textContent=`${HOME.name} was at ${fmtLL(s.lat,s.lon,1)} · ${climateBelt(s.lat).toLowerCase()}`;}
+  else $("dfHome").textContent=`Move the slider to rewind the continents.`;}
+function renderDrift(open=true){
+  openSheet("",`<p class="sect">Ancient Earth: continental drift</p>
+  <div class="readout"><div class="big" id="dfAge">Today</div><div class="dim" id="dfEra">—</div><div class="num" id="dfHome" style="margin-top:4px">—</div></div>
+  <div class="ctl"><label for="dfT">Millions of years ago</label><input id="dfT" type="range" min="0" max="250" step="1" value="${Math.round(drift.T)}" aria-label="Millions of years ago"><output id="dfTO">—</output></div>
+  <div class="layers"><button id="dfPlay">▶ Play to today</button><button id="dfNow">Back to today</button></div>
+  <p class="sect">Key moments</p>
+  <div class="layers">${MOMENTS.map((m,i)=>`<button data-mo="${i}">${esc(m[1])}<br><small style="color:var(--ink-dim)">${m[0]?m[0]+" million years ago":"now"}</small></button>`).join("")}</div>
+  <p id="dfNote" class="keys" style="margin:-4px 0 12px">Tap a moment to jump there. Tap a continent name or any spot on the ancient globe to see where it was and where that rock is today.</p>
+  <p class="sect">Lessons</p>
+  ${DLESSONS.map((l,i)=>`<details class="lesson"><summary>${esc(l[0])}</summary><p>${esc(l[1])}</p>${l[2]!==undefined?`<button data-ls="${i}">Show me (${l[2]} million years ago)</button>`:""}</details>`).join("")}
+  <p class="sect" style="margin-top:14px">Quiz: continental drift</p><div id="dfQuiz" class="quiz"></div>
+  <p class="keys">Plate positions: Merdith et al. (2021), "Extending full-plate tectonic models into deep time", Earth-Science Reviews, run through the GPlates Web Service (EarthByte, University of Sydney). Saved once into the app, so this tab works offline. Heights for shading: the app's own elevation map. Ice: the Antarctic ice sheet forms from 34 million years ago and is full size by about 14 million; Greenland's ice and year-round Arctic sea ice appear about 2.7 million years ago.</p>`,"drift",open);
+  const sl=$("dfT");sl.oninput=()=>{drift.play=false;setDriftT(+sl.value);};
+  $("dfPlay").onclick=async()=>{if(drift.play){drift.play=false;driftUI();return;}
+    if(!drift.on||drift.T<1){await setDriftT(250,{fly:[HOME.lat,HOME.lon],dist:3.4});}drift.want=drift.T;drift.play=drift.on;driftUI();};
+  $("dfNow").onclick=()=>{drift.play=false;setDriftT(0);toast("Back to today's Earth");};
+  $("pane-drift").querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{const m=MOMENTS[+b.dataset.mo];drift.play=false;
+    setDriftT(m[0],{fly:[m[3].lat,m[3].lon],dist:m[0]===34?2.6:3.2});if(!m[0])flyTo(HOME.lat,HOME.lon,3.2,0,0);$("dfNote").textContent=m[2];});
+  $("pane-drift").querySelectorAll("[data-ls]").forEach(b=>b.onclick=()=>{drift.play=false;setDriftT(DLESSONS[+b.dataset.ls][2],{fly:[HOME.lat,HOME.lon],dist:3.4});});
+  mkQuiz($("dfQuiz"),DQUIZ,"quiz.drift");driftUI();}
+
 /* ============================ boot ============================ */
 let borders,volcPts,activePlumes,allPlumes;
 function ensureAllPlumes(){if(allPlumes)return;const idx=[];for(let i=0;i<VT;i++)idx.push(i);allPlumes=buildPlumes(idx,isMobile?2:3,isMobile?2:3);scene.add(allPlumes);}
@@ -1361,7 +1567,7 @@ function ensureAllPlumes(){if(allPlumes)return;const idx=[];for(let i=0;i<VT;i++
   borders=buildBorders();scene.add(borders);
   volcPts=buildVolcPoints();scene.add(volcPts);
   const act=[];for(let i=VN;i<VT;i++)if(vKind[i]>1.9)act.push(i);activePlumes=buildPlumes(act,40,40);scene.add(activePlumes);
-  applyLayers();renderLayers(false);renderMoon(false);fitStage();$("boot").remove();loadBase();loadMoon();loadEarthMaps();
+  applyLayers();renderLayers(false);renderMoon(false);renderDrift(false);fitStage();$("boot").remove();loadBase();loadMoon();loadEarthMaps();
   toast("Drag to spin · wheel or pinch to zoom · keys & controller under Layers");
   requestAnimationFrame(loop);})();
 
@@ -1377,9 +1583,10 @@ function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
   const s=sunInfo(state.simT),sd=dirLL(s.lat,s.lon);U.sunDir.value.copy(sd);U.noonLon.value=s.lon;
   updateMoon();
   updateCamera();camera.near=Math.max(1e-6,state.dist*0.002);camera.updateProjectionMatrix();
-  sunSprite.position.copy(sd).multiplyScalar(900);sunSprite.visible=state.sunMode&&!occluded(sunSprite.position);
+  sunSprite.position.copy(sd).multiplyScalar(900);sunSprite.visible=state.sunMode&&!drift.on&&!occluded(sunSprite.position);
   U.camDir.value.copy(camera.position).normalize();
-  if(pinLL){surfPoint(pinLL.lat,pinLL.lon,0.0004,pin.position);pin.visible=facing(pin.position);}else pin.visible=false;
+  driftStep(now,dt);
+  if(pinLL&&!drift.on){surfPoint(pinLL.lat,pinLL.lon,0.0004,pin.position);pin.visible=facing(pin.position);}else pin.visible=false;
   if(moonPinLL&&state.moon){moonSurf(moonPinLL.lat,moonPinLL.lon,0.0004,moonPin.position);moonPin.visible=moonFacing(moonPin.position)&&!occluded(moonPin.position);}else moonPin.visible=false;
   // satellites
   if(state.sats){const g=gmstRad(state.simT);satGroup.rotation.y=-g;const tsec=(state.simT-EPOCH)/1000;
@@ -1390,8 +1597,8 @@ function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
     satGeom.attributes.position.needsUpdate=true;}
   const pxr=renderer.getPixelRatio();satMat.uniforms.pxr.value=pxr*(state.dist<1?1.25:1);
   volcU.pxScale.value=pxr*(isMobile?9:11);
-  if(state.body==="earth")updateDetail(now);
-  updateImagery(now);
+  if(state.body==="earth"&&!drift.on)updateDetail(now);
+  if(!drift.on)updateImagery(now);
   renderer.render(scene,camera);
   updateLabels();
   if(now-hudT>120){hud();hudT=now;}

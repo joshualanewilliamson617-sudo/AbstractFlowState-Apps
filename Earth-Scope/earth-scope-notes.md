@@ -13,6 +13,14 @@ Read this first in every Earth Scope session; update it at the end.
   - `day-8k.jpg`: Blue Marble NG, **December 2004**, with topography and bathymetry. Made from `world.topo.bathy.200412.3x21600x10800.jpg`, the same edition as the built-in 4k map.
   - `night-8k.jpg`: Black Marble 2016 (`BlackMarble_2016_3km.jpg`).
   - The built-in 4k maps inside index.html stay: Phone uses them, and they're the fallback if a file fails to load.
+- `drift/` (added 2026-12-05): continental drift data from the GPlates Web Service (gws.gplates.org), plate model **MERDITH2021**, downloaded once:
+  - `plates.png`: 360×180, 1° cells, plate index = R*256+G (1-based into `pids`; 0 = not continent).
+    - A cell counts as continent if its highest point is above −200 m.
+    - Removed: isolated volcanic islands (mostly deep ocean around them) and Iceland, both too young for old maps.
+  - `rotations.json`: `{times 0..250 step 5, pids, euler[t][plate] = [pole lon, pole lat, angle°]}`.
+    - Rotating today's point about that pole gives its position then.
+    - Checked against GPlates' own `reconstruct_points` to 4 decimals.
+  - Script not in repo: it used `assign_points_plate_ids` (POST, 1° grid) and `rotation/get_euler_pole_and_angle`.
 - `moon/` (added 2026-12-05): NASA LRO data from the SVS CGI Moon Kit (svs.gsfc.nasa.gov/4720), downloaded once and shrunk:
   - `color-2k/4k/8k.jpg`: LROC WAC colour (2019 "lroc_color_poles" version). 8k is not used yet; it's kept for the Max quality setting.
   - `normal-2k/4k.jpg`: slopes made from the LOLA 16 px/deg heights. RGB = (east, north, up) × 0.5 + 0.5, at true scale.
@@ -45,6 +53,7 @@ Read this first in every Earth Scope session; update it at the end.
   - assets.science.nasa.gov (NASA Visible Earth): **approved** 2026-12-05 as a one-time download into `earth/`.
   - gibs.earthdata.nasa.gov: **approved** 2026-12-05 for live tiles on Balanced and Max only, never on Phone.
     - I sent two header-only checks to it before asking. The user was told, and I promised to ask before contacting any new site.
+  - gws.gplates.org: **approved** 2026-12-05 as a one-time download into `drift/`.
 - Keep all controls in the sidebar (nothing over the globe). The right-click menu stays disabled on the canvas.
 
 ## Stage plan (Dec 2026 request)
@@ -69,6 +78,31 @@ Read this first in every Earth Scope session; update it at the end.
    - **Anisotropic filtering:** all loaded textures and tile mosaics, capped by Quality (4 / 8 / 16).
    - three.js r128 has no `Texture.userData`, so 8k textures carry `_src` instead.
 
+## Polar History & Ice Loss request (Dec 2026)
+The user asked to add it to the "Continental Drift lessons". None existed, so they chose to build the drift basics first (stage A), then Polar History (stage B).
+- **Stage A, done 2026-12-05: Drift tab** (`drift` object, `renderDrift`, `setDriftT`, `driftGen`):
+  - Time slider 0–250 Ma, Play (10 Myr/s to today), 8 key moments, 6 lessons (`DLESSONS`) and a 7-question quiz.
+  - Quiz uses a reusable `mkQuiz(box, questions, storeKey)`; it shuffles the answers and saves the best score.
+  - How the map is drawn:
+    - On first use, today's continents and shelves (height > −200 m) are sampled at 1024 (phone) or 2048 wide.
+    - Each sample is rotated by its plate's quaternion (slerp between 5 Myr steps) and splatted onto a canvas. The splat is wider near the poles, then 1-pixel cracks are filled.
+    - The canvas goes onto a plain sphere (`driftMat`). Alpha 0 = ocean.
+  - While drift is on:
+    - Hidden: Earth mesh, borders, volcanoes, satellites, the pin and the sun sprite. No terrain detail or tiles load.
+    - The camera target is the unit sphere.
+    - Labels: continent names and Spartanburg, moved with their plates.
+    - Clicking shows the ancient position, the climate belt, and where that rock is today (`drift.src` maps pixel to sample).
+  - Ice rules:
+    - Antarctica (today lat < −60): none before 34 Ma, then highlands first, all of it by 14 Ma (`antIceH`).
+    - Greenland (plate 102, h > 450 m): from 2.7 Ma.
+    - Arctic sea-ice cap (shader `seaIce`): full from 2.7 Ma, faint 2.7–34 Ma.
+  - Colours are by height, not the photo, so there's no modern ice or vegetation. Today's high mountains are drawn grey-brown, not snowy.
+  - Grid lines use the smooth value for width (`lineAA(lat/30.0, …)`). The older Earth and Moon grid shaders use `fract(...)` inside `fwidth`, which makes faint seams halfway between lines. That's probably the cause of the "dashed Moon grid".
+  - Tested headless: no JS errors. Spartanburg at 250 Ma = 4.5°N 13.8°W, the same as GPlates.
+- **Stage B, to do:**
+  - Polar lessons and the LGM moment (needs an ice-sheet outline source: ask first).
+  - NSIDC sea ice (ask), GRACE mass loss (ask), current snow cover, the NOAA magnetic pole path (ask), a reversal lesson and the polar quiz.
+
 ## Testing
 - Headless Edge needs a local server, because the textures are fetched: `python -m http.server 8765` in `Earth-Scope/`.
 - Copy the page to `__test.html` with a harness:
@@ -80,4 +114,5 @@ Read this first in every Earth Scope session; update it at the end.
   - In the test copy, replace the `isMobile` line with `const isMobile=true;` (fewer segments, 2k maps).
   - Use `--window-size=700,500`, rAF every 250 ms and `--virtual-time-budget=90000`. That takes ~8 minutes in the foreground with `timeout 580`.
   - Write results into attributes after every step, so a cut-off run still shows how far it got.
+- The data in `drift/` loads lazily. In tests, call `driftLoad()` in the wait loop and wait for `drift.ready`, or the shots happen before it's loaded.
 - Delete `__test.html` afterwards.
