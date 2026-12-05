@@ -211,11 +211,22 @@ const state={
 };
 const HOME={lat:34.95,lon:-81.93,name:"Spartanburg, SC"};
 const isMobile=matchMedia("(pointer:coarse)").matches||Math.min(innerWidth,innerHeight)<600;
+// Quality presets (Layers tab). Balanced is the default; the choice is remembered on this device.
+const QUAL={
+  phone:{name:"Phone",pxr:1.25,seg:384,moonSeg:256,patch:128,earth:4,night:4,moon:2,tiles:0,aniso:4,
+    about:"Lightest: built-in 4k Earth maps, 2k Moon, no live map tiles, fewer triangles. Use this if the app stutters or your phone gets warm."},
+  balanced:{name:"Balanced",pxr:isMobile?1.5:1.75,seg:isMobile?512:768,moonSeg:384,patch:isMobile?160:192,earth:8,night:4,moon:4,tiles:isMobile?4:6,aniso:8,
+    about:"8k Earth daytime map (~5 km per pixel), 4k Moon, and live NASA map tiles (down to ~500 m) when you zoom in."},
+  max:{name:"Max",pxr:2,seg:1024,moonSeg:512,patch:256,earth:8,night:8,moon:8,tiles:8,aniso:16,
+    about:"Sharpest: 8k day and night-lights maps, 8k Moon, a bigger patch of live tiles and the densest close-up mesh. Needs a decent graphics chip."}};
+let quality=(()=>{const q=recall("quality");return QUAL[q]?q:"balanced";})();
+const Q=()=>QUAL[quality];
 
 /* ============================ renderer ============================ */
 const canvas=$("globe");
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.6:2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,Q().pxr));
+const MAXTEX=renderer.capabilities.maxTextureSize,MAXANI=renderer.capabilities.getMaxAnisotropy();
 const stage=$("stage");let VW=stage.clientWidth||innerWidth,VH=stage.clientHeight||innerHeight,SX=0,SY=0;
 renderer.setSize(VW,VH,false);
 const scene=new THREE.Scene();
@@ -226,10 +237,10 @@ if(window.ResizeObserver)new ResizeObserver(fitStage).observe(stage);addEventLis
 
 /* ============================ textures ============================ */
 const loader=new THREE.TextureLoader();
-function tex(src,opts={}){return new Promise(res=>loader.load(src,t=>{t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+function tex(src,opts={}){return new Promise((res,rej)=>loader.load(src,t=>{t.anisotropy=Math.min(MAXANI,Q().aniso);    // sharp at grazing angles near the globe's edge
   if(opts.nearestMip===false){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;}
   if(opts.exact){t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.NearestFilter;t.anisotropy=1;}
-  t.wrapS=THREE.RepeatWrapping;res(t);}));}
+  t.wrapS=THREE.RepeatWrapping;res(t);},undefined,e=>rej(e)));}
 
 /* height lookup in JS (same encoding as the shader) */
 let HDATA=null,HW=0,HH=0;
@@ -298,6 +309,8 @@ const U={hTex:{value:null},hSize:{value:new THREE.Vector2(2160,1080)},exag:{valu
   d1Tex:{value:blankTex},d2Tex:{value:blankTex},d1Rect:{value:new THREE.Vector4(0,0,1,1)},d2Rect:{value:new THREE.Vector4(0,0,1,1)},
   d1Size:{value:new THREE.Vector2(1,1)},d2Size:{value:new THREE.Vector2(1,1)},d1On:{value:0},d2On:{value:0},
   d1In:{value:new THREE.Vector2(0,0)},d2In:{value:new THREE.Vector2(0,0)},level:{value:0},
+  iDay:{value:blankTex},iDayRect:{value:new THREE.Vector4(0,0,1,1)},iDaySize:{value:new THREE.Vector2(1,1)},iDayOn:{value:0},
+  iNight:{value:blankTex},iNightRect:{value:new THREE.Vector4(0,0,1,1)},iNightSize:{value:new THREE.Vector2(1,1)},iNightOn:{value:0},
   dayTex:{value:null},nightTex:{value:null},drainTex:{value:null},
   sunDir:{value:new THREE.Vector3(1,0,0)},sunMode:{value:1},night:{value:1},grid:{value:0},
   camDir:{value:new THREE.Vector3()},noonLon:{value:0},texel:{value:new THREE.Vector2(1/2048,1/1024)},time:{value:0}};
@@ -324,6 +337,8 @@ fragmentShader:`#include <common>
 ${GLSL_H}
 uniform sampler2D dayTex,nightTex,drainTex; uniform vec3 sunDir,camDir; uniform float sunMode,night,grid,noonLon,time; uniform vec2 texel;
 uniform float level; uniform vec2 d1In,d2In;
+uniform sampler2D iDay,iNight; uniform vec4 iDayRect,iNightRect; uniform vec2 iDaySize,iNightSize; uniform float iDayOn,iNightOn;
+float tileW(vec2 t,vec2 sz){ if(t.x<0.0||t.x>1.0||t.y<0.0||t.y>1.0) return 0.0; vec2 m=min(t,1.0-t)*sz; return clamp(min(m.x,m.y)/48.0,0.0,1.0); }
 bool inside(vec2 uv,vec4 r,vec2 inset){ float lat=uv.y*180.0-90.0, lon=mod(uv.x*360.0-180.0-r.y,360.0);
   return lat>r.x+inset.x && lat<r.x+r.z-inset.x && lon>inset.y && lon<r.w-inset.y; }
 varying vec2 vUv; varying vec3 vPos;
@@ -346,6 +361,8 @@ void main(){
   float rel=max(exag,4.0);
   vec3 n=normalize(up - east*(hE/dxm)*rel - north*(hN/dym)*rel);
   vec3 day=texture2D(dayTex,uv).rgb, dr=texture2D(drainTex,uv).rgb;
+  vec2 tD=rectT(uv,iDayRect); vec3 dTile=texture2D(iDay,tD).rgb;        // live NASA tiles for the area in view, faded in at their edges
+  if(iDayOn>0.5) day=mix(day,dTile,tileW(tD,iDaySize));
   vec3 col;
   if(wet){
     float wd=seaLevel-h;
@@ -364,8 +381,11 @@ void main(){
     vec3 lit=col*(0.06+1.05*diff*smoothstep(-0.05,0.15,mu)+0.10*dayAmt);
     // twilight tint
     lit+=vec3(0.30,0.12,0.04)*exp(-pow(mu/0.07,2.0))*0.25;
-    if(wet){ vec3 Hh=normalize(sunDir+V); lit+=vec3(1.0,0.93,0.8)*pow(max(dot(up,Hh),0.0),90.0)*0.55*dayAmt; }
-    if(night>0.5 && !wet && h>=0.0){ vec3 nl=texture2D(nightTex,uv).rgb; lit+=nl*vec3(1.0,0.85,0.6)*1.25*(1.0-dayAmt); }
+    if(wet){ vec3 Hh=normalize(sunDir+V); float nh=max(dot(up,Hh),0.0);
+      lit+=vec3(1.0,0.93,0.8)*(pow(nh,90.0)*0.55+pow(nh,14.0)*0.06)*dayAmt;                       // sun glint: sharp core + soft sheen
+      lit+=vec3(0.10,0.17,0.26)*pow(1.0-max(dot(up,V),0.0),4.0)*0.45*dayAmt; }                     // sky reflected at low angles (Fresnel)
+    vec2 tN=rectT(uv,iNightRect); vec3 nTile=texture2D(iNight,tN).rgb;
+    if(night>0.5 && !wet && h>=0.0){ vec3 nl=texture2D(nightTex,uv).rgb; if(iNightOn>0.5) nl=mix(nl,nTile,tileW(tN,iNightSize)); lit+=nl*vec3(1.0,0.85,0.6)*1.25*(1.0-dayAmt); }
     col=lit;
   } else {
     vec3 L=normalize(camDir+north*0.55+east*0.35);
@@ -668,7 +688,7 @@ void main(){
   gl_FragColor=vec4(col,1.0);
 }`});
 const moonSys=new THREE.Group();scene.add(moonSys);            // inertial frame, spun by -GMST like the satellites
-const moon=new THREE.Mesh(buildSphere(isMobile?384:512),moonMat);moon.scale.setScalar(MR);moon.frustumCulled=false;moonSys.add(moon);
+const moon=new THREE.Mesh(buildSphere(Q().moonSeg),moonMat);moon.scale.setScalar(MR);moon.frustumCulled=false;moonSys.add(moon);
 const moonW=new THREE.Vector3(),moonQ=new THREE.Quaternion();
 let MH=null,MHW=0,MHH=0,moonOrbitT=null,moonOrbitClose=null,moonTexState="loading";
 const moonOrbitLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xd8d2c4,transparent:true,opacity:.35,depthWrite:false}));
@@ -699,13 +719,18 @@ function moonBlocks(v){if(!state.moon)return false;const o=camera.position,d=_fc
 function moonFacing(v){return _fn.copy(v).sub(moonW).dot(_fc.copy(camera.position).sub(v))>0;}
 function moonLocalLL(v){const l=moon.worldToLocal(v.clone()),r=l.length();return{lat:Math.asin(l.y/r)/D2R,lon:Math.atan2(-l.z,l.x)/D2R,r};}
 function moonPx(){return MR/Math.max(1e-6,camera.position.distanceTo(moonW))*(VH/2)/Math.tan(camera.fov*D2R/2);}
-async function loadMoon(){const big=!isMobile;
-  try{const [col,nor,hImg]=await Promise.all([tex(`moon/color-${big?4:2}k.jpg`),tex(`moon/normal-${big?4:2}k.jpg`),loadImg("moon/height.png")]);
-    const[c]=mkCanvas(hImg.width,hImg.height);c.getContext("2d").drawImage(hImg,0,0);const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
-    MHW=c.width;MHH=c.height;MH=new Float32Array(MHW*MHH);for(let i=0;i<MHW*MHH;i++)MH[i]=d[i*4]*256+d[i*4+1]-11000;
-    MU_.mCol.value=col;MU_.mNor.value=nor;MU_.mHgt.value=exactTex(c,true);MU_.mHSize.value.set(MHW,MHH);TER.cache.delete("moon/height.png");
-    moonTexState=`LROC ${big?4:2}k colour · LOLA ${(10917/MHW).toFixed(1)} km heights`;
-  }catch(e){console.warn("moon maps not loaded",e);moonTexState="maps failed to load (plain grey Moon)";}}
+let moonK=0;
+async function loadMoon(){const k=Math.min(Q().moon,MAXTEX>=8192?8:4,MAXTEX>=4096?4:2);if(k===moonK)return;moonK=k;
+  try{const [col,nor]=await Promise.all([tex(`moon/color-${k}k.jpg`),tex(`moon/normal-${Math.min(k,4)}k.jpg`)]);
+    if(k!==moonK){col.dispose();nor.dispose();return;}                         // quality changed while loading
+    if(!MH){const hImg=await loadImg("moon/height.png");
+      const[c]=mkCanvas(hImg.width,hImg.height);c.getContext("2d").drawImage(hImg,0,0);const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+      MHW=c.width;MHH=c.height;MH=new Float32Array(MHW*MHH);for(let i=0;i<MHW*MHH;i++)MH[i]=d[i*4]*256+d[i*4+1]-11000;
+      MU_.mHgt.value=exactTex(c,true);MU_.mHSize.value.set(MHW,MHH);TER.cache.delete("moon/height.png");}
+    for(const u of[MU_.mCol,MU_.mNor])if(u.value!==greyTex&&u.value!==flatNor)u.value.dispose();
+    MU_.mCol.value=col;MU_.mNor.value=nor;
+    moonTexState=`LROC ${k}k colour · LOLA ${(10917/MHW).toFixed(1)} km heights`;
+  }catch(e){console.warn("moon maps not loaded",e);moonK=0;if(!MH)moonTexState="maps failed to load (plain grey Moon)";}}
 const sunSprite=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");const gr=g.createRadialGradient(64,64,0,64,64,64);
   gr.addColorStop(0,"rgba(255,250,235,1)");gr.addColorStop(.15,"rgba(255,235,190,.9)");gr.addColorStop(1,"rgba(255,200,120,0)");g.fillStyle=gr;g.fillRect(0,0,128,128);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(90,90,1);scene.add(s);return s;})();
@@ -1012,6 +1037,9 @@ function renderLayers(open=true){
   <div class="lk-row"><button type="button" id="lkView">Use view center</button><button type="button" id="lkClear"${pinLL?"":" hidden"}>Remove pin</button></div>
   <output id="lkMsg" for="lkIn">Decimal (34.9496, -81.9321) or degrees-minutes-seconds (34°56'59"N 81°55'56"W). Use N/S/E/W or a minus sign for south and west.</output>
   ${TERRAIN?`<p class="sect">Fine-detail places (≈${Math.round(111320/TERRAIN.hotPpd)} m)</p><div class="layers">${TERRAIN.hot.map((h,i)=>`<button data-hot="${i}">${esc(h.name)}<br><small style="color:var(--ink-dim)">${esc(h.group)}</small></button>`).join("")}</div>`:""}
+  <p class="sect">Quality</p>
+  <div class="seg mseg" role="group" aria-label="Quality">${Object.keys(QUAL).map(q=>`<button data-q="${q}" aria-pressed="${q===quality}">${QUAL[q].name}</button>`).join("")}</div>
+  <p class="keys" style="margin:-6px 0 12px">${esc(Q().about)}${MAXTEX<8192&&Q().earth===8?" This device's graphics chip can't hold 8k pictures, so it uses 4k.":""}</p>
   <p class="sect">Layers</p><div class="layers">${b}</div>
   <div class="ctl"><label for="exag">Relief</label><input id="exag" type="range" min="1" max="60" step="1" value="${state.exag}"><output id="exagO">${state.exag}× vertical</output></div>
   <div class="ctl"><label for="sea">Sea level</label><input id="sea" type="range" min="-11000" max="200" step="50" value="${Math.round(state.seaTarget)}"><output id="seaO">${Math.round(state.seaTarget).toLocaleString()} m</output></div>
@@ -1022,8 +1050,9 @@ function renderLayers(open=true){
   <b>Controller</b> left stick move · right stick turn/tilt · RT/LT zoom · A inspect · B drain · X erupt · Y layers · LB/RB time · D-pad up/down poles · D-pad left/right Moon<br>
   <b>Touch</b> drag to move · pinch to zoom · twist to turn · two-finger drag to tilt<br>
   <b>Sidebar</b> L opens Layers · Esc hides the sidebar · ‹ Controls brings it back</div>
-  <p class="keys">Elevation: AWS Terrain Tiles (Mapzen/Tilezen), real metres: land from the SRTM space-shuttle radar mission and national surveys, seafloor from ETOPO1/GEBCO (satellite altimetry and ship sonar). About 9.8 km worldwide, about 2.3 km when you zoom in, and about 108 m in the fine-detail places. NOAA ETOPO1 is the built-in fallback. Imagery: NASA Blue Marble & Black Marble; seafloor shading from NASA shaded-relief bathymetry; Natural Earth coastlines and borders; OpenStreetMap volcano locations. Earth is drawn as the WGS-84 ellipsoid; satellites are at true distance and size, and so is the Moon unless you pick Close-up in the Moon tab.</p>`,"layers",open);
+  <p class="keys">Elevation: AWS Terrain Tiles (Mapzen/Tilezen), real metres: land from the SRTM space-shuttle radar mission and national surveys, seafloor from ETOPO1/GEBCO (satellite altimetry and ship sonar). About 9.8 km worldwide, about 2.3 km when you zoom in, and about 108 m in the fine-detail places. NOAA ETOPO1 is the built-in fallback. Imagery: NASA Blue Marble (December 2004, 8k in Balanced and Max) & Black Marble (2016); when you zoom in on Balanced or Max, live NASA GIBS tiles (Blue Marble August 2004 and Black Marble 2016, down to ~500 m per pixel) load for just the area in view; seafloor shading from NASA shaded-relief bathymetry; Natural Earth coastlines and borders; OpenStreetMap volcano locations. Earth is drawn as the WGS-84 ellipsoid; satellites are at true distance and size, and so is the Moon unless you pick Close-up in the Moon tab.</p>`,"layers",open);
   $("ly-body").querySelectorAll("[data-k]").forEach(btn=>btn.onclick=()=>toggle(btn.dataset.k));
+  $("ly-body").querySelectorAll("[data-q]").forEach(btn=>btn.onclick=()=>setQuality(btn.dataset.q));
   $("ly-body").querySelectorAll("[data-hot]").forEach(btn=>btn.onclick=()=>{const h=TERRAIN.hot[+btn.dataset.hot];leaveMoon(false);
     flyTo((h.s+h.n)/2,(h.w+h.e)/2,0.014,45,0);toast(`Flying to ${h.name} · fine detail loads as you arrive`);if(!wide())closeSide();});
   $("exag").oninput=e=>{state.exag=+e.target.value;$("exagO").textContent=state.exag+"× vertical";};
@@ -1163,7 +1192,7 @@ function hud(){const onM=state.body==="moon",h=onM?moonH(state.lat,state.lon):he
   const s=sunInfo(state.simT);$("sun").textContent=`Sun over ${fmtLL(s.lat,s.lon)}`+(state.speed>1?` · ×${state.speed.toLocaleString()}`:"");
   if(sheetMode==="moon"&&document.body.classList.contains("sb-open"))moonReadout();
   const f=$("feed");if(onM){const p=moonPhase(state.simT);f.className="num";f.textContent=`Moon · ${p.name} · ${Math.round(p.frac*100)}% lit · relief ${state.moonRelief}× · ${moonTexState}`;return;}
-  f.textContent=`Relief ${state.exag}× · Sea ${Math.round(state.sea).toLocaleString()} m · Terrain ${TER.status}`+(state.eruptAll?" · ALL ERUPTING":"");f.className=state.eruptAll||state.sea<-50?"num warn":"num";}
+  f.textContent=`Relief ${state.exag}× · Sea ${Math.round(state.sea).toLocaleString()} m · Terrain ${TER.status} · Map ${IMT.status||earthMaps.day}`+(state.eruptAll?" · ALL ERUPTING":"");f.className=state.eruptAll||state.sea<-50?"num warn":"num";}
 
 /* ============================ labels per frame ============================ */
 function updateLabels(){const show=state.labels;const onE=state.body==="earth",mpx=state.moon?moonPx():0;
@@ -1188,7 +1217,7 @@ function loadImg(url){const C=TER.cache;if(C.has(url)){const v=C.get(url);C.dele
 function decodeCanvas(c){const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,n=c.width*c.height,f=new Float32Array(n),o=TERRAIN.offset;
   for(let i=0;i<n;i++)f[i]=d[i*4]*256+d[i*4+1]-o;return f;}
 function mkCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});g.imageSmoothingEnabled=false;return [c,g];}
-const PATCH_N=isMobile?160:256;
+let PATCH_N=Q().patch;
 function patchGeom(D,N){const S=N+3,pos=new Float32Array(S*S*3),uv=new Float32Array(S*S*2),sk=new Float32Array(S*S),idx=[],v=new THREE.Vector3();
   let p=0,q=0,k=0;for(let j=0;j<S;j++){const jj=Math.min(N,Math.max(0,j-1)),lat=D.latS+D.dLat*(1-jj/N);
     for(let i=0;i<S;i++){const ii=Math.min(N,Math.max(0,i-1)),lon=D.lonW+D.dLon*ii/N;dirLL(lat,lon,v);
@@ -1253,6 +1282,71 @@ async function loadBase(){if(!TERRAIN)return;try{const img=await loadImg(TERRAIN
     U.texel.value.set(1/c.width,1/c.height);U.hSize.value.set(c.width,c.height);if(old)old.dispose();TER.base="aws";TER.cache.delete(TERRAIN.base.file);
     TER.status=`${(40075/c.width).toFixed(1)} km`;}catch(e){console.warn("base terrain not loaded; using built-in ETOPO1",e);}}
 
+/* ============================ quality + sharper Earth maps ============================ */
+const BUILT={day:null,night:null};                                // the built-in 4k maps (always kept, used by Phone and as a fallback)
+const earthMaps={day:"built-in 4k",night:"built-in 4k"};
+async function loadEarthMaps(){
+  for(const k of["day","night"]){const want=Q()[k==="day"?"earth":"night"]===8&&MAXTEX>=8192?`earth/${k}-8k.jpg`:null,u=U[k+"Tex"];
+    if((u.value&&u.value._src||null)===want)continue;
+    let t=BUILT[k];if(want){try{t=await tex(want);t._src=want;}catch(e){console.warn("8k map not loaded",want,e);t=BUILT[k];}}
+    const want2=Q()[k==="day"?"earth":"night"]===8&&MAXTEX>=8192?`earth/${k}-8k.jpg`:null;
+    if(want2!==want){if(t!==BUILT[k])t.dispose();continue;}            // quality changed while this was loading
+    if(u.value&&u.value!==BUILT[k]&&u.value!==t)u.value.dispose();
+    u.value=t;earthMaps[k]=t===BUILT[k]?"built-in 4k":"8k";}
+  clearImagery();}                                                  // re-fill tile mosaics on top of the new base
+function setQuality(q){if(!QUAL[q]||q===quality)return;quality=q;store("quality",q);const P=Q();
+  renderer.setPixelRatio(Math.min(devicePixelRatio,P.pxr));fitStage();
+  if(earth){earth.geometry.dispose();earth.geometry=buildSphere(P.seg);}
+  moon.geometry.dispose();moon.geometry=buildSphere(P.moonSeg);
+  PATCH_N=P.patch;setDetail(0,null);setDetail(1,null);TER.last=0;    // terrain patches rebuild at the new density
+  for(const tx of[U.dayTex.value,U.nightTex.value,U.drainTex.value,MU_.mCol.value,MU_.mNor.value])if(tx&&tx.image&&tx.anisotropy>1){tx.anisotropy=Math.min(MAXANI,P.aniso);tx.needsUpdate=true;}
+  loadEarthMaps();loadMoon();renderLayers(false);toast(`Quality: ${P.name}`);}
+
+/* ============================ live NASA map tiles (GIBS) ============================ */
+// EPSG:4326 tiles, 512 px; level z tile = 288/2^z degrees, origin 90°N 180°W. Only the area in view is fetched.
+const GIBS="https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/";
+const TLAY={day:{path:"BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/500m/",ext:"jpeg",name:"Blue Marble (Aug 2004)"},
+  night:{path:"VIIRS_Black_Marble/default/2016-01-01/500m/",ext:"png",name:"Black Marble (2016)"}};
+const IMT={day:null,night:null,busy:false,last:0,cache:new Map(),status:"",fails:0};
+function tileImg(url){const C=IMT.cache;if(C.has(url)){const v=C.get(url);C.delete(url);C.set(url,v);return v;}
+  const p=fetch(url,{mode:"cors"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();}).then(b=>createImageBitmap(b));
+  p.catch(()=>C.delete(url));C.set(url,p);while(C.size>96){const k=C.keys().next().value;const old=C.get(k);C.delete(k);old.then(b=>b.close&&b.close(),()=>{});}return p;}
+function clearImagery(){for(const k of["day","night"]){const M=IMT[k];if(M){M.tex.dispose();IMT[k]=null;}U[k==="day"?"iDayOn":"iNightOn"].value=0;}}
+async function buildMosaic(kind,z,r0,c0,N){const ts=288/2**z,nc=Math.round(360/ts),L=TLAY[kind],W=N*512,[c,g]=mkCanvas(W,N*512);g.imageSmoothingEnabled=true;
+  const base=(kind==="day"?U.dayTex:U.nightTex).value.image,bw=base.width,bh=base.height;let fails=0;
+  const jobs=[];
+  for(let r=0;r<N;r++)for(let k=0;k<N;k++){const col=((c0+k)%nc+nc)%nc,row=r0+r,lonW=-180+col*ts,latN=90-row*ts;
+    g.drawImage(base,(lonW+180)/360*bw,(90-latN)/180*bh,ts/360*bw,ts/180*bh,k*512,r*512,512,512);   // base map first, so a missing tile isn't a hole
+    jobs.push(tileImg(`${GIBS}${L.path}${z}/${row}/${col}.${L.ext}`).then(img=>g.drawImage(img,k*512,r*512,512,512),()=>{fails++;}));}
+  await Promise.all(jobs);
+  const tx=new THREE.CanvasTexture(c);tx.anisotropy=Math.min(MAXANI,Q().aniso);tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;
+  return{kind,z,r0,c0,N,latS:90-(r0+N)*ts,lonW:-180+c0*ts,dLat:N*ts,dLon:N*ts,W,tex:tx,fails,tiles:N*N};}
+function setMosaic(kind,M){const old=IMT[kind],p=kind==="day"?"iDay":"iNight";IMT[kind]=M;
+  if(M){U[p].value=M.tex;U[p+"Rect"].value.set(M.latS,M.lonW,M.dLat,M.dLon);U[p+"Size"].value.set(M.W,M.W);U[p+"On"].value=1;}else U[p+"On"].value=0;
+  if(old&&old!==M)old.tex.dispose();}
+async function updateImagery(now){
+  const N=Q().tiles;if(!N||IMT.busy||now-IMT.last<500)return;IMT.last=now;
+  if(state.body!=="earth"){return;}
+  const pxr=renderer.getPixelRatio(),kmPx=2*state.dist*Math.tan(camera.fov*D2R/2)*RE/(VH*pxr);   // km per screen pixel
+  let z=Math.min(7,Math.ceil(Math.log2(288*111.32/(512*1.4*kmPx))));
+  const[hl,hw]=viewHalf(0.9,0.05,40);
+  while(z>=5&&Math.max(2*hl,2*hw)/(288/2**z)>N-1)z--;                // the patch must cover the view
+  const sun=dirLL(state.lat,state.lon).dot(U.sunDir.value);
+  const wantNight=state.sunMode&&state.night&&sun<0.15;
+  if(z<5){if(IMT.day||IMT.night){setMosaic("day",null);setMosaic("night",null);}IMT.status="";return;}
+  const ts=288/2**z,rows=Math.round(180/ts),need=vrect(state.lat,state.lon,hl*0.8,hw*0.8);
+  const rc=Math.floor((90-state.lat)/ts),cc=Math.floor((state.lon+180)/ts),r0=Math.max(0,Math.min(rows-N,rc-Math.floor(N/2))),c0=cc-Math.floor(N/2);
+  IMT.busy=true;
+  try{for(const kind of["day","night"]){
+      if(kind==="night"&&!wantNight){if(IMT.night)setMosaic("night",null);continue;}
+      const M=IMT[kind];if(M&&M.z===z&&holds(M,need))continue;
+      IMT.status="loading map tiles…";const nm=await buildMosaic(kind,z,r0,c0,N);
+      if(state.body!=="earth"||!Q().tiles){nm.tex.dispose();break;}
+      setMosaic(kind,nm);IMT.fails=nm.fails;}
+  }catch(e){console.warn("map tiles",e);}
+  IMT.busy=false;
+  const M=IMT.day;IMT.status=M?`${Math.round(288/2**M.z/512*111320)} m NASA tiles`+(M.fails?` (${M.fails}/${M.tiles} missing, using base map there)`:""):"";}
+
 /* ============================ boot ============================ */
 let borders,volcPts,activePlumes,allPlumes;
 function ensureAllPlumes(){if(allPlumes)return;const idx=[];for(let i=0;i<VT;i++)idx.push(i);allPlumes=buildPlumes(idx,isMobile?2:3,isMobile?2:3);scene.add(allPlumes);}
@@ -1262,11 +1356,12 @@ function ensureAllPlumes(){if(allPlumes)return;const idx=[];for(let i=0;i<VT;i++
   U.dayTex.value=day;U.nightTex.value=night;U.drainTex.value=drain;U.hTex.value=hgt;
   U.texel.value.set(1/hgt.image.width,1/hgt.image.height);U.hSize.value.set(hgt.image.width,hgt.image.height);
   sky.mapping=THREE.EquirectangularReflectionMapping;sky.encoding=THREE.sRGBEncoding;scene.background=sky;
-  earth=new THREE.Mesh(buildSphere(isMobile?640:1024),earthMat);earth.frustumCulled=false;scene.add(earth);
+  BUILT.day=day;BUILT.night=night;
+  earth=new THREE.Mesh(buildSphere(Q().seg),earthMat);earth.frustumCulled=false;scene.add(earth);
   borders=buildBorders();scene.add(borders);
   volcPts=buildVolcPoints();scene.add(volcPts);
   const act=[];for(let i=VN;i<VT;i++)if(vKind[i]>1.9)act.push(i);activePlumes=buildPlumes(act,40,40);scene.add(activePlumes);
-  applyLayers();renderLayers(false);renderMoon(false);fitStage();$("boot").remove();loadBase();loadMoon();
+  applyLayers();renderLayers(false);renderMoon(false);fitStage();$("boot").remove();loadBase();loadMoon();loadEarthMaps();
   toast("Drag to spin · wheel or pinch to zoom · keys & controller under Layers");
   requestAnimationFrame(loop);})();
 
@@ -1296,6 +1391,7 @@ function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
   const pxr=renderer.getPixelRatio();satMat.uniforms.pxr.value=pxr*(state.dist<1?1.25:1);
   volcU.pxScale.value=pxr*(isMobile?9:11);
   if(state.body==="earth")updateDetail(now);
+  updateImagery(now);
   renderer.render(scene,camera);
   updateLabels();
   if(now-hudT>120){hud();hudT=now;}

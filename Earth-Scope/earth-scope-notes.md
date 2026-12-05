@@ -9,6 +9,10 @@ Read this first in every Earth Scope session; update it at the end.
   - `r/`: ~2.3 km regional chunks
   - `h/`: ~108 m "fine-detail places"
   - Heights are packed 16-bit: R = high byte, G = low byte, metres + 11000.
+- `earth/` (added 2026-12-05): sharper Earth maps from NASA (assets.science.nasa.gov), downloaded once:
+  - `day-8k.jpg`: Blue Marble NG, **December 2004**, with topography and bathymetry. Made from `world.topo.bathy.200412.3x21600x10800.jpg`, the same edition as the built-in 4k map.
+  - `night-8k.jpg`: Black Marble 2016 (`BlackMarble_2016_3km.jpg`).
+  - The built-in 4k maps inside index.html stay: Phone uses them, and they're the fallback if a file fails to load.
 - `moon/` (added 2026-12-05): NASA LRO data from the SVS CGI Moon Kit (svs.gsfc.nasa.gov/4720), downloaded once and shrunk:
   - `color-2k/4k/8k.jpg`: LROC WAC colour (2019 "lroc_color_poles" version). 8k is not used yet; it's kept for the Max quality setting.
   - `normal-2k/4k.jpg`: slopes made from the LOLA 16 px/deg heights. RGB = (east, north, up) × 0.5 + 0.5, at true scale.
@@ -38,7 +42,9 @@ Read this first in every Earth Scope session; update it at the end.
 - Moon must be built into Earth Scope, not a separate app.
 - Outside sites: ask the user one at a time before using a new domain.
   - svs.gsfc.nasa.gov: **approved** (2026-12-05) as a one-time download into `moon/`.
-  - Still to ask before stage 2: NASA Visible Earth (Blue/Black Marble), gibs.earthdata.nasa.gov (live map tiles).
+  - assets.science.nasa.gov (NASA Visible Earth): **approved** 2026-12-05 as a one-time download into `earth/`.
+  - gibs.earthdata.nasa.gov: **approved** 2026-12-05 for live tiles on Balanced and Max only, never on Phone.
+    - I sent two header-only checks to it before asking. The user was told, and I promised to ask before contacting any new site.
 - Keep all controls in the sidebar (nothing over the globe). The right-click menu stays disabled on the canvas.
 
 ## Stage plan (Dec 2026 request)
@@ -48,7 +54,20 @@ Read this first in every Earth Scope session; update it at the end.
    - The user still needs to try it on their phone via GitHub Pages.
    - Known cosmetic issue: the thin 10° Moon grid lines can look dashed at some zooms.
    - Cause of "Moon not visible": the camera always looks at a point on Earth (tilt is capped at 20° when far out), the Moon is only ~9 px across at true distance, its dark side was pure black near new moon, and the old Moon was also turned the wrong way (showing its east edge to Earth). Fixes: Zoom to Moon, a clickable "◯ Moon" marker in Earth view, earthshine, correct tidal-lock orientation.
-2. Detail upgrades: Quality setting (Phone / Balanced / Max, default Balanced), sharper Earth textures + normal/specular maps, LOD map tiles, denser mesh near the camera, anisotropic filtering everywhere.
+2. Detail upgrades. **Done 2026-12-05.**
+   - **Quality** (`QUAL`, `setQuality`, saved as `earthscope.quality`):
+     - Phone: built-in 4k maps, 2k Moon, no tiles, mesh 384.
+     - Balanced (default): 8k day, 4k night, 4k Moon, 4×4 (phone) or 6×6 tiles, mesh 512/768.
+     - Max: 8k day and night, 8k Moon, 8×8 tiles, mesh 1024, 2× pixels.
+     - Changes apply live, without reloading the page.
+   - **Live tiles** (`updateImagery`/`buildMosaic`): NASA GIBS EPSG:4326, 512 px tiles, level z tile = 288/2^z°, max z = 7 (~489 m).
+     - An N×N mosaic is drawn on a canvas (base map first, so a failed tile isn't a hole) and faded in at its edges in the shader (`iDay*`, `iNight*`).
+     - Starts at z = 5. The night mosaic is used only when the view centre is in darkness.
+     - Layers: `BlueMarble_ShadedRelief_Bathymetry` (**August**, so snowy areas look greener close up) and `VIIRS_Black_Marble` 2016.
+   - **"Normal + specular maps" for Earth:** already done from the height data in the shader. Land relief follows the Relief slider. The ocean got a soft sheen plus Fresnel sky reflection added to its glint.
+   - **"More segments only where the camera looks":** that's the existing terrain patch meshes (`patches`, `PATCH_N`), now sized by Quality.
+   - **Anisotropic filtering:** all loaded textures and tile mosaics, capped by Quality (4 / 8 / 16).
+   - three.js r128 has no `Texture.userData`, so 8k textures carry `_src` instead.
 
 ## Testing
 - Headless Edge needs a local server, because the textures are fetched: `python -m http.server 8765` in `Earth-Scope/`.
