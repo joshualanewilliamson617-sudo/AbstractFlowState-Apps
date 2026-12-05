@@ -21,6 +21,19 @@ Read this first in every Earth Scope session; update it at the end.
     - Rotating today's point about that pole gives its position then.
     - Checked against GPlates' own `reconstruct_points` to 4 decimals.
   - Script not in repo: it used `assign_points_plate_ids` (POST, 1° grid) and `rotation/get_euler_pole_and_angle`.
+- `drift/ice6g.png` + `ice6g.json` (added 2026-12-05): the ICE-6G_C ice-sheet reconstruction (Peltier 2015), from atmosp.physics.utoronto.ca.
+  - One 360×180 block per 1,000 years, 0–26 ka, stacked top to bottom with block 0 = today, north up, starting at 180°W.
+  - Channels: R = ice %, G = thickness / 20 m, B = land %.
+  - `sea[]` is the sea level from the ice volume: −116 m at 21 ka and −130 m at 26 ka.
+  - The NetCDF3 files were read with a small hand-written parser (no netCDF libraries are installed).
+- `ice/` (added 2026-12-05):
+  - `seaice.json` + `seaice-masks.png`: NSIDC Sea Ice Index v4 (noaadata.apps.nsidc.org), March and September extent, 1979–2026.
+    - The masks are the 304×448 polar-stereographic grid, bit-packed. See `pack` in the json.
+    - Projection: sphere R 6378273, true scale at 70°N, lon0 −45. Checked against Greenland, Hudson Bay, Iceland and Svalbard.
+  - `grace.json` + `basins.png`: GRACE/GRACE-FO GFZ RL06 mass in Gt from GFZ GravIS (gravis.gfz.de, `/zipcsvdata/GIS|AIS/GFZOP/`, data to Aug 2026).
+    - 7 Greenland and 25 Antarctic basins.
+    - `basins.png` is 1440×720, value = basin index + 1. Rasterised in polar stereographic, then gaps filled.
+  - `magpole.json`: NOAA NCEI north magnetic (dip) pole, 1590–2025 (ngdc.noaa.gov/geomag/data/poles/NP.xy).
 - `moon/` (added 2026-12-05): NASA LRO data from the SVS CGI Moon Kit (svs.gsfc.nasa.gov/4720), downloaded once and shrunk:
   - `color-2k/4k/8k.jpg`: LROC WAC colour (2019 "lroc_color_poles" version). 8k is not used yet; it's kept for the Max quality setting.
   - `normal-2k/4k.jpg`: slopes made from the LOLA 16 px/deg heights. RGB = (east, north, up) × 0.5 + 0.5, at true scale.
@@ -54,6 +67,9 @@ Read this first in every Earth Scope session; update it at the end.
   - gibs.earthdata.nasa.gov: **approved** 2026-12-05 for live tiles on Balanced and Max only, never on Phone.
     - I sent two header-only checks to it before asking. The user was told, and I promised to ask before contacting any new site.
   - gws.gplates.org: **approved** 2026-12-05 as a one-time download into `drift/`.
+  - atmosp.physics.utoronto.ca (ICE-6G), noaadata.apps.nsidc.org (sea ice), gravis.gfz.de (GRACE) and ngdc.noaa.gov (magnetic pole): **approved** 2026-12-05 as one-time downloads.
+    - NASA's own GRACE files need an Earthdata login, so GFZ was used instead.
+  - Snow now uses GIBS (already approved), live, as `MODIS_Terra_L3_Snow_Extent_8Day` (z=2, 15 tiles, date "default"). Not on Phone quality.
 - Keep all controls in the sidebar (nothing over the globe). The right-click menu stays disabled on the canvas.
 
 ## Stage plan (Dec 2026 request)
@@ -99,9 +115,28 @@ The user asked to add it to the "Continental Drift lessons". None existed, so th
   - Colours are by height, not the photo, so there's no modern ice or vegetation. Today's high mountains are drawn grey-brown, not snowy.
   - Grid lines use the smooth value for width (`lineAA(lat/30.0, …)`). The older Earth and Moon grid shaders use `fract(...)` inside `fwidth`, which makes faint seams halfway between lines. That's probably the cause of the "dashed Moon grid".
   - Tested headless: no JS errors. Spartanburg at 250 Ma = 4.5°N 13.8°W, the same as GPlates.
-- **Stage B, to do:**
-  - Polar lessons and the LGM moment (needs an ice-sheet outline source: ask first).
-  - NSIDC sea ice (ask), GRACE mass loss (ask), current snow cover, the NOAA magnetic pole path (ask), a reversal lesson and the polar quiz.
+- **Stage B, done 2026-12-05: Polar history & ice loss** (`polar` object, `polarHTML`/`polarWire`/`polarUI`, appended to the Drift tab):
+  - **Overlay:** one 1440×720 canvas (`ovTex`, `U.ovOn`), mixed into the Earth shader colour before lighting.
+    - It's also mixed in on the night side, so the ice shows in the polar night.
+    - Night lights are dimmed under it.
+  - **Part 1 moments:** 250 Ma, 34 Ma and 2.7 Ma use the drift globe; 20 ka uses Ice Age mode.
+  - **Ice Age mode:**
+    - ICE-6G ice is drawn where it's over 45%, interpolated between the 1 kyr steps.
+    - `state.seaTarget` is set to that time's sea level, which reuses the drain feature, so land bridges appear. The user's old sea level is saved in `polar.seaSave` and restored on exit.
+    - The readout shows sea level, Beringia open or closed, and the nearest ice to Spartanburg.
+  - **Modern mode, year 1979–2026, Sept or March:**
+    - Sea ice: white if present, red if it was ice in 1979 but not now.
+    - Ice-sheet basins, by water-equivalent change since the first year of GRACE: gaining > +0.5 m (blue), steady (faint white), thinning 0.5–2 m (orange), lost > 2 m (red).
+    - Readout: extent and % change vs 1979, Gt lost since 2002, mm of sea level (362 Gt = 1 mm).
+  - **Charts:** two SVG line charts (sea-ice extent; Gt lost), one unit each with no second axis. Tapping a chart sets the year. There's also a numbers table.
+    - The dataviz validator couldn't run (no Node), so a blue/amber pair was used.
+  - **Snow now:** live GIBS weekly snow map, with measured area in the north and south (the south figure is mostly Antarctica).
+  - **Magnetic pole:**
+    - A vertex-coloured line, blue = 1590 to red = 2025, with year labels.
+    - Readout includes the speed: about 3 km/yr in 1900, a peak of about 58 km/yr around 2011, about 37 now.
+  - 8 polar lessons (including reversals and seafloor stripes) and an 8-question quiz (`quiz.polar`).
+  - Fixed a stage A bug: the drift globe's Arctic sea-ice cap used colatitude by mistake and frosted most of the ocean.
+  - Tested headless: no JS errors. Numbers: Sept 2026 is 4.81 M km² (−32% vs 1979); since 2002, Greenland −4,884 Gt and Antarctica −2,582 Gt, about 20.6 mm of sea level.
 
 ## Testing
 - Headless Edge needs a local server, because the textures are fetched: `python -m http.server 8765` in `Earth-Scope/`.

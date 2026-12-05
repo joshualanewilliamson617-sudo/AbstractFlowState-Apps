@@ -133,7 +133,9 @@ details.lesson button{font-family:var(--font);font-size:13px;min-height:36px}
 .quiz .big{font-family:var(--font-big);font-size:30px;margin:0}
 .qz{display:grid;gap:6px;margin-top:8px}.qz button{font-family:var(--font);font-size:14px;text-align:left;padding:8px 10px;min-height:44px;line-height:1.3}
 .qz button.right{border-color:#7ee08a;color:#7ee08a}.qz button.wrong{border-color:var(--lava);color:var(--lava)}
-.qwhy{color:var(--ink-dim)}.qnext{margin-top:8px;width:100%}
+.qwhy{color:var(--ink-dim)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--ink-dim);margin:4px 0}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg.chart{cursor:pointer}.qnext{margin-top:8px;width:100%}
 @media (max-width:720px){
   body.sb-open #stage{right:0}
   #side{width:min(88vw,calc(var(--sbw) + env(safe-area-inset-right,0px)));box-shadow:-14px 0 34px rgba(0,0,0,.65)}
@@ -323,7 +325,7 @@ const U={hTex:{value:null},hSize:{value:new THREE.Vector2(2160,1080)},exag:{valu
   d1In:{value:new THREE.Vector2(0,0)},d2In:{value:new THREE.Vector2(0,0)},level:{value:0},
   iDay:{value:blankTex},iDayRect:{value:new THREE.Vector4(0,0,1,1)},iDaySize:{value:new THREE.Vector2(1,1)},iDayOn:{value:0},
   iNight:{value:blankTex},iNightRect:{value:new THREE.Vector4(0,0,1,1)},iNightSize:{value:new THREE.Vector2(1,1)},iNightOn:{value:0},
-  dayTex:{value:null},nightTex:{value:null},drainTex:{value:null},
+  dayTex:{value:null},nightTex:{value:null},drainTex:{value:null},ovTex:{value:blankTex},ovOn:{value:0},
   sunDir:{value:new THREE.Vector3(1,0,0)},sunMode:{value:1},night:{value:1},grid:{value:0},
   camDir:{value:new THREE.Vector3()},noonLon:{value:0},texel:{value:new THREE.Vector2(1/2048,1/1024)},time:{value:0}};
 
@@ -349,6 +351,7 @@ fragmentShader:`#include <common>
 ${GLSL_H}
 uniform sampler2D dayTex,nightTex,drainTex; uniform vec3 sunDir,camDir; uniform float sunMode,night,grid,noonLon,time; uniform vec2 texel;
 uniform float level; uniform vec2 d1In,d2In;
+uniform sampler2D ovTex; uniform float ovOn;
 uniform sampler2D iDay,iNight; uniform vec4 iDayRect,iNightRect; uniform vec2 iDaySize,iNightSize; uniform float iDayOn,iNightOn;
 float tileW(vec2 t,vec2 sz){ if(t.x<0.0||t.x>1.0||t.y<0.0||t.y>1.0) return 0.0; vec2 m=min(t,1.0-t)*sz; return clamp(min(m.x,m.y)/48.0,0.0,1.0); }
 bool inside(vec2 uv,vec4 r,vec2 inset){ float lat=uv.y*180.0-90.0, lon=mod(uv.x*360.0-180.0-r.y,360.0);
@@ -385,6 +388,7 @@ void main(){
   } else {
     col = h>=0.0 ? day : dr;
   }
+  if(ovOn>0.5){ vec4 ov=texture2D(ovTex,uv); col=mix(col,ov.rgb,ov.a); }         // polar overlays: Ice Age ice, sea ice, ice-sheet change, snow now
   vec3 V=normalize(cameraPosition-vPos);
   if(sunMode>0.5){
     float mu=dot(up,sunDir);
@@ -397,7 +401,8 @@ void main(){
       lit+=vec3(1.0,0.93,0.8)*(pow(nh,90.0)*0.55+pow(nh,14.0)*0.06)*dayAmt;                       // sun glint: sharp core + soft sheen
       lit+=vec3(0.10,0.17,0.26)*pow(1.0-max(dot(up,V),0.0),4.0)*0.45*dayAmt; }                     // sky reflected at low angles (Fresnel)
     vec2 tN=rectT(uv,iNightRect); vec3 nTile=texture2D(iNight,tN).rgb;
-    if(night>0.5 && !wet && h>=0.0){ vec3 nl=texture2D(nightTex,uv).rgb; if(iNightOn>0.5) nl=mix(nl,nTile,tileW(tN,iNightSize)); lit+=nl*vec3(1.0,0.85,0.6)*1.25*(1.0-dayAmt); }
+    float ovA=0.0; if(ovOn>0.5){ vec4 ov=texture2D(ovTex,uv); ovA=ov.a; lit=mix(lit,ov.rgb*0.8,ov.a*0.8*(1.0-dayAmt)); }   // keep ice layers readable in the polar night
+    if(night>0.5 && !wet && h>=0.0){ vec3 nl=texture2D(nightTex,uv).rgb; if(iNightOn>0.5) nl=mix(nl,nTile,tileW(tN,iNightSize)); lit+=nl*vec3(1.0,0.85,0.6)*1.25*(1.0-dayAmt)*(1.0-ovA); }
     col=lit;
   } else {
     vec3 L=normalize(camDir+north*0.55+east*0.35);
@@ -930,7 +935,7 @@ function pick(x,y,center=false){
   if(best&&best.type==="sat")return showSat(best.i);
   const g=globeHit(x,y),mh=moonHit(x,y);
   if(mh&&(!g||mh.t<camera.position.distanceTo(tmpV.copy(dirLL(g.lat,g.lon)).setY(tmpV.y*FLAT))))return showMoonPoint(mh.lat,mh.lon);
-  if(g){if(drift.on)showPaleoPoint(g.lat,g.lon);else showPoint(g.lat,g.lon);}}
+  if(g){if(drift.on)showPaleoPoint(g.lat,g.lon);else showPoint(g.lat,g.lon,undefined,undefined,polarInfo(g.lat,g.lon));}}
 function moonHit(x,y){if(!state.moon)return null;ndc.set(x/VW*2-1,-(y/VH)*2+1);ray.setFromCamera(ndc,camera);   // ray vs Moon sphere
   const o=ray.ray.origin.clone().sub(moonW),d=ray.ray.direction,b=o.dot(d),c=o.lengthSq()-MR*MR,disc=b*b-c;if(disc<0)return null;
   const t=-b-Math.sqrt(disc);if(t<0)return null;const ll=moonLocalLL(ray.ray.origin.clone().addScaledVector(d,t));return{lat:ll.lat,lon:ll.lon,t};}
@@ -1208,12 +1213,13 @@ function hud(){const onM=state.body==="moon",h=onM?moonH(state.lat,state.lon):he
   if(drift.on&&!onM){$("where").textContent="ANCIENT "+fmtLL(state.lat,state.lon,1);$("elev").textContent=`${fmtMa(drift.T)} · ${eraName(drift.T)}`;
     $("feed").className="num";$("feed").textContent=`Continental drift view · plate model Merdith 2021 · ${climateBelt(state.lat)}`;return;}
   const f=$("feed");if(onM){const p=moonPhase(state.simT);f.className="num";f.textContent=`Moon · ${p.name} · ${Math.round(p.frac*100)}% lit · relief ${state.moonRelief}× · ${moonTexState}`;return;}
-  f.textContent=`Relief ${state.exag}× · Sea ${Math.round(state.sea).toLocaleString()} m · Terrain ${TER.status} · Map ${IMT.status||earthMaps.day}`+(state.eruptAll?" · ALL ERUPTING":"");f.className=state.eruptAll||state.sea<-50?"num warn":"num";}
+  f.textContent=`Relief ${state.exag}× · Sea ${Math.round(state.sea).toLocaleString()} m · Terrain ${TER.status} · Map ${IMT.status||earthMaps.day}`+(polar.mode?" · "+polarStatus():"")+(state.eruptAll?" · ALL ERUPTING":"");f.className=state.eruptAll||state.sea<-50?"num warn":"num";}
 
 /* ============================ labels per frame ============================ */
 function updateLabels(){const show=state.labels;const onE=state.body==="earth"&&!drift.on,mpx=state.moon?moonPx():0;
   for(const L of LBL){let on=false;
     if(L.drift){on=drift.on&&show&&state.body==="earth"&&state.dist>=0.3;if(on){on=!!driftScene(L.drift,tmpV)&&facing(tmpV);}}
+    else if(L.poleYear){on=onE&&show&&polar.pole&&!!polar.mag;if(on){dirLL(L.lat,L.lon,tmpV).multiplyScalar(1.006);tmpV.y*=FLAT;on=facing(tmpV);}}
     else if(L.mark){on=state.moon&&state.body==="earth"&&mpx<40;if(on){tmpV.copy(moonW);on=!occluded(tmpV);}}
     else if(L.moon){on=state.moon&&(L.cls==="apollo"?state.apollo:state.moonLabels)&&mpx>=L.minPx;
       if(on){moonSurf(L.lat,L.lon,0.002,tmpV);on=moonFacing(tmpV)&&!occluded(tmpV);}}
@@ -1454,7 +1460,7 @@ void main(){
 #include <logdepthbuf_fragment>
   vec4 t=texture2D(map,vUv); float lat=(vUv.y-0.5)*180.0;
   vec3 ocean=mix(vec3(0.035,0.13,0.25),vec3(0.02,0.08,0.18),smoothstep(0.0,60.0,abs(lat)));
-  ocean=mix(ocean,vec3(0.80,0.87,0.93),seaIce*smoothstep(81.0,77.0,90.0-lat));                    // Arctic sea ice cap
+  ocean=mix(ocean,vec3(0.80,0.87,0.93),seaIce*smoothstep(74.0,80.0,lat));                    // Arctic sea ice cap
   vec3 col=t.rgb+ocean*(1.0-t.a);
   col*=0.55+0.55*max(dot(vN,normalize(camDir+vec3(0.0,0.35,0.0))),0.0);
   if(grid>0.5){ float pf=smoothstep(83.0,74.0,abs(lat)); float g=lineAA(lat/30.0,1.1)*pf; col=mix(col,vec3(0.7,0.85,1.0),0.3*g);
@@ -1468,7 +1474,7 @@ const driftLbl=[...DCONT.map(c=>{const L=mkLabel(c[0],"cont",c[1],c[2],0,30,()=>
 function driftScene(p,out){const ll=paleoLL(p[1],p[2]);if(!ll)return null;return dirLL(ll.lat,ll.lon,out).multiplyScalar(1.004).setY(out.y*FLAT);}
 const earthKm=(a,b,c,e)=>angKm(a,b,c,e)*RE/1737.4;
 function climateBelt(lat){const a=Math.abs(lat);return a<10?"Tropical rain belt":a<35?"Subtropical dry belt (where most deserts form)":a<60?"Mid-latitude (stormy, seasons)":"Polar or sub-polar";}
-function fmtMa(T){return T<0.5?"today":`${Math.round(T)} million years ago`;}
+function fmtMa(T){return T<0.5?"today":T<10&&Math.abs(T-Math.round(T))>0.05?`${T.toFixed(1)} million years ago`:`${Math.round(T)} million years ago`;}
 function showPaleoPoint(lat,lon,known){if(!drift.ready)return;let pres=known,anc;
   if(!pres){const W=drift.OW,H=drift.OH,X=Math.floor((lon+180)/360*W)%W,Y=Math.min(H-1,Math.floor((90-lat)/180*H)),k=drift.src[Y*W+X];
     if(k<0)return showInfo(fmtLL(lat,lon),`Ocean · ${fmtMa(drift.T)}`,[["Position then",fmtLL(lat,lon)],["Climate belt",climateBelt(lat)]],
@@ -1489,8 +1495,8 @@ async function setDriftT(T,opts={}){T=Math.max(0,Math.min(250,T));drift.want=T;
   if(state.body==="moon"&&opts.fly)leaveMoon(false);
   drift.T=T;if(!drift.on)driftEnter();driftGen();driftUI();
   if(opts.fly){const a=paleoLL(opts.fly[0],opts.fly[1]);if(a)flyTo(a.lat,a.lon,opts.dist||3.0,0,0);}}
-function driftEnter(){drift.on=true;drift.mesh.visible=true;setDetail(0,null);setDetail(1,null);applyLayers();}
-function driftExit(){drift.on=false;drift.play=false;if(drift.mesh)drift.mesh.visible=false;applyLayers();}
+function driftEnter(){if(polar.mode)polarSetMode(null);drift.on=true;drift.mesh.visible=true;setDetail(0,null);setDetail(1,null);applyLayers();if(polar.poleLine)polar.poleLine.visible=false;}
+function driftExit(){drift.on=false;drift.play=false;if(drift.mesh)drift.mesh.visible=false;applyLayers();if(polar.poleLine)polar.poleLine.visible=polar.pole;}
 function driftStep(now,dt){if(!drift.play)return;drift.want=Math.max(0,drift.want-dt*10);   // 10 million years per second
   if(drift.want<0.5){drift.play=false;setDriftT(0);toast("Today");return;}
   if(now-drift.lastGen>90){drift.lastGen=now;drift.T=drift.want;driftGen();driftUI();}}
@@ -1543,7 +1549,7 @@ function renderDrift(open=true){
   <p class="sect">Lessons</p>
   ${DLESSONS.map((l,i)=>`<details class="lesson"><summary>${esc(l[0])}</summary><p>${esc(l[1])}</p>${l[2]!==undefined?`<button data-ls="${i}">Show me (${l[2]} million years ago)</button>`:""}</details>`).join("")}
   <p class="sect" style="margin-top:14px">Quiz: continental drift</p><div id="dfQuiz" class="quiz"></div>
-  <p class="keys">Plate positions: Merdith et al. (2021), "Extending full-plate tectonic models into deep time", Earth-Science Reviews, run through the GPlates Web Service (EarthByte, University of Sydney). Saved once into the app, so this tab works offline. Heights for shading: the app's own elevation map. Ice: the Antarctic ice sheet forms from 34 million years ago and is full size by about 14 million; Greenland's ice and year-round Arctic sea ice appear about 2.7 million years ago.</p>`,"drift",open);
+  <p class="keys">Plate positions: Merdith et al. (2021), "Extending full-plate tectonic models into deep time", Earth-Science Reviews, run through the GPlates Web Service (EarthByte, University of Sydney). Saved once into the app, so this tab works offline. Heights for shading: the app's own elevation map. Ice: the Antarctic ice sheet forms from 34 million years ago and is full size by about 14 million; Greenland's ice and year-round Arctic sea ice appear about 2.7 million years ago.</p>`+polarHTML(),"drift",open);
   const sl=$("dfT");sl.oninput=()=>{drift.play=false;setDriftT(+sl.value);};
   $("dfPlay").onclick=async()=>{if(drift.play){drift.play=false;driftUI();return;}
     if(!drift.on||drift.T<1){await setDriftT(250,{fly:[HOME.lat,HOME.lon],dist:3.4});}drift.want=drift.T;drift.play=drift.on;driftUI();};
@@ -1551,7 +1557,228 @@ function renderDrift(open=true){
   $("pane-drift").querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{const m=MOMENTS[+b.dataset.mo];drift.play=false;
     setDriftT(m[0],{fly:[m[3].lat,m[3].lon],dist:m[0]===34?2.6:3.2});if(!m[0])flyTo(HOME.lat,HOME.lon,3.2,0,0);$("dfNote").textContent=m[2];});
   $("pane-drift").querySelectorAll("[data-ls]").forEach(b=>b.onclick=()=>{drift.play=false;setDriftT(DLESSONS[+b.dataset.ls][2],{fly:[HOME.lat,HOME.lon],dist:3.4});});
-  mkQuiz($("dfQuiz"),DQUIZ,"quiz.drift");driftUI();}
+  mkQuiz($("dfQuiz"),DQUIZ,"quiz.drift");driftUI();polarWire();}
+
+/* ============================ Polar history & ice loss (Drift tab) ============================ */
+// Ice Age: ICE-6G_C (Peltier, U. Toronto) in drift/ice6g.*. Measured: NSIDC Sea Ice Index v4 (ice/seaice*), GRACE/GRACE-FO via GFZ GravIS (ice/grace.json, ice/basins.png),
+// NOAA magnetic north pole path (ice/magpole.json). Snow now: NASA GIBS MODIS 8-day snow extent, loaded live (Balanced/Max only).
+const polar={mode:null,ka:20,year:2026,sep:true,sheets:true,sea:true,snow:false,pole:false,lgm:null,mod:null,mag:null,snowPx:null,snowInfo:"",
+  playKa:false,playYr:false,acc:0,seaSave:null,iceKa:null,poleLine:null};
+const OVW=1440,OVH=720,ovCanvas=document.createElement("canvas");ovCanvas.width=OVW;ovCanvas.height=OVH;
+const ovCtx=ovCanvas.getContext("2d"),ovImg=ovCtx.createImageData(OVW,OVH),ovPx=new Uint32Array(ovImg.data.buffer);
+const ovTex=new THREE.CanvasTexture(ovCanvas);ovTex.wrapS=THREE.RepeatWrapping;U.ovTex.value=ovTex;
+const rgba=(r,g,b,a)=>(((a&255)<<24)|((b&255)<<16)|((g&255)<<8)|(r&255))>>>0;
+const C_ICE=rgba(236,244,252,230),C_LOST=rgba(232,72,58,170),C_SNOW=rgba(205,236,255,200),
+  C_GAIN=rgba(110,165,255,150),C_STEADY=rgba(240,244,250,90),C_THIN=rgba(255,168,64,165),C_HEAVY=rgba(226,58,46,190),C_LGM=rgba(232,241,250,235);
+async function imgData(url){const r=await fetch(url);if(!r.ok)throw new Error(url+" "+r.status);
+  const im=await createImageBitmap(await r.blob(),{premultiplyAlpha:"none",colorSpaceConversion:"none"});
+  const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,im.width,im.height);}
+const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+" "+r.status);return r.json();});
+async function loadLGM(){if(!polar.lgm){const[d,j]=await Promise.all([imgData("drift/ice6g.png"),getJSON("drift/ice6g.json")]);polar.lgm={d:d.data,sea:j.sea};}return polar.lgm;}
+async function loadModern(){if(polar.mod)return polar.mod;
+  const[si,mk,gr,bs]=await Promise.all([getJSON("ice/seaice.json"),imgData("ice/seaice-masks.png"),getJSON("ice/grace.json"),imgData("ice/basins.png")]);
+  const G=si.grid,idx=new Int32Array(OVW*OVH).fill(-1),k0=G.R*Math.cos(G.trueLat*D2R)/Math.tan(Math.PI/4-G.trueLat*D2R/2);
+  for(let y=0;y<OVH;y++){const lat=90-(y+0.5)*180/OVH;if(lat<39)break;const rho=k0*Math.tan(Math.PI/4-lat*D2R/2);   // polar stereographic (NSIDC north)
+    for(let x=0;x<OVW;x++){const l=(-180+(x+0.5)*360/OVW-G.lon0)*D2R,px=rho*Math.sin(l),py=-rho*Math.cos(l);
+      const c=Math.floor((px-G.x0)/G.cell),r=Math.floor((G.y0-py)/G.cell);if(c>=0&&c<G.w&&r>=0&&r<G.h)idx[y*OVW+x]=r*G.w+c;}}
+  const bpx=[],bid=[];for(let i=0;i<OVW*OVH;i++){const v=bs.data[i*4];if(v){bpx.push(i);bid.push(v-1);}}
+  const base={};for(const s of["GIS","AIS"]){const t=gr[s+"_t"],n=t.filter(v=>v<t[0]+1).length,avg=a=>a.slice(0,n).reduce((p,q)=>p+q,0)/n;
+    base[s]=avg(gr[s+"_total"]);for(const k in gr[s+"_basins"])base[k]=avg(gr[s+"_basins"][k]);}
+  polar.mod={si,mk:mk.data,G,idx,bpx:Int32Array.from(bpx),bid:Uint8Array.from(bid),gr,base};return polar.mod;}
+function seaBit(M,y,sep,cell){const m=(y-1979)*2+(sep?1:0),b=Math.floor(m/24),ch=Math.floor((m%24)/8),bit=m%8;
+  return(M.mk[((Math.floor(cell/M.G.w)+448*b)*M.G.w+cell%M.G.w)*4+ch]>>bit)&1;}
+function series(t,v,x){if(x<t[0]||x>t[t.length-1]+0.08)return null;let i=0;while(i<t.length-2&&t[i+1]<x)i++;   // value at a decimal year
+  const f=Math.max(0,Math.min(1,(x-t[i])/(t[i+1]-t[i])));return v[i]+(v[i+1]-v[i])*f;}
+function graceAt(M,s,yr){return series(M.gr[s+"_t"],M.gr[s+"_total"],yr);}
+const polarT=()=>polar.year+(polar.sep?0.71:0.21);                        // mid-September / mid-March
+function lgmIce(ka){const L=polar.lgm,k0=Math.min(25,Math.floor(ka)),f=ka-k0,a=new Float32Array(360*180),th=new Float32Array(360*180),B=360*180*4;
+  for(let i=0;i<360*180;i++){a[i]=L.d[k0*B+i*4]*(1-f)+L.d[(k0+1)*B+i*4]*f;th[i]=(L.d[k0*B+i*4+1]*(1-f)+L.d[(k0+1)*B+i*4+1]*f)*20;}
+  polar.iceKa={ka,a,th};return polar.iceKa;}
+const lgmSea=ka=>{const s=polar.lgm.sea,k=Math.min(25,Math.floor(ka));return s[k]+(s[k+1]-s[k])*(ka-k);};
+function polarCompose(){ovPx.fill(0);let any=false;
+  if(polar.snow&&polar.snowPx){any=true;const S=polar.snowPx;for(let i=0;i<S.length;i++)if(S[i])ovPx[i]=C_SNOW;}
+  if(polar.mode==="lgm"&&polar.lgm){any=true;const I=lgmIce(polar.ka).a;
+    for(let y=0;y<OVH;y++){const v=Math.max(0,Math.min(178.999,(y+0.5)/4-0.5)),y0=Math.floor(v),fy=v-y0;
+      for(let x=0;x<OVW;x++){const u=(x+0.5)/4-0.5,x0=Math.floor(u),fx=u-x0,X0=(x0+360)%360,X1=(X0+1)%360;
+        const s=(I[y0*360+X0]*(1-fx)+I[y0*360+X1]*fx)*(1-fy)+(I[(y0+1)*360+X0]*(1-fx)+I[(y0+1)*360+X1]*fx)*fy;
+        if(s>45)ovPx[y*OVW+x]=C_LGM;}}}
+  if(polar.mode==="modern"&&polar.mod){any=true;const M=polar.mod,y=polar.year;
+    if(polar.sea){for(let i=0;i<M.idx.length;i++){const c=M.idx[i];if(c<0)continue;const now=seaBit(M,y,polar.sep,c);
+        if(now)ovPx[i]=C_ICE;else if(seaBit(M,1979,polar.sep,c))ovPx[i]=C_LOST;}}
+    if(polar.sheets&&y>=2002){const t=polarT(),cls=M.gr.names.map((n,k)=>{const s=n.slice(0,3),v=series(M.gr[s+"_t"],M.gr[s+"_basins"][n],Math.min(t,M.gr[s+"_t"].at(-1)));
+        const m=(v-M.base[n])*1000/M.gr.areaKm2[k];return m>0.5?C_GAIN:m>-0.5?C_STEADY:m>-2?C_THIN:C_HEAVY;});   // metres of water lost or gained
+      for(let k=0;k<M.bpx.length;k++)ovPx[M.bpx[k]]=cls[M.bid[k]];}}
+  ovCtx.putImageData(ovImg,0,0);ovTex.needsUpdate=true;U.ovOn.value=any?1:0;}
+function nearestIceKm(){const I=polar.iceKa;if(!I)return null;let best=1e9;
+  for(let r=0;r<180;r++)for(let c=0;c<360;c++)if(I.a[r*360+c]>50){const d=earthKm(HOME.lat,HOME.lon,89.5-r,-179.5+c);if(d<best)best=d;}return best;}
+async function polarSetMode(m,opts={}){
+  if(m&&drift.on){drift.play=false;driftExit();drift.T=0;driftUI();}
+  if(polar.mode==="lgm"&&m!=="lgm"){polar.playKa=false;if(polar.seaSave!==null){state.seaTarget=polar.seaSave;polar.seaSave=null;}}
+  try{if(m==="lgm"){toast("Loading the Ice Age map…");await loadLGM();}if(m==="modern"){toast("Loading satellite ice data…");await loadModern();}}
+  catch(e){console.warn("polar data",e);toast("Couldn't load the ice data. Check the connection and try again.");return;}
+  if(state.body==="moon"&&m)leaveMoon(false);
+  polar.mode=m;if(m!=="modern")polar.playYr=false;
+  if(m==="lgm"){if(polar.seaSave===null)polar.seaSave=state.seaTarget;if(opts.ka!==undefined)polar.ka=opts.ka;state.seaTarget=lgmSea(polar.ka);}
+  if(opts.fly)flyTo(opts.fly[0],opts.fly[1],opts.fly[2]||2.6,0,0);
+  polarCompose();polarUI();}
+function setKa(ka){polar.ka=Math.max(0,Math.min(26,ka));if(polar.mode!=="lgm")return polarSetMode("lgm");state.seaTarget=lgmSea(polar.ka);polarCompose();polarUI();}
+function setYear(y){polar.year=Math.max(1979,Math.min(2026,Math.round(y)));if(polar.mode!=="modern")return polarSetMode("modern");polarCompose();polarUI();}
+function polarStep(now,dt){if(!polar.playKa&&!polar.playYr)return;polar.acc+=dt;
+  if(polar.playKa&&polar.acc>0.12){polar.acc=0;const k=+(polar.ka-0.25).toFixed(2);if(k<=0){polar.playKa=false;setKa(0);}else setKa(k);}
+  if(polar.playYr&&polar.acc>0.4){polar.acc=0;if(polar.year>=2026)polar.playYr=false;else setYear(polar.year+1);if(polar.year>=2026){polar.playYr=false;polarUI();}}}
+async function setSnow(on){if(on&&!Q().tiles){toast("Live snow maps load on Balanced or Max quality (Layers tab). Phone skips live maps to save data.");polar.snow=false;polarUI();return;}
+  polar.snow=on;if(on&&!polar.snowPx){toast("Loading NASA's latest weekly snow map…");
+    try{const c=document.createElement("canvas");c.width=OVW;c.height=OVH;const g=c.getContext("2d",{willReadFrequently:true}),jobs=[];
+      for(let r=0;r<3;r++)for(let k=0;k<5;k++)jobs.push(tileImg(`${GIBS}MODIS_Terra_L3_Snow_Extent_8Day/default/default/500m/2/${r}/${k}.png`).then(im=>g.drawImage(im,k*288,r*288,288,288)).catch(()=>{}));
+      await Promise.all(jobs);const d=g.getImageData(0,0,OVW,OVH).data,S=new Uint8Array(OVW*OVH);let nh=0,sh=0;
+      for(let y=0;y<OVH;y++){const lat=90-(y+0.5)/4,a=Math.cos(lat*D2R)*(111.32/4)**2;
+        for(let x=0;x<OVW;x++){const i=y*OVW+x;if(d[i*4+3]>127){S[i]=1;if(lat>0)nh+=a;else sh+=a;}}}
+      polar.snowPx=S;polar.snowInfo=`Snow on land now (latest NASA 8-day map): about ${(nh/1e6).toFixed(1)} million km² in the north and ${(sh/1e6).toFixed(1)} million km² in the south (mostly Antarctica's permanent snow)`;
+      if(!nh&&!sh){polar.snowPx=null;polar.snowInfo="The snow map came back empty. Try again later.";}}
+    catch(e){console.warn("snow",e);polar.snow=false;polar.snowInfo="Couldn't load the snow map.";}}
+  polarCompose();polarUI();}
+function polarInfo(lat,lon){const rows=[],oi=Math.min(OVH-1,Math.floor((90-lat)*4))*OVW+((Math.floor((lon+180)*4)%OVW)+OVW)%OVW;
+  if(polar.mode==="lgm"&&polar.iceKa){const r=Math.min(179,Math.floor(90-lat)),c=((Math.floor(lon+180))%360+360)%360,a=polar.iceKa.a[r*360+c],t=polar.iceKa.th[r*360+c];
+    rows.push([`Ice ${Math.round(polar.ka*1000).toLocaleString()} years ago`,a>45?`Under the ice sheet, about ${(Math.round(t/10)*10).toLocaleString()} m thick`:"No ice sheet here"]);}
+  if(polar.mode==="modern"&&polar.mod){const M=polar.mod,c=M.idx[oi];
+    if(c>=0){const now=seaBit(M,polar.year,polar.sep,c),then=seaBit(M,1979,polar.sep,c);
+      rows.push([`Sea ice, ${polar.sep?"September":"March"} ${polar.year}`,now?"Ice-covered":then?"Open water (it was ice in 1979)":"Open water or land"]);}
+    const k=M.bpx.indexOf(oi);if(k>=0&&polar.year>=2002){const n=M.gr.names[M.bid[k]],s=n.slice(0,3),v=series(M.gr[s+"_t"],M.gr[s+"_basins"][n],Math.min(polarT(),M.gr[s+"_t"].at(-1)));
+      const m=(v-M.base[n])*1000/M.gr.areaKm2[M.bid[k]];rows.push([`Ice-sheet basin ${n}`,`${m<0?"Lost":"Gained"} about ${Math.abs(m).toFixed(1)} m of water-equivalent thickness since 2002 (${Math.round(v-M.base[n]).toLocaleString()} Gt)`]);}}
+  if(polar.snow&&polar.snowPx)rows.push(["Snow now",polar.snowPx[oi]?"Snow on the ground (latest weekly map)":"No snow mapped"]);
+  return rows;}
+function polarStatus(){if(polar.mode==="lgm")return`Ice Age ${Math.round(polar.ka*1000).toLocaleString()} yr ago · sea ${Math.round(lgmSea(polar.ka))} m`;
+  if(polar.mode==="modern")return`Ice ${polar.sep?"Sep":"Mar"} ${polar.year}`;return"";}
+/* magnetic north pole path */
+const poleLbl=[1600,1700,1800,1900,1950,2000,2025].map(y=>{const L=mkLabel(String(y),"feat",0,0,0,30,()=>showPoleYear(y));L.poleYear=y;return L;});
+async function setPole(on){polar.pole=on;
+  if(on&&!polar.mag){try{polar.mag=(await getJSON("ice/magpole.json")).pts;}catch(e){polar.pole=false;toast("Couldn't load the magnetic pole data.");polarUI();return;}
+    const P=polar.mag,pos=new Float32Array(P.length*3),col=new Float32Array(P.length*3),v=new THREE.Vector3();
+    P.forEach(([lo,la],i)=>{dirLL(la,lo,v).multiplyScalar(1.004);v.y*=FLAT;pos.set([v.x,v.y,v.z],i*3);const f=i/(P.length-1);col.set([0.45+0.55*f,0.75-0.35*f,1-0.8*f],i*3);});
+    for(const L of poleLbl){const p=P.find(q=>q[2]===L.poleYear)||P.at(-1);L.lat=p[1];L.lon=p[0];}
+    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("color",new THREE.BufferAttribute(col,3));
+    polar.poleLine=new THREE.Line(g,new THREE.LineBasicMaterial({vertexColors:true}));polar.poleLine.frustumCulled=false;scene.add(polar.poleLine);}
+  if(polar.poleLine)polar.poleLine.visible=polar.pole&&!drift.on;polarUI();}
+function poleSpeed(y){const P=polar.mag,i=P.findIndex(q=>q[2]===y);if(i<1)return 0;return earthKm(P[i][1],P[i][0],P[i-1][1],P[i-1][0]);}
+function showPoleYear(y){const P=polar.mag;if(!P)return;const p=P.find(q=>q[2]===y)||P.at(-1);
+  showInfo(`Magnetic north pole, ${p[2]}`,"NOAA geomagnetic model",[["Position",fmtLL(p[1],p[0],2)],["Distance from the geographic North Pole",`${Math.round(earthKm(p[1],p[0],90,0)).toLocaleString()} km`],
+    ["Moving at",`about ${poleSpeed(p[2]).toFixed(0)} km a year`]],"Compasses point here, not to the true North Pole. The path comes from NOAA: the gufm1 historical model (ship logbooks and old observatories) to 1889, and the International Geomagnetic Reference Field from 1900.");}
+/* sidebar charts: one unit per chart, no second axis; tap a chart to pick that year */
+function lineChart(o){const W=300,H=150,L=34,R=72,T=8,B=20,X=x=>L+(x-o.x0)/(o.x1-o.x0)*(W-L-R),Y=y=>T+(1-(y-o.y0)/(o.y1-o.y0))*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label)}" data-x0="${o.x0}" data-x1="${o.x1}" data-l="${L}" data-r="${R}" class="chart">`;
+  for(const v of o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1a2a3c"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end" fill="#7b96b2" font-size="9">${v.toLocaleString()}</text>`;
+  for(const v of o.xt)s+=`<text x="${X(v)}" y="${H-6}" text-anchor="middle" fill="#7b96b2" font-size="9">${v}</text>`;
+  const ends=[];
+  for(const se of o.series){let d="";se.x.forEach((x,i)=>{const y=se.y[i];if(y==null)return;d+=(d?"L":"M")+X(x).toFixed(1)+","+Y(y).toFixed(1);});
+    s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    ends.push([Y(se.y[se.y.length-1]),se]);}
+  ends.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ends.length;i++)ends[i][0]=Math.max(ends[i][0],ends[i-1][0]+12);   // keep end labels apart
+  for(const[y,se]of ends)s+=`<circle cx="${W-R+6}" cy="${y-3}" r="3" fill="${se.c}"/><text x="${W-R+12}" y="${y}" fill="#d7ecff" font-size="9">${esc(se.n)}</text>`;
+  if(o.mark!=null&&o.mark>=o.x0&&o.mark<=o.x1){s+=`<line x1="${X(o.mark)}" x2="${X(o.mark)}" y1="${T}" y2="${H-B}" stroke="#d7ecff" stroke-opacity=".55" stroke-dasharray="3 3"/>`;
+    for(const se of o.series){if(se.at!=null)s+=`<circle cx="${X(o.mark)}" cy="${Y(se.at)}" r="4" fill="${se.c}" stroke="#050c15" stroke-width="2"/>`;}}
+  return s+"</svg>";}
+function polarCharts(){const M=polar.mod;if(!M||!$("pcSea"))return;const si=M.si,y=polar.year;
+  $("pcSea").innerHTML=lineChart({label:"Arctic sea ice extent, March and September, 1979 to 2026, million square km",x0:1979,x1:2026,y0:0,y1:17,yt:[0,4,8,12,16],xt:[1980,2000,2020],mark:y,
+    series:[{n:"March high",c:"#7cc4ff",x:si.years,y:si.mar,at:si.mar[y-1979]},{n:"Sept. low",c:"#ffb347",x:si.years,y:si.sep,at:si.sep[y-1979]}]});
+  const gr=M.gr,lost=s=>gr[s+"_total"].map(v=>M.base[s]-v),t=Math.min(polarT(),gr.GIS_t.at(-1));
+  $("pcGr").innerHTML=lineChart({label:"Ice lost from Greenland and Antarctica since 2002, gigatons",x0:2002,x1:2027,y0:-500,y1:6000,yt:[0,2000,4000,6000],xt:[2005,2015,2025],mark:y>=2002?t:null,
+    series:[{n:"Greenland",c:"#7cc4ff",x:gr.GIS_t,y:lost("GIS"),at:y>=2002?M.base.GIS-graceAt(M,"GIS",t):null},
+      {n:"Antarctica",c:"#ffb347",x:gr.AIS_t,y:lost("AIS"),at:y>=2002?M.base.AIS-graceAt(M,"AIS",t):null}]});
+  $("pane-drift").querySelectorAll("svg.chart").forEach(sv=>sv.onclick=e=>{const r=sv.getBoundingClientRect(),W=300,L=+sv.dataset.l,R=+sv.dataset.r,x=(e.clientX-r.left)/r.width*W;
+    polar.playYr=false;setYear(+sv.dataset.x0+(x-L)/(W-L-R)*(sv.dataset.x1-sv.dataset.x0));});}
+function polarUI(){if(!$("pIce"))return;const set=(id,v)=>{const e=$(id);if(e)e.setAttribute("aria-pressed",v);};
+  $("pKa").value=polar.ka;$("pKaO").textContent=polar.ka<0.05?"Today":`${(polar.ka*1000).toLocaleString()} yr ago`;
+  $("pKaPlay").textContent=polar.playKa?"❚❚ Pause":"▶ Play: ice melts";set("pIceOn",polar.mode==="lgm");
+  if(polar.mode==="lgm"){const s=lgmSea(polar.ka),n=nearestIceKm();
+    $("pIce").textContent=`${Math.round(polar.ka*1000).toLocaleString()} years ago · sea level ${Math.round(s)} m · `+(s<-50?"Siberia and Alaska joined by land (Beringia)":"Bering Strait is sea")+
+      (n!=null&&n<1e8?` · nearest ice sheet to ${HOME.name}: ${n<60?"right here":Math.round(n).toLocaleString()+" km"}`:"");}
+  else $("pIce").textContent="Tap a moment above, or move this slider, to see the last Ice Age on today's globe.";
+  $("pYr").value=polar.year;$("pYrO").textContent=polar.year;set("pModOn",polar.mode==="modern");set("pSep",polar.sep);set("pMar",!polar.sep);
+  set("pSeaL",polar.sea);set("pSheetL",polar.sheets);set("pSnowL",polar.snow);set("pPoleL",polar.pole);
+  $("pYrPlay").textContent=polar.playYr?"❚❚ Pause":"▶ Play 1979 → 2026";
+  const M=polar.mod;
+  if(polar.mode==="modern"&&M){const y=polar.year,k=y-1979,arr=polar.sep?M.si.sep:M.si.mar,e=arr[k],e0=arr[0];
+    let t=`Arctic sea ice, ${polar.sep?"September (yearly low)":"March (yearly high)"} ${y}: ${e!=null?e.toFixed(2)+" million km²":"no data"}`+(e!=null&&k?` (${e<e0?"":"+"}${Math.round((e/e0-1)*100)}% vs 1979)`:"");
+    if(y>=2002){const tt=Math.min(polarT(),M.gr.GIS_t.at(-1)),g=M.base.GIS-graceAt(M,"GIS",tt),a=M.base.AIS-graceAt(M,"AIS",tt);
+      t+=`\nIce sheets since 2002 (GRACE): Greenland −${Math.round(g).toLocaleString()} Gt, Antarctica −${Math.round(a).toLocaleString()} Gt. Total ${Math.round(g+a).toLocaleString()} Gt ≈ ${((g+a)/362).toFixed(1)} mm of global sea-level rise.`;}
+    else t+="\nIce-sheet weighing began in 2002 when the GRACE satellites launched.";
+    $("pMod").textContent=t;}
+  else $("pMod").textContent="Press Show ice change to colour the ice by how it has changed, year by year.";
+  $("pSnow").textContent=polar.snow?polar.snowInfo:(polar.snowInfo&&!polar.snowPx?polar.snowInfo:"Turn on Snow now to load NASA's latest weekly snow map and measure it.");
+  if(polar.mag){const n=polar.mag.at(-1);let mx=0,my=0;for(const p of polar.mag){const v=poleSpeed(p[2]);if(v>mx){mx=v;my=p[2];}}
+    $("pPole").textContent=`In ${n[2]} the magnetic north pole was at ${fmtLL(n[1],n[0],1)}, ${Math.round(earthKm(n[1],n[0],90,0))} km from the true North Pole, moving about ${poleSpeed(n[2]).toFixed(0)} km a year toward Siberia. Fastest: about ${mx.toFixed(0)} km a year around ${my}. Around 1900 it moved only about ${poleSpeed(1900).toFixed(0)} km a year.`;}
+  else $("pPole").textContent="Turn on the path to see where compasses have pointed since 1590.";
+  polarCharts();if(polar.poleLine)polar.poleLine.visible=polar.pole&&!drift.on;}
+const PLESSONS=[
+  ["Ice needs land at the pole","Big ice sheets sit on land. When Pangaea straddled the equator there was no continent at either pole and almost no permanent ice. But land alone isn't enough: Antarctica sat near the South Pole for over 100 million years while forests and dinosaurs lived there, because the world was warm.",250,[-80,30]],
+  ["A ring of ocean current","About 34 million years ago the sea passages between Antarctica, South America and Australia opened. That let the Antarctic Circumpolar Current flow all the way round: the biggest current on Earth. It works like a moat, keeping warm water away, and the Antarctic ice sheet grew.",34,[-80,30]],
+  ["Carbon dioxide","CO₂ traps heat. It was over 1,000 parts per million when the planet was hot about 50 million years ago, and fell below roughly 750 when Antarctica froze. It was about 300 when northern ice sheets began 2.7 million years ago, about 190 in the last Ice Age, and 280 before factories. Today it is about 425, higher than at any time in at least 800,000 years.",2.7,[72,-40]],
+  ["Earth's orbit cycles (Milankovitch)","Earth's orbit stretches and rounds every ~100,000 years, its tilt rocks between 22.1° and 24.5° every ~41,000 years, and its axis wobbles every ~23,000 years. These change how much summer sunshine reaches the far north. When northern summers are cool, winter snow doesn't melt, it piles up into ice sheets, and an ice age starts. That's why ice ages come and go in a rhythm."],
+  ["The last Ice Age","About 20,000 years ago ice up to 3 km thick covered Canada and reached the Ohio River and Long Island. Another sheet covered Scandinavia and much of Britain. So much water was locked in ice that the sea was about 120 m lower: Siberia and Alaska were joined (Beringia, the route people took into the Americas) and Britain was joined to Europe. Spartanburg wasn't under ice, but it was much colder. Use the Ice Age slider above to watch it melt."],
+  ["Measuring ice from space","Since 1979 satellites have mapped Arctic sea ice by the microwaves it gives off, which works through clouds and the polar night. Since 2002 the twin GRACE satellites (and GRACE-FO since 2018) have weighed the ice sheets by sensing tiny changes in gravity as they fly over. About 362 billion tonnes (gigatons) of melted land ice raises the world's oceans by 1 mm. Melting sea ice doesn't raise sea level, because it's already floating."],
+  ["The wandering magnetic pole","Earth's magnetic field comes from molten iron swirling in the outer core, so the magnetic north pole drifts. Since 1590 it has wandered across the Canadian Arctic. Around 2000 it sped up to about 50 km a year and headed toward Siberia; it's slowing now. Maps, phones and airport runway numbers have to be updated as it moves."],
+  ["Flipped poles and seafloor stripes","Hundreds of times, Earth's magnetic field has flipped, so compasses would have pointed south. The last flip was about 780,000 years ago. When lava cools at a mid-ocean ridge, its iron minerals lock in the field's direction, so the new seafloor on both sides of the ridge forms matching stripes of normal and reversed rock. Spotted in the 1960s, these stripes proved the seafloor spreads and helped make plate tectonics accepted."]];
+const PQUIZ=[["What opened about 34 million years ago and helped Antarctica freeze over?",["An ocean current that circles Antarctica","The Panama land bridge","The Suez Canal","The Bering Strait"],0,"The Antarctic Circumpolar Current keeps warm water away like a moat."],
+  ["Milankovitch cycles are slow changes in…",["Earth's orbit and tilt","The Sun's size","The Moon's colour","How salty the sea is"],0,"They change how much summer sunshine reaches the far north."],
+  ["In the last Ice Age, sea level was about…",["120 m lower than today","120 m higher than today","The same as today","1 km lower than today"],0,"The water was locked up in ice sheets on land."],
+  ["Which Ice Age land bridge let people walk from Asia into the Americas?",["Beringia","Doggerland","Panama","Sundaland"],0,"It joined Siberia and Alaska where the Bering Strait is now."],
+  ["Since 1979, the September Arctic sea ice has…",["Shrunk by about a third","Doubled","Stayed the same","Disappeared completely"],0,"From about 7 million km² to under 5 million in most recent years; the low point was 2012."],
+  ["How do the GRACE satellites measure ice loss?",["By sensing tiny changes in gravity","By taking photos","With thermometers","With sonar"],0,"Less ice means slightly less mass, and a slightly weaker pull."],
+  ["About how much melted land ice raises the world's sea level by 1 mm?",["About 362 gigatons","About 1 gigaton","About 1 million gigatons","About 36 tonnes"],0,"Greenland alone has lost several thousand gigatons since 2002."],
+  ["What recorded Earth's magnetic flips on the ocean floor?",["Stripes of lava that cooled at mid-ocean ridges","Tree rings","Coral reefs","Sand dunes"],0,"The matching stripes on both sides of a ridge proved the seafloor spreads."]];
+function polarHTML(){const tg=(id,on,n)=>`<button id="${id}" aria-pressed="${on}">${n}</button>`;
+  return `<p class="sect" style="margin-top:18px">Polar history &amp; ice loss</p>
+  <p class="keys" style="margin:0 0 6px">Part 1 · Ice through deep time</p>
+  <div class="layers"><button data-pm="0">No polar ice<br><small style="color:var(--ink-dim)">Pangaea, 250 million yrs</small></button><button data-pm="1">Antarctica freezes<br><small style="color:var(--ink-dim)">34 million years ago</small></button>
+    <button data-pm="2">Northern ice begins<br><small style="color:var(--ink-dim)">2.7 million years ago</small></button><button data-pm="3">Ice Age peak<br><small style="color:var(--ink-dim)">20,000 years ago</small></button></div>
+  <div class="ctl"><label for="pKa">Ice Age: thousands of years ago</label><input id="pKa" type="range" min="0" max="26" step="0.25" value="${polar.ka}"><output id="pKaO">—</output></div>
+  <div class="layers">${tg("pIceOn",polar.mode==="lgm","Show Ice Age")}<button id="pKaPlay">▶ Play: ice melts</button></div>
+  <p class="num" id="pIce" style="margin:0 0 12px"></p>
+  <p class="keys" style="margin:0 0 6px">Part 2 · Measured ice loss (satellites)</p>
+  <div class="ctl"><label for="pYr">Year</label><input id="pYr" type="range" min="1979" max="2026" step="1" value="${polar.year}"><output id="pYrO">—</output></div>
+  <div class="seg mseg" role="group" aria-label="Season">${tg("pSep",polar.sep,"Sept. low")}${tg("pMar",!polar.sep,"March high")}</div>
+  <div class="layers">${tg("pModOn",polar.mode==="modern","Show ice change")}<button id="pYrPlay">▶ Play 1979 → 2026</button>${tg("pSeaL",polar.sea,"Sea ice")}${tg("pSheetL",polar.sheets,"Ice sheets")}${tg("pSnowL",polar.snow,"Snow now")}<button id="pArc">Fly to the Arctic</button></div>
+  <div class="lg"><span><i style="background:#ecf4fc"></i>Ice / steady</span><span><i style="background:#ffa840"></i>Thinning</span><span><i style="background:#e23a2e"></i>Lost</span><span><i style="background:#6ea5ff"></i>Gaining</span><span><i style="background:#cdecff"></i>Snow now</span></div>
+  <p class="num" id="pMod" style="white-space:pre-line;margin:6px 0"></p>
+  <p class="keys" style="margin:4px 0 2px">Arctic sea ice extent (million km²) · tap to pick a year</p>
+  <div class="lg"><span><i style="background:#7cc4ff"></i>March high</span><span><i style="background:#ffb347"></i>September low</span></div><div id="pcSea"></div>
+  <p class="keys" style="margin:8px 0 2px">Ice lost since 2002 (gigatons, GRACE) · 362 Gt ≈ 1 mm of sea level</p>
+  <div class="lg"><span><i style="background:#7cc4ff"></i>Greenland</span><span><i style="background:#ffb347"></i>Antarctica</span></div><div id="pcGr"></div>
+  <details class="lesson" id="pTableBox"><summary>Numbers (table)</summary><div id="pTable" class="keys"></div></details>
+  <p class="num" id="pSnow" style="margin:6px 0 12px"></p>
+  <p class="keys" style="margin:0 0 6px">Part 3 · The wandering magnetic pole</p>
+  <div class="layers">${tg("pPoleL",polar.pole,"Magnetic pole path")}<button id="pPoleGo">Fly to the magnetic pole</button></div>
+  <p class="num" id="pPole" style="margin:0 0 12px"></p>
+  <p class="sect">Lessons: polar history</p>
+  ${PLESSONS.map((l,i)=>`<details class="lesson"><summary>${esc(l[0])}</summary><p>${esc(l[1])}</p>${l[2]!==undefined?`<button data-pl="${i}">Show me (${l[2]} million years ago)</button>`:""}</details>`).join("")}
+  <p class="sect" style="margin-top:14px">Quiz: polar history &amp; ice loss</p><div id="pQuiz" class="quiz"></div>
+  <p class="keys">Ice Age: ICE-6G_C ice sheets and sea level (Peltier and others, 2015; University of Toronto). Sea ice: NSIDC Sea Ice Index version 4, monthly extent (where at least 15% of the sea surface is ice). Ice sheets: GRACE and GRACE-FO (NASA, DLR, GFZ), GFZ RL06 mass changes from GFZ GravIS, coloured per drainage basin by water-equivalent thickness lost since 2002–03: steady within 0.5 m, thinning 0.5–2 m, lost more than 2 m. Snow now: NASA MODIS Terra 8-day snow extent via NASA GIBS (live; not on Phone quality). Magnetic pole: NOAA NCEI (gufm1 to 1889, IGRF from 1900). Satellite data saved December 2026.</p>`;}
+function polarWire(){const P=$("pane-drift");
+  P.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{const k=+b.dataset.pm;polar.playKa=polar.playYr=false;
+    if(k===3)return polarSetMode("lgm",{ka:20,fly:[52,-85,2.4]});
+    polarSetMode(null);const M=[[250,[-80,30],3.0],[34,[-80,30],2.6],[2.7,[72,-40],2.6]][k];setDriftT(M[0],{fly:M[1],dist:M[2]});});
+  P.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{const l=PLESSONS[+b.dataset.pl];polarSetMode(null);setDriftT(l[2],{fly:l[3],dist:2.8});});
+  $("pKa").oninput=e=>{polar.playKa=false;setKa(+e.target.value);};
+  $("pIceOn").onclick=()=>polar.mode==="lgm"?polarSetMode(null):polarSetMode("lgm",{fly:[52,-85,2.4]});
+  $("pKaPlay").onclick=async()=>{if(polar.playKa){polar.playKa=false;polarUI();return;}if(polar.mode!=="lgm"||polar.ka<0.1)await polarSetMode("lgm",{ka:26,fly:[52,-85,2.4]});polar.playKa=polar.mode==="lgm";polarUI();};
+  $("pYr").oninput=e=>{polar.playYr=false;setYear(+e.target.value);};
+  const season=sep=>{polar.sep=sep;if(polar.mode==="modern"){polarCompose();polarUI();}else polarSetMode("modern");};
+  $("pSep").onclick=()=>season(true);$("pMar").onclick=()=>season(false);
+  $("pModOn").onclick=()=>polar.mode==="modern"?polarSetMode(null):polarSetMode("modern",{fly:[78,-40,2.4]});
+  $("pYrPlay").onclick=async()=>{if(polar.playYr){polar.playYr=false;polarUI();return;}if(polar.year>=2026)polar.year=1979;
+    if(polar.mode!=="modern")await polarSetMode("modern",{fly:[78,-40,2.4]});else{polarCompose();}polar.playYr=polar.mode==="modern";polarUI();};
+  $("pSeaL").onclick=()=>{polar.sea=!polar.sea;polarCompose();polarUI();};
+  $("pSheetL").onclick=()=>{polar.sheets=!polar.sheets;polarCompose();polarUI();};
+  $("pSnowL").onclick=()=>setSnow(!polar.snow);
+  $("pArc").onclick=()=>{if(drift.on)setDriftT(0);flyTo(78,-40,2.4,0,0);};
+  $("pPoleL").onclick=()=>setPole(!polar.pole);
+  $("pPoleGo").onclick=async()=>{if(drift.on)setDriftT(0);if(!polar.pole)await setPole(true);const n=polar.mag&&polar.mag.at(-1);if(n){flyTo(n[1],n[0],1.2,0,0);showPoleYear(n[2]);}};
+  mkQuiz($("pQuiz"),PQUIZ,"quiz.polar");
+  $("pTableBox").ontoggle=async()=>{if(!$("pTableBox").open)return;let M=polar.mod;if(!M){try{M=await loadModern();}catch(e){return;}}
+    const tt=y=>Math.min(y+0.71,M.gr.GIS_t.at(-1));
+    $("pTable").innerHTML=`<table style="width:100%;font-variant-numeric:tabular-nums;font-size:12px"><tr><th align=left>Year</th><th align=right>Mar</th><th align=right>Sep</th><th align=right>Greenl. Gt</th><th align=right>Antarc. Gt</th></tr>`+
+      M.si.years.map((y,k)=>`<tr><td>${y}</td><td align=right>${M.si.mar[k]??"—"}</td><td align=right>${M.si.sep[k]??"—"}</td><td align=right>${y>=2002?"−"+Math.round(M.base.GIS-graceAt(M,"GIS",tt(y))).toLocaleString():""}</td><td align=right>${y>=2002?"−"+Math.round(M.base.AIS-graceAt(M,"AIS",tt(y))).toLocaleString():""}</td></tr>`).join("")+"</table>";};
+  polarUI();}
 
 /* ============================ boot ============================ */
 let borders,volcPts,activePlumes,allPlumes;
@@ -1585,7 +1812,7 @@ function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
   updateCamera();camera.near=Math.max(1e-6,state.dist*0.002);camera.updateProjectionMatrix();
   sunSprite.position.copy(sd).multiplyScalar(900);sunSprite.visible=state.sunMode&&!drift.on&&!occluded(sunSprite.position);
   U.camDir.value.copy(camera.position).normalize();
-  driftStep(now,dt);
+  driftStep(now,dt);polarStep(now,dt);
   if(pinLL&&!drift.on){surfPoint(pinLL.lat,pinLL.lon,0.0004,pin.position);pin.visible=facing(pin.position);}else pin.visible=false;
   if(moonPinLL&&state.moon){moonSurf(moonPinLL.lat,moonPinLL.lon,0.0004,moonPin.position);moonPin.visible=moonFacing(moonPin.position)&&!occluded(moonPin.position);}else moonPin.visible=false;
   // satellites
