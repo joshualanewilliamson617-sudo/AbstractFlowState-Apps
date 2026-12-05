@@ -40,6 +40,12 @@ canvas#globe{position:absolute;inset:0;width:100%;height:100%;touch-action:none;
 .lbl.solar{font-size:12px;color:var(--gold)}
 .lbl.gline{font-size:11px;color:var(--gold);letter-spacing:.1em;opacity:.95}
 .lbl.sat{font-size:11px;color:#ffb3a7;transform:translate(8px,-50%)}
+.lbl.mare{font-family:var(--font-big);font-size:17px;letter-spacing:.14em;color:#cfe0f0;font-style:italic;pointer-events:auto;cursor:pointer}
+.lbl.crater{font-size:11px;color:#e8e2d4;pointer-events:auto;cursor:pointer}
+.lbl.apollo{font-size:11px;color:var(--gold);pointer-events:auto;cursor:pointer}
+.lbl.apollo::before{content:"▲ ";font-size:9px}
+.lbl.moonmark{font-size:12px;color:#e8e2d4;letter-spacing:.12em;pointer-events:auto;cursor:pointer;transform:translate(10px,-50%)}
+.lbl.moonmark::before{content:"◯ ";font-size:9px}
 #reticle{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;opacity:.5}
 #reticle::before,#reticle::after{content:"";position:absolute;background:var(--ink)}
 #reticle::before{left:12px;top:0;width:2px;height:26px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
@@ -115,6 +121,11 @@ input[type=range]{width:100%;accent-color:#9fd2ff;min-width:0}
 .lk-row button{font-family:var(--font);font-size:13px;min-height:36px;padding:0 10px}
 #lkMsg{display:block;min-height:1.3em;color:var(--ink-dim);font-size:12px;margin-bottom:12px;line-height:1.4}
 #lkMsg.err{color:var(--lava)}
+#mlkMsg{display:block;min-height:1.3em;color:var(--ink-dim);font-size:12px;margin-bottom:12px;line-height:1.4}
+#mlkMsg.err{color:var(--lava)}
+.moonnow{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.moonnow .readout{min-width:0;flex:1 1 auto}
+.mseg{display:flex;margin-bottom:12px}.mseg button{flex:1 1 0;min-width:0;font-size:18px}.mseg button:first-child{border-right:none}
 @media (max-width:720px){
   body.sb-open #stage{right:0}
   #side{width:min(88vw,calc(var(--sbw) + env(safe-area-inset-right,0px)));box-shadow:-14px 0 34px rgba(0,0,0,.65)}
@@ -156,10 +167,12 @@ input[type=range]{width:100%;accent-color:#9fd2ff;min-width:0}
       <button id="homeBtn">Home</button>
       <button id="autoBtn" aria-pressed="true">Auto-spin</button>
       <button id="dayBtn" class="wide" aria-pressed="false" title="Light the whole Earth evenly, no night side">Full daylight</button>
+      <button id="moonBtn" class="wide" title="Fly the camera to the Moon (M)">Zoom to Moon</button>
     </section>
     <div class="tabs" role="tablist" aria-label="Panels">
       <button role="tab" id="tab-info" aria-selected="true" aria-controls="pane-info">Details</button>
       <button role="tab" id="tab-layers" aria-selected="false" aria-controls="pane-layers">Layers</button>
+      <button role="tab" id="tab-moon" aria-selected="false" aria-controls="pane-moon">Moon</button>
     </div>
     <section class="pane" id="pane-info" role="tabpanel" aria-labelledby="tab-info" aria-live="polite">
       <h2><span id="sh-title">—</span><button class="close" id="sh-close" aria-label="Clear details">Clear</button></h2>
@@ -167,6 +180,9 @@ input[type=range]{width:100%;accent-color:#9fd2ff;min-width:0}
     </section>
     <section class="pane" id="pane-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
       <div id="ly-body"></div>
+    </section>
+    <section class="pane" id="pane-moon" role="tabpanel" aria-labelledby="tab-moon" hidden>
+      <div id="mo-body"></div>
     </section>
   </div>
 </aside>
@@ -189,8 +205,11 @@ const state={
   lat:34.95,lon:-81.93,dist:3.2,heading:0,tilt:0,          // camera target + orbit
   exag:20, sea:0, seaTarget:0, sunMode:true, grid:false, borders:true, labels:true,
   volc:true, eruptAll:false, sats:true, orbits:true, night:true, atmo:true, moon:true,
-  speed:1, auto:true, simT:Date.now()
+  speed:1, auto:true, simT:Date.now(),
+  body:"earth",                                              // what the camera orbits: "earth" or "moon"
+  moonClose:false, moonLabels:true, apollo:true, moonGrid:false, moonOrbit:true, moonRelief:2
 };
+const HOME={lat:34.95,lon:-81.93,name:"Spartanburg, SC"};
 const isMobile=matchMedia("(pointer:coarse)").matches||Math.min(innerWidth,innerHeight)<600;
 
 /* ============================ renderer ============================ */
@@ -582,20 +601,111 @@ function sunInfo(ms){const n=ms/86400000+2440587.5-2451545.0;const L=(280.460+0.
   const lam=(L+1.915*Math.sin(g)+0.020*Math.sin(2*g))*D2R,eps=(23.439-0.0000004*n)*D2R;
   const ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam)),dec=Math.asin(Math.sin(eps)*Math.sin(lam));
   let lon=(ra-gmstRad(ms))/D2R;lon=((lon+540)%360)-180;return{lat:dec/D2R,lon};}
-function moonInfo(ms){const n=ms/86400000+2440587.5-2451545.0;
-  const Lp=(218.316+13.176396*n)*D2R,M=(134.963+13.064993*n)*D2R,F=(93.272+13.229350*n)*D2R;
-  const lam=Lp+6.289*D2R*Math.sin(M),bet=5.128*D2R*Math.sin(F),dist=385001-20905*Math.cos(M),eps=23.439*D2R;
-  const x=Math.cos(bet)*Math.cos(lam),y=Math.cos(eps)*Math.cos(bet)*Math.sin(lam)-Math.sin(eps)*Math.sin(bet),z=Math.sin(eps)*Math.cos(bet)*Math.sin(lam)+Math.cos(eps)*Math.sin(bet);
-  const ra=Math.atan2(y,x),dec=Math.asin(z);let lon=(ra-gmstRad(ms))/D2R;lon=((lon+540)%360)-180;return{lat:dec/D2R,lon,dist};}
-const moonTex=(()=>{const c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d");g.fillStyle="#9a958c";g.fillRect(0,0,512,256);
-  // approximate near-side maria (selenographic lon/lat, degrees)
-  [[-57,15,40,30],[-15,33,22,16],[17,8,14,10],[31,17,16,10],[-5,-15,20,14],[-23,-20,20,12],[24,-8,14,12],[51,-4,8,8],[57,15,10,8],[-35,0,26,18],[0,48,26,8]]
-  .forEach(([lo,la,rx,ry])=>{const x=(lo+180)/360*512,y=(90-la)/180*256;g.fillStyle="rgba(60,58,60,.75)";g.beginPath();g.ellipse(x,y,rx*1.4,ry*1.4,0,0,7);g.fill();});
-  for(let k=0;k<900;k++){const x=Math.random()*512,y=Math.random()*256,r=Math.random()**3*7+0.5;g.fillStyle=`rgba(${Math.random()<.5?40:200},${Math.random()<.5?40:200},${Math.random()<.5?40:200},.12)`;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
-  return new THREE.CanvasTexture(c);})();
-const moonMat=new THREE.MeshLambertMaterial({map:moonTex});
-const moon=new THREE.Mesh(new THREE.SphereGeometry(1737.4/RE,64,32),moonMat);scene.add(moon);
-const sunLight=new THREE.DirectionalLight(0xffffff,1.2);scene.add(sunLight);scene.add(new THREE.AmbientLight(0x223344,0.25));
+/* ============================ Moon ============================ */
+// Real lunar surface from NASA LRO: LROC WAC colour mosaic + LOLA laser-altimeter heights (NASA SVS CGI Moon Kit, saved in moon/).
+const MR=1737.4/RE, MOON_R_M=1737400, MOON_CLOSE=12;   // Moon radius in Earth radii; close-up viewing distance (Earth radii)
+const SYNODIC=29.530589, YAX=new THREE.Vector3(0,1,0), ECL_EPS=23.439*D2R;
+function sunEclLon(ms){const n=ms/86400000+2440587.5-2451545.0;const L=280.460+0.9856474*n,g=(357.528+0.9856003*n)*D2R;
+  return (L+1.915*Math.sin(g)+0.020*Math.sin(2*g))*D2R;}
+// low-precision lunar theory (main terms: equation of centre, evection, variation, annual equation) ~0.3° in position
+function moonEcl(ms){const n=ms/86400000+2440587.5-2451545.0;
+  const Lp=(218.316+13.176396*n)*D2R,M=(134.963+13.064993*n)*D2R,F=(93.272+13.229350*n)*D2R,D=(297.850+12.190749*n)*D2R,Ms=(357.529+0.98560028*n)*D2R;
+  const lam=Lp+D2R*(6.289*Math.sin(M)+1.274*Math.sin(2*D-M)+0.658*Math.sin(2*D)+0.214*Math.sin(2*M)-0.186*Math.sin(Ms)-0.114*Math.sin(2*F));
+  const bet=D2R*(5.128*Math.sin(F)+0.281*Math.sin(M+F)+0.278*Math.sin(M-F)+0.173*Math.sin(2*D-F));
+  const dist=385001-20905*Math.cos(M)-3699*Math.cos(2*D-M)-2956*Math.cos(2*D);
+  return{lam,bet,dist,Lp,node:(125.045-0.0529538*n)*D2R};}
+// ecliptic -> scene-ECI (X, Z, -Y of the equatorial frame), the same frame satellites use before the -GMST spin
+function eclVec(x,y,z,out=new THREE.Vector3()){const ye=y*Math.cos(ECL_EPS)-z*Math.sin(ECL_EPS),ze=y*Math.sin(ECL_EPS)+z*Math.cos(ECL_EPS);return out.set(x,ze,-ye);}
+function eclToECI(l,b,out){return eclVec(Math.cos(b)*Math.cos(l),Math.cos(b)*Math.sin(l),Math.sin(b),out);}
+function moonTrueWorld(ms,out=new THREE.Vector3()){const m=moonEcl(ms);return eclToECI(m.lam,m.bet,out).multiplyScalar(m.dist/RE).applyAxisAngle(YAX,-gmstRad(ms));}
+
+const greyTex=new THREE.DataTexture(new Uint8Array([150,146,140,255]),1,1);greyTex.needsUpdate=true;
+const flatNor=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);flatNor.needsUpdate=true;
+const zeroH=new THREE.DataTexture(new Uint8Array([42,248,0,255]),1,1);zeroH.needsUpdate=true;   // 11000 -> 0 m
+const MU_={mCol:{value:greyTex},mNor:{value:flatNor},mHgt:{value:zeroH},mHSize:{value:new THREE.Vector2(1,1)},mRelief:{value:state.moonRelief},
+  mRot:{value:new THREE.Matrix3()},sunDir:U.sunDir,sunMode:U.sunMode,mGrid:{value:0},earthLit:{value:0.5}};
+const moonMat=new THREE.ShaderMaterial({uniforms:MU_,extensions:{derivatives:true,fragDepth:true},
+vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform sampler2D mHgt; uniform vec2 mHSize; uniform float mRelief; varying vec2 vUv; varying vec3 vW;
+float rawM(vec2 uv){ vec2 c=floor(texture2D(mHgt,uv).rg*255.0+0.5); return c.x*256.0+c.y-11000.0; }
+float hM(vec2 uv){ vec2 p=uv*mHSize-0.5; vec2 f=fract(p); vec2 b=(floor(p)+0.5)/mHSize; vec2 d=1.0/mHSize; float y1=min(b.y+d.y,1.0-0.5*d.y);
+  return mix(mix(rawM(b),rawM(vec2(b.x+d.x,b.y)),f.x),mix(rawM(vec2(b.x,y1)),rawM(vec2(b.x+d.x,y1)),f.x),f.y); }
+void main(){ vUv=uv; vec3 p=position*(1.0+hM(uv)*mRelief/${MOON_R_M}.0); vec4 w=modelMatrix*vec4(p,1.0); vW=w.xyz;
+  gl_Position=projectionMatrix*viewMatrix*w;
+  #include <logdepthbuf_vertex>
+}`,
+fragmentShader:`#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform sampler2D mCol,mNor; uniform mat3 mRot; uniform vec3 sunDir; uniform float sunMode,mGrid,mRelief,earthLit;
+varying vec2 vUv; varying vec3 vW;
+float lineAA(float x,float w){ float d=fwidth(x); return 1.0-smoothstep(w*d,(w+1.2)*d,abs(x)); }
+void main(){
+  #include <logdepthbuf_fragment>
+  vec2 uv=vUv; float lat=(uv.y-0.5)*PI, lon=(uv.x-0.5)*2.0*PI;
+  vec3 up=mRot*vec3(cos(lat)*cos(lon),sin(lat),-cos(lat)*sin(lon));
+  vec3 east=mRot*vec3(-sin(lon),0.0,-cos(lon)), north=mRot*vec3(-sin(lat)*cos(lon),cos(lat),sin(lat)*sin(lon));
+  vec3 tn=texture2D(mNor,uv).rgb*2.0-1.0; tn.xy*=mRelief;           // LOLA slopes (east, north, up), steepened by the relief slider
+  vec3 N=normalize(east*tn.x+north*tn.y+up*max(tn.z,0.05));
+  vec3 alb=texture2D(mCol,uv).rgb, V=normalize(cameraPosition-vW), col;
+  if(sunMode>0.5){
+    float mu0=max(dot(N,sunDir),0.0), mu=max(dot(N,V),0.0);
+    float day=smoothstep(-0.02,0.03,dot(up,sunDir));                 // the terminator follows the true sphere
+    float shade=mix(mu0,1.6*mu0/(mu0+mu+0.05),0.55)*day;            // Lambert + Lommel-Seeliger: lunar soil looks flat-bright near full Moon
+    float t=-dot(vW,sunDir), sv=1.0;                                 // Earth's shadow cone (lunar eclipses)
+    if(t>0.0){ float d=length(vW+sunDir*t), ru=1.0-0.0046*t, rp=1.0+0.0047*t; sv=clamp((d-ru)/(rp-ru),0.0,1.0); }
+    col=alb*shade*1.2*sv + alb*vec3(0.55,0.17,0.06)*0.25*(1.0-smoothstep(0.0,0.3,sv))*day;
+    float es=max(dot(N,normalize(-vW)),0.0)*earthLit;               // earthshine: sunlight bounced off Earth onto the night side
+    col+=alb*vec3(0.55,0.68,1.0)*0.16*sqrt(es)*(1.0-day*0.85) + alb*0.004;
+  } else {
+    vec3 L=normalize(V+north*0.5+east*0.3);
+    col=alb*(0.45+0.7*max(dot(N,L),0.0));
+  }
+  if(mGrid>0.5){ float la=degrees(lat), lo=degrees(lon);
+    col=mix(col,vec3(0.75,0.88,1.0),0.30*max(lineAA(fract(lo/10.0+0.5)-0.5,0.9),lineAA(fract(la/10.0+0.5)-0.5,0.9)));
+    col=mix(col,vec3(0.80,0.92,1.0),0.50*max(lineAA(fract(lo/30.0+0.5)-0.5,1.1),lineAA(fract(la/30.0+0.5)-0.5,1.1)));
+    col=mix(col,vec3(1.0,0.82,0.4),0.85*max(lineAA(la,1.4),lineAA(lo,1.4))); }
+  gl_FragColor=vec4(col,1.0);
+}`});
+const moonSys=new THREE.Group();scene.add(moonSys);            // inertial frame, spun by -GMST like the satellites
+const moon=new THREE.Mesh(buildSphere(isMobile?384:512),moonMat);moon.scale.setScalar(MR);moon.frustumCulled=false;moonSys.add(moon);
+const moonW=new THREE.Vector3(),moonQ=new THREE.Quaternion();
+let MH=null,MHW=0,MHH=0,moonOrbitT=null,moonOrbitClose=null,moonTexState="loading";
+const moonOrbitLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xd8d2c4,transparent:true,opacity:.35,depthWrite:false}));
+moonOrbitLine.frustumCulled=false;moonSys.add(moonOrbitLine);
+function buildMoonOrbit(){const pts=[],o=new THREE.Vector3();          // the real path over one lunar month, centred on "now"
+  for(let k=0;k<=360;k++){const t=state.simT+(k/360-0.5)*27.3217*86400000,m=moonEcl(t);eclToECI(m.lam,m.bet,o);
+    pts.push(o.clone().multiplyScalar(state.moonClose?MOON_CLOSE:m.dist/RE));}
+  moonOrbitLine.geometry.dispose();moonOrbitLine.geometry=new THREE.BufferGeometry().setFromPoints(pts);moonOrbitT=state.simT;moonOrbitClose=state.moonClose;}
+const _mx=new THREE.Vector3(),_my=new THREE.Vector3(),_mz=new THREE.Vector3(),_m4=new THREE.Matrix4();
+function updateMoon(){const m=moonEcl(state.simT);moonSys.rotation.y=-gmstRad(state.simT);
+  eclToECI(m.lam,m.bet,moon.position).multiplyScalar(state.moonClose?MOON_CLOSE:m.dist/RE);
+  // tidal lock + Cassini's laws: spin pole 1.54° from the ecliptic pole (opposite the 5.1°-tilted orbit pole); prime meridian
+  // tracks the MEAN direction to Earth, so the real ±7° wobble (libration) appears on its own
+  const I=1.543*D2R,O=m.node;eclVec(-Math.sin(I)*Math.sin(O),Math.sin(I)*Math.cos(O),Math.cos(I),_my);
+  eclToECI(m.Lp,0,_mx).negate();_mx.addScaledVector(_my,-_mx.dot(_my)).normalize();_mz.crossVectors(_mx,_my);
+  moon.quaternion.setFromRotationMatrix(_m4.makeBasis(_mx,_my,_mz));
+  moonSys.updateMatrixWorld(true);moon.getWorldPosition(moonW);moon.getWorldQuaternion(moonQ);
+  MU_.mRot.value.setFromMatrix4(_m4.makeRotationFromQuaternion(moonQ));
+  MU_.earthLit.value=(1+U.sunDir.value.dot(_mx.copy(moonW).normalize()))/2;   // how much of Earth's day side faces the Moon
+  if(moonOrbitT===null||Math.abs(state.simT-moonOrbitT)>3*3600000||moonOrbitClose!==state.moonClose)buildMoonOrbit();}
+function moonH(lat,lon){if(!MH)return 0;const u=((lon+180)/360)*MHW-0.5,v=((90-lat)/180)*MHH-0.5;
+  const x0=Math.floor(u),y0=Math.max(0,Math.min(MHH-1,Math.floor(v))),y1=Math.min(MHH-1,y0+1),fx=u-x0,fy=v-Math.floor(v);
+  const X0=((x0%MHW)+MHW)%MHW,X1=(X0+1)%MHW,a=MH[y0*MHW+X0],b=MH[y0*MHW+X1],c=MH[y1*MHW+X0],d=MH[y1*MHW+X1];
+  return (a*(1-fx)+b*fx)*(1-fy)+(c*(1-fx)+d*fx)*fy;}
+function moonSurf(lat,lon,lift,out){return dirLL(lat,lon,out).multiplyScalar(1+moonH(lat,lon)*state.moonRelief/MOON_R_M+lift/MR).applyMatrix4(moon.matrixWorld);}
+function moonBlocks(v){if(!state.moon)return false;const o=camera.position,d=_fc.copy(v).sub(o),L=d.length();d.divideScalar(L);  // is the Moon between the camera and v?
+  const oc=_fn.copy(o).sub(moonW),b=oc.dot(d),c=oc.lengthSq()-MR*MR,disc=b*b-c;if(disc<0)return false;const t=-b-Math.sqrt(disc);return t>0&&t<L-1e-6;}
+function moonFacing(v){return _fn.copy(v).sub(moonW).dot(_fc.copy(camera.position).sub(v))>0;}
+function moonLocalLL(v){const l=moon.worldToLocal(v.clone()),r=l.length();return{lat:Math.asin(l.y/r)/D2R,lon:Math.atan2(-l.z,l.x)/D2R,r};}
+function moonPx(){return MR/Math.max(1e-6,camera.position.distanceTo(moonW))*(VH/2)/Math.tan(camera.fov*D2R/2);}
+async function loadMoon(){const big=!isMobile;
+  try{const [col,nor,hImg]=await Promise.all([tex(`moon/color-${big?4:2}k.jpg`),tex(`moon/normal-${big?4:2}k.jpg`),loadImg("moon/height.png")]);
+    const[c]=mkCanvas(hImg.width,hImg.height);c.getContext("2d").drawImage(hImg,0,0);const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+    MHW=c.width;MHH=c.height;MH=new Float32Array(MHW*MHH);for(let i=0;i<MHW*MHH;i++)MH[i]=d[i*4]*256+d[i*4+1]-11000;
+    MU_.mCol.value=col;MU_.mNor.value=nor;MU_.mHgt.value=exactTex(c,true);MU_.mHSize.value.set(MHW,MHH);TER.cache.delete("moon/height.png");
+    moonTexState=`LROC ${big?4:2}k colour · LOLA ${(10917/MHW).toFixed(1)} km heights`;
+  }catch(e){console.warn("moon maps not loaded",e);moonTexState="maps failed to load (plain grey Moon)";}}
 const sunSprite=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");const gr=g.createRadialGradient(64,64,0,64,64,64);
   gr.addColorStop(0,"rgba(255,250,235,1)");gr.addColorStop(.15,"rgba(255,235,190,.9)");gr.addColorStop(1,"rgba(255,200,120,0)");g.fillStyle=gr;g.fillRect(0,0,128,128);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(90,90,1);scene.add(s);return s;})();
@@ -634,14 +744,63 @@ for(let k=-12;k<12;k++){const lon=k*15;hourLbl.push(mkLabel((k>=0?"UTC+":"UTC−
   solarLbl.push(mkLabel("","solar",72,lon,0,20),mkLabel("","solar",-72,lon,0,20));}
 const satLbl=SATS.map((s,i)=>s.label?{i,L:mkLabel(s.name,"sat",0,0,0,200)}:null).filter(Boolean);
 satLbl.forEach(o=>o.L.sat=o.i);
+// Moon: [name, kind, lat, lon (selenographic, east +), diameter km, note]
+const MOON_FEATS=[
+ ["Oceanus Procellarum","Ocean (mare)",18.4,-57.4,2568,"The Ocean of Storms, the largest dark lava plain; Apollo 12 landed on its eastern side"],
+ ["Mare Imbrium","Sea (mare)",32.8,-15.6,1146,"Lava-filled impact basin, the 'right eye' of the Man in the Moon"],
+ ["Mare Serenitatis","Sea (mare)",28.0,17.5,707,"Sea of Serenity"],["Mare Tranquillitatis","Sea (mare)",8.5,31.4,873,"Sea of Tranquility, where Apollo 11 landed"],
+ ["Mare Crisium","Sea (mare)",17.0,59.1,556,"Sea of Crises, an isolated round mare near the eastern limb"],["Mare Fecunditatis","Sea (mare)",-7.8,51.3,840,"Sea of Fertility"],
+ ["Mare Nectaris","Sea (mare)",-15.2,35.5,333,"Sea of Nectar"],["Mare Nubium","Sea (mare)",-21.3,-16.6,715,"Sea of Clouds"],["Mare Humorum","Sea (mare)",-24.4,-38.6,389,"Sea of Moisture"],
+ ["Mare Frigoris","Sea (mare)",56.0,1.4,1446,"Sea of Cold, a long thin mare across the north"],["Mare Vaporum","Sea (mare)",13.3,3.6,245,"Sea of Vapours"],
+ ["Mare Insularum","Sea (mare)",7.5,-30.9,513,"Sea of Islands"],["Mare Cognitum","Sea (mare)",-10.0,-23.1,376,"The 'Known Sea', named after Ranger 7 photographed it in 1964"],
+ ["Mare Orientale","Sea (mare) in a basin",-19.4,-92.8,294,"Bullseye of three mountain rings 930 km across, the best-preserved big impact basin; seen edge-on from Earth"],
+ ["Mare Moscoviense","Sea (mare), far side",27.3,147.9,276,"One of the very few maria on the far side"],["Mare Smythii","Sea (mare)",-1.3,87.5,373,"On the eastern limb"],
+ ["Mare Marginis","Sea (mare)",13.3,86.1,420,"Sea of the Edge, on the eastern limb"],["Mare Australe","Sea (mare)",-38.9,93.0,603,"Southern Sea, patchy lava on the limb"],
+ ["Mare Ingenii","Sea (mare), far side",-33.7,163.5,318,"Sea of Cleverness, with magnetic 'lunar swirls'"],["Sinus Iridum","Bay",44.1,-31.5,236,"Bay of Rainbows, half a crater rim opening onto Mare Imbrium"],
+ ["Sinus Medii","Bay",2.4,1.7,335,"Central Bay, the point that faces Earth"],
+ ["South Pole–Aitken basin","Impact basin, far side",-53,-169,2500,"The largest and oldest known impact basin on the Moon, ~8 km deep"],
+ ["Hertzsprung","Impact basin, far side",2.6,-128.7,570,"Multi-ring basin"],["Korolev","Impact basin, far side",-4.0,-157.4,437,"Two-ring basin"],
+ ["Apollo basin","Impact basin, far side",-36.1,-151.8,524,"Inside the South Pole–Aitken basin"],
+ ["Tycho","Crater",-43.3,-11.2,85,"Young (~108 million years) with bright rays reaching 1,500 km; Surveyor 7 landed on its rim"],
+ ["Copernicus","Crater",9.6,-20.1,96,"~800 million years old, terraced walls and central peaks"],["Kepler","Crater",8.1,-38.0,31,"Bright rayed crater"],
+ ["Aristarchus","Crater",23.7,-47.4,40,"The brightest large feature on the Moon"],["Plato","Crater",51.6,-9.4,101,"Smooth dark lava floor"],
+ ["Clavius","Crater",-58.4,-14.4,231,"One of the largest near-side craters; water molecules detected here in 2020"],
+ ["Ptolemaeus","Crater",-9.2,-1.8,154,"Old flooded walled plain"],["Alphonsus","Crater",-13.4,-2.8,108,"Ranger 9 crashed here on purpose in 1965"],
+ ["Arzachel","Crater",-18.2,-1.9,96,"Sharp walls and a central peak"],["Albategnius","Crater",-11.2,4.0,136,"Walled plain"],
+ ["Grimaldi","Crater",-5.2,-68.6,173,"One of the darkest floors on the Moon"],["Langrenus","Crater",-8.9,61.0,132,"Terraced walls and central peaks"],
+ ["Petavius","Crater",-25.3,60.4,177,"Floor split by a long rille"],["Theophilus","Crater",-11.4,26.4,99,"Deep crater with a large central mountain group"],
+ ["Archimedes","Crater",29.7,-4.0,81,"Flat lava-flooded floor"],["Eratosthenes","Crater",14.5,-11.3,58,"Gives its name to a whole era of lunar history"],
+ ["Gassendi","Crater",-17.6,-40.1,110,"Cracked floor on the edge of Mare Humorum"],["Pythagoras","Crater",63.5,-63.0,142,"Near the north-west limb"],
+ ["Shackleton","Crater",-89.67,129.78,21,"Right at the south pole; its floor is in permanent shadow and may hold ice"],
+ ["Tsiolkovskiy","Crater, far side",-20.4,129.1,185,"Dark lava floor and a bright central peak"],["Mendeleev","Crater, far side",5.7,140.9,313,"Huge far-side walled plain"],
+ ["Daedalus","Crater, far side",-5.9,179.4,93,"Near the centre of the far side, shielded from Earth's radio noise"],
+ ["Von Kármán","Crater, far side",-44.8,175.9,186,"China's Chang'e 4 made the first far-side landing here in January 2019"],
+ ["Jackson","Crater, far side",22.4,-163.1,71,"Young rayed crater"],
+ ["Montes Apenninus","Mountain range",18.9,-3.7,600,"Peaks up to ~5 km; the rim of the Imbrium basin; Apollo 15 landed at their foot"],
+ ["Montes Alpes","Mountain range",46.4,-0.8,281,"Cut by the straight Alpine Valley"],["Vallis Alpes","Valley",49.2,3.6,166,"Alpine Valley, a 166 km straight cut through the Alps"],
+ ["Montes Carpatus","Mountain range",14.5,-24.4,361,"Southern rim of the Imbrium basin"],["Rupes Recta","Fault scarp",-22.1,-7.8,110,"The Straight Wall, a 110 km cliff about 300 m high"]];
+// Apollo landings: [mission, lat, lon, date, site, crew, note]; Apollo 13 did not land
+const APOLLO=[["Apollo 11",0.6741,23.4730,"20 Jul 1969","Mare Tranquillitatis (Tranquility Base)","Neil Armstrong, Buzz Aldrin (Michael Collins stayed in orbit)","First people on the Moon · 21.5 kg of rock and soil brought home"],
+ ["Apollo 12",-3.0124,-23.4216,"19 Nov 1969","Oceanus Procellarum","Pete Conrad, Alan Bean (Richard Gordon in orbit)","Pinpoint landing next to the Surveyor 3 probe · 34.4 kg of samples"],
+ ["Apollo 13",null,null,"Apr 1970","Fra Mauro (planned)","Jim Lovell, Fred Haise, Jack Swigert","Did not land: an oxygen tank exploded on the way out. The crew swung around the Moon and returned safely."],
+ ["Apollo 14",-3.6453,-17.4714,"5 Feb 1971","Fra Mauro highlands","Alan Shepard, Edgar Mitchell (Stuart Roosa in orbit)","Shepard hit two golf balls · 42.8 kg of samples"],
+ ["Apollo 15",26.1322,3.6339,"30 Jul 1971","Hadley–Apennine","David Scott, James Irwin (Alfred Worden in orbit)","First lunar rover drive · found the 'Genesis Rock' · 77.3 kg of samples"],
+ ["Apollo 16",-8.9730,15.5002,"21 Apr 1972","Descartes Highlands","John Young, Charles Duke (Ken Mattingly in orbit)","The only landing in the central highlands · 95.7 kg of samples"],
+ ["Apollo 17",20.1908,30.7717,"11 Dec 1972","Taurus–Littrow valley","Eugene Cernan, Harrison Schmitt (Ronald Evans in orbit)","Last crewed landing so far; Schmitt was a geologist · 110.5 kg of samples"]];
+MOON_FEATS.forEach(f=>{const L=mkLabel(f[0],f[1].startsWith("Sea")||f[1].startsWith("Ocean")||f[1]==="Bay"?"mare":"crater",f[2],f[3],0,0,()=>showMoonFeature(f));
+  L.moon=true;L.minPx=f[4]>=500?80:f[4]>=150?190:f[4]>=60?380:700;});
+APOLLO.forEach(a=>{if(a[1]===null)return;const L=mkLabel(a[0],"apollo",a[1],a[2],0,0,()=>showApollo(a));L.moon=true;L.minPx=110;});
+const moonMark=mkLabel("Moon","moonmark",0,0,0,0,()=>enterMoon());moonMark.mark=true;
 
 /* ============================ camera ============================ */
 const tmpV=new THREE.Vector3(),tmpW=new THREE.Vector3();
 let fly=null;
-function clampState(){state.lat=Math.max(-89.9,Math.min(89.9,state.lat));state.lon=((state.lon+540)%360)-180;
-  state.dist=Math.max(0.0008,Math.min(95,state.dist));const maxTilt=state.dist>1.5?20:state.dist>0.4?55:78;state.tilt=Math.max(0,Math.min(maxTilt,state.tilt));}
-function updateCamera(){clampState();const f=frameLL(state.lat,state.lon),hd=state.heading*D2R,tl=state.tilt*D2R;
-  const P=surfPoint(state.lat,state.lon,0,tmpV);
+const bodyR=()=>state.body==="moon"?MR:1;   // radius of the body the camera orbits, in Earth radii
+function clampState(){state.lat=Math.max(-89.9,Math.min(89.9,state.lat));state.lon=((state.lon+540)%360)-180;const R=bodyR(),moonV=state.body==="moon";
+  state.dist=Math.max(moonV?0.0003:0.0008,Math.min(moonV?70:95,state.dist));const dr=state.dist/R;const maxTilt=dr>1.5?20:dr>0.4?55:78;state.tilt=Math.max(0,Math.min(maxTilt,state.tilt));}
+function updateCamera(){clampState();const f=frameLL(state.lat,state.lon),hd=state.heading*D2R,tl=state.tilt*D2R;let P;
+  if(state.body==="moon"){f.up.applyQuaternion(moonQ);f.east.applyQuaternion(moonQ);f.north.applyQuaternion(moonQ);P=moonSurf(state.lat,state.lon,0,tmpV);}
+  else P=surfPoint(state.lat,state.lon,0,tmpV);
   const fwd=f.north.clone().multiplyScalar(Math.cos(hd)).add(f.east.clone().multiplyScalar(Math.sin(hd)));
   const off=f.up.clone().multiplyScalar(Math.cos(tl)).sub(fwd.clone().multiplyScalar(Math.sin(tl)));
   camera.position.copy(P).addScaledVector(off,state.dist);
@@ -651,7 +810,7 @@ function flyTo(lat,lon,dist,tilt=0,heading=null){fly={t:0,from:{lat:state.lat,lo
   to:{lat,lon,dist:dist??state.dist,tilt,heading:heading??state.heading}};}
 function stepFly(dt){if(!fly)return;fly.t=Math.min(1,fly.t+dt/1.6);const e=fly.t<.5?4*fly.t**3:1-Math.pow(-2*fly.t+2,3)/2;const a=fly.from,b=fly.to;
   let dl=b.lon-a.lon;if(dl>180)dl-=360;if(dl<-180)dl+=360;let dh=b.heading-a.heading;if(dh>180)dh-=360;if(dh<-180)dh+=360;
-  const hop=Math.max(a.dist,b.dist,Math.min(2.5,Math.hypot(b.lat-a.lat,dl)/60));
+  const hop=Math.max(a.dist,b.dist,Math.min(2.5,Math.hypot(b.lat-a.lat,dl)/60)*bodyR());
   state.lat=a.lat+(b.lat-a.lat)*e;state.lon=a.lon+dl*e;state.tilt=a.tilt+(b.tilt-a.tilt)*e;state.heading=a.heading+dh*e;
   const dmid=Math.log(hop);state.dist=Math.exp(e<.5?Math.log(a.dist)+(dmid-Math.log(a.dist))*e*2:dmid+(Math.log(b.dist)-dmid)*(e-.5)*2);
   if(fly.t>=1)fly=null;}
@@ -659,7 +818,7 @@ function pan(dxPx,dyPx){ // grab-the-globe drag, pixels -> surface movement
   const wpp=2*state.dist*Math.tan(camera.fov*D2R/2)/VH; const hd=state.heading*D2R;
   const right=[Math.cos(hd),-Math.sin(hd)],fwd=[Math.sin(hd),Math.cos(hd)];
   const dE=(-right[0]*dxPx+fwd[0]*dyPx)*wpp,dN=(-right[1]*dxPx+fwd[1]*dyPx)*wpp;
-  state.lat+=dN/D2R;state.lon+=dE/D2R/Math.max(0.05,Math.cos(state.lat*D2R));}
+  const R=bodyR();state.lat+=dN/R/D2R;state.lon+=dE/R/D2R/Math.max(0.05,Math.cos(state.lat*D2R));}
 
 /* ============================ input ============================ */
 let lastInput=performance.now();const ptrs=new Map();let downAt=null,gesture=null;
@@ -683,19 +842,19 @@ addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;const k=e.ke
   if(k===" "){e.preventDefault();toggle("auto");toast(state.auto?"Auto-spin on":"Auto-spin off");}
   if(k==="h")goHome(); if(k==="p")$("poles").click(); if(k==="v")$("erupt").click(); if(k==="l")toggleLayers();
   if(k==="c"){e.preventDefault();renderLayers();setTimeout(()=>$("lkIn").focus(),60);}
-  if(k==="o")setDrain(!draining); if(k==="n")$("dayBtn").click(); if(k==="g")toggle("grid"); if(k==="escape")closeSide();
+  if(k==="m")toggleMoonView(); if(k==="o")setDrain(!draining); if(k==="n")$("dayBtn").click(); if(k==="g")toggle("grid"); if(k==="escape")closeSide();
   if(["arrowup","arrowdown","arrowleft","arrowright"].includes(k))e.preventDefault();});
 addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
 addEventListener("blur",()=>keys.clear());
 function keyStep(dt){if(!keys.size)return;fly=null;const sp=state.dist*0.9*dt;const hd=state.heading*D2R;let mx=0,my=0;
   if(keys.has("w")||keys.has("arrowup"))my+=1; if(keys.has("s")||keys.has("arrowdown"))my-=1;
   if(keys.has("d")||keys.has("arrowright"))mx+=1; if(keys.has("a")||keys.has("arrowleft"))mx-=1;
-  if(mx||my){const dE=(Math.cos(hd)*mx+Math.sin(hd)*my)*sp,dN=(-Math.sin(hd)*mx+Math.cos(hd)*my)*sp;state.lat+=dN/D2R;state.lon+=dE/D2R/Math.max(.05,Math.cos(state.lat*D2R));}
+  if(mx||my){const R=bodyR(),dE=(Math.cos(hd)*mx+Math.sin(hd)*my)*sp/R,dN=(-Math.sin(hd)*mx+Math.cos(hd)*my)*sp/R;state.lat+=dN/D2R;state.lon+=dE/D2R/Math.max(.05,Math.cos(state.lat*D2R));}
   if(keys.has("q"))state.heading-=70*dt; if(keys.has("e"))state.heading+=70*dt;
   if(keys.has("r"))state.tilt+=40*dt; if(keys.has("f"))state.tilt-=40*dt;
   if(keys.has("z")||keys.has("=")||keys.has("+"))state.dist*=Math.exp(-1.6*dt); if(keys.has("x")||keys.has("-"))state.dist*=Math.exp(1.6*dt);
   lastInput=performance.now();}
-// gamepad: left stick move, right stick turn/tilt, triggers zoom, A inspect, B drain, X erupt, Y layers, LB/RB time speed, D-pad up/down poles
+// gamepad: left stick move, right stick turn/tilt, triggers zoom, A inspect, B drain, X erupt, Y layers, LB/RB time speed, D-pad up/down poles, D-pad left/right Moon
 let padPrev={};
 addEventListener("gamepadconnected",e=>toast("Controller connected: "+e.gamepad.id.split("(")[0].trim()));
 function padStep(dt){const pads=navigator.getGamepads?navigator.getGamepads():[];const gp=[...pads].find(p=>p&&p.connected);if(!gp)return;
@@ -705,11 +864,11 @@ function padStep(dt){const pads=navigator.getGamepads?navigator.getGamepads():[]
   if(lx||ly||rx||ry||lt>.05||rt>.05){fly=null;lastInput=performance.now();}
   const hd=state.heading*D2R,sp=state.dist*1.1*dt;
   const dE=(Math.cos(hd)*lx+Math.sin(hd)*-ly)*sp,dN=(-Math.sin(hd)*lx+Math.cos(hd)*-ly)*sp;
-  state.lat+=dN/D2R;state.lon+=dE/D2R/Math.max(.05,Math.cos(state.lat*D2R));
+  const R=bodyR();state.lat+=dN/R/D2R;state.lon+=dE/R/D2R/Math.max(.05,Math.cos(state.lat*D2R));
   state.heading+=rx*90*dt; state.tilt+=-ry*50*dt; state.dist*=Math.exp((lt-rt)*1.8*dt);
   const B=i=>gp.buttons[i]&&gp.buttons[i].pressed, edge=i=>B(i)&&!padPrev[i];
   if(edge(0))pick(VW/2,VH/2,true); if(edge(1))setDrain(!draining); if(edge(2))$("erupt").click(); if(edge(3))toggleLayers();
-  if(edge(4))setSpeed(-1); if(edge(5))setSpeed(1); if(edge(12)||edge(13))$("poles").click(); if(edge(9))goHome(); if(edge(8))toggle("grid");
+  if(edge(4))setSpeed(-1); if(edge(5))setSpeed(1); if(edge(12)||edge(13))$("poles").click(); if(edge(14)||edge(15))toggleMoonView(); if(edge(9))goHome(); if(edge(8))toggle("grid");
   padPrev={};gp.buttons.forEach((b,i)=>padPrev[i]=b.pressed);}
 
 /* ============================ picking ============================ */
@@ -722,15 +881,20 @@ function globeHit(x,y){ndc.set(x/VW*2-1,-(y/VH)*2+1);ray.setFromCamera(ndc,camer
   const b=o.dot(d),c=o.lengthSq()-1,disc=b*b-c;if(disc<0)return null;const t=-b-Math.sqrt(disc);if(t<0)return null;
   const p=o.addScaledVector(d,t);return{lat:Math.asin(p.y)/D2R,lon:Math.atan2(-p.z,p.x)/D2R};}
 function pick(x,y,center=false){
-  let best=null,bd=center?40:16;
-  if(state.sats){for(let i=0;i<NS;i++){if(SATS[i].group==="starlink"&&state.dist>2&&!center)continue;const v=tmpV.set(satWorld[i*3],satWorld[i*3+1],satWorld[i*3+2]);
+  let best=null,bd=center?40:16;const onMoon=state.body==="moon";
+  if(state.sats&&!onMoon){for(let i=0;i<NS;i++){if(SATS[i].group==="starlink"&&state.dist>2&&!center)continue;const v=tmpV.set(satWorld[i*3],satWorld[i*3+1],satWorld[i*3+2]);
       if(v.lengthSq()===0)continue;const p=project(v);if(p.z>1)continue;const d=Math.hypot(p.x-x,p.y-y);
       if(d<bd&&!occluded(v)){bd=d;best={type:"sat",i};}}}
-  if(state.volc){const v=new THREE.Vector3();for(let i=0;i<VT;i++){surfPoint(vLat[i],vLon[i],0,v);if(!facing(v))continue;const p=project(v);if(p.z>1)continue;
+  if(state.volc&&!onMoon){const v=new THREE.Vector3();for(let i=0;i<VT;i++){surfPoint(vLat[i],vLon[i],0,v);if(!facing(v))continue;const p=project(v);if(p.z>1)continue;
       const d=Math.hypot(p.x-x,p.y-y)-(vKind[i]>0.5?4:0);if(d<bd){bd=d;best={type:"volc",i};}}}
   if(best&&best.type==="volc")return showVolcano(best.i);
   if(best&&best.type==="sat")return showSat(best.i);
-  const g=globeHit(x,y);if(g)showPoint(g.lat,g.lon);}
+  const g=globeHit(x,y),mh=moonHit(x,y);
+  if(mh&&(!g||mh.t<camera.position.distanceTo(tmpV.copy(dirLL(g.lat,g.lon)).setY(tmpV.y*FLAT))))return showMoonPoint(mh.lat,mh.lon);
+  if(g)showPoint(g.lat,g.lon);}
+function moonHit(x,y){if(!state.moon)return null;ndc.set(x/VW*2-1,-(y/VH)*2+1);ray.setFromCamera(ndc,camera);   // ray vs Moon sphere
+  const o=ray.ray.origin.clone().sub(moonW),d=ray.ray.direction,b=o.dot(d),c=o.lengthSq()-MR*MR,disc=b*b-c;if(disc<0)return null;
+  const t=-b-Math.sqrt(disc);if(t<0)return null;const ll=moonLocalLL(ray.ray.origin.clone().addScaledVector(d,t));return{lat:ll.lat,lon:ll.lon,t};}
 function occluded(v){const o=camera.position.clone(),d=v.clone().sub(o);const L=d.length();d.divideScalar(L);o.y/=FLAT;const dd=d.clone();dd.y/=FLAT;const k=dd.length();dd.normalize();
   const b=o.dot(dd),c=o.lengthSq()-1,disc=b*b-c;if(disc<0)return false;const t=(-b-Math.sqrt(disc))/k;return t>0&&t<L;}
 
@@ -741,15 +905,16 @@ function openSide(){document.body.classList.add("sb-open");$("sbOpen").setAttrib
 function closeSide(){document.body.classList.remove("sb-open");$("sbOpen").setAttribute("aria-expanded","false");if(wide())store("sb","0");canvas.focus({preventScroll:true});}
 function store(k,v){try{localStorage.setItem("earthscope."+k,v);}catch(e){}}
 function recall(k){try{return localStorage.getItem("earthscope."+k);}catch(e){return null;}}
-function selectTab(mode){sheetMode=mode;const L=mode==="layers";
-  $("tab-info").setAttribute("aria-selected",!L);$("tab-layers").setAttribute("aria-selected",L);$("pane-info").hidden=L;$("pane-layers").hidden=!L;}
-function openSheet(title,html,mode,open=true){if(mode==="layers")$("ly-body").innerHTML=html;else{$("sh-title").innerHTML=title;$("sh-body").innerHTML=html;$("sh-close").hidden=false;}
+function selectTab(mode){sheetMode=mode;
+  for(const m of["info","layers","moon"]){$("tab-"+m).setAttribute("aria-selected",m===mode);$("pane-"+m).hidden=m!==mode;}
+  if(mode==="moon")moonReadout();}
+function openSheet(title,html,mode,open=true){if(mode==="layers")$("ly-body").innerHTML=html;else if(mode==="moon")$("mo-body").innerHTML=html;else{$("sh-title").innerHTML=title;$("sh-body").innerHTML=html;$("sh-close").hidden=false;}
   if(open){selectTab(mode);openSide();}}
 function closeSheet(){$("sh-title").innerHTML='<span>Nothing selected<small>Details</small></span>';
-  $("sh-body").innerHTML='<p>Click or tap anything on the globe to see it here: a volcano, a satellite, a continent or ocean name, or any spot on land or seafloor.</p>';$("sh-close").hidden=true;}
+  $("sh-body").innerHTML='<p>Click or tap anything on the globe to see it here: a volcano, a satellite, a continent or ocean name, any spot on land or seafloor, or any spot on the Moon.</p>';$("sh-close").hidden=true;}
 function toggleLayers(){if(document.body.classList.contains("sb-open")&&sheetMode==="layers")closeSide();else{selectTab("layers");openSide();}}
 $("sh-close").onclick=closeSheet;
-$("tab-info").onclick=()=>selectTab("info");$("tab-layers").onclick=()=>selectTab("layers");
+$("tab-info").onclick=()=>selectTab("info");$("tab-layers").onclick=()=>selectTab("layers");$("tab-moon").onclick=()=>selectTab("moon");
 $("sbOpen").onclick=()=>{openSide();};$("sbClose").onclick=closeSide;
 closeSheet();
 if(wide()?recall("sb")!=="0":false)openSide();
@@ -780,12 +945,13 @@ function showSat(i){const s=SATS[i];const v=new THREE.Vector3(satWorld[i*3],satW
 
 /* ============================ coordinate lookup ============================ */
 let lastLookup="",pinLL=null;
-const pin=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");
+function mkPin(){const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");
   g.strokeStyle="#ffd166";g.lineWidth=5;g.beginPath();g.arc(32,32,20,0,7);g.stroke();
   g.lineWidth=3;[[32,2,32,14],[32,50,32,62],[2,32,14,32],[50,32,62,32]].forEach(([a,b,c2,d])=>{g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();});
   g.fillStyle="#ffd166";g.beginPath();g.arc(32,32,4,0,7);g.fill();
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,depthWrite:false,sizeAttenuation:false,transparent:true}));
-  s.scale.set(.05,.05,1);s.renderOrder=10;s.visible=false;scene.add(s);return s;})();
+  s.scale.set(.05,.05,1);s.renderOrder=10;s.visible=false;scene.add(s);return s;}
+const pin=mkPin(),moonPin=mkPin();let moonPinLL=null;
 function parseCoords(str){
   const s=String(str).toUpperCase().replace(/[‐-―−]/g,"-").replace(/\b(LATITUDE|LONGITUDE|LAT|LONG|LON|LNG)\b/g," ");
   const nums=[...s.matchAll(/-?\d+(?:\.\d+)?/g)].map(m=>({v:parseFloat(m[0]),i:m.index,neg:m[0][0]==="-"}));
@@ -811,7 +977,7 @@ function dms(v,p,n){const a=Math.abs(v);let d=Math.floor(a),m=Math.floor((a-d)*6
   if(s>=59.995){s=0;m++;}if(m>=60){m=0;d++;}return `${d}°${String(m).padStart(2,"0")}′${s.toFixed(2).padStart(5,"0")}″${v>=0?p:n}`;}
 function lookup(str){lastLookup=str;const r=parseCoords(str),msg=$("lkMsg");
   if(!r||r.err){if(msg){msg.className="err";msg.textContent=r&&r.err?r.err:`Couldn't read "${str}". Try 34.9496, -81.9321 or 34°56'59"N 81°55'56"W.`;}return;}
-  pinLL=r;fly=null;flyTo(r.lat,r.lon,0.03,35,0);
+  leaveMoon(false);pinLL=r;fly=null;flyTo(r.lat,r.lon,0.03,35,0);
   showPoint(r.lat,r.lon,fmtLL(r.lat,r.lon,4),"Elevation is the measured average for the surrounding grid cell, not a survey of this exact spot.",
     [["Decimal",`${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}`],["Deg-min-sec",`${dms(r.lat,"N","S")}  ${dms(r.lon,"E","W")}`]]);}
 
@@ -823,21 +989,22 @@ $("m-ocean").onclick=()=>setDrain(false);$("m-drain").onclick=()=>setDrain(true)
 $("zin").onclick=()=>{fly=null;flyTo(state.lat,state.lon,state.dist*0.45,state.tilt);};
 $("zout").onclick=()=>{fly=null;flyTo(state.lat,state.lon,state.dist*2.2,Math.min(state.tilt,20));};
 let poleStep=0,poleReturn=null;
-$("poles").onclick=()=>{poleStep=(poleStep+1)%3;if(poleStep===1){poleReturn={lat:state.lat,lon:state.lon,dist:state.dist};if(!state.grid)toggle("grid");flyTo(89.9,state.lon,2.4,0,0);toast("North Pole · 24 hour wedges");}
+$("poles").onclick=()=>{if(state.body==="moon")return moonPoles();poleStep=(poleStep+1)%3;if(poleStep===1){poleReturn={lat:state.lat,lon:state.lon,dist:state.dist};if(!state.grid)toggle("grid");flyTo(89.9,state.lon,2.4,0,0);toast("North Pole · 24 hour wedges");}
   else if(poleStep===2){flyTo(-89.9,state.lon,2.4,0,180);toast("South Pole · 24 hour wedges");}
   else{const r=poleReturn||{lat:20,lon:-40,dist:3.2};flyTo(r.lat,r.lon,r.dist,0,0);}};
 $("erupt").onclick=()=>{state.eruptAll=!state.eruptAll;$("erupt").setAttribute("aria-pressed",state.eruptAll);volcU.eruptAll.value=state.eruptAll?1:0;
   if(state.eruptAll&&!state.volc)toggle("volc");
   ensureAllPlumes();allPlumes.visible=state.eruptAll&&state.volc;toast(state.eruptAll?`All ${VT.toLocaleString()} volcanoes erupting (simulation)`:"Only currently active volcanoes erupting");};
-function goHome(){flyTo(34.95,-81.93,3.2,0,0);}
+function goHome(){if(state.body==="moon")leaveMoon(false);flyTo(HOME.lat,HOME.lon,3.2,0,0);}
 const SPEEDS=[1,60,600,3600,21600];let speedIdx=0;
 function setSpeed(d){speedIdx=Math.max(0,Math.min(SPEEDS.length-1,speedIdx+d));state.speed=SPEEDS[speedIdx];toast(`Time ×${state.speed.toLocaleString()}`);renderLayers(false);}
-const LAYERS=[["sunMode","Real sunlight (day/night)"],["night","City lights"],["grid","Hour grid"],["borders","Borders"],["labels","Labels"],["volc","Volcanoes"],["sats","Satellites"],["orbits","Orbit paths"],["moon","Moon (true scale)"],["atmo","Atmosphere"],["auto","Auto-rotate"]];
-function toggle(k){state[k]=!state[k];applyLayers();renderLayers(false);}
+const LAYERS=[["sunMode","Real sunlight (day/night)"],["night","City lights"],["grid","Hour grid"],["borders","Borders"],["labels","Labels"],["volc","Volcanoes"],["sats","Satellites"],["orbits","Orbit paths"],["moon","Moon"],["atmo","Atmosphere"],["auto","Auto-rotate"]];
+function toggle(k){state[k]=!state[k];if(k==="moon"&&!state.moon)leaveMoon(true);applyLayers();renderLayers(false);renderMoon(false);}
 function applyLayers(){U.sunMode.value=state.sunMode?1:0;U.night.value=state.night?1:0;if(borders)borders.visible=state.borders;
   if(volcPts){volcPts.visible=state.volc;activePlumes.visible=state.volc;}if(allPlumes)allPlumes.visible=state.volc&&state.eruptAll;
   satGroup.visible=geoGroup.visible=state.sats;orbitGroup.visible=state.orbits;geoGroup.children[1]&&(geoGroup.children[1].visible=state.orbits);
-  moon.visible=state.moon;atmo.visible=state.atmo;$("autoBtn").setAttribute("aria-pressed",state.auto);$("dayBtn").setAttribute("aria-pressed",!state.sunMode);}
+  moon.visible=state.moon;moonOrbitLine.visible=state.moon&&state.moonOrbit;MU_.mGrid.value=state.moonGrid?1:0;atmo.visible=state.atmo;
+  $("moonBtn").textContent=state.body==="moon"?"Back to Earth":"Zoom to Moon";$("autoBtn").setAttribute("aria-pressed",state.auto);$("dayBtn").setAttribute("aria-pressed",!state.sunMode);}
 function renderLayers(open=true){
   const b=LAYERS.map(([k,n])=>`<button data-k="${k}" aria-pressed="${!!state[k]}">${n}</button>`).join("");
   openSheet("",`<p class="sect">Go to coordinates</p>
@@ -851,13 +1018,13 @@ function renderLayers(open=true){
   <div class="ctl"><label for="spd">Time speed</label><input id="spd" type="range" min="0" max="${SPEEDS.length-1}" step="1" value="${speedIdx}"><output id="spdO">×${state.speed.toLocaleString()}</output></div>
   <div class="layers"><button id="home">Home (Spartanburg)</button><button id="now">Time: now</button><button id="trueScale">True scale (1×)</button></div>
   <div class="keys"><b>Mouse</b> drag to move · right-drag or shift-drag to turn and tilt · wheel to zoom · click anything for details<br>
-  <b>Keys</b> WASD/arrows move · Q/E turn · R/F tilt · Z/X zoom · C coordinates · N full daylight · O drain · V erupt · G grid · P poles · H home · Space auto-rotate<br>
-  <b>Controller</b> left stick move · right stick turn/tilt · RT/LT zoom · A inspect · B drain · X erupt · Y layers · LB/RB time · D-pad poles<br>
+  <b>Keys</b> WASD/arrows move · Q/E turn · R/F tilt · Z/X zoom · C coordinates · N full daylight · O drain · V erupt · G grid · P poles · H home · M Moon · Space auto-rotate<br>
+  <b>Controller</b> left stick move · right stick turn/tilt · RT/LT zoom · A inspect · B drain · X erupt · Y layers · LB/RB time · D-pad up/down poles · D-pad left/right Moon<br>
   <b>Touch</b> drag to move · pinch to zoom · twist to turn · two-finger drag to tilt<br>
   <b>Sidebar</b> L opens Layers · Esc hides the sidebar · ‹ Controls brings it back</div>
-  <p class="keys">Elevation: AWS Terrain Tiles (Mapzen/Tilezen), real metres: land from the SRTM space-shuttle radar mission and national surveys, seafloor from ETOPO1/GEBCO (satellite altimetry and ship sonar). About 9.8 km worldwide, about 2.3 km when you zoom in, and about 108 m in the fine-detail places. NOAA ETOPO1 is the built-in fallback. Imagery: NASA Blue Marble & Black Marble; seafloor shading from NASA shaded-relief bathymetry; Natural Earth coastlines and borders; OpenStreetMap volcano locations. Earth is drawn as the WGS-84 ellipsoid; satellites and the Moon are at true distance and size.</p>`,"layers",open);
+  <p class="keys">Elevation: AWS Terrain Tiles (Mapzen/Tilezen), real metres: land from the SRTM space-shuttle radar mission and national surveys, seafloor from ETOPO1/GEBCO (satellite altimetry and ship sonar). About 9.8 km worldwide, about 2.3 km when you zoom in, and about 108 m in the fine-detail places. NOAA ETOPO1 is the built-in fallback. Imagery: NASA Blue Marble & Black Marble; seafloor shading from NASA shaded-relief bathymetry; Natural Earth coastlines and borders; OpenStreetMap volcano locations. Earth is drawn as the WGS-84 ellipsoid; satellites are at true distance and size, and so is the Moon unless you pick Close-up in the Moon tab.</p>`,"layers",open);
   $("ly-body").querySelectorAll("[data-k]").forEach(btn=>btn.onclick=()=>toggle(btn.dataset.k));
-  $("ly-body").querySelectorAll("[data-hot]").forEach(btn=>btn.onclick=()=>{const h=TERRAIN.hot[+btn.dataset.hot];
+  $("ly-body").querySelectorAll("[data-hot]").forEach(btn=>btn.onclick=()=>{const h=TERRAIN.hot[+btn.dataset.hot];leaveMoon(false);
     flyTo((h.s+h.n)/2,(h.w+h.e)/2,0.014,45,0);toast(`Flying to ${h.name} · fine detail loads as you arrive`);if(!wide())closeSide();});
   $("exag").oninput=e=>{state.exag=+e.target.value;$("exagO").textContent=state.exag+"× vertical";};
   $("sea").oninput=e=>{state.seaTarget=+e.target.value;$("seaO").textContent=(+e.target.value).toLocaleString()+" m";draining=state.seaTarget<-50;
@@ -871,12 +1038,121 @@ function renderLayers(open=true){
 $("homeBtn").onclick=goHome;$("autoBtn").onclick=()=>toggle("auto");
 $("dayBtn").onclick=()=>{toggle("sunMode");toast(state.sunMode?"Real sunlight: day and night follow the clock":"Full daylight: the whole Earth is lit");};
 let toastT=0;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200);}
+/* ============================ Moon: views, phase, sidebar ============================ */
+function subEarthLL(){return moonLocalLL(new THREE.Vector3(0,0,0));}       // the Moon point facing Earth right now (shows libration)
+function enterMoon(target){
+  if(!state.moon){state.moon=true;renderLayers(false);}
+  updateMoon();
+  if(state.body!=="moon"){const ll=moonLocalLL(camera.position);           // start the flight from where the camera is now
+    state.body="moon";mPoleStep=0;state.lat=ll.lat;state.lon=ll.lon;state.dist=Math.max(0.01,(ll.r-1)*MR);state.heading=0;state.tilt=0;fly=null;applyLayers();}
+  if(target)flyTo(target.lat,target.lon,target.dist??2.6*MR,target.tilt??0,0);
+  else{const se=subEarthLL(),p=moonPhase(state.simT);flyTo(se.lat,se.lon,2.6*MR,0,0);
+    toast(`${p.name} · ${Math.round(p.frac*100)}% lit as seen from ${HOME.name}`);}
+  renderMoon(false);}
+function leaveMoon(home=true){if(state.body!=="moon")return;const c=camera.position,ll=toLL(c);
+  state.body="earth";state.lat=ll.lat;state.lon=ll.lon;state.dist=Math.min(95,Math.max(0.01,c.length()-1));state.heading=0;state.tilt=0;fly=null;poleStep=0;
+  applyLayers();if(home)flyTo(HOME.lat,HOME.lon,3.2,0,0);renderMoon(false);}
+function toggleMoonView(){if(state.body==="moon")leaveMoon(true);else enterMoon();}
+let mPoleStep=0;
+function moonPoles(){mPoleStep=(mPoleStep+1)%3;
+  if(mPoleStep===1){flyTo(89.9,state.lon,1.4*MR,0,0);toast("The Moon's north pole");}
+  else if(mPoleStep===2){flyTo(-89.9,state.lon,1.4*MR,0,180);toast("The Moon's south pole · Shackleton crater, the Artemis landing region");}
+  else{const se=subEarthLL();flyTo(se.lat,se.lon,2.6*MR,0,0);}}
+function moonElong(ms){const m=moonEcl(ms);return((((m.lam-sunEclLon(ms))/D2R)%360)+360)%360;}   // Moon's angle east of the Sun
+function moonPhase(ms){const mw=moonTrueWorld(ms),s=sunInfo(ms),sd=dirLL(s.lat,s.lon),up=dirLL(HOME.lat,HOME.lon),obs=up.clone().setY(up.y*FLAT);
+  const toSun=sd.multiplyScalar(23481).sub(mw).normalize(),look=mw.clone().sub(obs),distKm=look.length()*RE;look.normalize();
+  const frac=(1-toSun.dot(look))/2,e=moonElong(ms);                     // lit fraction from the Sun–Moon–observer angle
+  const name=e<6||e>=354?"New Moon":e<84?"Waxing Crescent":e<96?"First Quarter":e<174?"Waxing Gibbous":e<186?"Full Moon":e<264?"Waning Gibbous":e<276?"Last Quarter":"Waning Crescent";
+  return{frac,name,e,waxing:e<180,age:e/360*SYNODIC,alt:Math.asin(look.dot(up))/D2R,distKm};}
+function nextPhase(ms,target){let prev=moonElong(ms),t=ms;                 // next time the elongation reaches 0° (new) or 180° (full)
+  for(let k=0;k<32*24;k++){const t2=t+3600000,e=moonElong(t2),hit=target===0?e<prev:(prev<target&&e>=target);
+    if(hit){const de=target===0?360-prev+e:e-prev,need=target===0?360-prev:target-prev;return t+3600000*need/Math.max(de,1e-6);}prev=e;t=t2;}return null;}
+let nextCache={t:-1e15,full:null,neu:null};
+const fmtWhen=ms=>ms?new Date(ms).toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—";
+function phaseIcon(k,waxing){const r=20,rx=Math.abs(1-2*k)*r,s1=waxing?1:0,s2=(waxing===(k>=0.5))?1:0;
+  return `<circle r="${r}" fill="#1c232c" stroke="#4a5866" stroke-width=".6"/>`+(k<0.005?"":k>0.995?`<circle r="${r}" fill="#e8e2d4"/>`:
+    `<path fill="#e8e2d4" d="M0,${-r}A${r},${r} 0 0 ${s1} 0,${r}A${rx.toFixed(2)},${r} 0 0 ${s2} 0,${-r}Z"/>`);}
+function moonReadout(){if(!$("mPhase"))return;const p=moonPhase(state.simT);
+  if(Math.abs(state.simT-nextCache.t)>3600000)nextCache={t:state.simT,full:nextPhase(state.simT,180),neu:nextPhase(state.simT,0)};
+  $("mIcon").innerHTML=phaseIcon(p.frac,p.waxing);$("mPhase").textContent=p.name;
+  $("mLit").textContent=`${(p.frac*100).toFixed(1)}% lit · ${p.age.toFixed(1)} days since new`;
+  $("mSky").textContent=p.alt>0?`Up now, ${p.alt.toFixed(0)}° above the horizon`:`Below the horizon now (${p.alt.toFixed(0)}°)`;
+  $("mNext").textContent=`Next full: ${fmtWhen(nextCache.full)} · Next new: ${fmtWhen(nextCache.neu)}`;
+  $("mDist").textContent=`${Math.round(p.distKm).toLocaleString()} km away${state.moonClose?" (drawn closer: Close-up)":""}`;
+  const se=subEarthLL();$("mLib").textContent=`Libration: Earth-facing point is ${fmtLL(se.lat,se.lon,1)} (wobbles up to ~7° each month)`;}
+let lastMoonLookup="";
+function renderMoon(open=true){const onM=state.body==="moon",tg=(k,n)=>`<button data-mk="${k}" aria-pressed="${!!state[k]}">${n}</button>`;
+  openSheet("",`<p class="sect">The Moon from ${esc(HOME.name)}</p>
+  <div class="moonnow"><svg id="mIcon" viewBox="-22 -22 44 44" width="60" height="60" aria-hidden="true"></svg>
+    <div class="readout"><div class="big" id="mPhase">—</div><div class="num" id="mLit">—</div><div class="dim num" id="mSky">—</div></div></div>
+  <div class="dim num" id="mNext">—</div><div class="dim num" id="mDist">—</div><div class="dim num" id="mLib" style="margin-bottom:12px">—</div>
+  <div class="layers"><button id="mGo">${onM?"Back to Earth":"Zoom to Moon"}</button><button id="mNear">Near side</button><button id="mFar">Far side</button><button id="mPoles">Moon poles</button></div>
+  <p class="sect">Moon distance</p>
+  <div class="seg mseg" role="group" aria-label="Moon distance"><button id="mTrue" aria-pressed="${!state.moonClose}">True distance</button><button id="mClose" aria-pressed="${state.moonClose}">Close-up</button></div>
+  <p class="sect">Moon layers</p>
+  <div class="layers">${tg("moonLabels","Craters & seas")}${tg("apollo","Apollo sites")}${tg("moonGrid","Lat/long grid")}${tg("moonOrbit","Orbit line")}</div>
+  <div class="ctl"><label for="mRel">Moon relief</label><input id="mRel" type="range" min="1" max="10" step="1" value="${state.moonRelief}"><output id="mRelO">${state.moonRelief}× vertical</output></div>
+  <p class="sect">Go to Moon coordinates</p>
+  <form class="lookup" id="mlkForm" autocomplete="off"><input id="mlkIn" type="text" spellcheck="false" aria-label="Moon coordinates, latitude then longitude" placeholder="0.674, 23.473" value="${esc(lastMoonLookup)}"><button type="submit">Go</button></form>
+  <div class="lk-row"><button type="button" id="mlkView"${onM?"":" hidden"}>Use view center</button><button type="button" id="mlkClear"${moonPinLL?"":" hidden"}>Remove pin</button></div>
+  <output id="mlkMsg" for="mlkIn">Lunar latitude and longitude, east positive. 0, 0 is the point that faces Earth; 0.674, 23.473 is Apollo 11.</output>
+  <p class="sect">Apollo landings</p>
+  <div class="layers">${APOLLO.map((a,i)=>`<button data-ap="${i}">${a[0]}<br><small style="color:var(--ink-dim)">${a[1]===null?"did not land":esc(a[3])}</small></button>`).join("")}</div>
+  <p class="keys">Surface colour: NASA LRO Camera (LROC WAC) mosaic. Heights and slopes: NASA LRO laser altimeter (LOLA). Both from the NASA SVS CGI Moon Kit. Position: a lunar theory good to about a third of a degree; the Moon turns once per orbit (tidal lock), its equator is tipped 1.5° to the ecliptic and its orbit 5.1°, so the small monthly wobble (libration) is real. Lit by the same Sun as Earth, plus faint earthshine on its night side. Map status: ${esc(moonTexState)}.</p>`,"moon",open);
+  $("mGo").onclick=toggleMoonView;$("mPoles").onclick=()=>{if(state.body!=="moon")enterMoon({lat:89.9,lon:0,dist:1.4*MR});else moonPoles();};
+  $("mNear").onclick=()=>{enterMoon({lat:0,lon:0,dist:2.6*MR});toast("Near side · the face we always see from Earth");};
+  $("mFar").onclick=()=>{enterMoon({lat:0,lon:180,dist:2.6*MR});toast("Far side · never seen from Earth (it is not always dark)");};
+  const setClose=c=>{state.moonClose=c;applyLayers();renderMoon(false);toast(c?`Close-up: Moon drawn ${MOON_CLOSE} Earth radii away so it's easy to see`:"True distance: about 60 Earth radii (384,400 km on average)");};
+  $("mTrue").onclick=()=>setClose(false);$("mClose").onclick=()=>setClose(true);
+  $("mo-body").querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{const k=b.dataset.mk;state[k]=!state[k];applyLayers();b.setAttribute("aria-pressed",state[k]);});
+  $("mRel").oninput=e=>{state.moonRelief=+e.target.value;MU_.mRelief.value=state.moonRelief;$("mRelO").textContent=state.moonRelief+"× vertical";};
+  $("mlkForm").onsubmit=e=>{e.preventDefault();moonLookup($("mlkIn").value);};
+  $("mlkView").onclick=()=>{$("mlkIn").value=`${state.lat.toFixed(4)}, ${state.lon.toFixed(4)}`;$("mlkIn").focus();};
+  $("mlkClear").onclick=()=>{moonPinLL=null;$("mlkClear").hidden=true;toast("Moon pin removed");};
+  $("mo-body").querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{showApollo(APOLLO[+b.dataset.ap]);if(!wide())closeSide();});
+  moonReadout();}
+function moonLookup(str){lastMoonLookup=str;const r=parseCoords(str),msg=$("mlkMsg");
+  if(!r||r.err){if(msg){msg.className="err";msg.textContent=r&&r.err?r.err:`Couldn't read "${str}". Try 0.674, 23.473 or 0°40'27"N 23°28'23"E.`;}return;}
+  moonPinLL=r;enterMoon({lat:r.lat,lon:r.lon,dist:0.03,tilt:35});
+  showMoonPoint(r.lat,r.lon,fmtLL(r.lat,r.lon,4),undefined,[["Decimal",`${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}`],["Deg-min-sec",`${dms(r.lat,"N","S")}  ${dms(r.lon,"E","W")}`]]);}
+function angKm(la1,lo1,la2,lo2){const a=la1*D2R,b=la2*D2R,dl=(lo2-lo1)*D2R;
+  return 2*Math.asin(Math.min(1,Math.sqrt(Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(dl/2)**2)))*1737.4;}
+function compass(la1,lo1,la2,lo2){const a=la1*D2R,b=la2*D2R,dl=(lo2-lo1)*D2R;
+  const br=(Math.atan2(Math.sin(dl)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(dl))/D2R+360)%360;
+  return["N","NE","E","SE","S","SW","W","NW"][Math.round(br/45)%8];}
+function nearestMoonFeature(lat,lon){let best=null;
+  const consider=(name,kind,la,lo,diam)=>{const d=angKm(lat,lon,la,lo),s=Math.max(0,d-diam/2);if(!best||s<best.s||(s===best.s&&diam<best.diam))best={name,kind,la,lo,d,s,diam};};
+  MOON_FEATS.forEach(f=>consider(f[0],f[1].toLowerCase(),f[2],f[3],f[4]));APOLLO.forEach(a=>{if(a[1]!==null)consider(a[0],"landing site",a[1],a[2],6);});
+  if(!best)return"—";
+  if(best.d<1)return`${best.name} (${best.kind}) · right here`;
+  return best.s===0?`Inside ${best.name} (${best.kind}) · ${Math.round(best.d)} km from its centre`:
+    `${best.name} (${best.kind}) · its edge is ${Math.round(best.s)} km to the ${compass(lat,lon,best.la,best.lo)}`;}
+function showMoonPoint(lat,lon,name,note,extra=[]){const h=moonH(lat,lon);
+  const sunEl=Math.asin(Math.max(-1,Math.min(1,dirLL(lat,lon).applyQuaternion(moonQ).dot(U.sunDir.value))))/D2R;
+  const side=Math.abs(lon)<=80?"Near side (always faces Earth)":Math.abs(lon)>=100?"Far side (never seen from Earth)":"Edge zone (seen edge-on from Earth; libration tips it in and out of view)";
+  const cw=MU_.mCol.value&&MU_.mCol.value.image?MU_.mCol.value.image.width:0;
+  showInfo(name||fmtLL(lat,lon),(name?fmtLL(lat,lon)+" · ":"")+"Moon",[...extra,["Elevation",`${fmtM(h)} (vs. the 1,737.4 km reference sphere)`],
+    ["Nearest named feature",nearestMoonFeature(lat,lon)],["Side",side],
+    ["Sunlight here",!state.sunMode?"Full daylight view (real sunlight is off)":sunEl>0?`Day · Sun ${sunEl.toFixed(1)}° above the horizon`:`Night · Sun ${(-sunEl).toFixed(1)}° below the horizon`],
+    ["Distance to Moon's centre",`${(1737.4+h/1000).toFixed(1)} km`],
+    ["Map detail here",MH?`Heights ≈${(10917/MHW).toFixed(1)} km per grid cell (slopes ≈${(10917/(cw||2048)).toFixed(1)} km) · colour ≈${(10917/(cw||2048)).toFixed(1)} km per pixel`:"Maps still loading"],
+    ["Sources","Elevation: NASA LRO laser altimeter (LOLA) · Colour: NASA LRO Camera (LROC)"]],
+    note||"A day on the Moon lasts about 29.5 Earth days, so a spot gets roughly two weeks of sunlight and then two weeks of night.");}
+function showMoonFeature(f){enterMoon({lat:f[2],lon:f[3],dist:Math.max(0.012,f[4]*1.5/RE),tilt:f[4]<300?25:0});
+  const side=Math.abs(f[3])<=80?"Near side":Math.abs(f[3])>=100?"Far side":"Edge of the near side";
+  showInfo(f[0],f[1]+" · Moon",[["Position",fmtLL(f[2],f[3])],["Size",`${f[4].toLocaleString()} km across`],["Elevation at centre",fmtM(moonH(f[2],f[3]))],["Side",side]],f[5]);}
+function showApollo(a){if(a[1]!==null)enterMoon({lat:a[1],lon:a[2],dist:0.03,tilt:30});
+  showInfo(a[0],a[1]===null?"Apollo mission · no landing":"Apollo landing site",[["Landed",a[1]===null?"Did not land ("+a[3]+")":a[3]],["Site",a[4]],["Crew",a[5]],
+    ["Position",a[1]===null?"—":fmtLL(a[1],a[2],4)],...(a[1]===null?[]:[["Elevation",fmtM(moonH(a[1],a[2]))]])],a[6]);}
+$("moonBtn").onclick=toggleMoonView;
+
 
 /* ============================ HUD ============================ */
 function niceKm(km){const p=Math.pow(10,Math.floor(Math.log10(km)));for(const m of[1,2,5,10])if(m*p>=km)return m*p;return 10*p;}
 let hudT=0;
-function hud(){const h=heightAt(state.lat,state.lon);$("where").textContent=fmtLL(state.lat,state.lon,state.dist<0.1?4:2);
-  $("elev").textContent=(h>=0?"Elev ":"Depth ")+fmtM(Math.abs(h))+(h<0&&h<state.sea?" · under water":h<0?" · dry seabed":"");
+function hud(){const onM=state.body==="moon",h=onM?moonH(state.lat,state.lon):heightAt(state.lat,state.lon);
+  $("where").textContent=(onM?"MOON ":"")+fmtLL(state.lat,state.lon,state.dist<0.1?4:2);
+  $("elev").textContent=onM?`Elev ${fmtM(h)} · lunar surface`:(h>=0?"Elev ":"Depth ")+fmtM(Math.abs(h))+(h<0&&h<state.sea?" · under water":h<0?" · dry seabed":"");
   const kmPerPx=2*state.dist*Math.tan(camera.fov*D2R/2)*RE/VH;const ratio=kmPerPx*1e5/0.0264583;
   const altKm=state.dist*RE;
   $("scale").textContent=`1 : ${ratio>=1e6?(ratio/1e6).toFixed(1)+" million":Math.round(ratio).toLocaleString()} · eye ${altKm>=1000?Math.round(altKm).toLocaleString():altKm.toFixed(1)} km`;
@@ -885,16 +1161,21 @@ function hud(){const h=heightAt(state.lat,state.lon);$("where").textContent=fmtL
   $("scalebar").dataset.km=bar;
   const d=new Date(state.simT);$("clock").textContent=d.toISOString().slice(11,19)+" UTC";
   const s=sunInfo(state.simT);$("sun").textContent=`Sun over ${fmtLL(s.lat,s.lon)}`+(state.speed>1?` · ×${state.speed.toLocaleString()}`:"");
-  const f=$("feed");f.textContent=`Relief ${state.exag}× · Sea ${Math.round(state.sea).toLocaleString()} m · Terrain ${TER.status}`+(state.eruptAll?" · ALL ERUPTING":"");f.className=state.eruptAll||state.sea<-50?"num warn":"num";}
+  if(sheetMode==="moon"&&document.body.classList.contains("sb-open"))moonReadout();
+  const f=$("feed");if(onM){const p=moonPhase(state.simT);f.className="num";f.textContent=`Moon · ${p.name} · ${Math.round(p.frac*100)}% lit · relief ${state.moonRelief}× · ${moonTexState}`;return;}
+  f.textContent=`Relief ${state.exag}× · Sea ${Math.round(state.sea).toLocaleString()} m · Terrain ${TER.status}`+(state.eruptAll?" · ALL ERUPTING":"");f.className=state.eruptAll||state.sea<-50?"num warn":"num";}
 
 /* ============================ labels per frame ============================ */
-function updateLabels(){const show=state.labels;const sun=sunInfo(state.simT);
+function updateLabels(){const show=state.labels;const onE=state.body==="earth",mpx=state.moon?moonPx():0;
   for(const L of LBL){let on=false;
-    if(L.sat!==undefined){on=state.sats&&satWorld[L.sat*3+0]!==0;if(on){tmpV.set(satWorld[L.sat*3],satWorld[L.sat*3+1],satWorld[L.sat*3+2]);on=!occluded(tmpV);}}
-    else if(L.cls==="hour"||L.cls==="solar"||L.cls==="gline"){on=state.grid&&state.dist<20;if(on){surfPoint(L.lat,L.lon,0.004,tmpV);on=facing(tmpV);}
+    if(L.mark){on=state.moon&&onE&&mpx<40;if(on){tmpV.copy(moonW);on=!occluded(tmpV);}}
+    else if(L.moon){on=state.moon&&(L.cls==="apollo"?state.apollo:state.moonLabels)&&mpx>=L.minPx;
+      if(on){moonSurf(L.lat,L.lon,0.002,tmpV);on=moonFacing(tmpV)&&!occluded(tmpV);}}
+    else if(L.sat!==undefined){on=state.sats&&satWorld[L.sat*3+0]!==0;if(on){tmpV.set(satWorld[L.sat*3],satWorld[L.sat*3+1],satWorld[L.sat*3+2]);on=!occluded(tmpV)&&!moonBlocks(tmpV);}}
+    else if(L.cls==="hour"||L.cls==="solar"||L.cls==="gline"){on=onE&&state.grid&&state.dist<20;if(on){surfPoint(L.lat,L.lon,0.004,tmpV);on=facing(tmpV);}
       if(on&&L.cls==="solar")L.e.textContent=solarTime(L.lon);}
-    else {on=show&&state.dist>=L.min&&state.dist<=L.max;if(on){surfPoint(L.lat,L.lon,0.003,tmpV);on=facing(tmpV);}}
-    if(on){const p=project(tmpV);on=p.z<1&&p.x>-50&&p.x<VW+50&&p.y>-20&&p.y<VH+20;if(on)L.e.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(${L.cls==="sat"?"8px,-50%":"-50%,-50%"})`;}
+    else {on=onE&&show&&state.dist>=L.min&&state.dist<=L.max;if(on){surfPoint(L.lat,L.lon,0.003,tmpV);on=facing(tmpV);}}
+    if(on){const p=project(tmpV);on=p.z<1&&p.x>-50&&p.x<VW+50&&p.y>-20&&p.y<VH+20;if(on)L.e.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(${L.cls==="sat"?"8px,-50%":L.cls==="moonmark"?"10px,-50%":"-50%,-50%"})`;}
     if(on!==L.vis){L.e.style.display=on?"":"none";L.vis=on;}}}
 
 /* ============================ zoom-in terrain detail ============================ */
@@ -985,7 +1266,7 @@ function ensureAllPlumes(){if(allPlumes)return;const idx=[];for(let i=0;i<VT;i++
   borders=buildBorders();scene.add(borders);
   volcPts=buildVolcPoints();scene.add(volcPts);
   const act=[];for(let i=VN;i<VT;i++)if(vKind[i]>1.9)act.push(i);activePlumes=buildPlumes(act,40,40);scene.add(activePlumes);
-  applyLayers();renderLayers(false);fitStage();$("boot").remove();loadBase();
+  applyLayers();renderLayers(false);renderMoon(false);fitStage();$("boot").remove();loadBase();loadMoon();
   toast("Drag to spin · wheel or pinch to zoom · keys & controller under Layers");
   requestAnimationFrame(loop);})();
 
@@ -993,17 +1274,18 @@ let last=performance.now();
 function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
   state.simT+=dt*1000*state.speed;U.time.value=now/1000;
   keyStep(dt);padStep(dt);stepFly(dt);
-  if(state.auto&&!fly&&now-lastInput>8000&&ptrs.size===0)state.lon+=dt*4*Math.min(1,state.dist/2);
+  if(state.auto&&!fly&&now-lastInput>8000&&ptrs.size===0)state.lon+=dt*4*Math.min(1,state.dist/2/bodyR());
   // sea level easing (drain/fill animation)
   const ds=state.seaTarget-state.sea;if(Math.abs(ds)>0.5){state.sea+=Math.sign(ds)*Math.min(Math.abs(ds),Math.max(60,Math.abs(ds)*1.6)*dt);}else state.sea=state.seaTarget;
   U.seaLevel.value=state.sea;U.exag.value=state.exag;
-  updateCamera();camera.near=Math.max(1e-6,state.dist*0.002);camera.updateProjectionMatrix();
-  // sun, moon
+  // sun, moon (the Moon goes first: in Moon view the camera rides on it)
   const s=sunInfo(state.simT),sd=dirLL(s.lat,s.lon);U.sunDir.value.copy(sd);U.noonLon.value=s.lon;
-  sunLight.position.copy(sd).multiplyScalar(10);sunSprite.position.copy(sd).multiplyScalar(900);sunSprite.visible=state.sunMode&&!occluded(sunSprite.position);
-  const m=moonInfo(state.simT);moon.position.copy(dirLL(m.lat,m.lon)).multiplyScalar(m.dist/RE);moon.lookAt(0,0,0);moon.rotateY(Math.PI);
+  updateMoon();
+  updateCamera();camera.near=Math.max(1e-6,state.dist*0.002);camera.updateProjectionMatrix();
+  sunSprite.position.copy(sd).multiplyScalar(900);sunSprite.visible=state.sunMode&&!occluded(sunSprite.position);
   U.camDir.value.copy(camera.position).normalize();
   if(pinLL){surfPoint(pinLL.lat,pinLL.lon,0.0004,pin.position);pin.visible=facing(pin.position);}else pin.visible=false;
+  if(moonPinLL&&state.moon){moonSurf(moonPinLL.lat,moonPinLL.lon,0.0004,moonPin.position);moonPin.visible=moonFacing(moonPin.position)&&!occluded(moonPin.position);}else moonPin.visible=false;
   // satellites
   if(state.sats){const g=gmstRad(state.simT);satGroup.rotation.y=-g;const tsec=(state.simT-EPOCH)/1000;
     const cg=Math.cos(-g),sg=Math.sin(-g);
@@ -1013,7 +1295,7 @@ function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
     satGeom.attributes.position.needsUpdate=true;}
   const pxr=renderer.getPixelRatio();satMat.uniforms.pxr.value=pxr*(state.dist<1?1.25:1);
   volcU.pxScale.value=pxr*(isMobile?9:11);
-  updateDetail(now);
+  if(state.body==="earth")updateDetail(now);
   renderer.render(scene,camera);
   updateLabels();
   if(now-hudT>120){hud();hudT=now;}
