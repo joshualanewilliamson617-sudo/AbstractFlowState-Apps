@@ -151,3 +151,30 @@ The user asked to add it to the "Continental Drift lessons". None existed, so th
   - Write results into attributes after every step, so a cut-off run still shows how far it got.
 - The data in `drift/` loads lazily. In tests, call `driftLoad()` in the wait loop and wait for `drift.ready`, or the shots happen before it's loaded.
 - Delete `__test.html` afterwards.
+
+## CSS update: "Sky over Earth" theme. DONE 2026-12-06
+- **Theme colours** are CSS variables at the top of `:root` (`--sky`, `--sky-deep`, `--teal`, `--teal-glow`, `--panel-bg`, `--text`, `--text-dim`, `--on-text`, `--glow`, `--card`).
+  - The old names (`--ink`, `--ink-dim`, `--side`, `--panel`, `--ink-faint`) now point at the new ones, so older rules and the inline styles in the JS still work.
+  - To re-theme, change only the top block.
+- **Sidebar:** a navy-to-sky gradient (bottom to top) with a teal edge. The header, tab row and readout divider have a soft turquoise glow line.
+- **Buttons:** 8px rounded corners and a sky-deep outline. When on (`aria-pressed`), they're teal with near-black text. Hover glows turquoise on mouse only (`@media (hover:hover)`), and taps glow via `:active`.
+  - Erupt (lava) and Full daylight (gold) keep their own "on" colours.
+- **Selected tab:** sky-deep fill.
+- **Sliders:** a custom teal track with a 24px sky-blue thumb and a 34px tall touch area, styled for both WebKit and Firefox.
+- **Info cards:** the Details pane, the Moon "now" box, lessons and quizzes are translucent navy with a teal border and 10px corners.
+- **Polar charts:** the SVG text and grid colours now match the theme.
+- **Contrast** (checked by maths):
+  - `--text` and `--text-dim` on navy, even at the sky-tinted top: at least 6.5:1.
+  - Near-black on teal: about 7:1. On sky-deep: about 5:1.
+- **Touch targets:** at least 40–44px (tabs 44, lesson headers 44, small buttons raised from 34–36 to 40).
+- **Dead CSS removed:** duplicate `#lkMsg`/`#mlkMsg` rules merged, and the old `border-right:none` segment rules replaced. Every other selector is still in use; a script check found no unused classes or ids.
+- **Drift colours** (Drift tab, under the slider): Red/Blue (default), Satellite, Relief, saved as `earthscope.drift.colors`.
+  - Red/Blue: land red with hillshade, shelves dark red, ocean `#0A1F4D`.
+  - Satellite: today's built-in Blue Marble colours, sampled in `driftPrep` (`S.sat`) and carried back with the plates.
+  - Relief: the previous height colours.
+  - Ocean colours come from the `DOCEAN` table, fed to `DU.oceanA` / `oceanB`.
+  - Ice stays white in every mode (it's part of the polar story).
+- **Plate lines** (toggle, default on, `earthscope.drift.lines`): drawn in `driftGen` wherever two neighbouring pixels belong to different plates. Turquoise on Red/Blue, white otherwise.
+  - The Merdith model has many small terranes, so the lines are busy inside continents. Turn them off for a clean view.
+- **Tested:** headless (no JS errors, all three colour modes rendered), plus sidebar screenshots at 390px phone width and 1200px desktop.
+  - Headless Edge won't go narrower than about 500px, so phone layout checks put the page in a 390px iframe.

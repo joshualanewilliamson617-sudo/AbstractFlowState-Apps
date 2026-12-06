@@ -8,7 +8,7 @@
 <body>
 <title>Earth Scope</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="theme-color" content="#02060b">
+<meta name="theme-color" content="#0B1E33">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -16,8 +16,17 @@
 /* Layout: globe stage fills the window left of a collapsible right sidebar; every readout and control lives in the sidebar, nothing floats over the Earth. On phones the sidebar becomes a slide-over drawer. */
 :root{
   color-scheme:dark;
-  --bg:#02060b; --side:#050c15; --ink:#d7ecff; --ink-dim:#7b96b2; --ink-faint:#1a2a3c; --lava:#ff7a2e; --gold:#ffd166;
-  --panel:rgba(5,13,22,.93);
+  /* "Sky over Earth" theme: change these to re-colour the whole app */
+  --sky:#87CEEB;        /* light sky blue: highlights, slider thumbs, headings */
+  --sky-deep:#3A8FD0;   /* deeper sky blue: button outlines, selected tab */
+  --teal:#1FB5A8;       /* Earth Scope green: switched-on buttons, slider tracks, card borders */
+  --teal-glow:#40E0D0;  /* turquoise: hover / tap glow, section dividers */
+  --panel-bg:#0B1E33;   /* dark navy sidebar */
+  --text:#E8F6FF; --text-dim:#9FC3D9; --on-text:#021220;   /* text on teal / sky-blue fills */
+  --glow:0 0 8px rgba(64,224,208,.55);
+  --card:rgba(11,30,51,.72);
+  --bg:#02060b; --side:var(--panel-bg); --ink:var(--text); --ink-dim:var(--text-dim); --ink-faint:rgba(64,224,208,.28); --lava:#ff7a2e; --gold:#ffd166;
+  --panel:rgba(11,30,51,.88);
   --font-big:"VT323","Courier New",monospace; --font:"Share Tech Mono","Menlo","Consolas",monospace; --fs:14px;
   --sbw:340px;
 }
@@ -52,30 +61,31 @@ canvas#globe{position:absolute;inset:0;width:100%;height:100%;touch-action:none;
 #reticle::after{top:12px;left:0;height:2px;width:26px;clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%)}
 #boot{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-big);font-size:26px;color:var(--ink-dim);pointer-events:none}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:var(--panel);
-  border:1px solid var(--ink-dim);padding:6px 12px;max-width:min(90%,520px);text-align:center;pointer-events:none}
+  border:1px solid var(--teal);border-radius:10px;padding:6px 12px;max-width:min(90%,520px);text-align:center;pointer-events:none}
 #sbOpen{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);
   min-height:40px;font-size:19px;padding:0 12px;opacity:.85}
 #sbOpen:hover{opacity:1}
 body.sb-open #sbOpen{display:none}
 
 /* ---- buttons ---- */
-button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--ink-dim);min-height:44px;padding:0 8px;border-radius:2px;cursor:pointer;
-  font-family:var(--font-big);font-size:20px;letter-spacing:.04em}
-button:hover{border-color:var(--ink)}
-button:active{background:var(--ink-faint)}
-button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--sky-deep);min-height:44px;padding:0 8px;border-radius:8px;cursor:pointer;
+  font-family:var(--font-big);font-size:20px;letter-spacing:.04em;transition:box-shadow .15s,border-color .15s,background .15s}
+@media (hover:hover){button:hover{border-color:var(--teal-glow);box-shadow:var(--glow)}}
+button:active{border-color:var(--teal-glow);box-shadow:var(--glow);background:rgba(31,181,168,.25)}
+button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+button[aria-pressed="true"]{color:var(--on-text);background:var(--teal);border-color:var(--teal)}
 #erupt[aria-pressed="true"]{background:var(--lava);border-color:var(--lava);color:#1a0700}
 
 /* ---- sidebar ---- */
-#side{position:fixed;top:0;right:0;bottom:0;width:calc(var(--sbw) + env(safe-area-inset-right,0px));background:var(--side);
-  border-left:1px solid var(--ink-faint);display:flex;flex-direction:column;z-index:5;
+#side{position:fixed;top:0;right:0;bottom:0;width:calc(var(--sbw) + env(safe-area-inset-right,0px));
+  background:linear-gradient(to top,var(--panel-bg) 0%,var(--panel-bg) 50%,#163d62 100%);   /* space below, a hint of sky above */
+  border-left:1px solid var(--teal);box-shadow:-2px 0 10px rgba(64,224,208,.18);display:flex;flex-direction:column;z-index:5;
   transform:translateX(100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
 body.sb-open #side{transform:none;visibility:visible;transition:transform .22s ease}
 .sb-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none;
   padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px));
-  border-bottom:1px solid var(--ink-faint)}
-.brand{font-family:var(--font-big);font-size:26px;letter-spacing:.08em;line-height:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  border-bottom:1px solid var(--teal-glow);box-shadow:0 4px 8px -6px var(--teal-glow)}
+.brand{font-family:var(--font-big);font-size:26px;color:var(--sky);text-shadow:0 0 8px rgba(135,206,235,.35);letter-spacing:.08em;line-height:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sb-head button{min-height:36px;font-size:18px;padding:0 10px;white-space:nowrap;flex:none}
 .sb-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:16px;
   padding-top:14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -83,56 +93,63 @@ body.sb-open #side{transform:none;visibility:visible;transition:transform .22s e
 .readout .big{font-family:var(--font-big);font-size:26px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .readout .dim{color:var(--ink-dim)}
 .num{font-variant-numeric:tabular-nums}
-.readout hr{border:0;border-top:1px solid var(--ink-faint);margin:10px 0}
-#scalebar{margin-top:6px;height:6px;border:1px solid var(--ink-dim);border-top:none;width:100px;max-width:100%}
+.readout hr{border:0;height:1px;background:var(--teal-glow);box-shadow:0 0 6px var(--teal-glow);opacity:.6;margin:10px 0}
+#scalebar{margin-top:6px;height:6px;border:1px solid var(--sky);border-top:none;width:100px;max-width:100%}
 #feed.warn{color:var(--lava)}
 .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ctrls .seg,.ctrls .wide{grid-column:1/-1}
 .ctrls .seg{display:flex}
 #dayBtn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#1a1200}
 .seg button{flex:1 1 0;min-width:0}
-.seg button:first-child{border-right:none}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--ink-dim)}
-.tabs button{flex:1 1 0;min-height:40px;border-bottom:none;border-radius:2px 2px 0 0;background:transparent}
-.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.pane h2{margin:0 0 8px;font-family:var(--font-big);font-size:28px;font-weight:normal;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;text-wrap:balance}
+.seg button,.mseg button{border-radius:0}.seg button:not(:first-child),.mseg button:not(:first-child){border-left:none}
+.seg button:first-child,.mseg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child,.mseg button:last-child{border-radius:0 8px 8px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--teal-glow);box-shadow:0 4px 8px -6px var(--teal-glow)}
+.tabs button{flex:1 1 0;min-height:44px;border-bottom:none;border-radius:8px 8px 0 0;background:transparent}
+.tabs button[aria-selected="true"]{background:var(--sky-deep);color:var(--on-text);border-color:var(--sky-deep)}
+.pane h2{margin:0 0 8px;color:var(--sky);font-family:var(--font-big);font-size:28px;font-weight:normal;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;text-wrap:balance}
 .pane h2 small{display:block;font-family:var(--font);font-size:12px;color:var(--ink-dim);letter-spacing:.08em;text-transform:uppercase}
 .pane dl{display:grid;grid-template-columns:1fr;margin:0}
 .pane dt{color:var(--ink-dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .pane dd{margin:0 0 8px;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:break-word}
 .pane p{margin:8px 0 0;line-height:1.45}
-.pane .close{min-height:34px;font-size:18px;flex:none}
+.pane .close{min-height:40px;font-size:18px;flex:none}
 .pill{display:inline-block;padding:1px 7px;border:1px solid currentColor;border-radius:9px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .pill.active{color:var(--lava)} .pill.recent{color:var(--gold)} .pill.unrest{color:#ffb35c} .pill.dormant,.pill.extinct,.pill.mapped{color:var(--ink-dim)}
 .layers{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-bottom:12px}
 .layers button{font-family:var(--font);font-size:13px;min-height:38px;text-align:left;padding:0 10px}
 .ctl{display:grid;grid-template-columns:1fr auto;grid-template-areas:"l o" "i i";gap:2px 10px;margin:8px 0}
 .ctl label{grid-area:l;color:var(--ink-dim)} .ctl output{grid-area:o;text-align:right;font-variant-numeric:tabular-nums} .ctl input{grid-area:i}
-input[type=range]{width:100%;accent-color:#9fd2ff;min-width:0}
+input[type=range]{width:100%;min-width:0;height:34px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;accent-color:var(--teal);cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--teal)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--sky);border:2px solid var(--panel-bg);box-shadow:var(--glow)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--teal)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--sky);border:2px solid var(--panel-bg);box-shadow:var(--glow)}
+input[type=range]:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 .keys{color:var(--ink-dim);font-size:12px;line-height:1.6;margin-top:10px}
 .keys b{color:var(--ink);font-weight:normal}
-.sect{color:var(--ink-dim);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px}
+.sect{color:var(--sky);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px}
 .lookup{display:flex;gap:6px;margin:0 0 6px}
-.lookup input{flex:1 1 auto;min-width:0;font-family:var(--font);font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--ink-dim);
-  border-radius:2px;min-height:44px;padding:0 10px;-webkit-user-select:text;user-select:text}
-.lookup input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.lookup input{flex:1 1 auto;min-width:0;font-family:var(--font);font-size:16px;color:var(--ink);background:#07182a;border:1px solid var(--sky-deep);
+  border-radius:8px;min-height:44px;padding:0 10px;-webkit-user-select:text;user-select:text}
+.lookup input:focus-visible{outline:2px solid var(--sky);outline-offset:1px;box-shadow:var(--glow)}
 .lookup button{flex:none;padding:0 16px}
 .lk-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
-.lk-row button{font-family:var(--font);font-size:13px;min-height:36px;padding:0 10px}
-#lkMsg{display:block;min-height:1.3em;color:var(--ink-dim);font-size:12px;margin-bottom:12px;line-height:1.4}
-#lkMsg.err{color:var(--lava)}
-#mlkMsg{display:block;min-height:1.3em;color:var(--ink-dim);font-size:12px;margin-bottom:12px;line-height:1.4}
-#mlkMsg.err{color:var(--lava)}
-.moonnow{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.lk-row button{font-family:var(--font);font-size:13px;min-height:40px;padding:0 10px}
+#lkMsg,#mlkMsg{display:block;min-height:1.3em;color:var(--ink-dim);font-size:12px;margin-bottom:12px;line-height:1.4}
+#lkMsg.err,#mlkMsg.err{color:var(--lava)}
+/* info cards: volcano / place details, Moon, lessons, quizzes */
+#pane-info,.moonnow,details.lesson,.quiz{background:var(--card);border:1px solid var(--teal);border-radius:10px}
+#pane-info{padding:12px}.quiz{padding:4px 10px 10px}
+.moonnow{display:flex;gap:12px;align-items:center;margin-bottom:6px;padding:8px 10px}
 .moonnow .readout{min-width:0;flex:1 1 auto}
-.mseg{display:flex;margin-bottom:12px}.mseg button{flex:1 1 0;min-width:0;font-size:18px}.mseg button:first-child{border-right:none}
-details.lesson{border:1px solid var(--ink-faint);border-radius:2px;margin:0 0 6px;padding:0 10px}
-details.lesson summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-family:var(--font-big);font-size:20px;letter-spacing:.04em}
+.mseg{display:flex;margin-bottom:12px}.mseg button{flex:1 1 0;min-width:0;font-size:18px}
+details.lesson{margin:0 0 6px;padding:0 10px}
+details.lesson summary{cursor:pointer;min-height:44px;color:var(--sky);display:flex;align-items:center;font-family:var(--font-big);font-size:20px;letter-spacing:.04em}
 details.lesson[open]{padding-bottom:10px}details.lesson p{margin:0 0 8px}
-details.lesson button{font-family:var(--font);font-size:13px;min-height:36px}
+details.lesson button{font-family:var(--font);font-size:13px;min-height:40px}
 .quiz .big{font-family:var(--font-big);font-size:30px;margin:0}
 .qz{display:grid;gap:6px;margin-top:8px}.qz button{font-family:var(--font);font-size:14px;text-align:left;padding:8px 10px;min-height:44px;line-height:1.3}
-.qz button.right{border-color:#7ee08a;color:#7ee08a}.qz button.wrong{border-color:var(--lava);color:var(--lava)}
+.qz button.right{border-color:#7ee08a;color:#7ee08a;box-shadow:0 0 8px rgba(126,224,138,.4)}.qz button.wrong{border-color:var(--lava);color:var(--lava)}
 .qwhy{color:var(--ink-dim)}
 .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--ink-dim);margin:4px 0}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 svg.chart{cursor:pointer}.qnext{margin-top:8px;width:100%}
@@ -1392,7 +1409,9 @@ function driftLoad(){if(drift.loading)return drift.loading;
 function plateAt(lat,lon){const r=Math.min(179,Math.max(0,Math.floor(90-lat))),c=((Math.floor(lon+180))%360+360)%360;return drift.plate[r*360+c];}
 function driftPrep(){   // one-time: sample today's continents and shelves, with colour, shading and ice type
   const small=isMobile||quality==="phone",SW=small?1024:2048,SH=SW/2;drift.OW=SW;drift.OH=SH;
-  const xs=[],ys=[],zs=[],pl=[],col=[],ice=[],hs=[],gi=[],st=360/SW;
+  const xs=[],ys=[],zs=[],pl=[],col=[],ice=[],hs=[],gi=[],red=[],sat=[],st=360/SW;
+  const sc=document.createElement("canvas");sc.width=SW;sc.height=SH;const sg=sc.getContext("2d",{willReadFrequently:true});   // today's satellite colours (built-in Blue Marble)
+  sg.drawImage(BUILT.day.image,0,0,SW,SH);const SD=new Uint32Array(sg.getImageData(0,0,SW,SH).data.buffer);
   const shade=(lat,lon)=>{const e=baseHeight(lat,lon+st)-baseHeight(lat,lon-st),n=baseHeight(lat+st,lon)-baseHeight(lat-st,lon);
     const k=2*st*111320;return Math.max(0.55,Math.min(1.25,1+(-e*Math.max(Math.cos(lat*D2R),0.1)*0.6-n*0.8)/k*8));};
   for(const pass of[0,1])for(let j=0;j<SH;j++){const lat=90-(j+0.5)*180/SH,cl=Math.cos(lat*D2R),sl=Math.sin(lat*D2R);
@@ -1406,11 +1425,13 @@ function driftPrep(){   // one-time: sample today's continents and shelves, with
       const s=h>0?shade(lat,lon):1;
       xs.push(cl*Math.cos(lon*D2R));ys.push(cl*Math.sin(lon*D2R));zs.push(sl);pl.push(p);hs.push(h);gi.push(j*SW+i);
       col.push((255<<24)|(Math.min(255,b*s)<<16)|(Math.min(255,g*s)<<8)|Math.min(255,r*s));
+      const rr=h>0?[206,44,40].map(v=>Math.min(255,v*s)):[128,30,36];red.push((255<<24)|(rr[2]<<16)|(rr[1]<<8)|rr[0]);    // drift colours: land red, shelves dark red
+      sat.push(SD[j*SW+i]|0xff000000);
       const iv=Math.min(255,236*Math.min(1.1,s*1.05));ice.push(lat<-60?1:(drift.rot.pids[p-1]===102&&h>450)?2:0);
       col.push((255<<24)|(Math.min(255,iv+12)<<16)|(Math.min(255,iv+6)<<8)|Math.min(255,iv-4));}}
   const n=xs.length,c2=new Uint32Array(col);
   drift.S={n,x:Float32Array.from(xs),y:Float32Array.from(ys),z:Float32Array.from(zs),p:Uint16Array.from(pl),h:Int16Array.from(hs),g:Int32Array.from(gi),
-    col:c2.filter((_,k)=>k%2===0),iceCol:c2.filter((_,k)=>k%2===1),ice:Uint8Array.from(ice)};
+    col:c2.filter((_,k)=>k%2===0),iceCol:c2.filter((_,k)=>k%2===1),ice:Uint8Array.from(ice),red:new Uint32Array(red),sat:new Uint32Array(sat)};
   const cv=document.createElement("canvas");cv.width=SW;cv.height=SH;drift.canvas=cv;drift.ctx=cv.getContext("2d");
   drift.img=drift.ctx.createImageData(SW,SH);drift.src=new Int32Array(SW*SH);
   drift.tex=new THREE.CanvasTexture(cv);drift.tex.anisotropy=Math.min(MAXANI,Q().aniso);drift.tex.wrapS=THREE.RepeatWrapping;
@@ -1432,19 +1453,28 @@ function paleoLL(lat,lon){if(!drift.ready)return{lat,lon};const p=plateAt(lat,lo
 function antIceH(T){return T>34?Infinity:T>14?(T-14)/20*1800:-1e9;}   // Antarctic ice: none before 34 Ma, highlands first, whole continent by ~14 Ma
 function driftGen(){const S=drift.S,W=drift.OW,H=drift.OH,px=new Uint32Array(drift.img.data.buffer),src=drift.src,q=drift.q,T=drift.T;
   driftQuats(T);px.fill(0);src.fill(-1);
-  const aT=antIceH(T),grn=T<=2.7,o=_r3,kx=W/(2*Math.PI),ky=H/Math.PI;
+  const aT=antIceH(T),grn=T<=2.7,o=_r3,kx=W/(2*Math.PI),ky=H/Math.PI,pal=drift.colors==="sat"?S.sat:drift.colors==="relief"?S.col:S.red;
   for(let k=0;k<S.n;k++){qRot(q,S.p[k]*4,S.x[k],S.y[k],S.z[k],o);
     const lat=Math.asin(o[2]>1?1:o[2]<-1?-1:o[2]),lon=Math.atan2(o[1],o[0]);
     let X=Math.floor((lon+Math.PI)*kx),Y=Math.floor((Math.PI/2-lat)*ky);if(Y<0)Y=0;else if(Y>=H)Y=H-1;
-    const ic=S.ice[k],iced=ic===1?S.h[k]>aT:ic===2?grn:false,c=iced?S.iceCol[k]:S.col[k];
+    const ic=S.ice[k],iced=ic===1?S.h[k]>aT:ic===2?grn:false,c=iced?S.iceCol[k]:pal[k];
     const span=Math.min(24,Math.ceil(0.9/Math.max(Math.cos(lat),0.04)));             // widen near the poles so there are no gaps
     for(let s=0;s<span;s++){const i=Y*W+((X+s)%W);px[i]=c;src[i]=k;}}
   for(let y=1;y<H-1;y++)for(let x=0;x<W;x++){const i=y*W+x;if(src[i]>=0)continue;      // fill single-pixel cracks
     const l=y*W+(x+W-1)%W,r=y*W+(x+1)%W;
     if(src[l]>=0&&src[r]>=0){px[i]=px[l];src[i]=src[l];}else if(src[i-W]>=0&&src[i+W]>=0){px[i]=px[i-W];src[i]=src[i-W];}}
+  if(drift.lines){const P=S.p,m=drift.mark||(drift.mark=new Uint8Array(W*H));m.fill(0);   // plate boundaries: where two neighbouring pixels belong to different plates
+    for(let y=0;y<H-1;y++)for(let x=0;x<W;x++){const i=y*W+x,k=src[i];if(k<0)continue;const r=y*W+(x+1)%W,d=i+W;
+      if((src[r]>=0&&P[src[r]]!==P[k])||(src[d]>=0&&P[src[d]]!==P[k]))m[i]=1;}
+    const LC=drift.colors==="red"?0xffd0e040:0xfff6f6f6;for(let i=0;i<m.length;i++)if(m[i])px[i]=LC;}
   drift.ctx.putImageData(drift.img,0,0);drift.tex.needsUpdate=true;
   DU.seaIce.value=T<=2.7?1:T<=34?Math.max(0,1-(T-2.7)/31.3)*0.35:0;}                // Arctic sea ice: year-round since ~2.7 Ma, patchy before
-const DU={map:{value:null},camDir:U.camDir,seaIce:{value:0},grid:{value:1}};
+const DU={map:{value:null},camDir:U.camDir,seaIce:{value:0},grid:{value:1},oceanA:{value:new THREE.Vector3()},oceanB:{value:new THREE.Vector3()}};
+const DOCEAN={red:[[0.039,0.122,0.302],[0.031,0.098,0.255]],sat:[[0.04,0.09,0.2],[0.03,0.07,0.16]],relief:[[0.035,0.13,0.25],[0.02,0.08,0.18]]};   // red mode ocean = #0A1F4D
+drift.colors=["red","sat","relief"].includes(recall("drift.colors"))?recall("drift.colors"):"red";drift.lines=recall("drift.lines")!=="0";
+function driftOcean(){const o=DOCEAN[drift.colors];DU.oceanA.value.set(...o[0]);DU.oceanB.value.set(...o[1]);}driftOcean();
+function setDriftColors(c){drift.colors=c;store("drift.colors",c);driftOcean();if(drift.ready)driftGen();driftUI();}
+function setDriftLines(on){drift.lines=on;store("drift.lines",on?"1":"0");if(drift.ready)driftGen();driftUI();}
 const driftMat=new THREE.ShaderMaterial({uniforms:DU,extensions:{derivatives:true,fragDepth:true},
 vertexShader:`#include <common>
 #include <logdepthbuf_pars_vertex>
@@ -1454,12 +1484,12 @@ void main(){ vUv=uv; vN=normalize(position); gl_Position=projectionMatrix*modelV
 }`,
 fragmentShader:`#include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D map; uniform vec3 camDir; uniform float seaIce,grid; varying vec2 vUv; varying vec3 vN;
+uniform sampler2D map; uniform vec3 camDir,oceanA,oceanB; uniform float seaIce,grid; varying vec2 vUv; varying vec3 vN;
 float lineAA(float v,float w){ float x=v-floor(v+0.5), d=fwidth(v); return 1.0-smoothstep(w*d,(w+1.2)*d,abs(x)); }   // width from the smooth value, so no seams between lines
 void main(){
 #include <logdepthbuf_fragment>
   vec4 t=texture2D(map,vUv); float lat=(vUv.y-0.5)*180.0;
-  vec3 ocean=mix(vec3(0.035,0.13,0.25),vec3(0.02,0.08,0.18),smoothstep(0.0,60.0,abs(lat)));
+  vec3 ocean=mix(oceanA,oceanB,smoothstep(0.0,60.0,abs(lat)));
   ocean=mix(ocean,vec3(0.80,0.87,0.93),seaIce*smoothstep(74.0,80.0,lat));                    // Arctic sea ice cap
   vec3 col=t.rgb+ocean*(1.0-t.a);
   col*=0.55+0.55*max(dot(vN,normalize(camDir+vec3(0.0,0.35,0.0))),0.0);
@@ -1536,6 +1566,7 @@ function mkQuiz(box,QZ,key){let i=0,score=0,answered=false;const order=QZ.map(q=
 function driftUI(){if(!$("dfT"))return;const T=drift.on?drift.T:0;$("dfT").value=Math.round(T);$("dfTO").textContent=T<0.5?"Today":Math.round(T)+" Ma";
   $("dfAge").textContent=T<0.5?"Today":fmtMa(T);$("dfEra").textContent=eraName(T)+(T>=195?" · Pangaea":"");
   $("dfPlay").textContent=drift.play?"❚❚ Pause":"▶ Play to today";
+  $("pane-drift").querySelectorAll("[data-dc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dc===drift.colors));$("dfLines").setAttribute("aria-pressed",drift.lines);
   if(drift.ready&&T>=0.5){const s=paleoLL(HOME.lat,HOME.lon);$("dfHome").textContent=`${HOME.name} was at ${fmtLL(s.lat,s.lon,1)} · ${climateBelt(s.lat).toLowerCase()}`;}
   else $("dfHome").textContent=`Move the slider to rewind the continents.`;}
 function renderDrift(open=true){
@@ -1543,17 +1574,21 @@ function renderDrift(open=true){
   <div class="readout"><div class="big" id="dfAge">Today</div><div class="dim" id="dfEra">—</div><div class="num" id="dfHome" style="margin-top:4px">—</div></div>
   <div class="ctl"><label for="dfT">Millions of years ago</label><input id="dfT" type="range" min="0" max="250" step="1" value="${Math.round(drift.T)}" aria-label="Millions of years ago"><output id="dfTO">—</output></div>
   <div class="layers"><button id="dfPlay">▶ Play to today</button><button id="dfNow">Back to today</button></div>
+  <p class="sect">Drift colors</p>
+  <div class="mseg" role="group" aria-label="Drift colors"><button data-dc="red">Red/Blue</button><button data-dc="sat">Satellite</button><button data-dc="relief">Relief</button></div>
+  <div class="layers"><button id="dfLines">Plate lines</button></div>
   <p class="sect">Key moments</p>
   <div class="layers">${MOMENTS.map((m,i)=>`<button data-mo="${i}">${esc(m[1])}<br><small style="color:var(--ink-dim)">${m[0]?m[0]+" million years ago":"now"}</small></button>`).join("")}</div>
   <p id="dfNote" class="keys" style="margin:-4px 0 12px">Tap a moment to jump there. Tap a continent name or any spot on the ancient globe to see where it was and where that rock is today.</p>
   <p class="sect">Lessons</p>
   ${DLESSONS.map((l,i)=>`<details class="lesson"><summary>${esc(l[0])}</summary><p>${esc(l[1])}</p>${l[2]!==undefined?`<button data-ls="${i}">Show me (${l[2]} million years ago)</button>`:""}</details>`).join("")}
   <p class="sect" style="margin-top:14px">Quiz: continental drift</p><div id="dfQuiz" class="quiz"></div>
-  <p class="keys">Plate positions: Merdith et al. (2021), "Extending full-plate tectonic models into deep time", Earth-Science Reviews, run through the GPlates Web Service (EarthByte, University of Sydney). Saved once into the app, so this tab works offline. Heights for shading: the app's own elevation map. Ice: the Antarctic ice sheet forms from 34 million years ago and is full size by about 14 million; Greenland's ice and year-round Arctic sea ice appear about 2.7 million years ago.</p>`+polarHTML(),"drift",open);
+  <p class="keys">Plate positions: Merdith et al. (2021), "Extending full-plate tectonic models into deep time", Earth-Science Reviews, run through the GPlates Web Service (EarthByte, University of Sydney). Saved once into the app, so this tab works offline. Colours: Red/Blue shows every continent red on a deep-blue ocean so the split stands out; Satellite uses NASA's Blue Marble (today's look, carried back in time); Relief colours by height. Plate lines mark where the model's plates meet. Heights for shading: the app's own elevation map. Ice: the Antarctic ice sheet forms from 34 million years ago and is full size by about 14 million; Greenland's ice and year-round Arctic sea ice appear about 2.7 million years ago.</p>`+polarHTML(),"drift",open);
   const sl=$("dfT");sl.oninput=()=>{drift.play=false;setDriftT(+sl.value);};
   $("dfPlay").onclick=async()=>{if(drift.play){drift.play=false;driftUI();return;}
     if(!drift.on||drift.T<1){await setDriftT(250,{fly:[HOME.lat,HOME.lon],dist:3.4});}drift.want=drift.T;drift.play=drift.on;driftUI();};
   $("dfNow").onclick=()=>{drift.play=false;setDriftT(0);toast("Back to today's Earth");};
+  $("pane-drift").querySelectorAll("[data-dc]").forEach(b=>b.onclick=()=>setDriftColors(b.dataset.dc));$("dfLines").onclick=()=>setDriftLines(!drift.lines);
   $("pane-drift").querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{const m=MOMENTS[+b.dataset.mo];drift.play=false;
     setDriftT(m[0],{fly:[m[3].lat,m[3].lon],dist:m[0]===34?2.6:3.2});if(!m[0])flyTo(HOME.lat,HOME.lon,3.2,0,0);$("dfNote").textContent=m[2];});
   $("pane-drift").querySelectorAll("[data-ls]").forEach(b=>b.onclick=()=>{drift.play=false;setDriftT(DLESSONS[+b.dataset.ls][2],{fly:[HOME.lat,HOME.lon],dist:3.4});});
@@ -1666,16 +1701,16 @@ function showPoleYear(y){const P=polar.mag;if(!P)return;const p=P.find(q=>q[2]==
 /* sidebar charts: one unit per chart, no second axis; tap a chart to pick that year */
 function lineChart(o){const W=300,H=150,L=34,R=72,T=8,B=20,X=x=>L+(x-o.x0)/(o.x1-o.x0)*(W-L-R),Y=y=>T+(1-(y-o.y0)/(o.y1-o.y0))*(H-T-B);
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label)}" data-x0="${o.x0}" data-x1="${o.x1}" data-l="${L}" data-r="${R}" class="chart">`;
-  for(const v of o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1a2a3c"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end" fill="#7b96b2" font-size="9">${v.toLocaleString()}</text>`;
-  for(const v of o.xt)s+=`<text x="${X(v)}" y="${H-6}" text-anchor="middle" fill="#7b96b2" font-size="9">${v}</text>`;
+  for(const v of o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d4660"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end" fill="#9FC3D9" font-size="9">${v.toLocaleString()}</text>`;
+  for(const v of o.xt)s+=`<text x="${X(v)}" y="${H-6}" text-anchor="middle" fill="#9FC3D9" font-size="9">${v}</text>`;
   const ends=[];
   for(const se of o.series){let d="";se.x.forEach((x,i)=>{const y=se.y[i];if(y==null)return;d+=(d?"L":"M")+X(x).toFixed(1)+","+Y(y).toFixed(1);});
     s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     ends.push([Y(se.y[se.y.length-1]),se]);}
   ends.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ends.length;i++)ends[i][0]=Math.max(ends[i][0],ends[i-1][0]+12);   // keep end labels apart
-  for(const[y,se]of ends)s+=`<circle cx="${W-R+6}" cy="${y-3}" r="3" fill="${se.c}"/><text x="${W-R+12}" y="${y}" fill="#d7ecff" font-size="9">${esc(se.n)}</text>`;
-  if(o.mark!=null&&o.mark>=o.x0&&o.mark<=o.x1){s+=`<line x1="${X(o.mark)}" x2="${X(o.mark)}" y1="${T}" y2="${H-B}" stroke="#d7ecff" stroke-opacity=".55" stroke-dasharray="3 3"/>`;
-    for(const se of o.series){if(se.at!=null)s+=`<circle cx="${X(o.mark)}" cy="${Y(se.at)}" r="4" fill="${se.c}" stroke="#050c15" stroke-width="2"/>`;}}
+  for(const[y,se]of ends)s+=`<circle cx="${W-R+6}" cy="${y-3}" r="3" fill="${se.c}"/><text x="${W-R+12}" y="${y}" fill="#E8F6FF" font-size="9">${esc(se.n)}</text>`;
+  if(o.mark!=null&&o.mark>=o.x0&&o.mark<=o.x1){s+=`<line x1="${X(o.mark)}" x2="${X(o.mark)}" y1="${T}" y2="${H-B}" stroke="#E8F6FF" stroke-opacity=".55" stroke-dasharray="3 3"/>`;
+    for(const se of o.series){if(se.at!=null)s+=`<circle cx="${X(o.mark)}" cy="${Y(se.at)}" r="4" fill="${se.c}" stroke="#0B1E33" stroke-width="2"/>`;}}
   return s+"</svg>";}
 function polarCharts(){const M=polar.mod;if(!M||!$("pcSea"))return;const si=M.si,y=polar.year;
   $("pcSea").innerHTML=lineChart({label:"Arctic sea ice extent, March and September, 1979 to 2026, million square km",x0:1979,x1:2026,y0:0,y1:17,yt:[0,4,8,12,16],xt:[1980,2000,2020],mark:y,
