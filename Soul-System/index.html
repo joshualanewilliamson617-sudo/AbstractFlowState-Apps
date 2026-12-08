@@ -51,6 +51,10 @@ body{background:var(--void);color:var(--ink);font-family:var(--f-body);overflow:
 .tourbar{height:2px;background:var(--line);border-radius:2px;overflow:hidden}
 .tourbar i{display:block;height:100%;width:0;background:var(--gold)}
 #tour button:disabled{opacity:.4;cursor:default}
+#pillTour{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:7}
+#tourMark{position:fixed;left:0;top:0;width:0;height:0;z-index:3;will-change:transform}
+#tourMark button{position:absolute;left:0;bottom:22px;transform:translateX(-50%);white-space:nowrap;font:600 12px var(--f-body);color:#1a1206;background:var(--gold);border:0;border-radius:999px;padding:6px 11px;cursor:pointer;box-shadow:0 0 14px rgba(240,182,96,.55)}
+#tourNarr{margin:0}
 @media (max-width:1180px){
   #ask{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));transform:none;width:auto;z-index:6}
   /* the Ask bar always sits across the top; panels start below it */
@@ -297,11 +301,15 @@ body.gal #panel,body.gal #pillPanel,body.gal #compass,body.gal #pillCompass,body
     <button class="b" id="tourPrev" type="button">◀ Back</button>
     <button class="b" id="tourPlay" type="button" aria-pressed="true">Pause</button>
     <button class="b" id="tourNext" type="button">Next ▶</button>
-    <button class="b" id="tourVoice" type="button" aria-pressed="false">🔈 Voice off</button>
+    <button class="b" id="tourHide" type="button" title="Tuck the info away; the tour keeps going">Hide</button>
+    <button class="b" id="tourVoice" type="button" aria-pressed="false" title="Mute or unmute the narrator">🔊 Narrator on</button>
   </div>
+  <p class="hint" id="tourNarr"></p>
   <p class="hint" id="tourVoiceMsg" role="status" hidden></p>
   <div class="tourbar" aria-hidden="true"><i id="tourFill"></i></div>
 </section>
+<button class="pill" id="pillTour" hidden>📖 Show tour</button>
+<div id="tourMark" hidden><button type="button" id="tourMarkBtn"></button></div>
 <div id="gtags" hidden></div>
 <section id="gal" class="card" hidden aria-label="Milky Way, galaxy scale">
   <div class="cardhead"><span class="lab">Galaxy scale</span><button class="hidebtn" id="hideGal" type="button">Hide</button></div>
@@ -1158,6 +1166,7 @@ function systemViewFor(b) {
 }
 function tapBody(b) {
   if (!b) return;
+  if (tour.on && b === tourBody()) { tourClose(); return; }
   if (b.kind === 'moon') { focusOn(focus === b ? b.parent : b); return; }       // moon: in, then back out to its planet
   if (b.kind === 'star') { // Sun: in for a close look, then back out to the solar system
     const close = focus === b && camera.position.distanceTo(controls.target) < worldR(b) * 14;
@@ -1306,6 +1315,7 @@ function loop(now) {
     glideStep(); if (galMode) galStep(0);
   }
   galSwitch();
+  if (tour.on) tourMarkStep(now);
   renderAll(); if (colMode) drawColLabels(); else if (galMode) drawGalLabels(); else drawLabels();
   if (!galMode && !compassEl.hidden && now - infoT > 240) compassReadout();
   if (now - infoT > 250) { hud(); renderInfo(); infoT = now; }
@@ -1392,7 +1402,7 @@ const tourEl = document.getElementById('tour'), tourStep = document.getElementBy
       tourText = document.getElementById('tourText'), tourLive = document.getElementById('tourLive'), tourPrev = document.getElementById('tourPrev'),
       tourPlay = document.getElementById('tourPlay'), tourNext = document.getElementById('tourNext'), tourVoice = document.getElementById('tourVoice'),
       tourFill = document.getElementById('tourFill');
-const tour = {on: false, i: 0, auto: true, voice: false, timer: null, token: 0, saved: null};
+const tour = {on: false, i: 0, auto: true, voice: true, timer: null, safety: null, token: 0, saved: null, close: false, pending: false};
 let ttsP = null;
 function getTts() {
   if (!ttsP) ttsP = (window.claude && typeof window.claude.use === 'function') ? Promise.resolve(window.claude.use('tts')).catch(() => null) : Promise.resolve(null);
@@ -1424,7 +1434,46 @@ setTimeout(() => getTts().then(t => {
     else if (state === 'idle' && reason && !['completed', 'replaced', 'stopped'].includes(reason)) voiceMsg(VOICE_WHY[reason] || 'Voice stopped (' + reason + ').');
   });
 }), 0);
-const stopVoice = () => getTts().then(t => { if (t) try { t.stop(); } catch (_) {} });
+const stopVoice = () => { if (synth) synth.cancel(); getTts().then(t => { if (t) try { t.stop(); } catch (_) {} }); };
+// ---- Narrator: the browser's own speech voices; an Australian woman's voice (en-AU) if the device has one, else any English voice ----
+const synth = window.speechSynthesis || null, tourNarr = document.getElementById('tourNarr');
+let narrVoice = null;
+const vLang = v => (v.lang || '').replace('_', '-').toLowerCase();
+const FEMALE = /karen|catherine|natasha|annette|carly|elsie|freya|joanne|kim|tina|matilda|female|woman|zira|samantha|serena|kate|susan|hazel|libby|sonia|moira|tessa|fiona|victoria|allison|ava|aria|jenny|michelle|emma|olivia|amy|salli|joanna|kendra|kimberly|ivy|nicole|zoe|clara|sara|nora|maisie|martha/i;
+const MALE = /\b(lee|william|james|gordon|darren|duncan|ken|neil|tim|daniel|george|ryan|guy|david|mark|fred|alex|tom|male|man|aaron|arthur|oliver|rishi|thomas|eric|brian|christopher|roger|steffan|andrew|liam|connor|mitchell)\b/i;
+function pickVoice() {
+  if (!synth) return null;
+  const vs = synth.getVoices(); if (!vs.length) return null;
+  const au = vs.filter(v => vLang(v) === 'en-au'), en = vs.filter(v => vLang(v).startsWith('en'));
+  return au.find(v => FEMALE.test(v.name)) || au.find(v => !MALE.test(v.name)) || au[0]
+    || en.find(v => FEMALE.test(v.name)) || en.find(v => !MALE.test(v.name)) || en[0] || null;
+}
+function showNarrator() {
+  if (!synth) { tourNarr.textContent = 'This browser has no built-in speech voices, so the tour is text only.'; return; }
+  narrVoice = pickVoice();
+  tourNarr.textContent = narrVoice ? 'Narrator: ' + narrVoice.name.replace(/^Microsoft |^Google /, '') + (vLang(narrVoice) === 'en-au' ? ' (Australian English)' : ' (no Australian voice on this device, so another English voice)')
+    : 'Looking for a speech voice…';
+}
+if (synth) { showNarrator(); synth.addEventListener ? synth.addEventListener('voiceschanged', showNarrator) : (synth.onvoiceschanged = showNarrator); }
+else showNarrator();
+// Speak in sentence-sized pieces (some browsers cut off long speech), then call done
+function speakText(text, tok, done) {
+  const parts = text.match(/[^.!?]+[.!?]+["'’)]*\s*|[^.!?]+$/g) || [text], chunks = []; let cur = '';
+  for (const q of parts) { if (cur && (cur + q).length > 220) { chunks.push(cur); cur = q; } else cur += q; }
+  if (cur.trim()) chunks.push(cur);
+  let k = 0;
+  const next = () => {
+    if (tok !== tour.token || !tour.voice || !tour.on) return;
+    if (k >= chunks.length) { done(); return; }
+    const u = new SpeechSynthesisUtterance(chunks[k++].trim());
+    if (!narrVoice) narrVoice = pickVoice();
+    if (narrVoice) { u.voice = narrVoice; u.lang = narrVoice.lang; } else u.lang = 'en-AU';
+    u.rate = 1; u.pitch = 1.03;
+    u.onend = next; u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') next(); };
+    synth.speak(u);
+  };
+  if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(next, 80); } else next(); // the first piece starts right inside the tap, which phones require
+}
 const lightTime = au => { const m = au*AU_KM/299792.458/60; return m < 90 ? fmt(m, 1) + ' minutes' : fmt(m/60, 1) + ' hours'; };
 function tourLiveText(s) {
   if (s.id === 'galaxy') return 'The arrows and the faint disk point in their real directions in our sky.';
@@ -1442,11 +1491,24 @@ function bar(ms) {
 }
 function advanceLater(tok, ms) {
   bar(ms);
-  tour.timer = setTimeout(() => { if (tok === tour.token && tour.auto && tour.i < STOPS.length - 1) tourShow(tour.i + 1); }, ms);
+  tour.timer = setTimeout(() => {
+    if (tok !== tour.token || !tour.auto) return;
+    if (tour.close) { tour.pending = true; return; }   // you're looking at a close-up: wait until you zoom back out
+    if (tour.i < STOPS.length - 1) tourShow(tour.i + 1);
+  }, ms);
 }
 async function narrate(tok) {
-  clearTimeout(tour.timer); bar(0);
+  clearTimeout(tour.timer); clearTimeout(tour.safety); bar(0);
   const s = STOPS[tour.i], words = s.title + '. ' + s.text + ' ' + tourLiveText(s);
+  if (tour.voice && tour.auto && synth) {
+    let fin = false;
+    const est = words.split(/\s+/).length/2.6*1000, t0 = performance.now();
+    // if speech "finishes" far too soon (it failed silently), give normal reading time instead of racing on
+    const done = () => { if (fin || tok !== tour.token) return; fin = true; clearTimeout(tour.safety);
+      if (tour.auto) advanceLater(tok, performance.now() - t0 < est*.3 ? readMs(words) : 1800); };
+    bar(est); tour.safety = setTimeout(done, est*1.8 + 6000); // in case a browser never reports the end of speech
+    speakText(words, tok, done); return;
+  }
   if (tour.voice && tour.auto) {
     const t = await getTts();
     if (tok !== tour.token) return;
@@ -1464,7 +1526,54 @@ async function narrate(tok) {
   }
   if (tour.auto) advanceLater(tok, readMs(words));
 }
+// Each stop shows the whole solar system as it is right now, with the stop's planet ringed and labelled.
+// The camera looks from the far side, so the planet sits in the upper half of the screen, clear of the card.
+const tourBody = () => { const s = STOPS[tour.i]; return tour.on && s && s.id !== 'galaxy' ? byName[s.id] : null; };
+function tourFrame(b) {
+  const half = Math.min(camera.fov*D2R/2, Math.atan(Math.tan(camera.fov*D2R/2)*camera.aspect));
+  let R = 0; for (const x of bodies) if ((x.kind === 'planet' || x.name === 'Pluto') && x.helio) R = Math.max(R, Math.hypot(...x.helio));
+  const D = Math.min(175000, Math.max(60000, R*U*1.1/Math.tan(half)));
+  const p = b && b.kind !== 'star' && b.kind !== 'belt' ? b.obj.getWorldPosition(new THREE.Vector3()) : null;
+  let dir = elevDir(52);
+  if (p && p.x*p.x + p.z*p.z > 0) { dir = new THREE.Vector3(-p.x, 0, -p.z).normalize().multiplyScalar(Math.cos(52*D2R)); dir.y = Math.sin(52*D2R); }
+  dir.normalize();
+  // on a tall (phone) screen the card fills the bottom half, so aim a little toward the camera: the Sun's system sits higher up
+  const aim = ORIGIN.clone();
+  if (innerWidth < innerHeight) aim.add(new THREE.Vector3(dir.x, 0, dir.z).normalize().multiplyScalar(.5*D*Math.tan(camera.fov*D2R/2)/Math.sin(52*D2R)));
+  flyToPoint(aim, D, dir); if (b) select(b);
+}
+// Tapping the ringed planet: close-up; tap again to zoom back out (the tour waits for you)
+function tourClose() {
+  const b = tourBody(); if (!b) return;
+  if (!tour.close) { tour.close = true; focusOn(b); }
+  else { tour.close = false; tourFrame(b); if (tour.pending) { tour.pending = false; advanceLater(tour.token, 2500); } }
+}
+const tourRing = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.strokeStyle = 'rgba(255,214,140,1)'; g.lineWidth = 6; g.shadowColor = 'rgba(255,180,80,1)'; g.shadowBlur = 12; g.beginPath(); g.arc(64, 64, 44, 0, Math.PI*2); g.stroke();
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending}));
+  sp.renderOrder = 20; sp.visible = false; scene.add(sp); return sp; })();
+const tourBeltRing = (() => { const pts = []; for (let k = 0; k < 200; k++) { const a = k/200*Math.PI*2; pts.push(new THREE.Vector3(2.75*U*Math.cos(a), 0, 2.75*U*Math.sin(a))); }
+  const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: 0xf0b660, transparent: true, opacity: .7, depthTest: false, depthWrite: false}));
+  l.renderOrder = 20; l.visible = false; scene.add(l); return l; })();
+const tourMark = document.getElementById('tourMark'), tourMarkBtn = document.getElementById('tourMarkBtn');
+tourMarkBtn.onclick = tourClose;
+function tourMarkStep(now) {
+  const b = tourBody(), on = !!b && !galMode;
+  tourRing.visible = on && b.kind !== 'belt'; tourBeltRing.visible = on && b.kind === 'belt' && !tour.close;
+  if (!on) { tourMark.hidden = true; return; }
+  const pulse = .5 + .5*Math.sin(now/380);
+  if (b.kind === 'belt') { tmp.set(-camera.position.x, 0, -camera.position.z).setLength(2.75*U); tourBeltRing.material.opacity = .45 + .35*pulse; }
+  else { b.obj.getWorldPosition(tmp); tourRing.position.copy(tmp); tourRing.scale.setScalar(.075 + .02*pulse); tourRing.material.opacity = .65 + .35*pulse; }
+  camera.updateMatrixWorld(); tmp.project(camera);
+  const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
+  tourMark.hidden = !vis;
+  if (vis) tourMark.style.transform = `translate(${((tmp.x + 1)/2*canvas.clientWidth).toFixed(1)}px,${((1 - tmp.y)/2*canvas.clientHeight).toFixed(1)}px)`;
+  const t = tour.close ? '⤢ Zoom back out' : (b.kind === 'star' ? '☀ The Sun' : '◉ ' + b.name) + ' · tap for a close-up';
+  if (tourMarkBtn.textContent !== t) tourMarkBtn.textContent = t;
+}
 function tourShow(i) {
+  tour.close = false; tour.pending = false;
   tour.i = Math.max(0, Math.min(STOPS.length - 1, i));
   const s = STOPS[tour.i], tok = ++tour.token;
   if (galaxyGroup) galaxyGroup.visible = s.id === 'galaxy';
@@ -1472,9 +1581,7 @@ function tourShow(i) {
     buildGalaxy(); galaxyGroup.visible = true; select(byName.Sun);
     controls.maxDistance = Math.max(controls.maxDistance, 400000);
     flyToPoint(ORIGIN, 260000, GAL_NORTH().add(new THREE.Vector3(0, .35, 0)).normalize());
-  } else {
-    const b = byName[s.id]; if (b.kind === 'belt') buildBeltLineup(); focusOn(b);
-  }
+  } else tourFrame(byName[s.id]);
   tourStep.textContent = `Grand tour · ${tour.i + 1} of ${STOPS.length}`;
   tourTitle.textContent = s.title; tourText.textContent = s.text; tourLive.textContent = tourLiveText(s);
   tourPrev.disabled = tour.i === 0;
@@ -1488,12 +1595,15 @@ function startTour() {
   tour.on = true;
   tour.saved = {panel: panel.hidden, compass: compassEl.hidden, ask: askOut.hidden};
   panel.hidden = true; compassEl.hidden = true; askOut.hidden = true;
-  tourEl.hidden = false; setAuto(true); tourShow(0);
+  tourEl.hidden = false; pillTour.hidden = true; setAuto(true); tourShow(0);
 }
 function endTour() {
   if (!tour.on) return;
-  tour.on = false; tour.token++; clearTimeout(tour.timer); stopVoice();
-  tourEl.hidden = true; if (galaxyGroup) galaxyGroup.visible = false;
+  const atGalaxy = STOPS[tour.i] && STOPS[tour.i].id === 'galaxy';
+  tour.on = false; tour.token++; clearTimeout(tour.timer); clearTimeout(tour.safety); stopVoice();
+  tourEl.hidden = true; pillTour.hidden = true; tourMark.hidden = true; tourRing.visible = false; tourBeltRing.visible = false; if (galaxyGroup) galaxyGroup.visible = false;
+  // the whole-system view can sit past the zoom where the Milky Way takes over; come in a little so ending the tour doesn't jump scales
+  if (!atGalaxy && !galMode && camera.position.distanceTo(controls.target) > GAL_EXIT*.95) flyToPoint(controls.target, GAL_EXIT*.85);
   panel.hidden = tour.saved.panel; compassEl.hidden = tour.saved.compass; askOut.hidden = tour.saved.ask;
 }
 document.getElementById('tourBtn').onclick = () => tour.on ? endTour() : startTour();
@@ -1504,14 +1614,18 @@ tourPlay.onclick = () => {
   setAuto(!tour.auto);
   if (tour.auto) narrate(++tour.token); else { tour.token++; clearTimeout(tour.timer); bar(0); stopVoice(); }
 };
+// Mute button: the narrator is on by default; muting keeps the tour going at reading pace
 tourVoice.onclick = async () => {
-  const t = await getTts();
-  if (!t) { voiceMsg(NO_VOICE); return; }
+  if (!synth) { const t = await getTts(); if (!t) { voiceMsg(NO_VOICE); return; } }
   voiceMsg('');
-  tour.voice = !tour.voice; tourVoice.setAttribute('aria-pressed', tour.voice); tourVoice.textContent = tour.voice ? '🔊 Voice on' : '🔈 Voice off';
+  tour.voice = !tour.voice; tourVoice.setAttribute('aria-pressed', !tour.voice); tourVoice.textContent = tour.voice ? '🔊 Narrator on' : '🔇 Muted';
   if (tour.voice) { setAuto(true); narrate(++tour.token); }
   else { stopVoice(); if (tour.auto) narrate(++tour.token); }
 };
+const pillTour = document.getElementById('pillTour');
+document.getElementById('tourHide').onclick = () => { tourEl.hidden = true; pillTour.hidden = false; pillTour.focus(); };
+pillTour.onclick = () => { tourEl.hidden = false; pillTour.hidden = true; };
+if (!synth) { tour.voice = false; tourVoice.textContent = '🔈 Voice off'; }
 
 // ---------- real surface maps (Solar System Scope, CC BY 4.0, based on NASA data) ----------
 // Served next to the page in textures/. Until each loads (or if one fails) the painted version stays.
