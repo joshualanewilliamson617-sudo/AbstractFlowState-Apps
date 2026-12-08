@@ -556,7 +556,7 @@ function drawLabels() {
 
 // ---------- focus / camera flight ----------
 // The camera is free by default. Tapping a body flies there and follows it;
-// sliding, flying with keys, or zooming far out releases it where it is.
+// sliding, flying with keys, or Release camera lets it go; zooming keeps it locked.
 let focus = byName.Sun, anim = null, following = false, freeFlight = false, disorient = false; const lastPos = new THREE.Vector3();
 const followRow = document.getElementById('followRow'), followTxt = document.getElementById('followTxt');
 function setFollowing(v) {
@@ -602,10 +602,8 @@ function follow() {
     if (k >= 1) anim = null;
   } else if (following) {
     const bp = focus.obj.getWorldPosition(new THREE.Vector3());
+    // Stay locked on the body at any zoom, so zooming far out at high speed never lets the view drift
     const delta = bp.clone().sub(controls.target); camera.position.add(delta); controls.target.copy(bp); lastPos.copy(bp);
-    // Zoomed out past the body's neighbourhood: stop chasing it and leave the camera where it is
-    const host = focus.kind === 'moon' ? focus.parent : focus;
-    if (camera.position.distanceTo(controls.target) > host.group.position.length() * 0.6) setFollowing(false);
   }
 }
 
@@ -1043,6 +1041,24 @@ tg('tCirc', v => circleLines.forEach(l => l.visible = v));
 
 // click-to-pick
 const ray = new THREE.Raycaster(), meshes = bodies.map(b => b.obj); let down = null;
+// iOS swipe-back: a touch that starts within 24px of the left edge belongs to the browser, not the 3D view
+const EDGE_PX = 24; let edgeTouch = false; const edgePtrs = new Set();
+addEventListener('touchstart', e => {
+  if (e.target !== canvas) return;
+  if (e.touches.length === 1 && e.touches[0].clientX < EDGE_PX) edgeTouch = true;
+  if (edgeTouch) e.stopPropagation();
+}, {capture: true, passive: true});
+for (const t of ['touchmove', 'touchend', 'touchcancel']) addEventListener(t, e => {
+  if (!edgeTouch) return; e.stopPropagation();
+  if (t !== 'touchmove' && e.touches.length === 0) edgeTouch = false;
+}, {capture: true, passive: true});
+addEventListener('pointerdown', e => {
+  if (e.target === canvas && e.pointerType === 'touch' && e.clientX < EDGE_PX) { edgePtrs.add(e.pointerId); down = null; e.stopPropagation(); }
+}, true);
+for (const t of ['pointermove', 'pointerup', 'pointercancel']) addEventListener(t, e => {
+  if (!edgePtrs.has(e.pointerId)) return; e.stopPropagation();
+  if (t !== 'pointermove') edgePtrs.delete(e.pointerId);
+}, true);
 canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
 let tapTimer = null, lastTap = {b: null, t: 0};
 function zoomCloser(b) {
