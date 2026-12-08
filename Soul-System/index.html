@@ -161,6 +161,27 @@ kbd{font:500 10.5px var(--f-mono);border:1px solid var(--line);border-bottom-wid
   #compassView{width:150px;height:150px}
 }
 @media (max-width:760px) and (max-height:700px){ #scaleWrap{display:none} }
+/* Galaxy scale: its own card bottom-right; solar-only panels step aside while it's showing */
+#gal{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:340px;max-height:calc(100% - 90px);overflow-y:auto;padding:14px 16px;display:grid;gap:10px;z-index:5}
+#gal h2{margin:0;font:600 26px/1 var(--f-display);letter-spacing:.05em;color:var(--gold)}
+#gal dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12px}
+#gal dt{color:var(--dim)}
+#gal dd{margin:0;text-align:right;font-family:var(--f-mono);font-size:11.5px;font-variant-numeric:tabular-nums}
+#gal label{display:flex;gap:7px;align-items:center;font-size:12px;cursor:pointer}
+#gal input{accent-color:var(--gold)}
+#pillGal{bottom:calc(12px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px))}
+#gtags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.gtag{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;font:500 11px/1 var(--f-mono);letter-spacing:.04em;color:#9db8ff;will-change:transform}
+.gtag span{position:absolute;left:9px;top:-6px;white-space:nowrap;text-shadow:0 0 4px #04060b,0 0 8px #04060b}
+.gtag.sun{color:var(--gold);font-size:12px}
+.gtag.gc{color:#ffc46b}
+.gtag.spur{color:#8fd3ff}
+body.gal #panel,body.gal #pillPanel,body.gal #compass,body.gal #pillCompass,body.gal #freeBtn,body.gal #disBtn,body.gal #retBtn,body.gal #scaleWrap,body.gal #followRow{display:none!important}
+@media (max-width:760px){
+  #gal{left:max(16px,env(safe-area-inset-left,0px));width:auto;max-height:36%;padding:10px 12px;gap:8px}
+  #gal h2{display:none}
+  #gal .hint{display:none}
+}
 </style>
 
 <canvas id="scene" aria-label="3D model of the solar system"></canvas>
@@ -188,6 +209,7 @@ kbd{font:500 10.5px var(--f-mono);border:1px solid var(--line);border-bottom-wid
     <button class="b" id="disBtn" aria-pressed="false" title="Camera tumbles; only the compass level stays true">Disorient</button>
     <button class="b" id="retBtn" hidden title="Fly back to where you last were in free flight">↩ Return point</button>
     <button class="b" id="askMini" aria-expanded="false">✦ Ask AI</button>
+    <button class="b" id="galBtn" title="Zoom out to the whole Milky Way (or keep zooming out)">🌌 Milky Way</button>
   </div>
   <div class="freebar" id="freeHint" hidden>Free flight: drag to look, scroll or pinch to move, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly, <kbd>E</kbd>/<kbd>Q</kbd> up/down, <kbd>Z</kbd>/<kbd>C</kbd> roll. Trust the blue level. Lost? <b>Double-tap the compass</b> to fly back to the Sun and see the path you took. The blue <b>Return point</b> marks where you last left free flight; the blue compass needle points to it and <b>↩ Return point</b> flies you back.</div>
   <div class="row" role="group" aria-label="Zoom">
@@ -238,6 +260,31 @@ kbd{font:500 10.5px var(--f-mono);border:1px solid var(--line);border-bottom-wid
   <p class="hint" id="tourVoiceMsg" role="status" hidden></p>
   <div class="tourbar" aria-hidden="true"><i id="tourFill"></i></div>
 </section>
+<div id="gtags" hidden></div>
+<section id="gal" class="card" hidden aria-label="Milky Way, galaxy scale">
+  <div class="cardhead"><div><span class="lab">Galaxy scale · Milky Way</span><h2>The Sun's orbit</h2></div><button class="hidebtn" id="hideGal" type="button">Hide</button></div>
+  <div class="date" id="galTime">Today<span id="galSub"></span></div>
+  <div class="row" role="group" aria-label="Galaxy time">
+    <button class="b" id="gRev" type="button" aria-pressed="false" title="Run galaxy time backwards">◀ Reverse</button>
+    <button class="b" id="gPause" type="button" aria-pressed="false">Pause</button>
+    <select id="gSpeed" aria-label="Galaxy time speed">
+      <option value="100000">100,000 yr / sec</option>
+      <option value="1000000" selected>1 million yr / sec</option>
+      <option value="5000000">5 million yr / sec</option>
+      <option value="20000000">20 million yr / sec</option>
+    </select>
+    <button class="b" id="gNow" type="button">Today</button>
+  </div>
+  <dl id="galRead"></dl>
+  <div class="row">
+    <button class="b" id="gWhole" type="button">Whole galaxy</button>
+    <button class="b" id="gNear" type="button">Sun's neighbourhood</button>
+    <button class="b" id="gBack" type="button">☀ Back to Solar System</button>
+  </div>
+  <label><input type="checkbox" id="gBob"> Stretch the up-and-down bob ×10 so it's easier to see</label>
+  <p class="hint">Pinch or scroll to zoom, drag to turn. The camera stays locked on the Sun; zoom back in to return to the planets. Gold line: where the Sun has been. Blue line: where it's going. The white drop line shows its height above the middle of the disk. The arms are a simplified map and are drawn fixed (the real spiral pattern turns too, more slowly). Galaxy time runs separately from the planets' date.</p>
+</section>
+<button class="pill" id="pillGal" hidden>🌌 Galaxy</button>
 <button class="pill" id="pillConsole" hidden>☰ Controls</button>
 <button class="pill" id="pillPanel" hidden>☰ Bodies &amp; info</button>
 <button class="pill" id="pillCompass" hidden>◎ Compass</button>
@@ -262,7 +309,7 @@ kbd{font:500 10.5px var(--f-mono);border:1px solid var(--line);border-bottom-wid
         <label><input type="checkbox" id="tRot" checked>Auto-rotate</label>
         <label><input type="checkbox" id="tCirc">Perfect-circle guides</label>
       </div>
-      <p class="hint"><b>Rotate:</b> left-drag or one finger. <b>Zoom:</b> scroll or pinch. <b>Slide (pan):</b> right-drag, Shift+drag, or two fingers. <b>Fly:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows across the orbit plane, <kbd>E</kbd> up, <kbd>Q</kbd> down, hold <kbd>Shift</kbd> to go faster. The + marks what the camera turns around. <b>Tap</b> a planet to go to it, tap one of its moons to zoom in, tap the moon again to go back to the planet, and tap the planet again to zoom back out to the solar system. <b>Double-tap</b> a planet or moon to zoom in closer. While you're following one, pinch or scroll to zoom and drag to circle it: the camera stays locked on until you press Release camera. Any slide or fly releases the follow.</p>
+      <p class="hint"><b>Rotate:</b> left-drag or one finger. <b>Zoom:</b> scroll or pinch; keep zooming out past the planets to reach the Milky Way. <b>Slide (pan):</b> right-drag, Shift+drag, or two fingers. <b>Fly:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows across the orbit plane, <kbd>E</kbd> up, <kbd>Q</kbd> down, hold <kbd>Shift</kbd> to go faster. The + marks what the camera turns around. <b>Tap</b> a planet to go to it, tap one of its moons to zoom in, tap the moon again to go back to the planet, and tap the planet again to zoom back out to the solar system. <b>Double-tap</b> a planet or moon to zoom in closer. While you're following one, pinch or scroll to zoom and drag to circle it: the camera stays locked on until you press Release camera. Any slide or fly releases the follow.</p>
     </div>
     <div class="sec">
       <span class="lab">Bodies</span>
@@ -516,6 +563,7 @@ for (const b of bodies) {
 }
 // Which label (ring or name) is under a screen point? Smallest ring wins so moons beat their planet.
 function tagAt(x, y) {
+  if (galMode) return null;
   let best = null, bestD = Infinity;
   for (const b of bodies) {
     if (b.tag.hidden) continue;
@@ -579,7 +627,9 @@ function select(b) {
   renderInfo();
 }
 function startAnim(goalFn, ed, edir) {
-  anim = {t0: performance.now(), dur: 1500, st: controls.target.clone(), sd: camera.position.distanceTo(controls.target), ed,
+  if (galMode) leaveGalaxy(false, true); // any fly-to from galaxy scale drops back to the planets first
+  glide = null;
+  anim ={t0: performance.now(), dur: 1500, st: controls.target.clone(), sd: camera.position.distanceTo(controls.target), ed,
           sdir: camera.position.clone().sub(controls.target).normalize(), edir: edir || null, goalFn};
 }
 function focusOn(b, dist, dirVec) {
@@ -784,6 +834,11 @@ function compassReadout() {
 const cView = document.getElementById('compassView'), compassEl = document.getElementById('compass');
 renderer.autoClear = false;
 function renderAll() {
+  if (galMode) { // galaxy scale: its own light-year scene, same camera
+    camera.updateMatrixWorld();
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight); renderer.clear();
+    renderer.render(gScene, camera); return;
+  }
   if (beltLineup) { beltLineup.quaternion.copy(camera.quaternion); for (const c of beltLineup.children) if (c.isMesh) c.rotation.y += c.userData.spin; }
   if (skyMesh) skyMesh.position.copy(camera.position);
   camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
@@ -979,6 +1034,7 @@ askMini.onclick = () => { const open = askEl.classList.toggle('closed') === fals
 
 // ---------- zoom buttons and keys: same true-scale world, just a closer look ----------
 function zoomBy(f) {
+  glide = null;
   if (freeFlight) { moveForward(f < 1 ? (1 - f) : -(f - 1) * .5); return; }
   if (anim) { anim.ed = Math.max(controls.minDistance || 1e-6, anim.ed * f); return; }
   const t = controls.target, d = camera.position.distanceTo(t);
@@ -1076,7 +1132,7 @@ function handleTap(b) {
   tapTimer = setTimeout(() => { tapTimer = null; tapBody(b); }, 320);
 }
 canvas.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
+  if (galMode || !down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
   const t = tagAt(e.clientX, e.clientY); if (t) { handleTap(t); return; }
   ray.setFromCamera({x: e.clientX/innerWidth*2-1, y: -(e.clientY/innerHeight)*2+1}, camera);
   const hit = ray.intersectObjects(meshes)[0]; if (hit) handleTap(bodies.find(b => b.obj === hit.object));
@@ -1126,6 +1182,7 @@ function hud() {
   sub.textContent = (Math.abs(diff) < .01 ? 'Live: today' : (diff > 0 ? '+' : '−') + dur(diff).replace('-', '') + (diff > 0 ? ' ahead of today' : ' before today'))
     + (yr < 1800 || yr > 2050 ? ' · outside 1800–2050, positions drift' : '');
   sub.classList.toggle('warn', yr < 1800 || yr > 2050);
+  if (galMode) { galHud(); return; }
   if (freeFlight) { const n = nearest(); spanEl.textContent = 'Nearest: ' + n.b.name + ', ' + (n.d > U*.01 ? fmt(n.d/U, 3) + ' AU' : fmt(n.d/KM/mult) + ' km (true-scale)'); return; }
   const span = 2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*D2R/2)*camera.aspect;
   spanEl.textContent = 'View width ≈ ' + (span > U*0.05 ? fmt(span/U, 2) + ' AU' : fmt(span/KM/mult) + ' km (true-scale equivalent)');
@@ -1153,13 +1210,16 @@ function loop(now) {
   if (Math.abs(simMs) > 8.64e15) simMs = Date.now();
   update();
   if (freeFlight) flyFree(dtR, shiftDown);
+  else if (galMode) { controls.update(); glideStep(); galStep(dtR); }
   else {
     follow(); flyKeys(dtR, shiftDown);
     const before = controls.target.clone(); controls.update();
     if (controls.target.distanceToSquared(before) > 1e-18) userMoved(); // user slid the view
+    glideStep(); if (galMode) galStep(0);
   }
-  renderAll(); drawLabels();
-  if (!compassEl.hidden && now - infoT > 240) compassReadout();
+  galSwitch();
+  renderAll(); if (galMode) drawGalLabels(); else drawLabels();
+  if (!galMode && !compassEl.hidden && now - infoT > 240) compassReadout();
   if (now - infoT > 250) { hud(); renderInfo(); infoT = now; }
   requestAnimationFrame(loop);
 }
@@ -1415,6 +1475,232 @@ loadTex('stars_milky_way.jpg', t => {
   skyMesh.renderOrder = -1; skyMesh.frustumCulled = false; scene.add(skyMesh);
   starPts.visible = false;
 });
+
+// ---------- Galaxy scale: keep zooming out past the planets and the Milky Way appears around the Sun ----------
+// The galaxy lives in its own scene measured in light-years, with the Sun always at the origin so numbers stay
+// precise at every zoom. It shares the camera and controls, and points the same way in space as the solar scene,
+// so the swap at ~150 AU of zoom keeps the exact view direction and feels continuous both ways.
+const LY = 63241.077 * U;                  // solar-scene units in one light-year (1000 per AU)
+const GAL_IN = 150000, GAL_EXIT = 140000;  // enter past 150 AU of zoom, come back below 140 AU
+// The Sun: 26,000 ly from the center, one lap in ~230 million years; it bobs ±245 ly through the disk
+// every ~63 million years, and today sits ~68 ly above the middle of the disk, rising.
+const G_R0 = 26000, G_P = 230e6, G_A = 245, G_PZ = 63e6, G_PH = Math.asin(68 / 245);
+const G_K = Math.tan(13.5 * D2R);          // spiral arm pitch angle
+const gScene = new THREE.Scene(), gRoot = new THREE.Group(), gSunFrame = new THREE.Group(); gScene.add(gRoot, gSunFrame);
+// Galaxy frame: x toward the galactic center (as seen from the Sun today), z toward galactic north, y the way the Sun is moving
+const G_NORTH = GAL_NORTH(), G_TOWARD = GAL_CENTER(); G_TOWARD.addScaledVector(G_NORTH, -G_TOWARD.dot(G_NORTH)).normalize();
+gRoot.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(G_TOWARD, new THREE.Vector3().crossVectors(G_NORTH, G_TOWARD).normalize(), G_NORTH));
+gSunFrame.quaternion.copy(gRoot.quaternion);
+let galMode = false, galSaved = null, galBuilt = false, glide = null, galHidden = false;
+let galYears = 0, galSpeed = 1e6, galDir = 1, galPaused = false, bobX = 1;
+const gSunL = new THREE.Vector3(), gTmpL = new THREE.Vector3();
+function sunLocal(t, out) { // the Sun's place in the galaxy frame, t years from today (clockwise seen from galactic north)
+  const w = 2*Math.PI*t/G_P;
+  return out.set(-G_R0*Math.cos(w), G_R0*Math.sin(w), bobX*G_A*Math.sin(2*Math.PI*t/G_PZ + G_PH));
+}
+const ARM_START = 8500, TH0 = Math.PI - Math.log(21000/ARM_START)/G_K, ARM_SPAN = Math.log(52000/ARM_START)/G_K;
+const ARMS = [ // log spirals trailing the rotation; at the Sun's direction they cross 9.9k, 14.4k, 21k, 30.6k and 44.6k ly
+  {n:'Sagittarius–Carina Arm', th:TH0, w:.2, lab:24000},
+  {n:'Perseus Arm', th:TH0 - Math.PI/2, w:.3, lab:40000},
+  {n:'Scutum–Centaurus Arm', th:TH0 + Math.PI/2, w:.3, lab:12500},
+  {n:'Norma–Outer Arm', th:TH0 + Math.PI, w:.2, lab:50000}];
+const armAt = (a, r) => { const th = a.th + Math.log(r/ARM_START)/G_K; return new THREE.Vector3(r*Math.cos(th), r*Math.sin(th), 0); };
+const gMat = new THREE.ShaderMaterial({
+  uniforms: {uScale: {value: 1}, uMax: {value: 4}, uFade: {value: 1}},
+  vertexShader: `attribute float gsize; attribute vec3 tint; uniform float uScale, uMax; varying vec3 vC; varying float vA;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float s = gsize * uScale / max(-mv.z, 1e-6);
+      vA = min(1.0, s * 1.6); gl_PointSize = clamp(s, 1.0, uMax); vC = tint; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float uFade; varying vec3 vC; varying float vA;
+    void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vC, vA * uFade * (1.0 - d * 2.0)); }`,
+  transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending});
+const gLabels = [], gtagsEl = document.getElementById('gtags');
+function gLabel(text, cls, p, local, min, max) {
+  const el = document.createElement('div'); el.className = 'gtag ' + cls; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<span>${text}</span>`; gtagsEl.appendChild(el); gLabels.push({el, p, local, min, max});
+}
+const gLine = (c, o, n) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3), 3));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({color: c, transparent: true, opacity: o, depthTest: false, depthWrite: false}));
+  l.frustumCulled = false; l.renderOrder = 2; l.userData.op = o; gSunFrame.add(l); return l; };
+const G_NP = 400, gPast = gLine(0xf0b660, .9, G_NP + 1), gFuture = gLine(0x8fd3ff, .55, G_NP + 1), gMid = gLine(0x9db8ff, .16, 257), gDrop = gLine(0xe7e9ee, .75, 2);
+const gOverlay = [];   // the planets' orbits, drawn at true size inside the galaxy scene so the hand-off matches
+let gSky = null, gSunDot = null;
+function buildMilkyWay() {
+  if (galBuilt) return; galBuilt = true;
+  const N = matchMedia('(pointer: coarse)').matches ? 60000 : 120000;
+  const pos = new Float32Array(N*3), col = new Float32Array(N*3), siz = new Float32Array(N);
+  let sd = 20261208; const R = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const G = () => Math.sqrt(-2*Math.log(R() || 1e-9)) * Math.cos(2*Math.PI*R());
+  const BAR = Math.PI - 27*D2R; // the bar's near end leans 27° toward the direction the Sun travels
+  for (let i = 0; i < N; i++) {
+    const u = R(); let x, y, z, r = 0, g = 0, b = 0, s;
+    if (u < .5) { // spiral arms: young blue-white stars, with pink star-forming clouds
+      const pick = R(); let a = ARMS[0], acc = 0; for (const A of ARMS) { acc += A.w; if (pick < acc) { a = A; break; } }
+      const th = a.th + R()*ARM_SPAN, rr = ARM_START*Math.exp(G_K*(th - a.th)), w = 350 + rr*.035, rad = rr + G()*w, ang = th + G()*.015;
+      x = rad*Math.cos(ang); y = rad*Math.sin(ang); z = G()*(110 + rr*.004);
+      if (R() < .05) { r = 1; g = .42; b = .62; s = 140; } else { const m = R(), k = .45 + R()*.45; r = (.62 + .33*m)*k; g = (.74 + .21*m)*k; b = k; s = 70; }
+    } else if (u < .53) { // the Orion Spur, the short local arm the Sun sits in
+      const th = Math.PI + (R() - .55)*.6, rr = 26200*Math.exp(.19*(th - Math.PI)) + G()*450;
+      x = rr*Math.cos(th); y = rr*Math.sin(th); z = G()*110;
+      const k = .45 + R()*.4; r = .7*k; g = .82*k; b = k; s = 60;
+    } else if (u < .8) { // the old disk: warm, smooth, thicker
+      const rr = Math.min(60000, -9000*(Math.log(R() || 1e-9) + Math.log(R() || 1e-9))), th = R()*Math.PI*2;
+      x = rr*Math.cos(th); y = rr*Math.sin(th); z = G()*330;
+      const k = .3 + R()*.3; r = k; g = .9*k; b = .75*k; s = 60;
+    } else if (u < .88) { // the central bar
+      const bx = G()*6500, by = G()*1900; x = bx*Math.cos(BAR) - by*Math.sin(BAR); y = bx*Math.sin(BAR) + by*Math.cos(BAR); z = G()*900;
+      const k = .4 + R()*.35; r = k; g = .74*k; b = .45*k; s = 70;
+    } else { // the bulge
+      x = G()*2600; y = G()*2600; z = G()*2000;
+      const k = .35 + R()*.35; r = k; g = .78*k; b = .52*k; s = 70;
+    }
+    pos[i*3] = x; pos[i*3+1] = y; pos[i*3+2] = z; col[i*3] = r; col[i*3+1] = g; col[i*3+2] = b; siz[i] = s;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('tint', new THREE.BufferAttribute(col, 3)); geo.setAttribute('gsize', new THREE.BufferAttribute(siz, 1));
+  const pts = new THREE.Points(geo, gMat); pts.frustumCulled = false; gRoot.add(pts);
+  // the galactic center: a soft glow, and a marker for the black hole Sagittarius A*
+  const core = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex('rgba(255,236,205,.9)', 'rgba(255,175,95,.3)'), blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false}));
+  core.scale.setScalar(16000); gRoot.add(core);
+  const dot = (c1, c2, sc) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex(c1, c2), sizeAttenuation: false, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false}));
+    sp.scale.setScalar(sc); sp.renderOrder = 3; return sp; };
+  gRoot.add(dot('rgba(255,255,255,1)', 'rgba(255,190,120,.5)', .03));
+  gSunDot = dot('rgba(255,250,225,1)', 'rgba(255,190,80,.7)', .045); gScene.add(gSunDot);
+  for (const bd of bodies) if (bd.orbit && bd.kind === 'planet') {
+    const l = new THREE.LineLoop(bd.orbit.geometry, new THREE.LineBasicMaterial({color: bd.col, transparent: true, opacity: .45, depthTest: false, depthWrite: false}));
+    l.scale.setScalar(1/LY); l.frustumCulled = false; l.renderOrder = 1; l.userData.body = bd; gScene.add(l); gOverlay.push(l);
+  }
+  gLabel('Sun · you are here', 'sun', new THREE.Vector3(), false, 0, Infinity);
+  gLabel('Galactic center · Sagittarius A*', 'gc', new THREE.Vector3(), true, 3000, Infinity);
+  for (const a of ARMS) gLabel(a.n, 'arm', armAt(a, a.lab), true, 9000, Infinity);
+  gLabel('Orion Spur (our local arm)', 'spur', new THREE.Vector3(-26200*Math.cos(.25), -26200*Math.sin(.25), 0), true, 1200, 90000);
+}
+function galStep(dt) {
+  if (!galMode) return;
+  if (!galPaused) galYears += dt*galSpeed*galDir;
+  sunLocal(galYears, gSunL);
+  gRoot.position.copy(gSunL).applyQuaternion(gRoot.quaternion).negate();
+  // The orbit, drop line and midplane are drawn relative to the Sun, so they stay sharp even when zoomed right in
+  const setL = (line, k, v) => line.geometry.attributes.position.setXYZ(k, v.x, v.y, v.z);
+  for (let k = 0; k <= G_NP; k++) {
+    setL(gPast, k, sunLocal(galYears - G_P/2 + k/G_NP*G_P/2, gTmpL).sub(gSunL));
+    setL(gFuture, k, sunLocal(galYears + k/G_NP*G_P/2, gTmpL).sub(gSunL));
+  }
+  for (let k = 0; k <= 256; k++) { const a = k/256*Math.PI*2; setL(gMid, k, gTmpL.set(G_R0*Math.cos(a), G_R0*Math.sin(a), 0).sub(gSunL)); }
+  setL(gDrop, 0, gTmpL.set(0, 0, 0)); setL(gDrop, 1, gTmpL.set(0, 0, -gSunL.z));
+  for (const l of [gPast, gFuture, gMid, gDrop]) l.geometry.attributes.position.needsUpdate = true;
+  const D = camera.position.length(), lg = Math.log10(D);
+  camera.near = Math.max(D*1e-3, 1e-12); camera.far = 2e6; camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio();
+  gMat.uniforms.uScale.value = canvas.clientHeight*pr/(2*Math.tan(camera.fov*D2R/2)); gMat.uniforms.uMax.value = 3.2*pr;
+  const ramp = (v, a, b) => Math.max(0, Math.min(1, (v - a)/(b - a)));
+  // up close the real Milky Way photo (what you'd see from here) fades out as you leave; the planets' orbits fade by half a light-year
+  const skyOp = 1 - ramp(lg, Math.log10(.5), Math.log10(500));
+  if (!gSky && skyMesh) {
+    gSky = new THREE.Mesh(skyMesh.geometry, new THREE.MeshBasicMaterial({map: skyMesh.material.map, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, color: skyMesh.material.color}));
+    gSky.quaternion.copy(skyMesh.quaternion); gSky.renderOrder = -1; gSky.frustumCulled = false; gScene.add(gSky);
+  }
+  if (gSky) { gSky.position.copy(camera.position); gSky.material.opacity = skyOp; gSky.visible = skyOp > .01; }
+  gMat.uniforms.uFade.value = .35 + .65*(1 - skyOp);
+  const ovOp = 1 - ramp(lg, Math.log10(.01), Math.log10(.5));
+  for (const l of gOverlay) { if (l.geometry !== l.userData.body.orbit.geometry) l.geometry = l.userData.body.orbit.geometry; l.material.opacity = .45*ovOp; l.visible = ovOp > .01; }
+  const lineK = .35 + .65*ramp(lg, Math.log10(.005), Math.log10(.5));
+  for (const l of [gPast, gFuture, gMid, gDrop]) l.material.opacity = l.userData.op*lineK;
+}
+function enterGalaxy() {
+  buildMilkyWay(); anim = null;
+  galSaved = {target: controls.target.clone(), following, maxD: controls.maxDistance, zs: controls.zoomSpeed};
+  const off = camera.position.clone().sub(controls.target);
+  controls.target.divideScalar(LY); camera.position.copy(controls.target).addScaledVector(off, 1/LY);
+  galMode = true; document.body.classList.add('gal');
+  tagsEl.hidden = true; gtagsEl.hidden = false; galEl.hidden = galHidden; pillGal.hidden = !galHidden;
+  controls.minDistance = 1e-12; controls.maxDistance = 320000; controls.zoomSpeed = 6;
+  controls.enablePan = false; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE; // locked on the Sun: nothing slides it away
+  galBtn.textContent = '☀ Solar System'; galBtn.title = 'Zoom back in to the planets';
+  galStep(0); galHud();
+}
+function leaveGalaxy(restoreFollow = true, clamp = false) {
+  if (!galMode) return;
+  const off = camera.position.clone().sub(controls.target).multiplyScalar(LY);
+  if (clamp && off.length() > GAL_EXIT*.95) off.setLength(GAL_EXIT*.95);
+  galMode = false; document.body.classList.remove('gal');
+  tagsEl.hidden = false; gtagsEl.hidden = true; galEl.hidden = true; pillGal.hidden = true;
+  camera.near = 1e-6; camera.far = 3e6; camera.updateProjectionMatrix();
+  controls.maxDistance = galSaved.maxD; controls.zoomSpeed = galSaved.zs;
+  if (restoreFollow) setFollowing(galSaved.following && focus.kind !== 'star');
+  else { controls.enablePan = !following; controls.touches.TWO = following ? THREE.TOUCH.DOLLY_ROTATE : THREE.TOUCH.DOLLY_PAN; }
+  if (following && restoreFollow) focus.obj.getWorldPosition(controls.target); else controls.target.copy(galSaved.target);
+  camera.position.copy(controls.target).add(off);
+  galBtn.textContent = '🌌 Milky Way'; galBtn.title = 'Zoom out to the whole Milky Way (or keep zooming out)';
+}
+// Zooming in or out across the boundary swaps scenes (not while a fly-to, glide, tour or free flight is running)
+function galSwitch() {
+  if (freeFlight || anim || glide || tour.on) return;
+  const d = camera.position.distanceTo(controls.target);
+  if (!galMode && d > GAL_IN) enterGalaxy();
+  else if (galMode && d*LY < GAL_EXIT) leaveGalaxy();
+}
+// A smooth zoom across both scales, linear in log distance; it can turn the view on the way
+function glideTo(u1, dir1, dur = 3200) {
+  if (freeFlight) setFree(false);
+  if (tour.on) endTour();
+  anim = null;
+  const d0 = camera.position.clone().sub(controls.target);
+  glide = {t0: performance.now(), dur, u0: d0.length()*(galMode ? LY : 1), u1, d0: d0.normalize(), d1: dir1 || null};
+}
+function glideStep() {
+  if (!glide) return;
+  const k = ease(Math.min(1, (performance.now() - glide.t0)/glide.dur)), u = Math.exp(Math.log(glide.u0) + (Math.log(glide.u1) - Math.log(glide.u0))*k);
+  if (!galMode && u > GAL_IN) enterGalaxy(); else if (galMode && u < GAL_EXIT) leaveGalaxy();
+  const dirv = glide.d1 ? glide.d0.clone().lerp(glide.d1, k).normalize() : camera.position.clone().sub(controls.target).normalize();
+  camera.position.copy(controls.target).addScaledVector(dirv, galMode ? u/LY : u);
+  camera.lookAt(controls.target);
+  if (k >= 1) glide = null;
+}
+canvas.addEventListener('pointerdown', () => { glide = null; });
+canvas.addEventListener('wheel', () => { glide = null; }, {passive: true});
+function drawGalLabels() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, D = camera.position.length();
+  camera.updateMatrixWorld(); gRoot.updateMatrixWorld();
+  for (const L of gLabels) {
+    let vis = D >= L.min && D <= L.max;
+    if (vis) { tmp.copy(L.p); if (L.local) tmp.applyMatrix4(gRoot.matrixWorld); tmp.project(camera); vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1; }
+    if (vis) L.el.style.transform = `translate(${((tmp.x+1)/2*w).toFixed(1)}px,${((1-tmp.y)/2*h).toFixed(1)}px)`;
+    L.el.hidden = !vis;
+  }
+}
+// ----- galaxy card -----
+const galEl = document.getElementById('gal'), pillGal = document.getElementById('pillGal'), galBtn = document.getElementById('galBtn');
+const galTimeEl = document.getElementById('galTime'), galSub = document.getElementById('galSub'), galRead = document.getElementById('galRead');
+const yrs = y => { const a = Math.abs(y); return a < 1e6 ? fmt(Math.round(a)) + ' years' : a < 1e9 ? (a/1e6).toFixed(a < 1e7 ? 2 : 1) + ' million years' : (a/1e9).toFixed(2) + ' billion years'; };
+const lyTxt = v => v < .01 ? fmt(v*63241.077, 0) + ' AU' : v < 10 ? v.toFixed(v < 1 ? 3 : 2) + ' light-years' : fmt(v) + ' light-years';
+function galHud() {
+  const t = galYears, laps = t/G_P, ang = ((laps % 1) + 1) % 1 * 360, ph = 2*Math.PI*t/G_PZ + G_PH;
+  const z = G_A*Math.sin(ph), rising = Math.cos(ph)*galDir >= 0;
+  galTimeEl.firstChild.nodeValue = Math.abs(t) < 1 ? 'Today' : yrs(t) + (t > 0 ? ' from now' : ' ago');
+  galSub.textContent = `Laps since today: ${laps.toFixed(3)} · ${ang.toFixed(0)}° around`;
+  const span = 2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*D2R/2)*camera.aspect;
+  const rows = [['From the galactic center', fmt(G_R0) + ' light-years'],
+    ['Height above the disk middle', (z >= 0 ? '+' : '−') + fmt(Math.abs(z)) + ' ly, ' + (rising ? 'rising' : 'sinking')],
+    ['Orbital speed', fmt(2*Math.PI*G_R0*9.4607e12/(G_P*3.15576e7)) + ' km/s'],
+    ['One lap', 'about 230 million years'],
+    ['Up-and-down bob', '±' + G_A + ' ly, every ~63 million yr' + (bobX > 1 ? ' (drawn ×10)' : '')],
+    ['View width', lyTxt(span)]];
+  galRead.innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  spanEl.textContent = 'View width ≈ ' + lyTxt(span);
+}
+const gPauseBtn = document.getElementById('gPause'), gRevBtn = document.getElementById('gRev'), gSpeedSel = document.getElementById('gSpeed');
+gPauseBtn.onclick = () => { galPaused = !galPaused; gPauseBtn.setAttribute('aria-pressed', galPaused); gPauseBtn.textContent = galPaused ? 'Play' : 'Pause'; };
+gRevBtn.onclick = () => { galDir = -galDir; gRevBtn.setAttribute('aria-pressed', galDir < 0); };
+gSpeedSel.onchange = () => galSpeed = +gSpeedSel.value;
+document.getElementById('gNow').onclick = () => { galYears = 0; galHud(); };
+document.getElementById('gBob').onchange = e => { bobX = e.target.checked ? 10 : 1; galHud(); };
+const G_WHOLE_DIR = () => G_NORTH.clone().multiplyScalar(.82).addScaledVector(G_TOWARD, -.57).normalize(); // above the disk, behind the Sun
+document.getElementById('gWhole').onclick = () => glideTo(115000*LY, G_WHOLE_DIR());
+document.getElementById('gNear').onclick = () => glideTo(4000*LY, G_NORTH.clone().multiplyScalar(.5).addScaledVector(G_TOWARD, -.866).normalize());
+document.getElementById('gBack').onclick = () => glideTo(72000, elevDir(38));
+galBtn.onclick = () => galMode ? glideTo(72000, elevDir(38)) : glideTo(115000*LY, G_WHOLE_DIR());
+document.getElementById('hideGal').onclick = () => { galHidden = true; galEl.hidden = true; pillGal.hidden = false; pillGal.focus(); };
+pillGal.onclick = () => { galHidden = false; galEl.hidden = false; pillGal.hidden = true; };
 
 focusOn(byName.Sun, 4200, elevDir(36));
 requestAnimationFrame(loop);
