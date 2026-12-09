@@ -525,7 +525,7 @@ body.gal #panel,body.gal #pillPanel,body.gal #compass,body.gal #pillCompass,body
     <div class="sec">
       <span class="lab">How accurate is this</span>
       <p class="hint">Learning tools: light-times use today's real distances at 299,792 km/s. The mission planner uses real orbital mechanics with simplified, circular, flat orbits for travel times (Hohmann transfers for rockets; step-by-step spirals for ion drives and sails, with stated push strengths), then matches launch dates to the planets' real positions; real launch windows stay open a few weeks either side. Star trips assume a steady cruise speed. "Stand here" shows the real sky for the date at true scale; sky colours are simplified.</p>
-      <p class="hint">Planet and Pluto positions come from NASA JPL's Keplerian orbital elements (valid 1800–2050), so they match the real sky for the date shown. Earth's Moon uses a simplified lunar theory. Other moons have their real distances, periods, sizes and orbit planes (tilted to each planet's real pole), but where each sits along its orbit is approximate. The asteroid belt is a statistical scatter. Earth is turned to its true angle for the time shown, and the background is a real all-sky map of the Milky Way, lined up with its true direction. Spacecraft are drawn far bigger than life (each card says by how much). Earth satellites follow live orbits from CelesTrak (or a copy saved on 8 Dec 2026 if that fails); deep-space craft follow tracks from NASA JPL's Horizons system, stored in the page; Mars and Jupiter orbiters have their real orbits but their place along the orbit is approximate. Spacecraft pictures load live from NASA, NOAA and JPL; if one can't load, the card says so. Sun, planet, Moon and Milky Way images: Solar System Scope (solarsystemscope.com), CC BY 4.0, based on NASA data.</p>
+      <p class="hint">Planet and Pluto positions come from NASA JPL's Keplerian orbital elements (valid 1800–2050), so they match the real sky for the date shown. Earth's Moon uses a simplified lunar theory. Other moons have their real distances, periods, sizes and orbit planes (tilted to each planet's real pole), but where each sits along its orbit is approximate. The asteroid belt is a statistical scatter. Earth is turned to its true angle for the time shown, and the background is a real all-sky map of the Milky Way, lined up with its true direction. Spacecraft are drawn far bigger than life (each card says by how much). Satellites circling a planet show only when you're zoomed in close to it, and hide while time is sped up (they'd whirl round like fan blades); pick one from the list to fly to it. Earth satellites follow live orbits from CelesTrak (or a copy saved on 8 Dec 2026 if that fails); deep-space craft follow tracks from NASA JPL's Horizons system, stored in the page; Mars and Jupiter orbiters have their real orbits but their place along the orbit is approximate. Spacecraft pictures load live from NASA, NOAA and JPL; if one can't load, the card says so. Sun, planet, Moon and Milky Way images: Solar System Scope (solarsystemscope.com), CC BY 4.0, based on NASA data.</p>
     </div>
   </div>
 </aside>
@@ -902,15 +902,25 @@ canvas.addEventListener('pointerdown', e => { controls.mouseButtons.LEFT = e.shi
 const tmp3 = new THREE.Vector3();
 function nearest() {
   let best = null, bd = Infinity;
-  for (const b of bodies) { b.obj.getWorldPosition(tmp3); const d = tmp3.distanceTo(camera.position) - worldR(b); if (d < bd) { bd = d; best = b; } }
+  for (const b of bodies) { if (!b.obj.visible) continue; b.obj.getWorldPosition(tmp3); const d = tmp3.distanceTo(camera.position) - worldR(b); if (d < bd) { bd = d; best = b; } }
   return {b: best, d: Math.max(bd, 1e-6)};
+}
+// Free-flight speed: set from your surroundings when you start moving, then held steady while you keep flying. It can grow
+// as you head out into open space but never shrinks mid-flight, so flying past a planet doesn't drag you in or slow you
+// down like gravity. Once you stop for a moment it settles to the new surroundings.
+const ff = {scale: 0, t: 0};
+function ffScale(moving) {
+  const n = nearest(), local = Math.max(n.d, .5*(n.d + worldR(n.b))), now = performance.now();
+  if (!ff.scale || (!moving && now - ff.t > 600)) ff.scale = local;
+  if (moving) { ff.scale = Math.max(ff.scale, local); ff.t = now; }
+  return ff.scale;
 }
 const freeBtn = document.getElementById('freeBtn'), disBtn = document.getElementById('disBtn'), pivotEl = document.getElementById('pivot'), freeHint = document.getElementById('freeHint');
 function setFree(v) {
   if (v === freeFlight) return;
   freeFlight = v; freeBtn.setAttribute('aria-pressed', v); pivotEl.hidden = v; freeHint.hidden = !v; controls.enabled = !v;
   cView.style.pointerEvents = v ? 'auto' : '';   // the compass takes double-taps in free flight
-  if (v) { anim = null; setFollowing(false); startTrail(); }
+  if (v) { anim = null; setFollowing(false); startTrail(); ff.scale = 0; }
   else { // regain level: orbit around a point ahead of you, ecliptic north back to "up"
     bankReturn();
     setDisorient(false);
@@ -926,7 +936,7 @@ function setDisorient(v) {
 }
 freeBtn.onclick = () => setFree(!freeFlight);
 disBtn.onclick = () => setDisorient(!disorient);
-function moveForward(f) { const fw = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion); camera.position.addScaledVector(fw, f * nearest().d); }
+function moveForward(f) { const fw = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion); camera.position.addScaledVector(fw, f * ffScale(true)); }
 const ptrs = new Map(); let pinch0 = null;
 canvas.addEventListener('pointerdown', e => { if (!freeFlight) return; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY}); });
 canvas.addEventListener('pointermove', e => {
@@ -940,13 +950,14 @@ canvas.addEventListener('pointerup', ptrUp); canvas.addEventListener('pointercan
 canvas.addEventListener('wheel', e => { if (!freeFlight) return; e.preventDefault(); moveForward(-Math.sign(e.deltaY) * .25); }, {passive:false});
 function flyFree(dt, shift) {
   if (ret.anim) { stepReturn(); recordTrail(); return; }
-  const sp = nearest().d * (shift ? 3 : 1) * dt, mv = new THREE.Vector3();
+  const mv = new THREE.Vector3();
   if (keys.has('w') || keys.has('arrowup')) mv.z -= 1;
   if (keys.has('s') || keys.has('arrowdown')) mv.z += 1;
   if (keys.has('d') || keys.has('arrowright')) mv.x += 1;
   if (keys.has('a') || keys.has('arrowleft')) mv.x -= 1;
   if (keys.has('e')) mv.y += 1;
   if (keys.has('q')) mv.y -= 1;
+  const sp = ffScale(mv.lengthSq() > 0) * (shift ? 3 : 1) * dt;
   if (mv.lengthSq()) camera.position.add(mv.normalize().multiplyScalar(sp).applyQuaternion(camera.quaternion));
   if (keys.has('z')) camera.rotateZ(dt*1.2);
   if (keys.has('c')) camera.rotateZ(-dt*1.2);
@@ -1215,7 +1226,7 @@ function buildMessages(q) {
 }
 function flyChips(text) {
   askFly.innerHTML = '';
-  const found = bodies.filter(b => new RegExp('\\b' + b.name + '\\b').test(text)).slice(0, 5);
+  const found = bodies.filter(b => new RegExp('(^|\\W)' + b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\w)').test(text)).slice(0, 5);
   for (const b of found) { const btn = document.createElement('button'); btn.className = 'b'; btn.type = 'button'; btn.textContent = 'Fly to ' + b.name; btn.onclick = () => focusOn(b); askFly.appendChild(btn); }
 }
 askForm.addEventListener('submit', async e => {
@@ -1331,7 +1342,16 @@ for (const t of ['pointermove', 'pointerup', 'pointercancel']) addEventListener(
   if (!edgePtrs.has(e.pointerId)) return; e.stopPropagation();
   if (t !== 'pointermove') edgePtrs.delete(e.pointerId);
 }, true);
-canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+// A tap is one finger (or click) that goes down and up quickly without moving. Pinches, two-finger turns and
+// long presses are never taps, so zooming near a planet can't lock the camera onto it by accident.
+const tapPtrs = new Set(); let tapMulti = false;
+addEventListener('pointerup', e => { if (e.target !== canvas) tapPtrs.delete(e.pointerId); }, true); // released off the 3D view
+canvas.addEventListener('pointerdown', e => {
+  if (e.isPrimary) tapPtrs.clear();   // a fresh gesture starts with its first finger (a mouse is always "primary")
+  if (tapPtrs.size) tapMulti = true; else { tapMulti = false; down = [e.clientX, e.clientY, performance.now(), e.pointerId]; }
+  tapPtrs.add(e.pointerId);
+});
+canvas.addEventListener('pointercancel', e => { tapPtrs.delete(e.pointerId); tapMulti = true; });
 const h2b = o => o.userData.craft || bodies.find(b => b.obj === o);
 let tapTimer = null, lastTap = {b: null, t: 0};
 function zoomCloser(b) {
@@ -1350,11 +1370,13 @@ function handleTap(b) {
   tapTimer = setTimeout(() => { tapTimer = null; tapBody(b); }, 320);
 }
 canvas.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
+  const multi = tapMulti || tapPtrs.size > 1; tapPtrs.delete(e.pointerId);
+  if (!down || multi || e.pointerId !== down[3] || performance.now() - down[2] > 600 || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
+  down = null;
   if (galMode) { if (!colMode) galPick(e.clientX, e.clientY); return; }
   const t = tagAt(e.clientX, e.clientY); if (t) { handleTap(t); return; }
   ray.setFromCamera({x: e.clientX/innerWidth*2-1, y: -(e.clientY/innerHeight)*2+1}, camera);
-  const hit = ray.intersectObjects(meshes).find(h => !h.object.userData.craft || h.object.userData.craft.on); if (hit) handleTap(h2b(hit.object));
+  const hit = ray.intersectObjects(meshes).find(h => !h.object.userData.craft || h.object.userData.craft.obj.visible); if (hit) handleTap(h2b(hit.object));
 });
 
 // ---------- panel ----------
@@ -1727,8 +1749,18 @@ function placeCraft(c, d, jd) {
     const r = elAt(HZ[def.el], jd); c.elRow = r.row; c.local.copy(ecl(r.p[0]*KM, r.p[1]*KM, r.p[2]*KM)); c.elP = r.p; approx = r.gap > (def.el === 'juno' ? 4 : 12);
   }
   if (!def.ground) c.obj.position.copy(c.local);
-  c.on = on; c.approx = approx; c.obj.visible = on;
+  c.on = on; c.approx = approx;
 }
+// Satellites round a planet go round it in minutes to days. Sped up, they'd whirl round like fan blades, so above these
+// speeds (simulated seconds per real second) they're hidden; and they only show once you're zoomed in close to their planet.
+// The craft you're looking at always shows.
+const CRAFT_FAST = {earth: 60, mars: 60, jupiter: 86400, lpoint: 604800};
+const craftFast = zone => CRAFT_FAST[zone] != null && !paused && speed > CRAFT_FAST[zone];
+function craftNear(c) {
+  if (c.def.zone === 'deep') return true;
+  return camera.position.distanceTo(c.host.obj.getWorldPosition(_w2)) < worldR(c.host)*{earth: 60, lpoint: 900, jupiter: 260, mars: 160, surface: 5}[c.def.zone];
+}
+const craftShown = c => c.on && (c === focus || (!craftFast(c.def.zone) && craftNear(c)));
 function craftTarget(c, out) {
   switch (c.def.point) {
     case 'earthline': case 'earthdisk': case 'swath': return byName.Earth.obj.getWorldPosition(out);
@@ -1741,7 +1773,8 @@ function craftUpdate(d) {
   const jd = d + 2451545, sunW = new THREE.Vector3();
   for (const c of crafts) {
     placeCraft(c, d, jd);
-    if (!c.on) continue;
+    c.obj.visible = craftShown(c);
+    if (!c.obj.visible) continue;
     c.obj.getWorldPosition(_w);
     const dcam = _w.distanceTo(camera.position), foc = focus === c;
     c.disp = Math.max(foc ? c.fix : c.fix*.35, dcam*(foc ? .005 : .012));
@@ -1865,19 +1898,17 @@ async function starlinkLoad() {
   craftCardLive(true);
 }
 function starlinkStep(all) {
-  if (!SL.pts || !SL.pts.visible) return;
+  if (!SL.pts) return;
+  // like the single satellites: hidden while time is sped up, and until you're close to Earth
+  SL.pts.material.visible = !craftFast('earth') && camera.position.distanceTo(byName.Earth.obj.getWorldPosition(_w2)) < worldR(byName.Earth)*60;
+  if (!SL.pts.visible || !SL.pts.material.visible) return;
   const a = SL.pts.geometry.attributes.position, n = SL.tles.length, chunk = all ? n : Math.ceil(n/4);
   for (let j = 0; j < chunk; j++) { const i = (SL.k + j) % n, q = tleState(SL.tles[i], simMs), v = eqv(q[0]*KM, q[1]*KM, q[2]*KM); a.setXYZ(i, v.x, v.y, v.z); }
   SL.k = (SL.k + chunk) % n; a.needsUpdate = true;
 }
 
 // ---- labels: only near where each craft lives ----
-function craftLabelVis(c, dcam) {
-  if (!c.on) return false;
-  if (c === focus || c.def.zone === 'deep') return true;
-  const hostD = camera.position.distanceTo(c.host.obj.getWorldPosition(tmp2)), R = worldR(c.host);
-  return hostD < R*{earth: 60, lpoint: 900, jupiter: 260, mars: 160, surface: 5}[c.def.zone];
-}
+function craftLabelVis(c) { return c.obj.visible; } // a label shows exactly when its craft does
 
 // ---- the card ----
 const craftCard = document.getElementById('craft'), craftBody = document.getElementById('craftBody'), pillCraft = document.getElementById('pillCraft');
@@ -2359,6 +2390,7 @@ function tourShow(i) {
 function setAuto(v) { tour.auto = v; tourPlay.textContent = v ? 'Pause' : 'Play'; tourPlay.setAttribute('aria-pressed', v); }
 function startTour() {
   if (tour.on) return;
+  if (learnTab) closeLearn(); if (cardCraft) closeCraftCard();   // their cards would sit on top of the tour card
   tour.on = true;
   tour.saved = {panel: panel.hidden, compass: compassEl.hidden, ask: askOut.hidden};
   panel.hidden = true; compassEl.hidden = true; askOut.hidden = true;
@@ -3028,7 +3060,7 @@ galSite.addEventListener('click', e => {
   else if (a === 'collide') colStart();
   else if (a === 'close' && site === SGR) glideTo(4*AU_LY*LY, null, 2600);
   else if (a === 'wide' && site === SGR) glideTo(3200*AU_LY*LY, toScene(new THREE.Vector3(-.9, .2, .4)).normalize(), 3000);
-  else if (a === 'year') { speedSel.value = '31557600'; speed = 31557600; }
+  else if (a === 'year') setSimSpeed(31557600);   // also un-pauses and runs time forward, or nothing would move
 });
 
 // ---------- The Andromeda–Milky Way collision ----------
@@ -3518,10 +3550,11 @@ function drawColLabels() {
     xBH.tags[0].p = vis && !merged && xBH.big.group.getWorldPosition(new THREE.Vector3());
     xBH.tags[1].p = vis && !merged && xBH.small.group.visible && xBH.small.group.getWorldPosition(new THREE.Vector3());
     xBH.tags[2].p = merged && xBH.big.group.getWorldPosition(new THREE.Vector3());
-    if (merged) xBH.tags[2].el.firstChild.textContent = `The new black hole · ${bigNum(b.Mf)} Suns`; }
+    if (merged) { const t = `Merged black hole (M31* + Sagittarius A*)<br>${bigNum(b.Mf)} times the Sun's mass`; if (xBH.tags[2].el.firstChild.innerHTML !== t) xBH.tags[2].el.firstChild.innerHTML = t; } }
   for (const L of xLabels) {
     let vis = !!L.p; if (vis) { tmp.copy(L.p).project(camera); vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05; }
-    if (vis) L.el.style.transform = `translate(${((tmp.x + 1)/2*w).toFixed(1)}px,${((1 - tmp.y)/2*h).toFixed(1)}px)`;
+    // keep the whole label on screen (on a phone a long one would otherwise run off the right edge and get cut short)
+    if (vis) L.el.style.transform = `translate(${Math.min((tmp.x + 1)/2*w, w - (L.el.firstChild.offsetWidth || 0) - 14).toFixed(1)}px,${((1 - tmp.y)/2*h).toFixed(1)}px)`;
     L.el.hidden = !vis;
   }
 }
@@ -3692,6 +3725,7 @@ const learnBtns = document.getElementById('learnBtns'), skyTagsEl = document.get
 let learnTab = null;
 function openLearn(tab, arg) {
   if (cardCraft) closeCraftCard();
+  if (tour.on) endTour();   // both move the camera and their cards would overlap
   if (tab !== 'stand' && stand.on) standExit(true);
   learnTab = tab; learnEl.hidden = false; pillLearn.hidden = true; document.body.classList.add('learnOn');
   for (const t of learnEl.querySelectorAll('[data-tab]')) t.setAttribute('aria-pressed', t.dataset.tab === tab);
