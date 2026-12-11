@@ -16,12 +16,14 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - `apply()` decides what is visible. `refresh()` loads what the current systems need.
 - Tours: `LESSONS` (parts and stops, `S_()` steps). Add-on packs: `AnatomyPacks.register()`. Evolution and Gut microbiome are built-in packs, stored as inert `<script type="text/x-anatomy-pack">` blocks that run only when their tab opens.
 - Test harness (scratchpad, recreated each session if needed): local PowerShell server on port 8765, an Edge `--app` window, a test hook that POSTs snapshots and logs.
+- Dec 2026 harness (copies in `3D-Anatomy/_wip/`, git-ignored): `python -m http.server 8765`, headless Edge with `--remote-debugging-port=9333 --autoplay-policy=no-user-gesture-required`, `cdp.py` runs JS in the page. `mk.py` makes `_t.html` (adds `window.__T=s=>eval(s)` inside the app and an error log `__E`) and `_p.html` (phone copy). `_ph.html` shows `_p.html` in a 390×844 iframe. Pick the page tab that is not `edge://` (Edge opens a sync dialog tab).
 
 ## History
 - 2026-11-22: phone lag fix; top-to-bottom layout; info card under the body.
 - 2026-11-22: round 1 (one skin layer, peel shows muscles, female hands, cut undo, shared materials). Round 2 (mix systems, tap-to-turn mode, tours in parts plus 5 new tours). Round 3 (height and weight, Evolution and Gut tabs, add-on packs).
 - 2026-11-23: new 3-round request started (eyes, skin, desktop controls, menu layout; spoken system tours; moving tours). See below.
 - 2026-11-23: second 3-round request (skin layering, real eyes, face muscles, real nerves; tours fixed; Evolution eras change the body). See the last section.
+- 2026-12-11: new 5-round request, Round 1 (spoken full body tour by region, labels instead of arrows, quizzes removed). See the last sections.
 
 ## Unfinished / ideas
 - The body files have no inner ear; since Round 3 of 2026-11-23 the hearing lesson uses a built ear model (`buildEar`).
@@ -172,3 +174,51 @@ Round 3, Evolution (f0b0f77)
 Test notes
 - The phone test copy needs `const PHONE=true` and only the `if(matchMedia('(hover:hover) and (pointer:fine)')...` line removed. Removing the other `.mouse` line breaks the page.
 - A tour always plays the male body first, so to test the female body, call `evoFx('era0')` or `setSpecies` directly.
+
+## 2026-12-11 New request: 5 rounds. Round 1 (done): tours and quizzes
+Owner's answers: Long = one stop per group in each region; tours play only on the body that is chosen (no automatic male then female); add Deep dive (one stop per part) with Resume; a long part is named once, in the region where its middle sits.
+
+What changed
+- Old silent "Systems tour" (startTour/stopTour, #tourStart, tourPill/tourBar, autoRotate, space key, st.tour/st.tourT/TOUR_SEC) removed, with every stopTour() call and its help/tutorial text.
+- Male / Female switch on the main view (`#sexHome`, top right of the stage, beside the side panel on desktop via `body.tourside`). It clicks the Section menu's `#sexSeg`, and `syncSexHome()` keeps them in step. Changing the body during a tour ends it, as before. New tutorial step "Male or female" (12 steps now). The scale/triangle readout moved under it.
+- Learn › Tours: "Full body tour" row on top, then the 11 systems, then Evolution and Gut. Each system row and the full row offers Short, Long and Deep dive with a length estimate (`tourEstimates`, from the chosen body's manifest plus her FILL rows and the face muscles). Evolution and Gut have Short and Long only (they have no part list to dive into). Tours never switch bodies (`switchSex` is only used by tests now). Loop replays on the same body.
+- Engine: `TR.mode` ('short'|'long'|'deep'), `TR.seq` (list of system ids; `FULL_ORDER` for the full tour: skel, musc, card, resp, lymph, dig, endo, uri, repro, integ, nerv), `TR.si`. `stepsNow()` loads system `TR.seq[TR.si]` and builds its stops; `endPhase2` moves to the next system; Back at the first stop of a system goes to the last stop of the one before. `prefetchNext()` loads the next system 3 s into the current one. `TR.run` guards a tour started twice.
+- Deep dive Resume: `localStorage ca-deep-<tour id>-<sex>` = {si, i, title, sub}. Saved at every deep stop, cleared when the tour finishes, shown as a "Resume" button with the stop name.
+
+How the regions work
+- `REGIONS` (10, head to toe), `bodyRegion(sex, centre)` and `regionBox(sex, region, sys)`, in body-local space (like `boxL`). Heights `REG_Y` per body are measured from each body's own spine: neck ends between C7 and T1 (male 1.448, female 1.387), chest between T12 and L1 (1.138 / 1.126), abdomen at L5 (1.005 / .935), pelvis just below the hip joint (.795 / .725), thigh just above the knee (.515 / .48), lower leg just above the ankle (.135 / .14). Arms: distance (< 9 cm) from the shoulder, elbow, wrist and fingertip line built from `POSE`; the upper arm stops 3.5 cm above the elbow; the wrist sits 60% of the way from elbow to fingertip.
+- A part goes in the region holding the middle of its box. The skin (`isSheet`: integ part named skin…) is in every region.
+- Camera: `focusOn(list, whole, box, pick)` frames the stop's parts clipped to the region box (at least 14 cm each way). Region and Long stops frame the whole region, and the camera stays put through a region's group stops. Deep part stops frame the part itself (right-hand one of a pair). Limb boxes are on the right-hand side.
+- Skin tour: the intro, Head and neck and End stops frame the head and face. The cut-out block (`SKIN_BLOCK_STEPS`) comes right after the Head and neck region. The pelvis stop looks at the right hip from the side and a little behind (`b.az=-1.9`), and the thigh stop at the outer thigh (`b.az=-1.25`). Pubic hair is named but never labelled (`NOLBL`). Checked by stepping every skin stop, Short, Long and Deep, on both bodies.
+- Text: Short region stop = "Region. Here: groups." plus each group's description the first time it comes up. Long group stop = "Group. (description first time) name, name, and name." Deep = region stop, a group stop (first time only), then "Name." for each part. Lists use a final comma so a group called "Ribs and sternum" reads clearly.
+
+Voice and pacing
+- `say()`: one utterance per sentence, and lists of names split at commas into pieces of about 16 words (some voices stop after about 15 s). A stop moves on only after its speech has ended and at least `TOUR_MIN` (2.5 s) after it began. Watchdog per piece = words / 1.4 per second / rate + 3 s. The end is also detected by polling `speechSynthesis.speaking`, but only after `onstart`.
+- If there's no `onstart` within 5 s (or a not-allowed/synthesis error), `voiceFail()` cancels, shows `#sndChip` "Tap to turn sound on" and carries the stop on timed. Tapping the chip (or Unmute) re-enables the voice from the tap. Headless Edge reports `speaking=true` forever without speaking, which is why only onstart counts.
+- `kickVoice()` speaks "Starting the tour." straight from the tap that starts a tour (Android/iPhone need a tap behind speech). The voice list reloads on every `voiceschanged`. Any speak within 150 ms of a cancel is delayed (Android drops it otherwise). Lessons use the same `say()`.
+
+Labels instead of the arrow
+- `TARR`, `tArrowTick`, `svg.tarrow` and their CSS removed.
+- `LBL.tour` (Set or null): while a tour runs, the label pass renders and labels only the current stop's parts (`minPix` 2, up to 9 per side on a phone, 30 on desktop), even with labels off in Settings. `LBL.on` is never changed, so the setting is back when the tour ends (`tourLabelsOff`). Highlight: `#lbls.tour` / `#lblSvg.tour` (brighter, bigger, outlined in the system colour). Whole-body stops (intro and end) show none.
+- Fixed while testing: the skin and eyes draw on camera layer 1, so the label raycast now uses the part's own layer.
+
+Coverage check (`tourCheck()`, run through the test hook)
+- For each body and system: every part the body loads for that system and every manifest row must be named by Long and by Deep dive. Result: nothing missing in either mode on either body. Counts are unique names (left and right merged), Long = Deep:
+  - male: skeletal 183, muscular 235, cardiovascular 431, nervous 132, respiratory 38, digestive 64, integumentary 6, endocrine 3, lymphatic 2, urinary 4, reproductive 8
+  - female: skeletal 181, muscular 235, cardiovascular 243, nervous 229, respiratory 45, digestive 57, integumentary 7, endocrine 3, lymphatic 14, urinary 14, reproductive 32
+- Hidden on purpose (the only exceptions): flexor retinaculum of both wrists (male, stored with the nerves; the `ensure` rule hides every retinaculum); her six MakeHuman eye surfaces (sclera, iris, pupil; replaced by the modelled eyeballs); her "capsule of the liver" (`HIDE_F`).
+- `TJUNK` was removed: entheses, surfaces, "set of" muscles and drawn nerves are now named too (a drawn nerve under the name of the nerve it stands for, `keyOf`).
+
+## Quizzes removed (round 1, Dec 2026)
+To be rebuilt as multiple choice once the information is finished. What was removed and where it was:
+- Find-it quiz: the `Q` object, `startQuiz/nextQ/quizClick/finishQuiz/endQuiz/quizPool`, best-score helpers (`bestKey/getBest/setBest`) and the `qModeSeg` (Groups / Named structures) sat in the "quiz" section just before `toast()`. The `#quizBar` overlay was on the stage (`.quizbar` CSS), and Learn › Quizzes (`#quizBox`, `#qStart`) was a third Learn tab. `bodyTap`, Escape, hover, labels, coverNow, lessons, the tutor and the packs API all checked `Q.on`; those checks are gone.
+- After-tour quiz: `finishTour` offered "Start the quiz" (find-it quiz for systems, groups after Short, parts after Long).
+- Evolution and Gut multiple-choice quizzes: `startMCQ/showMCQ/answerMCQ` in the tour section, reading `pack.quiz`. The question lists `EVO_QUIZ` and `GUT_QUIZ` are still in the pack code (5 questions each, `{q, a:[3 answers], c:correct index}`) but no longer registered (a comment marks each `AnatomyPacks.register` call).
+- Profile scores: `renderScores()` listed `ca-best-<sex>-<system>-<group|part>` and `ca-best-tour-<pack>`. Profile now shows a note. The saved keys are left in localStorage.
+- Wording updated: learnBtn ("Quiz:" gone), the tutorial's Learn and three-dot steps, About ("spoken tours and guided lessons"), the end of a guided lesson ("Lesson complete."), the Mixed systems note. The AI tutor can still "Quiz me" in chat; that is not one of the removed quizzes.
+
+Unfinished / ideas
+- Deep dive of the Full body tour is about 80 minutes per body; the cardiovascular Long tour names about 430 vessels.
+- Labels during a tour use the resting pose; a label can sit on a part that is hidden behind another lit part (it points at the nearest visible pixel).
+- Evolution and Gut stops are not split by region (they follow their own story).
+- Region heights are fixed numbers per body, measured once. If the bodies change, measure again (spine levels C7/T1, T12/L1, L5).
