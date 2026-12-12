@@ -70,7 +70,13 @@ body{background:var(--void);color:var(--ink);font-family:var(--body);font-size:1
 .rowc{display:flex;align-items:center;gap:10px}
 .rowc.build{gap:8px}.mini{font-size:11px;color:var(--mute);width:44px;flex:none}
 .linkbtn{border:0;background:none;color:var(--sys);font:inherit;font-size:11px;cursor:pointer;padding:2px 4px;text-decoration:underline}
-input[type=range]{flex:1;accent-color:var(--bone);min-width:0;touch-action:pan-y}   /* a page scroll that crosses a slider scrolls; it does not move the slider */
+input[type=range]{flex:1;accent-color:var(--bone);min-width:0;touch-action:pan-y}
+#peel{-webkit-appearance:none;appearance:none;height:36px;background:transparent;margin:0}
+#peel::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--bone) var(--pp,0%),var(--line) var(--pp,0%))}
+#peel::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--bone);border:2px solid #0a0f12;margin-top:-12px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#peel::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}#peel::-moz-range-progress{height:6px;border-radius:3px;background:var(--bone)}
+#peel::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--bone);border:2px solid #0a0f12}
+.peelticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);padding:0 4px;margin-top:-4px}   /* a page scroll that crosses a slider scrolls; it does not move the slider */
 select,input[type=search]{background:var(--void);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:13px}
 input[type=search]{width:100%;min-width:0}
 .check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);cursor:pointer}
@@ -104,15 +110,24 @@ input[type=search]{width:100%;min-width:0}
 .credits{font-size:11px;color:var(--faint);border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px}
 .credits a{color:var(--mute)}
 #stage{position:relative;min-width:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 38%,#18252b 0%,var(--stage) 45%,var(--void) 100%)}
-/* scroll mode: one finger on the body scrolls the page, two fingers turn and zoom it; spin mode (double-tap the body): one finger spins it */
-#stage canvas{display:block;width:100%;height:100%;touch-action:pan-x pan-y}
-#stage.active canvas{touch-action:none}
-#stage::after{content:"";position:absolute;inset:0;pointer-events:none;border:2px solid transparent;transition:border-color .2s}
-#stage.active::after{border-color:var(--sys)}
-.turnbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(10,15,18,.6);color:var(--mute);border-radius:6px;padding:3px 7px;font:inherit;font-size:11px;cursor:pointer;text-align:left;line-height:1.3}
-.turnbtn i{width:7px;height:7px;border-radius:50%;flex:none;border:1.5px solid var(--mute)}
-.turnbtn[aria-pressed="true"]{color:var(--ink);border-color:var(--sys)}
-.turnbtn[aria-pressed="true"] i{background:var(--sys);border-color:var(--sys)}
+/* Locked (the start): every finger on the body moves the body and the page never scrolls. Unlocked: one finger scrolls the page. */
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#stage.unlocked canvas{touch-action:pan-x pan-y}
+/* the small toolbar in the top-left corner of the body: the lock, and the heart when the vitals box is shrunk (room for more) */
+.stagebar{display:flex;gap:6px;align-items:center}
+.sbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(8,13,15,.8);color:#c9d1cd;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.sbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sbtn:hover{border-color:var(--sys)}.sbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.lockbtn[aria-pressed="true"]{background:var(--sys);border-color:var(--sys);color:#0a0f12}
+.lockbtn .op,.lockbtn[aria-pressed="false"] .cl{display:none}.lockbtn[aria-pressed="false"] .op{display:inline}
+/* Zoom out (shown while zoomed in on an area) and the up/down strip on the right edge (touch screens) */
+.zoomout{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5;min-height:42px;padding:8px 16px;border-radius:999px;border:1px solid var(--sys);background:rgba(8,13,15,.88);color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.zoomout:hover{background:var(--sys);color:#0a0f12}
+#stage.zoomed .hud{bottom:max(62px,calc(env(safe-area-inset-bottom,0px) + 62px));color:var(--mute)}
+.panstrip{position:absolute;right:max(4px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);height:min(220px,34%);width:30px;z-index:4;border-radius:15px;border:1px solid var(--line);background:rgba(8,13,15,.55);touch-action:none;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;color:var(--mute);font-size:10px;padding:6px 0;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+.panstrip i{width:4px;height:100%;border-radius:2px;background:repeating-linear-gradient(180deg,var(--line) 0 6px,transparent 6px 10px)}
+.panstrip.on{border-color:var(--sys)}
+body.mouse .panstrip,.touring .panstrip{display:none}
 .hud{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));font-family:var(--mono);font-size:11px;color:var(--faint);pointer-events:none}
 .scalebar{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));font-family:var(--mono);font-size:11px;color:var(--mute);text-align:right;pointer-events:none;display:grid;gap:2px;font-variant-numeric:tabular-nums}
 #loader{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(40px,env(safe-area-inset-bottom,0px));background:rgba(10,15,18,.88);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:var(--mono);font-size:11.5px;color:var(--mute);display:grid;gap:6px;width:min(340px,calc(100% - 32px))}
@@ -138,7 +153,9 @@ input[type=search]{width:100%;min-width:0}
 .sexhome button[aria-pressed="true"]::before{content:"✓ "}
 body.tourside .sexhome{right:calc(clamp(280px,30vw,380px) + 30px)}
 .scalebar{top:max(58px,calc(env(safe-area-inset-top,0px) + 58px))}   /* under the Male / Female switch */
-.touring .vitals{max-width:calc(100% - 200px)}   /* the spin hint wraps instead of running under the switch */
+/* the top-left corner holds the vitals box and, under it, the toolbar (when the box is shrunk the toolbar moves up and the heart sits beside the lock) */
+.tlcorner{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:max(12px,env(safe-area-inset-top,0px));width:calc(100% - 24px);z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+.tlcorner .vitals{position:relative;left:auto;top:auto}.tlcorner .stagebar{position:static;pointer-events:auto}
 /* shown when the voice did not start (some phones need a tap first) */
 .sndchip{position:absolute;left:50%;top:max(56px,calc(env(safe-area-inset-top,0px) + 56px));transform:translateX(-50%);z-index:6;border:1px solid var(--sys);background:rgba(8,13,15,.9);color:#fff;border-radius:999px;padding:8px 14px;min-height:38px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 body.tourside .sndchip{left:calc(50% - (clamp(280px,30vw,380px) + 30px) / 2)}
@@ -160,8 +177,10 @@ body.tourside .sndchip{left:calc(50% - (clamp(280px,30vw,380px) + 30px) / 2)}
 @keyframes vbeat{0%{transform:scale(1)}14%{transform:scale(1.22)}28%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.vheart svg{animation:none}}
 .vitals.min,.touring .vitals{background:transparent;border-color:transparent;padding:0;width:auto;justify-items:start}
-.vitals.min .row,.vitals.min #ecg,.vitals.min .vmin,.touring .vitals .row,.touring .vitals #ecg,.touring .vitals .vmin,.touring .vitals .vheart{display:none}
-.vitals.min .vheart{display:grid}
+.vitals.min .row,.vitals.min #ecg,.vitals.min .vmin,.touring .vitals .row,.touring .vitals #ecg,.touring .vitals .vmin{display:none}
+.vitals.min{display:none}
+.stagebar .vheart{width:44px;height:44px;border-radius:12px}
+#stage.vitmin .stagebar .vheart{display:grid}.touring .stagebar .vheart{display:none!important}
 @media (max-width:600px){.vmin::after,.vheart::after{content:"";position:absolute;inset:-6px}.vmin,.vheart{position:relative}.vmin{position:absolute}}
 .qfb{font-size:12.5px;color:var(--mute);min-height:18px;margin:0}.qfb.good{color:var(--good)}.qfb.bad{color:var(--bad)}
 .qbtns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
@@ -496,8 +515,8 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
           <div class="seg"><button id="tutReplay" aria-pressed="false">Replay tutorial</button></div></div>
         <div class="ctl about"><span class="label">About 3D Anatomy</span>
           <p class="note">Eleven organ systems on scan-derived male and female bodies, about 3,100 named structures, with a live heartbeat, breathing, spoken tours and guided lessons. Drag the body to turn it; tap or click any structure.</p>
-          <p class="note">On a phone, one finger scrolls the page; two fingers on the body turn it (slide) and zoom (pinch); tap a part for its card. Double-tap the body for spin mode, where one finger spins it; double-tap again to scroll. With a mouse, drag to turn; hold Ctrl and turn the wheel (or press + and −) to zoom; the wheel on its own scrolls the page.</p>
-          <p class="note">Keys: ← → change system, + − zoom, Esc closes menus and clears the selection. Educational reference, not for diagnosis.</p>
+          <p class="note">On a phone, the lock (top left of the body) is on when the app opens: one finger turns the body, two fingers pinch to zoom and twist to turn, and three fingers (or the strip on the right edge) move it up and down. Unlock it and one finger scrolls the page; two fingers still turn and zoom. Tap the body to zoom in on that area, tap again to go closer, and tap a part there for its card; Zoom out steps back. With a mouse, drag to turn, right-drag or Shift+drag to move up and down, and use the wheel to zoom while locked (unlocked, the wheel scrolls the page; Ctrl + wheel or + and − always zoom).</p>
+          <p class="note">Keys: ← → change system, + − zoom, L locks or unlocks the body, Esc zooms out one level, closes menus and clears the selection. Educational reference, not for diagnosis.</p>
           <footer class="credits">
             <span class="label">Model sources</span>
             <span>Male: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under CC Attribution 4.0 International.</span>
@@ -513,9 +532,9 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
     <svg id="lblSvg" aria-hidden="true"></svg><div id="lbls" aria-label="Structure labels"></div>
     <div class="sexhome" id="sexHome" role="group" aria-label="Body"><button data-v="male" aria-pressed="true">Male</button><button data-v="female" aria-pressed="false">Female</button></div>
     <button class="sndchip" id="sndChip" hidden>🔊 Tap to turn sound on</button>
+    <div class="tlcorner">
     <div class="vitals" aria-label="Vital signs">
       <button class="vmin" id="vMin" aria-label="Minimise the vital signs" title="Minimise">–</button>
-      <button class="vheart" id="vHeart" aria-label="Show the vital signs" title="Show the vital signs"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.2 0 3.6 1.2 5.4 3.2 1.8-2 3.2-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg></button>
       <div class="row">
         <div class="v"><b id="vHR">64</b><span>HR bpm</span></div>
         <div class="v"><b id="vBP">118/76</b><span>BP</span></div>
@@ -524,10 +543,14 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
         <div class="v"><b id="vO2">98</b><span>SpO₂ %</span></div>
       </div>
       <canvas id="ecg" aria-label="ECG trace, lead II"></canvas>
-      <button class="turnbtn" id="turnBtn" aria-pressed="false"><i></i><span id="turnTxt">Two fingers turn and zoom · double-tap for one-finger spin</span></button>
+    </div>
+    <div class="stagebar" id="stageBar" role="toolbar" aria-label="Body controls">
+      <button class="sbtn lockbtn" id="lockBtn" aria-pressed="true" aria-label="Body locked" title="Locked (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="cl" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="op" d="M8 11V8a4 4 0 0 1 7.7-1.6"/></svg></button>
+      <button class="sbtn vheart" id="vHeart" aria-label="Show the vital signs" title="Show the vital signs"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.2 0 3.6 1.2 5.4 3.2 1.8-2 3.2-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg></button>
+    </div>
     </div>
     <div class="fxcap" id="fxCap" hidden aria-live="polite"></div>
-    <div class="ghint" id="gHint" hidden role="status"><b>Two fingers:</b> turn and pinch to zoom<br><b>Double-tap:</b> one-finger spin (double-tap again to scroll)</div>
+    <div class="ghint" id="gHint" hidden role="status"><b>One finger:</b> turn the body · <b>two:</b> pinch to zoom, twist to turn · <b>three</b> (or the strip on the right): move up and down<br><b>Lock button:</b> unlock it to scroll the page with one finger</div>
     <div class="lesson" id="lesson" hidden>
       <div class="lname"><span id="lName"></span><span class="lbtns"><button class="closex cmin" id="lMin" aria-label="Shrink the lesson card" aria-expanded="true" title="Shrink">▾</button><button class="closex" id="lClose" aria-label="Close lesson">×</button></span></div>
       <h3 id="lTitle"></h3>
@@ -558,6 +581,8 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
     <div id="loader" hidden><span id="loadTxt">Loading…</span><div class="bar"><b id="loadBar"></b></div></div>
     <div class="scalebar"><span id="tris">—</span><span>1 floor ring = 0.5 m</span></div>
     <div class="hud" id="hud">Anatomical position · facing you</div>
+    <button class="zoomout" id="zoomOut" hidden aria-label="Zoom out one level">⤺ Zoom out</button>
+    <div class="panstrip" id="panStrip" aria-hidden="true" title="Drag to move the body up and down"><span>▲</span><i></i><span>▼</span></div>
     <div id="tip" hidden></div>
     <div id="err" hidden></div>
   </main>
@@ -566,8 +591,9 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
   <section id="layers" class="band" aria-label="Layers">
       <div class="ctl"><span class="label" id="skinLbl">Skin peel</span>
         <div class="rowc"><input type="range" autocomplete="off" id="skin" min="0" max="0.6" step="0.01" value="0" aria-label="Skin peel"></div></div>
-      <div class="ctl" id="peelCtl" hidden><span class="label">Muscle layers · <span id="peelTxt">all showing</span></span>
-        <div class="rowc"><input type="range" id="peel" min="0" max="3" step="1" value="0" aria-label="Peel muscle layers"></div></div>
+      <div class="ctl wide" id="peelCtl" hidden><span class="label">Muscle layers · <span id="peelTxt">all showing</span></span>
+        <div class="rowc"><input type="range" id="peel" min="0" max="3" step="0.01" value="0" aria-label="Peel muscle layers"></div>
+        <div class="peelticks" aria-hidden="true"><span>All</span><span>Outer off</span><span>Two off</span><span>Deepest</span></div></div>
       <div class="ctl wide"><span class="label">Cross-section</span>
         <div class="rowc"><select id="slice" aria-label="Slice plane"><option value="off">Off</option><option value="sag">Sagittal</option><option value="cor">Coronal</option><option value="tra">Transverse</option></select>
         <input type="range" id="slicePos" min="-1" max="1" step="0.005" value="0" aria-label="Slice position" disabled></div></div>
@@ -1033,7 +1059,7 @@ const bodyRoot=new THREE.Group();scene.add(bodyRoot);   // every body part lives
   const m=new THREE.Mesh(new THREE.PlaneGeometry(4.267,4.267),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.001;scene.add(m);})();
 
 /* tissue shader: baked crease shadows, wet translucent surfaces, fine surface detail, and flow along vessels and nerves */
-const U={uCoat:{value:0},uCoatA:{value:new THREE.Vector4()},uCoatB:{value:new THREE.Vector4()},uBr:{value:new THREE.Vector4()},uPeel:{value:99},uRootInv:{value:new THREE.Matrix4()},uRoot:{value:new THREE.Matrix4()},uPoseOn:{value:0},uJ:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector3())},uAngL:{value:new THREE.Vector4()},uAngA:{value:new THREE.Vector4()},uTuck:{value:new THREE.Vector4()},uTuck0:{value:new THREE.Vector2()},uTime:{value:0},uOn:{value:1},uHeart:{value:new THREE.Vector3(0,1.25,0)},uBrain:{value:new THREE.Vector3(0,1.6,-.02)},uBeat:{value:1},uPWV:{value:5}};
+const U={uDetail:{value:1},uCoat:{value:0},uCoatA:{value:new THREE.Vector4()},uCoatB:{value:new THREE.Vector4()},uBr:{value:new THREE.Vector4()},uPeel:{value:99},uRootInv:{value:new THREE.Matrix4()},uRoot:{value:new THREE.Matrix4()},uPoseOn:{value:0},uJ:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector3())},uAngL:{value:new THREE.Vector4()},uAngA:{value:new THREE.Vector4()},uTuck:{value:new THREE.Vector4()},uTuck0:{value:new THREE.Vector2()},uTime:{value:0},uOn:{value:1},uHeart:{value:new THREE.Vector3(0,1.25,0)},uBrain:{value:new THREE.Vector3(0,1.6,-.02)},uBeat:{value:1},uPWV:{value:5}};
 const CAN_BUMP=renderer.capabilities.isWebGL2;
 const BUMP=CAN_BUMP?`
   if(uKind>0.5){ float tq_lam=uKind<1.5?0.0012:uKind<2.5?0.007:uKind<3.5?0.004:uKind<4.5?0.0015:uKind<5.5?0.0015:0.0024; float tq_fw=length(fwidth(vWPos)); float tq_fade=1.0-smoothstep(0.25*tq_lam,0.7*tq_lam,tq_fw);
@@ -1109,7 +1135,7 @@ function tissue(mat,o){
   const flowCol=o.flow===1?new THREE.Color('#ff6a48'):o.flow===-1?new THREE.Color('#9cc3ff'):new THREE.Color('#fff1a0');
   mat.userData.rim={value:0};mat.userData.tissue=o;   // rim: edge glow for see-through skin; tissue options kept so a shared copy can be made
   mat.onBeforeCompile=sh=>{
-    Object.assign(sh.uniforms,{uPeel:U.uPeel,uRootInv:U.uRootInv,uRoot:U.uRoot,uPoseOn:U.uPoseOn,uJ:U.uJ,uAngL:U.uAngL,uAngA:U.uAngA,uTuck:U.uTuck,uTuck0:U.uTuck0,uPeelOn:{value:o.peel?1:o.musc?2:0},uTime:U.uTime,uOn:U.uOn,uBeat:U.uBeat,uPWV:U.uPWV,uOrigin:o.flow===2?U.uBrain:U.uHeart,
+    Object.assign(sh.uniforms,{uDetail:U.uDetail,uPeel:U.uPeel,uRootInv:U.uRootInv,uRoot:U.uRoot,uPoseOn:U.uPoseOn,uJ:U.uJ,uAngL:U.uAngL,uAngA:U.uAngA,uTuck:U.uTuck,uTuck0:U.uTuck0,uPeelOn:{value:o.peel?1:o.musc?2:0},uTime:U.uTime,uOn:U.uOn,uBeat:U.uBeat,uPWV:U.uPWV,uOrigin:o.flow===2?U.uBrain:U.uHeart,
       uFlowKind:{value:o.flow||0},uFlowCol:{value:flowCol},uHasAO:{value:o.ao?1:0},uKind:{value:o.kind||0},uFiber:{value:o.fiber||new THREE.Vector3(0,1,0)},uFibA:{value:o.fiberAttr?1:0},uRim:mat.userData.rim,uSSS:{value:o.sss||new THREE.Color(0,0,0)},uBun:{value:o.bun||new THREE.Vector3()},uFace:{value:o.face||new THREE.Vector4()},uCoat:U.uCoat,uCoatA:U.uCoatA,uCoatB:U.uCoatB});
     sh.uniforms.uBias={value:o.bias!==undefined?o.bias:o.musc?.004:o.flow?.002:0};Object.assign(sh.uniforms,MORPH_U(),{uBone:{value:o.kind===2?1:0}});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 uRootInv;uniform float uBias;attribute float aAO;attribute float aRig;attribute vec2 aSeg;attribute vec4 aFace;attribute vec3 aFiber;varying float vAO;varying vec3 vWPos;varying vec4 vFace;varying vec3 vFib;'+POSE_GLSL+MORPH_GLSL)
@@ -1121,7 +1147,7 @@ function tissue(mat,o){
         // but wins against anything just behind it (muscle over vessels and nerves, those over organs and bone)
         'if(uBias>0.0){vec4 tq_b=mvPosition;tq_b.xyz*=max(0.2,1.0-uBias/max(length(tq_b.xyz),1e-4));gl_Position=projectionMatrix*tq_b;}');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying float vAO;varying vec3 vWPos;varying vec4 vFace;varying vec3 vFib;uniform float uCoat;uniform vec4 uCoatA,uCoatB;uniform float uPeel,uPeelOn,uTime,uOn,uBeat,uPWV,uFlowKind,uHasAO,uKind,uFibA,uRim;uniform vec3 uOrigin,uFlowCol,uFiber,uSSS,uBun;uniform vec4 uFace;
+varying float vAO;varying vec3 vWPos;varying vec4 vFace;varying vec3 vFib;uniform float uDetail;uniform float uCoat;uniform vec4 uCoatA,uCoatB;uniform float uPeel,uPeelOn,uTime,uOn,uBeat,uPWV,uFlowKind,uHasAO,uKind,uFibA,uRim;uniform vec3 uOrigin,uFlowCol,uFiber,uSSS,uBun;uniform vec4 uFace;
 float tH=0.0;vec3 tFib=vec3(0.0,1.0,0.0);
 float tissueH(vec3 p){
   if(uKind<0.5) return 0.0;
@@ -1137,7 +1163,7 @@ float tissueH(vec3 p){
      .replace('#include <color_fragment>',`#include <color_fragment>
   if(uPeelOn>0.5&&uPeelOn<1.5&&vWPos.y>uPeel+0.012*sin(vWPos.x*85.0+vWPos.z*60.0)+0.005*sin(vWPos.z*190.0-vWPos.x*47.0)) discard;   // skin peel: cut away from the top down
   if(uPeelOn>1.5&&uPeel<50.0&&vWPos.y<uPeel-0.04) discard;   // muscle still under the skin is not drawn, so it can never poke through
-  tFib=uFibA>0.5?normalize(vFib+vec3(0.0,1e-5,0.0)):uFiber; tH=tissueH(vWPos); if(uKind>2.5&&uKind<3.5) diffuseColor.rgb*=1.0+tH*2500.0; else if(uKind>0.5&&uKind<1.5) diffuseColor.rgb*=1.0+tH*1500.0; else if(uKind>4.5) diffuseColor.rgb*=1.0+tH*5000.0;
+  tFib=uFibA>0.5?normalize(vFib+vec3(0.0,1e-5,0.0)):uFiber; tH=uDetail>0.5?tissueH(vWPos):0.0; if(uKind>2.5&&uKind<3.5) diffuseColor.rgb*=1.0+tH*2500.0; else if(uKind>0.5&&uKind<1.5) diffuseColor.rgb*=1.0+tH*1500.0; else if(uKind>4.5) diffuseColor.rgb*=1.0+tH*5000.0;
   if(uFace.w>1.5){ // hair cap: the hairline is baked per vertex (0.3 = the line), broken up a little so it isn't polygonal
     float edge=0.3+0.025*sin(vWPos.x*620.0+vWPos.z*480.0);
     if(vFace.w<edge) discard; }
@@ -1626,29 +1652,33 @@ function ensure(sex,sysId){
 }
 
 /* ================================================================ state + UI */
-const st={peel:0,sex:'male',sys:2,mode:'isolate',skin:0,skinOwn:1,mixOn:false,mix:new Set(),active:false,hgt:172,wgt:154,flow:true,sel:null,selSet:[],selPools:[],selEach:[],selGroup:null,slice:'off',slicePos:0,ready:false,gen:0};
+const st={peel:0,sex:'male',sys:2,mode:'isolate',skin:0,skinOwn:1,mixOn:false,mix:new Set(),lock:true,hgt:172,wgt:154,flow:true,sel:null,selSet:[],selPools:[],selEach:[],selGroup:null,slice:'off',slicePos:0,ready:false,gen:0};
 let bodyParts=[];const inScene=new Set();
-function attach(list){for(const p of list){if(inScene.has(p))continue;inScene.add(p);bodyRoot.add(p.mesh);bodyParts.push(p);}}
+function attach(list){for(const p of list){if(inScene.has(p))continue;inScene.add(p);bodyRoot.add(p.mesh);bodyParts.push(p);}if(list.some(p=>p.sys==='musc'||p.skin))setTimeout(muscleLayersIdle,600);}
 function detachAll(){for(const p of bodyParts)bodyRoot.remove(p.mesh);inScene.clear();bodyParts=[];}
 
 $('dial').innerHTML=SYSTEMS.map((s,i)=>`<button class="chip" data-i="${i}" style="--c:${s.color}" aria-pressed="false"><i></i><span>${s.name}</span></button>`).join('');
 /* Mix systems: off, a chip shows that one system (as before). On, chips switch systems on and off together;
    the last one switched on is the main system, whose facts, groups and colour the panel shows. */
 const actv=()=>{const s=new Set([SYSTEMS[st.sys].id]);if(st.mixOn)for(const x of st.mix)s.add(x);return s;};
+/* All systems is Mixed with every system ticked (one way of drawing, so the ticks always match the body) */
+const isAll=()=>st.mixOn&&st.mix.size>=SYSTEMS.length-1;
 /* Systems menu: Single (one system), Mixed (any set of systems together), All systems. "Faintly behind" is the old
    Layered view: the other systems show as faint ghosts. */
-function syncView(){const v=st.mode==='all'?'all':st.mixOn?'mixed':'single';
+function syncView(){const v=isAll()?'all':st.mixOn?'mixed':'single';
   $('viewSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
   $('faint').checked=st.mode==='layered';$('faintRow').hidden=v==='all';$('dial').classList.toggle('mixing',st.mixOn);
-  $('viewNote').textContent=v==='single'?'Tap a system to show it.':v==='mixed'?'Tap systems to add or remove them. The last one added is the main system for the info card.':'Every system is showing. Tap a system to choose which one the info card describes.';}
+  $('viewNote').textContent=v==='single'?'Tap a system to show it.':v==='mixed'?'Tap systems to add or remove them. The last one added is the main system for the info card.':'Every system is ticked. With the skin fully on you see the skin: slide Skin peel to look inside. Tap a system to choose which one the info card describes.';}
 function mixOff(){if(!st.mixOn)return;st.mixOn=false;st.mix.clear();syncView();renderInfo();}
 $('viewSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
-  if(v==='mixed'){st.mixOn=true;if(st.mode==='all')st.mode=$('faint').checked?'layered':'isolate';}
-  else{st.mixOn=false;st.mix.clear();st.mode=v==='all'?'all':($('faint').checked?'layered':'isolate');}
+  if(v==='all'){st.mixOn=true;st.mix=new Set(SYSTEMS.map(x=>x.id).filter(id=>id!==SYSTEMS[st.sys].id));st.mode='isolate';}
+  else if(v==='mixed'){if(isAll())st.mix.clear();st.mixOn=true;st.mode=$('faint').checked?'layered':'isolate';}
+  else{st.mixOn=false;st.mix.clear();st.mode=$('faint').checked?'layered':'isolate';}
   syncView();clearSel();renderInfo();refresh(false);});
-$('faint').onchange=()=>{if(st.mode==='all')return;st.mode=$('faint').checked?'layered':'isolate';refresh(false);};
+$('faint').onchange=()=>{if(isAll())return;st.mode=$('faint').checked?'layered':'isolate';refresh(false);};
 $('dial').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const i=+b.dataset.i,id=SYSTEMS[i].id;
   if(!st.mixOn){setSys(i);closeMenus();return;}
+  if(isAll()){if(i!==st.sys){st.mix.add(SYSTEMS[st.sys].id);st.mix.delete(id);setSys(i);}return;}   // All: a tap picks the main system
   const A=actv();
   if(!A.has(id)){st.mix.add(SYSTEMS[st.sys].id);st.mix.delete(id);setSys(i);}            // add it, and make it the main system
   else if(A.size>1){if(i===st.sys){const rest=[...st.mix],nm=rest.pop();st.mix.delete(nm);setSys(SYS[nm].i);}
@@ -1677,7 +1707,8 @@ $('sexHome').addEventListener('click',e=>{const b=e.target.closest('button');if(
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;
   if(e.key==='ArrowRight'){setSys((st.sys+1)%11);}else if(e.key==='ArrowLeft'){setSys((st.sys+10)%11);}
   else if(e.key==='+'||e.key==='='){zoomBy(.8);}else if(e.key==='-'||e.key==='_'){zoomBy(1.25);}
-  else if(e.key==='Escape'){if(st.active)setActive(false);else if(L.on)endLesson();else{clearSel();renderCard();}}});
+  else if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){setLock(!st.lock);}
+  else if(e.key==='Escape'){if(L.on)endLesson();else if(!zoomOut()){clearSel();renderCard();}}});
 /* Top-bar menus: one panel open at a time; tapping outside the bar or Esc closes it. */
 const MENUS={mbSection:'mSection',mbSystems:'mSystems',mbLearn:'mLearn',mbMore:'mMore'};let openMenu=null;
 function setMenu(id){if(id){if(TR.on)closeSysTour();if(L.on)endLesson();}   // opening any menu stops a running tour or lesson and its voice
@@ -1700,7 +1731,7 @@ function learnBtn(){let lab='Learn',val;
   $('sysTours').querySelectorAll('button[data-t]').forEach(b=>{const on=TR.on&&TR.id===b.dataset.t&&TR.mode===b.dataset.l;if((b.getAttribute('aria-current')==='true')!==on)b.setAttribute('aria-current',String(on));});
   $('lessonList').querySelectorAll('button[data-i]').forEach(b=>{const on=L.on&&L.i===+b.dataset.i&&(b.classList.contains('lstart')||(b.dataset.s!==undefined&&secsOf(LESSONS[L.i])[+b.dataset.s]&&secsOf(LESSONS[L.i])[+b.dataset.s].start<=L.step&&secsOf(LESSONS[L.i])[+b.dataset.s].end>=L.step));
     if((b.getAttribute('aria-current')==='true')!==on)b.setAttribute('aria-current',String(on));});}
-let menuT=0;function menuTick(now){if(now-menuT<400)return;menuT=now;try{sectionBtn();learnBtn();vitTick();if(st.ready&&!HINT.tried&&!TR.on&&!L.on){HINT.tried=true;tutAuto();}}catch(e){}}
+let menuT=0;function menuTick(now){if(now-menuT<400)return;menuT=now;try{sectionBtn();learnBtn();vitTick();zmTick();if(st.ready&&!HINT.tried&&!TR.on&&!L.on){HINT.tried=true;tutAuto();}}catch(e){}}
 for(const [b,m] of Object.entries(MENUS))$(b).onclick=()=>setMenu(openMenu===m?null:m);
 document.addEventListener('pointerdown',e=>{if(openMenu&&!e.target.closest('#topbar'))closeMenus();},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openMenu){e.stopImmediatePropagation();closeMenus();}},true);
@@ -1716,18 +1747,27 @@ $('moreSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(
   $('profileBox').hidden=b.dataset.v!=='profile';$('settingsBox').hidden=b.dataset.v!=='settings';});
 /* Profile: quiz scores are not shown since the quizzes were removed (round 1, Dec 2026). Saved scores (localStorage
    ca-best-<sex>-<system>-<group|part> and ca-best-tour-<pack>) are left in place for the multiple-choice rebuild. */
-/* Mouse and trackpad: the body is always ready, so dragging turns it straight away and the wheel scrolls the page.
-   Zoom with the + and − buttons or keys.
-   Touch: one finger scrolls the page; two fingers turn the body (slide) and zoom (pinch); a tap opens a part.
-   Double-tap the body for spin mode (one finger spins, two fingers zoom and slide the body); double-tap again to scroll. */
+/* Moving the body. The lock (top left of the body; on at every start, never remembered) decides what a finger does.
+   Touch, locked: one finger turns the body (with a little glide), two fingers pinch to zoom and twist or slide to turn,
+   three fingers (or the strip on the right edge) move it up and down. The page never scrolls from the body. Unlocked: one
+   finger scrolls the page; two fingers still turn and zoom. A tap opens a part, or zooms in (see tap to zoom).
+   Mouse: drag turns; right-drag or Shift+drag moves the body up and down; the wheel zooms while locked and scrolls the
+   page while unlocked (Ctrl + wheel always zooms). L toggles the lock. OrbitControls is used only for the mouse drag. */
 if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.body.classList.add('mouse');
+controls.enablePan=false;controls.enableZoom=false;
+const MP={id:null,y:0};
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'){document.body.classList.add('mouse');controls.enabled=true;controls.enableZoom=false;}
-  else{controls.enabled=st.active;controls.enableZoom=true;}},true);
+  if(e.pointerType==='mouse'){document.body.classList.add('mouse');
+    if(e.button===2||(e.button===0&&e.shiftKey)){MP.id=e.pointerId;MP.y=e.clientY;controls.enabled=false;try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}}
+    else controls.enabled=true;}
+  else{controls.enabled=false;if(st.lock)try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}}},true);
+renderer.domElement.addEventListener('pointermove',e=>{if(MP.id!==e.pointerId)return;panY(e.clientY-MP.y);MP.y=e.clientY;});
+{const end=e=>{if(MP.id===e.pointerId){MP.id=null;controls.enabled=true;}};renderer.domElement.addEventListener('pointerup',end);renderer.domElement.addEventListener('pointercancel',end);}
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());   // the right button moves the body
 function zoomBy(f){tween=null;const d=camera.position.clone().sub(controls.target),L=THREE.MathUtils.clamp(d.length()*f,controls.minDistance,controls.maxDistance);
   camera.position.copy(controls.target).addScaledVector(d.normalize(),L);controls.update();}
-// Ctrl + mouse wheel (and a laptop pinch, which arrives the same way) zooms the body; the wheel alone still scrolls the page
-renderer.domElement.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomBy(Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0025));},{passive:false});
+// the wheel zooms the body while it is locked; unlocked, the wheel scrolls the page and Ctrl + wheel (or a laptop pinch, which arrives the same way) zooms
+renderer.domElement.addEventListener('wheel',e=>{if(!e.ctrlKey&&!st.lock)return;e.preventDefault();zoomBy(Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0025));},{passive:false});
 function setSys(i){evoFx(null);VIEW.s=null;if(TR.on)closeSysTour('drop');if(L.on)endLesson('drop');st.sys=i;clearSel();refresh(true);}
 /* Tours and guided lessons show one system alone. The view you had before (body, systems, mix, skin, cut, vitals and
    camera) is kept here and put back when the tour or lesson ends. Choosing a
@@ -1739,7 +1779,7 @@ function restoreView(){const v=VIEW.s;VIEW.s=null;if(!v)return;
   if(st.sex!==v.sex){TR.switching=true;$('sexSeg').querySelector(`[data-v="${v.sex}"]`).click();TR.switching=false;}
   if(st.hgt!==v.hgt||st.wgt!==v.wgt){st.hgt=v.hgt;st.wgt=v.wgt;$('hgt').value=v.hgt;$('wgt').value=v.wgt;applyBuild();}
   Object.assign(st,{sys:v.sys,mode:v.mode,mixOn:v.mixOn,mix:new Set(v.mix),skin:v.skin,skinOwn:v.skinOwn,peel:v.peel});
-  $('peel').value=v.peel;$('peelTxt').textContent=PEEL_TXT[v.peel]||PEEL_TXT[0];
+  setPeel(v.peel,false,true);
   st.slice=v.slice;st.slicePos=v.slicePos;$('slice').value=v.slice;$('slicePos').value=v.slicePos;$('slicePos').disabled=v.slice==='off';
   if(phys.scn!==v.scn){phys.scn=st.scn=v.scn;$('scnSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v.scn)));}
   syncView();skinSlider();clearSel();renderCard();renderInfo();refresh(false);updateSlice();flyTo(v.tgt,v.cam,.9);}
@@ -1750,11 +1790,12 @@ async function refresh(fly){
   const need=new Set(['integ',...A]);if(st.mode!=='isolate')SYSTEMS.forEach(s=>need.add(s.id));if(A.has('integ')&&st.skinOwn<1)need.add('musc');
   try{
     const hit=r=>r[3]&&r[3].split(',').some(x=>A.has(x));
-    const homes=new Set(['integ',...A]);const own=await manifest(sex);own.parts.forEach(r=>{if(hit(r))homes.add(r[2]);});
-    if(sex==='female'){const mm=await manifest('male');mm.parts.forEach(r=>{if(hit(r)&&FILL[r[2]])homes.add(r[2]);});}
+    const big=A.size>3,first0=big?new Set([SYSTEMS[st.sys].id]):A;   // many systems: the main one first, the rest one at a time after it
+    const homes=new Set(['integ',...first0]);const own=await manifest(sex);own.parts.forEach(r=>{if(r[3]&&r[3].split(',').some(x=>first0.has(x)))homes.add(r[2]);});
+    if(sex==='female'&&!big){const mm=await manifest('male');mm.parts.forEach(r=>{if(hit(r)&&FILL[r[2]])homes.add(r[2]);});}
     const first=await Promise.all([...homes].map(h=>ensure(sex,h)));if(gen!==st.gen)return;
     first.forEach(attach);apply();updateSlice();renderGroups();if(fly)focusSystem();st.ready=true;
-    for(const s of [...need].filter(s=>!homes.has(s))){const l=await ensure(sex,s);if(gen!==st.gen)return;attach(l);apply();updateSlice();}
+    for(const s of [...need].filter(s=>!homes.has(s))){const l=await ensure(sex,s);if(gen!==st.gen)return;attach(l);apply();updateSlice();if(big)await new Promise(r=>setTimeout(r,30));}
   }catch(e){console.error(e);$('err').hidden=false;$('err').textContent='The anatomy files did not load ('+e.message+'). Check your connection, then choose the system again.';}
 }
 const visibleIn=(p,cur)=>p.sys===cur||p.also.includes(cur);
@@ -1764,21 +1805,20 @@ function apply(){const A=actv();let tris=0;if(st.peel&&A.has('musc'))muscleLayer
   const fades=p=>p.sys==='integ'&&p.mat.userData.tissue&&p.mat.userData.tissue.peel;   // skin, hair, lips, breast fat
   let shellOn=false;
   for(const p of bodyParts){let o=0,pick=false;
-    if(inA(p)){o=p.glass&&st.mode!=='all'?.42:1;pick=true;if(st.peel&&A.has('musc')&&p.sys==='musc'&&p.layer<st.peel){o=0;pick=false;}
+    if(inA(p)){o=p.glass&&!isAll()?.42:1;pick=true;if(st.peel&&A.has('musc')&&p.sys==='musc'&&p.layer!==undefined){const k=peelO(p.layer,st.peel);if(k<1){o*=k;pick=k>.5;}}
       if(peeled&&fades(p)){o=st.skinOwn;pick=false;}}   // skin system: Skin peel fades the skin out as the muscles underneath come in
     else if(peeled&&p.sys==='musc'){o=1;pick=true;}            // ...every muscle is there under the fading skin
     else if(p.skin)o=(p.shell||st.skin>.25)?st.skin:0;
-    else if(st.mode==='all'){o=1;pick=true;}
     else if(st.mode==='layered')o=.07;
     if(skinFull&&!(p.sys==='integ'&&(p.shell||p.eye))){o=0;pick=false;}   // the skin is fully on: nothing under it is drawn at all
     if(st.fxOnly&&o>0&&inA(p)&&!st.fxOnly(p)){o=0;pick=false;}   // a moving lesson can show just the pieces it needs
     if(COAT.on&&/^(hair|ponytail|eyebrow|pubic hair)/i.test(p.name)){o=0;pick=false;}   // the chimpanzee has its own coat
     if(st.spot&&st.spotEye&&p.faceSheet&&!st.spot.has(p)){o=0;pick=false;}   // eye-muscle stops: the face muscles in front of the eye are taken away so the muscles in the socket show
     if(st.spot&&o>0&&!st.spot.has(p)&&!p.shell&&!p.eye){o=Math.min(o,.07);pick=false;}   // tour spotlight: what the stop is not about fades to a faint outline
-    const m=p.mat,tr=o<.999;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true;}m.opacity=o;m.depthWrite=!tr;
+    const m=p.mat,tr=o<.999;if(m.transparent!==tr)m.transparent=tr;m.opacity=o;m.depthWrite=!tr;   // (see-through is not part of the shader, so no rebuild: a fading layer of muscles never stalls)
     p.mesh.visible=o>.004;p.mesh.userData.pick=pick;if(p.mesh.visible)tris+=p.tris;if((p.shell||p.eye)&&p.mesh.visible)shellOn=true;
     if(p.pre)p.pre.visible=tr&&p.mesh.visible;if(p.shell)m.userData.rim.value=tr?.5:0;useMat(p);}
-  skinLayerOn=shellOn;
+  skinLayerOn=shellOn;U.uDetail.value=A.size>=4?0:1;   // many systems at once: plain surfaces, no fine fibre and grain detail
   $('tris').textContent=(tris/1e6).toFixed(2)+' M triangles shown';LBL.dirty=true;
   updateFillNote();updateAnimTargets();}
 /* Height and weight. The whole body sits in one group (bodyRoot); the sliders only stretch that group, so the phone
@@ -1807,10 +1847,10 @@ function updateFillNote(){const cur=SYSTEMS[st.sys].id,n=$('fillnote');
   const t=st.sex==='female'?msg:male;n.hidden=!t;if(t)n.textContent=t;}
 
 function renderInfo(){const s=SYSTEMS[st.sys];document.documentElement.style.setProperty('--sys',s.color);
-  $('sysIdx').textContent=st.mixOn&&st.mix.size?(st.mix.size+1)+' systems mixed · main':String(st.sys+1).padStart(2,'0')+' / 11';$('sysTitle').textContent=s.name;$('sysJob').textContent=s.job;
+  $('sysIdx').textContent=isAll()?'All 11 systems · main':st.mixOn&&st.mix.size?(st.mix.size+1)+' systems mixed · main':String(st.sys+1).padStart(2,'0')+' / 11';$('sysTitle').textContent=s.name;$('sysJob').textContent=s.job;
   const A=actv();$('dial').querySelectorAll('.chip').forEach((b,i)=>{b.setAttribute('aria-pressed',A.has(SYSTEMS[i].id));b.classList.toggle('main',st.mixOn&&i===st.sys);});
   $('peelCtl').hidden=!A.has('musc');skinSlider();
-  $('mbSysTxt').textContent=st.mode==='all'?'All systems':st.mixOn&&st.mix.size?(st.mix.size+1)+' systems':s.name;$('sysCardName').textContent=s.name;
+  $('mbSysTxt').textContent=isAll()?'All systems':st.mixOn&&st.mix.size?(st.mix.size+1)+' systems':s.name;$('sysCardName').textContent=s.name;
   $('sysSummary').textContent=s.summary;$('facts').innerHTML=s.facts.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('');
   $('plist').innerHTML='<span class="note">Loading structures…</span>';renderCard();}
 let groupList=[];
@@ -1846,7 +1886,7 @@ function selectPart(p,fly){if(!p){clearSel();renderCard();return;}
   if(fly)fit([p]);}
 // a pack can add a line to the card of a part you tap (the gut microbiome pack says which microbes live there)
 function packNotes(p,g){let s='';for(const pk of PACKS.values())if(pk.loaded&&typeof pk.partNote==='function'){try{const x=pk.partNote({name:p.name,sys:p.sys,group:g?g.label:''});if(x)s+=' '+x;}catch(e){}}return s;}
-function renderCard(){const s=st.sel;if(!$('tutor').hidden)tutorCtxLine();$('card').hidden=!s;if(!s)return;$('cardTag').textContent=s.tag;$('cardName').textContent=s.title;$('cardDesc').textContent=s.desc;$('cardSrc').textContent=s.src;
+function renderCard(){const s=st.sel;if(!$('tutor').hidden)tutorCtxLine();$('card').hidden=!s||!!s.quiet;if(!s||s.quiet)return;$('cardTag').textContent=s.tag;$('cardName').textContent=s.title;$('cardDesc').textContent=s.desc;$('cardSrc').textContent=s.src;
   const f=$('cardFacts');f.hidden=!s.mf;f.innerHTML=s.mf?['Origin','Insertion','Action','Nerve'].map((k,i)=>`<div><dt>${k}</dt><dd>${s.mf[i]}</dd></div>`).join(''):'';}
 
 /* search */
@@ -1945,33 +1985,65 @@ function updateSlice(){const v=st.slicePos,on=st.slice!=='off';
 /* picking */
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let downAt=null,hoverPending=null,lastHover=0;
 function pickAt(cx,cy){const r=renderer.domElement.getBoundingClientRect();mouse.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);
-  ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(bodyParts.filter(p=>p.mesh.visible&&p.mesh.userData.pick).map(p=>p.mesh),false);
-  for(const h of hits){if(st.slice!=='off'&&plane.distanceToPoint(h.point)<0)continue;return h.object.userData.part;}return null;}
+  ray.setFromCamera(mouse,camera);ray.layers.enableAll();   // the skin and eyes are drawn on their own layer (see drawScene); a tap must find them too
+  const hits=ray.intersectObjects(bodyParts.filter(p=>p.mesh.visible&&p.mesh.userData.pick).map(p=>p.mesh),false);
+  for(const h of hits){if(st.slice!=='off'&&plane.distanceToPoint(h.point)<0)continue;pickAt.pt=h.point;return h.object.userData.part;}return null;}
 renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||e.buttons)return;hoverPending=[e.clientX,e.clientY];});
 renderer.domElement.addEventListener('pointerleave',()=>{$('tip').hidden=true;hoverPending=null;});
 renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];$('tip').hidden=true;});
-renderer.domElement.addEventListener('pointercancel',()=>{downAt=null;});   // the page scrolled instead (scroll mode)
-renderer.domElement.addEventListener('pointerup',e=>{if(!downAt)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;if(moved>5)return;
-  if(e.pointerType==='mouse'){bodyTap(e.clientX,e.clientY);return;}
-  if(TT.multi)return;hintDone();   // the lift of a two-finger turn or pinch is not a tap
-  // touch: a second tap soon after, close by, is a double tap (spin mode on or off); a single tap opens the part after a short wait
-  const now=performance.now(),x=e.clientX,y=e.clientY;
-  if(TAP.t&&now-TAP.t<320&&Math.hypot(x-TAP.x,y-TAP.y)<40){clearTimeout(TAP.h);TAP.t=0;setActive(!st.active);return;}
-  TAP.t=now;TAP.x=x;TAP.y=y;clearTimeout(TAP.h);TAP.h=setTimeout(()=>{TAP.t=0;bodyTap(x,y);},300);});
-const TAP={t:0,x:0,y:0,h:0};
-function bodyTap(x,y){selectPart(pickAt(x,y),false);}
-/* Two fingers on the body while scrolling is on: slide to turn it, pinch to zoom. One finger is left to the page. */
-const TT={multi:false,mid:null,d:0},tSph=new THREE.Spherical();
-const tMid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2],tDist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+renderer.domElement.addEventListener('pointercancel',()=>{downAt=null;});
+// mouse: a click that did not move opens the part (touch taps are found by the gesture code below)
+renderer.domElement.addEventListener('pointerup',e=>{if(!downAt)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;
+  if(moved>5||e.pointerType!=='mouse'||e.button!==0)return;bodyTap(e.clientX,e.clientY);});
+function bodyTap(x,y){if(zoomTap(x,y))return;zmLblOff();selectPart(pickNear(x,y),false);}
+// a fingertip is wide: a tap just beside a thin bone or vessel still finds it (the nearest hit within about 20 px)
+function pickNear(x,y){let p=pickAt(x,y);for(let r=8;!p&&r<=20;r+=12)for(let k=0;k<8&&!p;k++)p=pickAt(x+r*Math.cos(k*Math.PI/4),y+r*Math.sin(k*Math.PI/4));return p;}
+/* Touch gestures on the body (see the lock above). Why the body used to let go mid-drag: the canvas allowed the browser
+   to pan (touch-action pan-x pan-y), so Chrome could take a one-finger drag for a page scroll and cancel it, and the
+   double-tap spin mode flipped that setting on and off, even mid-gesture. Now, while locked, the canvas takes every
+   touch (touch-action none, pointer capture), the gesture is our own (OrbitControls is off for touch), and each change
+   in the number of fingers starts the gesture again from where the fingers are, so adding or lifting a finger never
+   makes the body jump. A finger that moves more than 8 px is a drag, never a tap. */
+const GX={n:0,c:null,d:0,a:0,start:null,t0:0,moved:false,multi:false,vx:0,vy:0,lt:0,inert:false},tSph=new THREE.Spherical();
+const tCen=t=>{let x=0,y=0;for(let i=0;i<t.length;i++){x+=t[i].clientX;y+=t[i].clientY;}return [x/t.length,y/t.length];},
+  tDist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),tAng=t=>Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX);
 function orbitBy(dTh,dPh){tween=null;const off=camera.position.clone().sub(controls.target);tSph.setFromVector3(off);tSph.theta+=dTh;tSph.phi=THREE.MathUtils.clamp(tSph.phi+dPh,.02,Math.PI-.02);
   off.setFromSpherical(tSph);camera.position.copy(controls.target).add(off);camera.lookAt(controls.target);controls.update();}
-renderer.domElement.addEventListener('touchstart',e=>{hintDone();if(e.touches.length<2)return;TT.multi=true;downAt=null;clearTimeout(TAP.h);TAP.t=0;
-  if(!st.active){TT.mid=tMid(e.touches);TT.d=tDist(e.touches);}},{passive:true});
-renderer.domElement.addEventListener('touchmove',e=>{if(st.active||e.touches.length<2||!TT.mid)return;if(e.cancelable)e.preventDefault();
-  const m=tMid(e.touches),d=tDist(e.touches),h=renderer.domElement.clientHeight||1;
-  orbitBy(-2*Math.PI*(m[0]-TT.mid[0])/h,-2*Math.PI*(m[1]-TT.mid[1])/h);if(TT.d>8&&d>8)zoomBy(TT.d/d);TT.mid=m;TT.d=d;},{passive:false});
-const tEnd=e=>{if(e.touches.length<2)TT.mid=null;if(!e.touches.length)setTimeout(()=>{TT.multi=false;},0);};
-renderer.domElement.addEventListener('touchend',tEnd,{passive:true});renderer.domElement.addEventListener('touchcancel',tEnd,{passive:true});
+// move the body up or down the screen by dy pixels (it follows the finger), from the top of the head to the feet and no further
+function panY(dy){if(!dy)return;tween=null;const h=renderer.domElement.clientHeight||1,dist=camera.position.distanceTo(controls.target),w=dy*2*dist*Math.tan(camera.fov*Math.PI/360)/h,
+  top=(LMK[st.sex].top+.05)*bodyRoot.scale.y,ny=THREE.MathUtils.clamp(controls.target.y+w,0,top),k=ny-controls.target.y;controls.target.y=ny;camera.position.y+=k;controls.update();}
+function gxAnchor(t){GX.n=t.length;GX.c=tCen(t);if(t.length>=2){GX.d=tDist(t);GX.a=tAng(t);}}
+const cv=renderer.domElement;
+cv.addEventListener('touchstart',e=>{hintDone();GX.inert=false;const t=e.touches;
+  if(t.length===1){GX.start=[t[0].clientX,t[0].clientY];GX.t0=performance.now();GX.moved=false;GX.multi=false;GX.vx=GX.vy=0;}else GX.multi=true;
+  gxAnchor(t);},{passive:true});
+cv.addEventListener('touchmove',e=>{const t=e.touches;if(!t.length)return;
+  if(!st.lock&&t.length<2){if(GX.start&&Math.hypot(t[0].clientX-GX.start[0],t[0].clientY-GX.start[1])>8)GX.moved=true;return;}   // unlocked: one finger belongs to the page
+  if(e.cancelable)e.preventDefault();
+  if(t.length!==GX.n){gxAnchor(t);return;}
+  const c=tCen(t);
+  if(!GX.moved){if(t.length===1&&GX.start&&Math.hypot(c[0]-GX.start[0],c[1]-GX.start[1])<=8)return;GX.moved=true;GX.c=c;GX.lt=performance.now();return;}
+  const h=cv.clientHeight||1,k=2*Math.PI/h,dx=c[0]-GX.c[0],dy=c[1]-GX.c[1],now=performance.now();
+  if(t.length===1){orbitBy(-dx*k,-dy*k);const dt=Math.max(4,now-GX.lt);GX.vx=GX.vx*.5+dx/dt*.5;GX.vy=GX.vy*.5+dy/dt*.5;GX.lt=now;}
+  else if(t.length===2){const d=tDist(t),a=tAng(t);let da=a-GX.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+    orbitBy(-dx*k-da,-dy*k);if(GX.d>8&&d>8)zoomBy(GX.d/d);GX.d=d;GX.a=a;}   // slide or twist turns, pinch zooms
+  else panY(dy);   // three fingers: up and down
+  GX.c=c;},{passive:false});
+function gxEnd(e,cancel){const t=e.touches;
+  if(t.length){gxAnchor(t);return;}   // a finger lifted and others stay: carry on from where they are
+  const now=performance.now(),s=GX.start,tap=!cancel&&!GX.multi&&!GX.moved&&s&&now-GX.t0<600;
+  if(!cancel&&st.lock&&GX.moved&&!GX.multi&&now-GX.lt<120&&Math.hypot(GX.vx,GX.vy)>.08)GX.inert=true;   // let go while moving: glide
+  GX.n=0;GX.start=null;
+  if(tap){if(e.cancelable)e.preventDefault();bodyTap(s[0],s[1]);}}
+cv.addEventListener('touchend',e=>gxEnd(e,false),{passive:false});cv.addEventListener('touchcancel',e=>gxEnd(e,true),{passive:true});
+// the glide after a one-finger spin, slowing to a stop (every frame)
+function gxTick(dt){if(!GX.inert)return;if(tween||GX.n){GX.inert=false;return;}const k=2*Math.PI/(cv.clientHeight||1),f=dt*1000;
+  orbitBy(-GX.vx*f*k,-GX.vy*f*k*.4);const dec=Math.exp(-dt*4);GX.vx*=dec;GX.vy*=dec;if(Math.hypot(GX.vx,GX.vy)<.015)GX.inert=false;}
+// the strip on the right edge: drag it with one finger to move the body up and down (for phones where three fingers take a screenshot)
+{const ps=$('panStrip');let id=null,y=0;
+  ps.addEventListener('pointerdown',e=>{id=e.pointerId;y=e.clientY;GX.inert=false;ps.classList.add('on');try{ps.setPointerCapture(id);}catch(_){}e.preventDefault();});
+  ps.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;panY(e.clientY-y);y=e.clientY;});
+  const end=e=>{if(e.pointerId===id){id=null;ps.classList.remove('on');}};ps.addEventListener('pointerup',end);ps.addEventListener('pointercancel',end);}
 /* the first time on a touch screen, a short hint over the body says how to turn it */
 const HINT={on:false,h:0};
 function hintShow(){let seen=false;try{seen=!!localStorage.getItem('ca-touchhint');}catch(e){}if(seen||!PHONE||HINT.on)return;HINT.on=true;$('gHint').hidden=false;
@@ -1991,9 +2063,10 @@ const TUT_STEPS=[
  {q:'#skin',up:'.ctl',t:'Skin peel',p:'With the skin showing, slide to fade it away and see what lies underneath. In the other systems, the same slider shows the outline of the skin over them.'},
  {q:'#slice',up:'.ctl',t:'Cross section',p:'Pick a cutting direction (front to back, side to side, or across), then slide to move the cut through the body and look inside.'},
  {q:'#hgt',up:'.ctl',t:'Height and weight',p:'Slide to make the body taller, shorter, lighter or heavier. Reset puts it back.'},
- {q:'#stage',t:'Tap a part',p:'Tap any part of the body to open its card under the body, with its name and what it does.'},
- {q:'#turnBtn',mq:'#stage',t:'Moving the body',p:'One finger scrolls the page. Two fingers on the body turn it (slide) and zoom (pinch). Double-tap the body for spin mode, where one finger spins it; double-tap again to scroll.',
-  pm:'Drag the body to turn it. Hold Ctrl and turn the mouse wheel to zoom, or press the + and − keys. The wheel on its own scrolls the page.'},
+ {q:'#stage',t:'Tap to zoom in',p:'Tap an area of the body (a hand, a knee, the face) and the view flies in to it. Tap again to go closer, then tap a part to open its card under the body. Zoom out steps back.',
+  pm:'Click an area of the body (a hand, a knee, the face) and the view flies in to it. Click again to go closer, then click a part to open its card under the body. Zoom out (or Esc) steps back.'},
+ {q:'#lockBtn',t:'Moving the body',p:'The lock is on when the app opens, so your fingers move the body: one finger turns it, two fingers pinch to zoom and twist to turn, and three fingers (or the strip on the right edge) slide it up and down. Tap the lock to unlock it, and one finger scrolls the page again.',
+  pm:'Drag the body to turn it; right-drag or Shift+drag moves it up and down. While the lock is on, the mouse wheel zooms; unlock it (or press L) and the wheel scrolls the page. Ctrl + wheel and the + and − keys always zoom.'},
  {t:'You\'re ready',p:'You can replay this tutorial any time: three-dot menu › Settings › Replay tutorial.'}];
 function tutSeen(){try{return !!localStorage.getItem('ca-tutorial');}catch(e){return false;}}
 function tutAuto(){if(!tutSeen())setTimeout(()=>{if(!GUIDE.on&&!tutSeen()&&!TR.on&&!L.on)tutStart();},700);}
@@ -2030,14 +2103,11 @@ function tutPlace(){const s=TUT_STEPS[GUIDE.i],e=tutTarget(s),h=GUIDE.el.querySe
 function tutEnd(){if(!GUIDE.on)return;GUIDE.on=false;GUIDE.el.hidden=true;}
 $('tutReplay').addEventListener('click',()=>{closeMenus();scrollTo(0,0);setTimeout(tutStart,150);});
 controls.addEventListener('start',()=>{tween=null;});
-/* Spin / scroll mode on touch. Scroll mode (the start): one finger on the body scrolls the page, two fingers turn and zoom it.
-   Double-tap the body (or the mode button) for spin mode: one finger spins it, two fingers zoom and slide it.
-   Double-tap again, the mode button, tapping outside the body, or Esc goes back to scroll mode. */
-function setActive(on){st.active=on;controls.enabled=on;stage.classList.toggle('active',on);renderer.domElement.style.touchAction=on?'none':'pan-x pan-y';
-  $('turnBtn').setAttribute('aria-pressed',String(on));
-  $('turnTxt').textContent=on?'Spin mode · one finger spins · double-tap to scroll':'Two fingers turn and zoom · double-tap for one-finger spin';}
-$('turnBtn').onclick=e=>{e.stopPropagation();setActive(!st.active);};
-document.addEventListener('pointerdown',e=>{if(st.active&&!stage.contains(e.target))setActive(false);},true);
+/* The lock (top left of the body). On at every start and never remembered, so dragging the body moves it straight away. */
+function setLock(on){st.lock=on;stage.classList.toggle('unlocked',!on);if(!on)GX.inert=false;const b=$('lockBtn');b.setAttribute('aria-pressed',String(on));
+  b.setAttribute('aria-label',on?'Body locked: fingers on the body move it. Press to unlock and scroll the page':'Body unlocked: one finger scrolls the page. Press to lock');
+  b.title=on?'Locked: dragging moves the body (L)':'Unlocked: one finger scrolls the page (L)';}
+$('lockBtn').onclick=e=>{e.stopPropagation();setLock(!st.lock);};setLock(true);
 function doHover(now){if(!hoverPending||now-lastHover<80)return;lastHover=now;const [x,y]=hoverPending;hoverPending=null;const p=pickAt(x,y),tip=$('tip');
   if(p){const r=stage.getBoundingClientRect();tip.hidden=false;tip.textContent=p.name;tip.style.left=(x-r.left)+'px';tip.style.top=(y-r.top)+'px';renderer.domElement.style.cursor='pointer';}
   else{tip.hidden=true;renderer.domElement.style.cursor='grab';}}
@@ -2119,7 +2189,7 @@ function drawVitals(dt){vitT+=dt;if(vitT<.25)return;vitT=0;
 /* the vitals box: minimise it to a small heart that beats at the current heart rate (remembered on this device);
    during tours it steps aside on its own. While hidden, its numbers and trace are not redrawn, which saves the phone work. */
 let vitMin=false;try{vitMin=localStorage.getItem('ca-vitals')==='min';}catch(e){}
-function setVitMin(v){vitMin=v;document.querySelector('.vitals').classList.toggle('min',v);try{localStorage.setItem('ca-vitals',v?'min':'open');}catch(e){}if(!v)vitT=1;}
+function setVitMin(v){vitMin=v;document.querySelector('.vitals').classList.toggle('min',v);stage.classList.toggle('vitmin',v);try{localStorage.setItem('ca-vitals',v?'min':'open');}catch(e){}if(!v)vitT=1;}
 $('vMin').onclick=()=>setVitMin(true);$('vHeart').onclick=()=>setVitMin(false);setVitMin(vitMin);
 const vitHidden=()=>vitMin||stage.classList.contains('touring');
 function vitTick(){stage.classList.toggle('touring',!!TR.on);const b=(60/Math.max(30,V.hr)).toFixed(2)+'s';if($('vHeart').style.getPropertyValue('--beat')!==b)$('vHeart').style.setProperty('--beat',b);}
@@ -2232,7 +2302,7 @@ function renderLessons(){$('lessonList').innerHTML=LESSONS.map((l,i)=>{const S=s
   <div class="lparts">${S.map((s,j)=>`<button data-i="${i}" data-s="${j}" aria-label="Play part ${j+1}, ${s.title}">▶ ${j+1}. ${s.title}<small>${s.end-s.start+1} stop${s.end>s.start?'s':''} · ${tourLen(s.end-s.start+1)}</small></button>`).join('')}</div></div>`;}).join('');}
 renderLessons();
 $('lessonList').addEventListener('click',e=>{const b=e.target.closest('button');if(b)startLesson(+b.dataset.i,b.dataset.s!==undefined?+b.dataset.s:0);});
-function startLesson(i,sec=0){evoFx(null);spReset();saveView();closeSysTour('keep');fxEnd();mixOff();st.skin=0;st.skinOwn=1;st.peel=0;skinSlider();const les=LESSONS[i];Object.assign(L,{on:true,i,step:secsOf(les)[sec].start,autoT:0,speaking:false});
+function startLesson(i,sec=0){evoFx(null);spReset();saveView();closeSysTour('keep');fxEnd();mixOff();st.skin=0;st.skinOwn=1;setPeel(0,false,true);skinSlider();const les=LESSONS[i];Object.assign(L,{on:true,i,step:secsOf(les)[sec].start,autoT:0,speaking:false});
   st.mode='isolate';syncView();apply();unlockVoice();syncLessonVoice();fxStart(les);
   if(les.scn){phys.scn=st.scn=les.scn;$('scnSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===les.scn)));}
   $('lesson').hidden=false;showStep();}
@@ -2809,19 +2879,60 @@ function muscleFacts(name){const n=name.toLowerCase().replace(/^(left|right)\s+/
    binned into superficial, intermediate, deep and deepest */
 function worldPts(p,step){const a=p.mesh.geometry.attributes.position,M=p.mesh.userData.base,v=new THREE.Vector3(),out=[];
   for(let i=0;i<a.count;i+=step){v.set(a.getX(i),a.getY(i),a.getZ(i)).applyMatrix4(M);out.push(v.x,v.y,v.z);}return out;}
-function muscleLayers(){const all=bodyParts.filter(p=>p.sys==='musc');if(!all.length||all.every(p=>p.layer!==undefined))return;
-  const skin=bodyParts.find(p=>p.skin&&/^skin/i.test(p.name));if(!skin)return;
-  const C=.02,grid=new Map(),key=(i,j,k)=>i+','+j+','+k,S=worldPts(skin,1);
+// the skin as a grid of points, built once per skin, for the distance sums below
+function mlCtx(skin){if(skin.mlCtx)return skin.mlCtx;const C=.02,grid=new Map(),key=(i,j,k)=>i+','+j+','+k,S=worldPts(skin,1);
   for(let n=0;n<S.length;n+=3){const k=key(Math.floor(S[n]/C),Math.floor(S[n+1]/C),Math.floor(S[n+2]/C));let c=grid.get(k);if(!c)grid.set(k,c=[]);c.push(n);}
   const near=(x,y,z)=>{const i=Math.floor(x/C),j=Math.floor(y/C),k=Math.floor(z/C);let best=1e9;
     for(let r=0;r<=3;r++){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let c=-r;c<=r;c++){if(Math.max(Math.abs(a),Math.abs(b),Math.abs(c))!==r)continue;
       const L=grid.get(key(i+a,j+b,k+c));if(!L)continue;for(const n of L){const d=(S[n]-x)**2+(S[n+1]-y)**2+(S[n+2]-z)**2;if(d<best)best=d;}}
       if(best<(r*C)**2)break;}return Math.sqrt(best);};
-  for(const p of all){const P=worldPts(p,Math.max(1,Math.floor(p.mesh.geometry.attributes.position.count/160))),d=[];
-    for(let n=0;n<P.length;n+=3)d.push(near(P[n],P[n+1],P[n+2]));d.sort((a,b)=>a-b);const q=d[Math.floor(d.length*.08)]||0;
-    p.depth=q;p.layer=q<.0125?0:q<.021?1:q<.031?2:3;}}
-const PEEL_TXT=['all showing','outer layer peeled','two layers peeled','deepest only'];
-$('peel').oninput=e=>{st.peel=+e.target.value;$('peelTxt').textContent=PEEL_TXT[st.peel];if(st.peel)muscleLayers();clearSel();renderCard();apply();};
+  return skin.mlCtx={near};}
+function mlOne(p,ctx){const P=worldPts(p,Math.max(1,Math.floor(p.mesh.geometry.attributes.position.count/160))),d=[];
+  for(let n=0;n<P.length;n+=3)d.push(ctx.near(P[n],P[n+1],P[n+2]));d.sort((a,b)=>a-b);const q=d[Math.floor(d.length*.08)]||0;
+  p.depth=q;p.layer=q<.0125?0:q<.021?1:q<.031?2:3;}
+const mlSkin=()=>bodyParts.find(p=>p.skin&&/^skin/i.test(p.name));
+// now, for any muscle still without a layer (normally they are all done ahead of time, below)
+function muscleLayers(){const all=bodyParts.filter(p=>p.sys==='musc'&&p.layer===undefined);if(!all.length)return;const skin=mlSkin();if(!skin)return;
+  const ctx=mlCtx(skin);for(const p of all)mlOne(p,ctx);}
+/* Ahead of time: once the muscles (and the skin) are in, their layers are worked out a few at a time in idle moments,
+   so the first move of the slider never freezes the page. */
+let mlBusy=false;
+function muscleLayersIdle(){if(mlBusy)return;const skin=mlSkin();if(!skin||!bodyParts.some(p=>p.sys==='musc'&&p.layer===undefined))return;mlBusy=true;
+  const ric=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:1000}):f=>setTimeout(()=>f({timeRemaining:()=>8,didTimeout:false}),40);
+  let ctx=null,todo=null;
+  const step=dl=>{try{if(!ctx){ctx=mlCtx(skin);ric(step);return;}   // the skin grid on its own slice
+      if(!todo)todo=bodyParts.filter(p=>p.sys==='musc'&&p.layer===undefined);
+      const t0=performance.now();while(todo.length&&(dl.timeRemaining()>2||performance.now()-t0<6))mlOne(todo.pop(),ctx);
+      if(todo.length)ric(step);else{mlBusy=false;mlWarm();muscleLayersIdle();}}catch(e){mlBusy=false;}};
+  ric(step);}
+// a muscle that fades is drawn with its own material, not the shared one; getting those ready now, in idle time, keeps the first peel smooth
+function mlWarm(){const L=bodyParts.filter(p=>p.sys==='musc'&&p.pool&&p.mesh.visible&&p.mesh.material===p.pool&&!p.mat.userData.warm);if(!L.length)return;
+  for(const p of L)p.mesh.material=p.mat;try{renderer.compile(scene,camera);}catch(e){}for(const p of L){p.mat.userData.warm=1;useMat(p);}}
+/* The muscle-layer slider runs from 0 to 3 in small steps. Each layer fades out across its own third of the track
+   (outer layer 0→1, second 1→2, third 2→3; the deepest stays), so a layer comes away gradually instead of popping off.
+   Dragging follows the finger; a jump (a tap on the track, an arrow key, or a change from the app) glides there over
+   about 1.2 s, so each layer can be watched as it goes. */
+const PEEL_TXT=['all showing','outer layer peeled','two layers peeled','deepest only'],PEEL_ING=['peeling the outer layer','peeling the second layer','peeling the third layer'];
+function peelTxt(v){const k=Math.floor(v+.005),f=v-k;return k>=3?PEEL_TXT[3]:f<.02?PEEL_TXT[k]:PEEL_ING[k];}
+const peelO=(layer,v)=>Math.max(0,Math.min(1,1-(v-layer)));   // how much of a muscle in this layer is left
+const PEEL={from:0,to:0,t:1,dur:1.2};
+function peelShow(){const t=peelTxt(st.peel);if($('peelTxt').textContent!==t)$('peelTxt').textContent=t;$('peel').style.setProperty('--pp',(+$('peel').value/3*100).toFixed(1)+'%');}
+// set the peel from the app: anim glides there, quiet leaves the redraw to the caller
+function setPeel(v,anim,quiet){v=Math.max(0,Math.min(3,+v||0));$('peel').value=v;if(v>0)muscleLayers();
+  if(anim&&Math.abs(v-st.peel)>.01){PEEL.from=st.peel;PEEL.to=v;PEEL.t=0;PEEL.at=0;peelShow();return;}
+  PEEL.t=1;st.peel=v;peelShow();if(!quiet)apply();}
+function peelTick(){if(PEEL.t>=1)return;const now=performance.now();if(!PEEL.at)PEEL.at=now;PEEL.t=Math.min(1,PEEL.t+(now-PEEL.at)/1000/PEEL.dur);PEEL.at=now;const u=PEEL.t,e=u<.5?2*u*u:1-Math.pow(2-2*u,2)/2;
+  st.peel=PEEL.from+(PEEL.to-PEEL.from)*e;if(PEEL.t>=1)st.peel=PEEL.to;peelShow();apply();}
+$('peel').oninput=e=>{const v=+e.target.value;clearSel();renderCard();if(v>0)muscleLayers();
+  if(PEEL.t<1){PEEL.to=v;peelShow();return;}   // already gliding: just move where it is heading
+  if(Math.abs(v-st.peel)>.12){PEEL.from=st.peel;PEEL.to=v;PEEL.t=0;PEEL.at=0;peelShow();return;}   // a jump: glide
+  st.peel=v;peelShow();apply();};
+// arrow keys and Page Up/Down move one whole layer (and glide); Home and End go to the ends
+$('peel').addEventListener('keydown',e=>{const s=e.target,c=PEEL.t<1?PEEL.to:+s.value;let v=null;
+  if(e.key==='ArrowRight'||e.key==='ArrowUp'||e.key==='PageUp')v=Math.min(3,Math.floor(c+.001)+1);
+  else if(e.key==='ArrowLeft'||e.key==='ArrowDown'||e.key==='PageDown')v=Math.max(0,Math.ceil(c-.001)-1);
+  else if(e.key==='Home')v=0;else if(e.key==='End')v=3;
+  if(v===null)return;e.preventDefault();s.value=v;s.dispatchEvent(new Event('input'));});
 
 /* name labels: a low-resolution ID render finds which structures are actually visible, how large each is on screen,
    and a point on its visible surface; the largest get leader-line tags in two columns, like an anatomy chart */
@@ -2866,7 +2977,7 @@ function labelLayout(){
   const pts=LBL.items.map(it=>{v.copy(it.w).project(camera);return {it,x:(v.x+1)/2*W,y:(1-v.y)/2*H,z:v.z};}).filter(q=>!EV.noLbl&&(!T||T.has(q.it.p))&&q.z<1&&q.x>-20&&q.x<Wf+20&&q.y>-20&&q.y<H+20);   // a stop with its own labels (the fish) turns the name labels off
   if(!pts.length){lblBox.innerHTML='';lblSvg.innerHTML='';return;}
   let x0=1e9,x1=-1e9;pts.forEach(q=>{x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);});const cx=(x0+x1)/2;
-  const vr=document.querySelector('.vitals').getBoundingClientRect(),sr=stage.getBoundingClientRect(),vBot=vr.bottom-sr.top+10,vRight=vr.right-sr.left;
+  const vr=document.querySelector('.vitals').getBoundingClientRect(),br=$('stageBar').getBoundingClientRect(),sr=stage.getBoundingClientRect(),vBot=Math.max(vr.height?vr.bottom:0,br.bottom)-sr.top+10,vRight=Math.max(vr.right,br.right)-sr.left;
   const ROW=T?21:17,top=T?54:40,bot=H-36,colL=Math.max(Math.min(170,Wf*.3),Math.min(x0-34,Wf*.5-60)),colR=Math.min(Wf-Math.min(170,Wf*.3),Math.max(x1+34,Wf*.5+60));
   // each name once (the larger of a left/right pair), then split by side of the body
   const seen=new Map();pts.sort((a,b)=>b.it.area-a.it.area).forEach(q=>{if(!seen.has(q.it.text))seen.set(q.it.text,q);});
@@ -2915,7 +3026,7 @@ How to answer:
 function tutorContext(){const s=SYSTEMS[st.sys];const bits=[`Body: ${st.sex}`,`System shown: ${s.name}`];
   if(st.sel){bits.push(`Selected: ${st.sel.title} (${st.sel.tag})`);if(st.sel.mf)bits.push(`Its facts: origin ${st.sel.mf[0]}; insertion ${st.sel.mf[1]}; action ${st.sel.mf[2]}; nerve ${st.sel.mf[3]}`);}
   const vis=[...new Set(LBL.items.map(i=>i.text))].slice(0,30);if(vis.length)bits.push('Visible on screen: '+vis.join(', '));
-  if(st.peel&&s.id==='musc')bits.push('Muscle layers peeled: '+st.peel);
+  if(st.peel&&s.id==='musc')bits.push('Muscle layers: '+peelTxt(st.peel));
   return bits.join('\n');}
 function tutorCtxLine(){$('tutorCtx').textContent=[st.sex==='male'?'Male':'Female',SYSTEMS[st.sys].name,st.sel?st.sel.title:null].filter(Boolean).join(' · ');}
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2937,7 +3048,7 @@ async function findRow(q){q=q.toLowerCase().replace(/^(left|right)\s+/,'').trim(
 async function showStructure(q,btn){const x=await findRow(q);if(!x){if(btn){btn.disabled=true;btn.title='Not modelled in this body';}toast(`“${q}” isn't modelled in this body.`);return;}
   const sysId=x.r[2];if(SYSTEMS[st.sys].id!==sysId){st.sys=SYS[sysId].i;clearSel();await refresh(false);}
   const list=await ensure(st.sex,sysId);const p=list.find(p=>p.name===x.r[0]&&p.fill===x.fill)||list.find(p=>p.name===x.r[0]);
-  if(p){if(st.peel&&p.sys==='musc'&&p.layer<st.peel){st.peel=0;$('peel').value=0;$('peelTxt').textContent=PEEL_TXT[0];apply();}selectPart(p,true);}tutorCtxLine();}
+  if(p){if(st.peel&&p.sys==='musc'&&p.layer!==undefined&&peelO(p.layer,st.peel)<1)setPeel(0,true);selectPart(p,true);}tutorCtxLine();}
 const TUT_ERR={not_granted:'The tutor needs your permission to use Claude. It stays off for now; reload the page to be asked again.',
   sampling_disabled:'Claude isn\'t available on this account.',rate_limited:'Too many questions at once. Wait a moment, then ask again.',
   session_expired:'Please sign in to Claude again, then ask.',refused:'Claude declined that one. Try rephrasing the question.',
@@ -2982,7 +3093,7 @@ function loop(now){if(st.paused){requestAnimationFrame(loop);return;}   // a tab
   if(!reduce){stepPhysio(dt);if(!vitHidden())drawECG();}if(!vitHidden())drawVitals(dt);
   if(st.selSet.length){selCol.set(SYSTEMS[st.sys].color).convertSRGBToLinear().multiplyScalar(.22+.16*Math.sin(t*4));for(const m of st.selPools)m.emissive.copy(selCol);for(const p of st.selEach){p.mat.emissive.copy(selCol);useMat(p);}}
   if(FXS.on)fxTick(dt);moTick(dt);coatTick(dt);segTick(dt);vOffTick(dt);menuTick(now||0);if(EV.key){EV.t+=dt;if(EV.cam&&EV.t>4.6)evCamBack();if(EV.tick)EV.tick(dt,EV.t);}
-  doHover(now||0);controls.update();labelsFrame(now||0);drawScene();tunePR(now||performance.now());requestAnimationFrame(loop);}
+  gxTick(dt);peelTick();doHover(now||0);controls.update();labelsFrame(now||0);drawScene();tunePR(now||performance.now());requestAnimationFrame(loop);}
 
 /* ================================================================ Evolution: what changed in each era
    Each Evolution stop changes the body in a way that fits its date: a fish fin beside the arm, the jaw bones moving into
@@ -3457,6 +3568,75 @@ function regionBox(sex,rid,sys){const Y=REG_Y[sex],A=armLine(sex),b=new THREE.Bo
     case 'uarm':arm(A.S,A.E,.08);break;case 'farm':arm(A.E,A.W,.07);break;case 'hand':arm(A.W,A.T,.07);break;
     case 'thigh':leg(Y[4],Y[3]);if(sys==='integ'){b.max.x=-.05;b.az=-1.25;}break;case 'leg':leg(Y[5],Y[4]);break;default:leg(-.03,Y[5]);b.max.z=.26;}
   return b;}
+/* ================================================================ tap to zoom
+   Level 0 is the whole body. A tap on the body flies the camera to the region under the finger (level 1; for an arm or
+   leg, the side that was tapped). A tap inside that region flies closer to one of its sub-areas (level 2), and a tap
+   there opens the part's card as before. At levels 0 and 1 a tap on a part also lights it and shows its name, but opens
+   no card. A tap in another region goes straight to that region. Zoom out (the button, or Esc) goes back one level;
+   zoomOut() is the one function for it. Only the camera moves: what is showing, the spotlight and the systems never
+   change. Off while a tour or lesson runs.
+   SUBS: each body's sub-areas, measured from that body's own bones (boxes in body space, like boxL, on the right-hand
+   side; mirrored for the left when the last flag is 1), each with the side(s) it can be looked at from
+   (az: 0 = from the front, ±π = from behind, negative = from the body's right). Of a box's views, the one nearest the
+   way the camera faces now is used (front of the knee or back of the knee). */
+const SUBS={"male":{"hand":[[["{S} wrist"],[-1.0],[-0.3,0.841,-0.007,-0.214,0.908,0.056],1],[["Palm of the {s} hand","Back of the {s} hand"],[-0.35,-2.7],[-0.308,0.782,-0.003,-0.21,0.88,0.06],1],[["{S} thumb"],[-0.7],[-0.336,0.785,0.012,-0.26,0.887,0.085],1],[["{S} index finger"],[-0.5],[-0.323,0.728,0.022,-0.269,0.813,0.099],1],[["{S} middle finger"],[-0.5],[-0.293,0.719,0.023,-0.247,0.815,0.107],1],[["{S} ring finger"],[-0.5],[-0.266,0.731,0.024,-0.229,0.819,0.106],1],[["{S} little finger"],[-0.5],[-0.248,0.743,0.027,-0.207,0.826,0.094],1]],"foot":[[["{S} ankle"],[-0.9],[-0.14,0.027,-0.071,-0.015,0.151,0.035],1],[["{S} heel"],[-2.5],[-0.121,-0.01,-0.096,-0.025,0.079,0.014],1],[["Arch of the {s} foot"],[0.9],[-0.135,0.007,-0.036,-0.038,0.092,0.061],1],[["Top of the {s} foot"],[-0.4],[-0.17,-0.01,-0.029,-0.057,0.078,0.11],1],[["{S} big toe"],[-0.3],[-0.14,-0.007,0.071,-0.072,0.042,0.151],1],[["Small toes of the {s} foot"],[-0.5],[-0.184,-0.007,0.034,-0.096,0.039,0.149],1]],"leg":[[["Front of the {s} knee","Back of the {s} knee"],[-0.35,-2.8],[-0.119,0.385,-0.068,-0.025,0.525,0.043],1],[["{S} shin","{S} calf"],[-0.35,-2.8],[-0.129,0.145,-0.078,-0.015,0.365,0.045],1]],"thigh":[[["Front of the {s} thigh","Back of the {s} thigh","Outer {s} thigh"],[-0.35,-2.8,-1.57],[-0.21,0.535,-0.12,0.028,0.805,0.082],1],[["Inner {s} thigh"],[0.55],[-0.18,0.535,-0.12,-0.005,0.772,0.082],1]],"pelvis":[[["{S} hip joint"],[-1.1],[-0.12,0.825,-0.07,0.0,0.945,0.05],1],[["{S} buttock"],[-2.6],[-0.16,0.765,-0.169,-0.01,0.955,-0.01],1],[["Sacrum and tailbone"],[3.14],[-0.089,0.831,-0.137,0.088,1.035,0.011],0],[["Front of the pelvis"],[0.0],[-0.145,0.915,-0.01,0.145,1.015,0.089],0]],"uarm":[[["{S} shoulder joint"],[-1.3],[-0.245,1.33,-0.095,-0.115,1.46,0.045],1],[["{S} armpit"],[-0.75],[-0.18,1.25,-0.085,-0.08,1.35,0.035],1],[["Front of the {s} upper arm","Back of the {s} upper arm"],[-0.4,-2.75],[-0.291,1.165,-0.099,-0.09,1.32,0.05],1]],"farm":[[["Front of the {s} elbow","Point of the {s} elbow"],[-0.35,-2.75],[-0.28,1.055,-0.08,-0.17,1.175,0.04],1],[["Front of the {s} forearm","Back of the {s} forearm"],[-0.35,-2.75],[-0.314,0.848,-0.09,-0.162,1.1,0.062],1]],"chest":[[["Front of the chest"],[0.0],[-0.12,1.222,-0.009,0.12,1.413,0.144],0],[["{S} side of the chest"],[-1.57],[-0.157,1.168,-0.066,-0.067,1.348,0.068],1],[["Upper back and {s} shoulder blade"],[-2.75],[-0.186,1.242,-0.145,0.02,1.448,0.003],1],[["{S} collarbone"],[-0.35],[-0.175,1.357,-0.075,0.02,1.464,0.077],1]],"abdo":[[["Upper abdomen"],[0.0],[-0.12,1.094,0.016,0.12,1.158,0.176],0],[["Around the navel"],[0.0],[-0.1,1.049,0.016,0.1,1.094,0.176],0],[["Lower abdomen"],[0.0],[-0.12,0.995,0.016,0.12,1.049,0.176],0],[["{S} flank"],[-1.57],[-0.19,1.005,-0.082,-0.09,1.138,0.076],1],[["Lower back"],[3.14],[-0.091,0.933,-0.122,0.09,1.19,0.056],0]],"head":[[["Face"],[0.0],[-0.085,1.522,0.002,0.083,1.635,0.111],0],[["Eyes"],[0.0],[-0.055,1.571,0.023,0.055,1.621,0.083],0],[["{S} ear"],[-1.57],[-0.114,1.521,-0.065,-0.044,1.601,0.025],1],[["Jaw and teeth"],[-0.35],[-0.069,1.485,-0.025,0.068,1.599,0.098],0],[["Top of the head"],[0.35],[-0.076,1.649,-0.115,0.075,1.729,0.032],0],[["Back of the head"],[3.14],[-0.082,1.536,-0.138,0.081,1.683,0.021],0],[["Neck","Back of the neck"],[0.0,3.14],[-0.067,1.413,-0.104,0.066,1.585,0.054],0]]},"female":{"hand":[[["{S} wrist"],[-1.0],[-0.422,0.883,-0.006,-0.344,0.949,0.058],1],[["Palm of the {s} hand","Back of the {s} hand"],[-0.35,-2.7],[-0.445,0.838,0.0,-0.354,0.928,0.058],1],[["{S} thumb"],[-0.7],[-0.461,0.848,0.019,-0.384,0.934,0.09],1],[["{S} index finger"],[-0.5],[-0.464,0.795,0.022,-0.41,0.874,0.09],1],[["{S} middle finger"],[-0.5],[-0.44,0.779,0.018,-0.391,0.87,0.089],1],[["{S} ring finger"],[-0.5],[-0.417,0.782,0.013,-0.374,0.868,0.081],1],[["{S} little finger"],[-0.5],[-0.394,0.788,0.011,-0.358,0.869,0.065],1]],"foot":[[["{S} ankle"],[-0.9],[-0.214,0.011,-0.114,-0.083,0.135,-0.015],1],[["{S} heel"],[-2.5],[-0.22,-0.014,-0.12,-0.148,0.065,-0.026],1],[["Arch of the {s} foot"],[0.9],[-0.221,-0.003,-0.076,-0.143,0.071,0.012],1],[["Top of the {s} foot"],[-0.4],[-0.226,-0.006,-0.068,-0.154,0.052,0.053],1],[["{S} big toe"],[-0.3],[-0.213,-0.005,0.016,-0.168,0.037,0.087],1],[["Small toes of the {s} foot"],[-0.5],[-0.227,-0.004,-0.009,-0.176,0.036,0.081],1]],"leg":[[["Front of the {s} knee","Back of the {s} knee"],[-0.35,-2.8],[-0.195,0.35,-0.114,-0.093,0.49,0.008],1],[["{S} shin","{S} calf"],[-0.35,-2.8],[-0.205,0.15,-0.124,-0.083,0.33,-0.005],1]],"thigh":[[["Front of the {s} thigh","Back of the {s} thigh","Outer {s} thigh"],[-0.35,-2.8,-1.57],[-0.236,0.5,-0.157,-0.019,0.735,0.048],1],[["Inner {s} thigh"],[0.55],[-0.206,0.5,-0.157,-0.024,0.717,0.048],1]],"pelvis":[[["{S} hip joint"],[-1.1],[-0.16,0.755,-0.11,-0.04,0.875,0.01],1],[["{S} buttock"],[-2.6],[-0.2,0.695,-0.22,-0.01,0.885,-0.05],1],[["Sacrum and tailbone"],[3.14],[-0.092,0.799,-0.189,0.086,0.977,-0.041],0],[["Front of the pelvis"],[0.0],[-0.14,0.845,-0.05,0.14,0.945,0.044],0]],"uarm":[[["{S} shoulder joint"],[-1.3],[-0.245,1.27,-0.155,-0.115,1.4,-0.015],1],[["{S} armpit"],[-0.75],[-0.18,1.19,-0.145,-0.08,1.29,-0.025],1],[["Front of the {s} upper arm","Back of the {s} upper arm"],[-0.4,-2.75],[-0.367,1.155,-0.167,-0.092,1.26,-0.006],1]],"farm":[[["Front of the {s} elbow","Point of the {s} elbow"],[-0.35,-2.75],[-0.355,1.045,-0.14,-0.245,1.165,-0.02],1],[["Front of the {s} forearm","Back of the {s} forearm"],[-0.35,-2.75],[-0.435,0.886,-0.164,-0.245,1.09,0.067],1]],"chest":[[["Front of the chest"],[0.0],[-0.114,1.185,-0.083,0.114,1.36,0.07],0],[["{S} side of the chest"],[-1.57],[-0.155,1.156,-0.103,-0.065,1.287,-0.004],1],[["Upper back and {s} shoulder blade"],[-2.75],[-0.181,1.205,-0.178,0.02,1.384,-0.056],1],[["{S} collarbone"],[-0.35],[-0.172,1.304,-0.128,0.016,1.401,-0.004],1]],"abdo":[[["Upper abdomen"],[0.0],[-0.12,1.062,-0.062,0.12,1.146,0.098],0],[["Around the navel"],[0.0],[-0.1,0.999,-0.062,0.1,1.062,0.098],0],[["Lower abdomen"],[0.0],[-0.12,0.925,-0.062,0.12,0.999,0.098],0],[["{S} flank"],[-1.57],[-0.19,0.935,-0.134,-0.09,1.126,-0.002],1],[["Lower back"],[3.14],[-0.092,0.887,-0.174,0.084,1.172,-0.022],0]],"head":[[["Face"],[0.0],[-0.08,1.467,-0.032,0.075,1.586,0.075],0],[["Eyes"],[0.0],[-0.055,1.534,-0.007,0.055,1.583,0.053],0],[["{S} ear"],[-1.57],[-0.112,1.484,-0.092,-0.042,1.564,-0.002],1],[["Jaw and teeth"],[-0.35],[-0.065,1.442,-0.055,0.06,1.552,0.064],0],[["Top of the head"],[0.35],[-0.075,1.595,-0.135,0.07,1.675,-0.002],0],[["Back of the head"],[3.14],[-0.076,1.485,-0.158,0.07,1.627,-0.01],0],[["Neck","Back of the neck"],[0.0,3.14],[-0.068,1.354,-0.132,0.061,1.536,0.015],0]]}};
+const ZM={lv:0,rid:null,side:-1,sub:null,home:null,lbl:false,sex:null};
+const ZREG={head:'Head and neck',chest:'Chest and upper back',abdo:'Abdomen and lower back',pelvis:'Pelvis and hips',uarm:'{S} shoulder and upper arm',
+  farm:'{S} elbow and forearm',hand:'{S} hand and wrist',thigh:'{S} thigh',leg:'{S} knee and lower leg',foot:'{S} ankle and foot'};
+const zmText=(t,side)=>{const s=side>0?'left':'right';return t.replace('{S}',capFirst(s)).replace('{s}',s);};
+function zmSysTxt(){const A=actv();return isAll()?'All systems':A.size>1?A.size+' systems':SYSTEMS[st.sys].name;}
+function zmUI(){const on=ZM.lv>0;if($('zoomOut').hidden===on)$('zoomOut').hidden=!on;stage.classList.toggle('zoomed',on);
+  const t=!on?'Anatomical position · facing you':zmText(ZM.lv===2?ZM.sub:ZREG[ZM.rid],ZM.side)+' · '+zmSysTxt();
+  if($('hud').textContent!==t)$('hud').textContent=t;}
+// a body-space box (array or Box3) on the tapped side
+function zmBox(a,side){const b=a.isBox3?a.clone():new THREE.Box3(new V3(a[0],a[1],a[2]),new V3(a[3],a[4],a[5]));
+  if(side>0){const x0=-b.max.x,x1=-b.min.x;b.min.x=x0;b.max.x=x1;}return b;}
+const camAz=()=>{const o=camera.position.clone().sub(controls.target);return Math.atan2(o.x,o.z);};
+const angGap=(a,b)=>Math.abs(((a-b)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);
+// frame a body-space box at least m across; with an Evolution shape on, the box is reshaped the same way as the body
+function zmFly(b,az,m){b=b.clone();
+  if(MO.on){const q=new THREE.Box3();for(let i=0;i<8;i++)q.expandByPoint(morphPt(new V3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z),MO.cur));b=q;}
+  const sz=b.getSize(new V3());for(const k of ['x','y','z'])if(sz[k]<m){const c=(b.min[k]+b.max[k])/2;b.min[k]=c-m/2;b.max[k]=c+m/2;}
+  fit([fakePart([b.min,b.max])],az);}
+/* where a tap landed, in body space. The resting body: the point the tap hit. A reshaped body (Evolution) is drawn away
+   from its resting shape, so the nearest sub-area centre on screen is used instead. */
+function zmWhere(x,y){const p=pickNear(x,y);
+  if(MO.on){const r=renderer.domElement.getBoundingClientRect(),S=SUBS[st.sex];let best=null,bd=80*80;
+    for(const rid in S)for(const e of S[rid])for(const side of e[3]?[-1,1]:[-1]){const c=zmBox(e[2],side).getCenter(new V3()),w=morphPt(c,MO.cur).applyMatrix4(bodyRoot.matrixWorld).project(camera);
+      if(w.z>1)continue;const dx=(w.x+1)/2*r.width+r.left-x,dy=(1-w.y)/2*r.height+r.top-y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=c;}}
+    return best?{p,q:best}:null;}
+  if(!p)return null;return {p,q:pickAt.pt.clone().applyMatrix4(new THREE.Matrix4().copy(bodyRoot.matrixWorld).invert())};}
+function zoomTap(x,y){if(TR.on||L.on||GUIDE.on||EV.key)return false;const w=zmWhere(x,y);if(!w)return false;
+  const rid=bodyRegion(st.sex,w.q),side=w.q.x>0?1:-1,limb=!['head','chest','abdo','pelvis'].includes(rid);
+  if(ZM.lv===0||rid!==ZM.rid||(limb&&side!==ZM.side)){zmRegion(rid,side);zmLight(w.p);return true;}
+  if(ZM.lv===1){const s=zmPick(rid,w.q,side);if(s){zmSub(s.e,s.i,side);zmLight(w.p);return true;}}
+  return false;}   // level 2: the tap opens the part's card
+function zmRegion(rid,side){if(!ZM.lv)ZM.home={t:controls.target.clone(),p:camera.position.clone()};
+  Object.assign(ZM,{lv:1,rid,side,sub:null,sex:st.sex});
+  // with the skin showing, the hip and thigh are looked at from the side, as in the skin tour (never straight at the groin)
+  const skinOn=actv().has('integ')&&st.skinOwn>.5,b=regionBox(st.sex,rid,skinOn?'integ':null);
+  const az=b.az!==undefined?(side>0?-b.az:b.az):camAz();
+  // framed to its sub-areas (measured from the bones), which is tighter than the tour's region box; the skin's hip and thigh views keep theirs
+  let B=zmBox(b,side);if(b.az===undefined){const u=new THREE.Box3();for(const e of (SUBS[st.sex]||{})[rid]||[])u.union(zmBox(e[2],e[3]?side:-1));if(!u.isEmpty())B=u.expandByScalar(.015);}
+  zmFly(B,az,.14);zmUI();}
+function zmPick(rid,q,side){const L=(SUBS[st.sex]||{})[rid]||[];let best=null,bd=1e9,bv=1e9;
+  for(const e of L){const b=zmBox(e[2],e[3]?side:-1),d=b.distanceToPoint(q),s=b.getSize(new V3()),v=s.x*s.y*s.z;
+    if(d<bd-.004||(Math.abs(d-bd)<=.004&&v<bv)){best=e;bd=d;bv=v;}}
+  if(!best||bd>.1)return null;const ca=camAz();let i=0,id=1e9;
+  best[1].forEach((a,k)=>{const g=angGap(ca,best[3]&&side>0?-a:a);if(g<id){id=g;i=k;}});return {e:best,i};}
+function zmSub(e,i,side){ZM.lv=2;ZM.sub=e[0][i];const az=e[3]&&side>0?-e[1][i]:e[1][i];zmFly(zmBox(e[2],e[3]?side:-1),az,.09);zmUI();}
+// a tap on a part while zooming lights it and shows its name (even with labels off), but opens no card
+function zmLight(p){zmLblOff();if(!p){clearSel();renderCard();return;}selectPart(p,false);if(st.sel){st.sel.quiet=true;renderCard();}
+  if(!LBL.on&&!NOLBL(p)){LBL.tour=new Set([p]);ZM.lbl=true;LBL.dirty=true;}}
+function zmLblOff(){if(!ZM.lbl)return;ZM.lbl=false;if(!TR.on){LBL.tour=null;LBL.dirty=true;}}
+function zoomOut(){if(!ZM.lv)return false;zmLblOff();if(st.sel&&st.sel.quiet){clearSel();renderCard();}
+  if(ZM.lv===2)zmRegion(ZM.rid,ZM.side);
+  else{const h=ZM.home;Object.assign(ZM,{lv:0,rid:null,sub:null,home:null});if(h)flyTo(h.t,h.p);zmUI();}
+  return true;}
+function zmReset(){if(!ZM.lv&&!ZM.lbl)return;Object.assign(ZM,{lv:0,rid:null,sub:null,home:null});zmLblOff();zmUI();}
+// a tour, a lesson or the other body ends the zoom (the camera is theirs); the HUD keeps up with the systems showing
+function zmTick(){if((ZM.lv||ZM.lbl)&&(TR.on||L.on||(ZM.sex&&ZM.sex!==st.sex)))zmReset();if(ZM.lv)zmUI();}
+$('zoomOut').onclick=e=>{e.stopPropagation();zoomOut();};
 const isSheet=p=>p.sys==='integ'&&/^skin/i.test(p.name);   // the skin: one piece over the whole body, so it belongs to every region
 const NOLBL=p=>p.sys==='integ'&&/pubic hair/i.test(p.name);   // named in the skin tour, but no label points there
 const capFirst=t=>t.charAt(0).toUpperCase()+t.slice(1);
@@ -3511,7 +3691,7 @@ async function tourCheck(){const out={};
 
 async function switchSex(sex){if(st.sex===sex)return;TR.switching=true;$('sexSeg').querySelector(`[data-v="${sex}"]`).click();TR.switching=false;await waitReady();}
 function tourPrep(){evoFx(null);spReset();endLesson('keep');closeMenus();closeTab();mixOff();
-  st.mode='isolate';syncView();st.skin=0;st.skinOwn=1;st.peel=0;$('peel').value=0;$('peelTxt').textContent=PEEL_TXT[0];
+  st.mode='isolate';syncView();st.skin=0;st.skinOwn=1;setPeel(0,false,true);
   if(st.slice!=='off'){$('slice').value='off';$('slice').dispatchEvent(new Event('change'));}skinSlider();apply();}   // redraw now: the tour's system may already be the main one
 async function stepsNow(){if(TR.pack)return buildPackSteps();const sys=TR.seq[TR.si];
   if(SYSTEMS[st.sys].id!==sys){st.sys=SYS[sys].i;clearSel();refresh(false);}await waitReady();return buildSysSteps(sys,TR.mode);}
@@ -3635,7 +3815,7 @@ $('mbLearn').addEventListener('click',()=>{if(!$('mLearn').hidden)renderTourList
 $('spList').innerHTML=SP_MENU.map(id=>`<button data-sp="${id}" aria-pressed="${id==='human'}"><b>${SPECIES[id].s}</b><small>${SPECIES[id].when}</small></button>`).join('');
 $('spList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;evoFx(null);setSpecies(b.dataset.sp,{show:true});});
 $('spNote').textContent=SPECIES.human.txt;sectionBtn();
-setActive(false);resetBuild();addEventListener("pageshow",e=>{if(e.persisted)resetBuild();});   // always start at the average, fit build (phones can bring back old slider positions)
+resetBuild();addEventListener("pageshow",e=>{if(e.persisted)resetBuild();});   // always start at the average, fit build (phones can bring back old slider positions)
 renderInfo();resize();camera.position.set(Math.sin(.38)*4.4,1.2,Math.cos(.38)*4.4);
 refresh(true).then(()=>setTimeout(bootPacks,1500));requestAnimationFrame(loop);
 })();

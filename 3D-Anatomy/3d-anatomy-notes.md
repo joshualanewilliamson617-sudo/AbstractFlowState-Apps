@@ -24,6 +24,7 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - 2026-11-23: new 3-round request started (eyes, skin, desktop controls, menu layout; spoken system tours; moving tours). See below.
 - 2026-11-23: second 3-round request (skin layering, real eyes, face muscles, real nerves; tours fixed; Evolution eras change the body). See the last section.
 - 2026-12-11: new 5-round request, Round 1 (spoken full body tour by region, labels instead of arrows, quizzes removed). See the last sections.
+- 2026-12-11: Round 2 (lock and phone gestures, tap to zoom, All systems fixed, smooth muscle peel). See "Round 2" below.
 
 ## Unfinished / ideas
 - The body files have no inner ear; since Round 3 of 2026-11-23 the hearing lesson uses a built ear model (`buildEar`).
@@ -222,3 +223,49 @@ Unfinished / ideas
 - Labels during a tour use the resting pose; a label can sit on a part that is hidden behind another lit part (it points at the nearest visible pixel).
 - Evolution and Gut stops are not split by region (they follow their own story).
 - Region heights are fixed numbers per body, measured once. If the bodies change, measure again (spine levels C7/T1, T12/L1, L5).
+
+## 2026-12-11 Round 2 (done): lock and phone gestures, tap to zoom, All systems, muscle peel
+Owner's answers: keep three-finger up/down and add a one-finger strip on the right edge (Moto phones can take a screenshot with three fingers: Settings > Gestures > Three-finger screenshot); a tap in another region while zoomed goes straight to that region.
+
+Gesture map (lock = `st.lock`, `setLock()`, button `#lockBtn`; on at every start, never saved)
+- Touch, locked: 1 finger turns (orbit, with a glide after letting go, `gxTick`), 2 fingers pinch to zoom and twist or slide to turn, 3 fingers move the body up and down only (`panY`, clamped from the feet to the top of the head). The strip `#panStrip` (right edge, touch screens only, hidden in tours) does the same with one finger. The page never scrolls from the canvas (touch-action none).
+- Touch, unlocked: 1 finger scrolls the page (touch-action pan-x pan-y); 2 fingers still turn and zoom.
+- Tap = one finger, moved 8 px or less, under 600 ms, never two fingers. Fires at once (no double-tap wait). `pickNear()` also tries points 8 and 20 px around the finger, so a tap beside a thin bone counts.
+- Mouse: drag turns (OrbitControls, mouse only, pan and zoom off in it), right-drag or Shift+drag = `panY`, wheel zooms while locked and scrolls the page while unlocked, Ctrl+wheel always zooms. Keys: L toggles the lock, Esc zooms out one level (then clears the selection).
+- Why the body used to let go: the canvas allowed browser panning, so Chrome could take a one-finger drag as a scroll and cancel it (pointercancel); the double-tap spin mode changed touch-action mid-gesture; and a tap outside switched spin mode off. Now touch is our own code on touch events (`GX`, implicit capture plus pointer capture), OrbitControls is off for touch, and every change in finger count re-anchors (`gxAnchor`), so 1→2→3→1 fingers never jump (checked: camera moves per event stay steady through the changes).
+- Removed: double-tap spin mode (`TAP`, `TT`, `setActive`, `st.active`, `#turnBtn`, `.turnbtn`, `#stage.active`). `orbitBy` is kept and used by the new code.
+- Corner toolbar: `.tlcorner` (top left) holds the vitals box and, under it, `#stageBar` (lock; the heart `#vHeart` sits beside the lock when the vitals box is shrunk; room for Round 3's heart icon). `#stage.vitmin` marks the shrunk box (not `vmin`: that class name is the minimise button's). Labels keep clear of both (`labelLayout`).
+
+Tap to zoom (`ZM`, `zoomTap`, `zmRegion`, `zmSub`, `zoomOut`, `zmReset`; in the tour-regions section)
+- Level 0 whole body → tap → level 1 region (Round 1's `bodyRegion`; limbs on the tapped side; framed to the union of its sub-area boxes; az = the current camera direction, except the skin's hip and thigh views from `regionBox` (side, never at the groin)) → tap → level 2 sub-area (box nearest the hit point; of its views the one nearest the camera's direction) → tap → the part's card. At levels 0 and 1 a tapped part is selected and lit with its name (`LBL.tour` for that part if labels are off) but no card (`st.sel.quiet`, `renderCard`). A tap in another region (or the other arm or leg) goes to that region. `zoomOut()` steps back one level (Zoom out button `#zoomOut`, Esc); level 1 → 0 flies back to where the camera was before zooming. HUD line: "Right hand and wrist · Skeletal", "Right index finger · All systems".
+- Off during tours, lessons, the tutorial and Evolution stops; a tour, lesson or body change ends the zoom (`zmTick` in `menuTick`). Zooming never changes what is visible.
+- Evolution shapes: boxes are carried through `morphPt(…, MO.cur)`; the tap point is the nearest sub-area centre on screen (the raycast hits the resting body). Height and weight: `fit()` applies `bodyRoot.matrix`.
+- Sub-areas (`SUBS`, generated by `_wip/subs.py` from bone boxes dumped from each body, right side; mirrored for the left when paired):
+  - Head and neck: face, eyes, ear (paired), jaw and teeth, top of the head, back of the head, neck (front / back)
+  - Chest and upper back: front of the chest, side of the chest, upper back and shoulder blade, collarbone (paired)
+  - Abdomen and lower back: upper abdomen, around the navel, lower abdomen, flank (paired), lower back
+  - Pelvis and hips: hip joint, buttock (paired), sacrum and tailbone, front of the pelvis (box starts 3 cm above the hip joint and is looked at from the front, so it is never centred on the genitals)
+  - Shoulder and upper arm: shoulder joint, armpit, front / back of the upper arm
+  - Elbow and forearm: front / point of the elbow, front / back of the forearm
+  - Hand and wrist: wrist, palm / back of the hand, thumb, index, middle, ring, little finger
+  - Thigh: front / back / outer thigh, inner thigh (lower part, away from the groin)
+  - Knee and lower leg: front / back of the knee, shin / calf
+  - Ankle and foot: ankle, heel, arch, top of the foot, big toe, small toes
+- Fixed on the way: a tap could never pick the skin or the eyes (they are on camera layer 1 and the raycaster only tested layer 0). `pickAt` now enables all layers.
+
+All systems
+- "All systems" is now Mixed with every system ticked (`isAll()`); `st.mode` is never 'all' any more. So the ticks always match, and the skin rule of Single/Mixed applies: with the skin fully on, nothing under it is drawn at all (the skin layer is drawn last after a depth clear); slide Skin peel to look inside. In All, tapping a system chip makes it the main one (it is not removed); choosing Mixed from All goes back to the main system alone.
+- Speed: with four or more systems on, `U.uDetail` = 0 turns off the fine fibre and grain shading (`tissueH`). With more than three systems on, `refresh()` loads the main system first (the body shows and is usable) and brings the rest in one at a time with a short pause between. Parts under the full skin are not drawn.
+- Frame rate, phone size 390×844, CPU throttled 4×, headless Edge (software drawing, so only the comparison counts; two runs each): All with the skin on: about 8 fps before (1.43 M triangles, the skin was hidden and every system drawn) → 22 to 26 fps now (0.06 M, just the skin). All with the skin peeled to see inside (2.4 M triangles): 6 to 8 fps before, 7 to 9 fps now, the same within the noise. Single system: 25 to 35 fps, unchanged.
+
+Muscle peel
+- Slider 0–3 in steps of 0.01 (`#peel`, full-width row, 30 px thumb, names under the track). Each layer fades across its own third (`peelO(layer, v)`); the deepest stays. Label: "all showing", "peeling the outer layer", "outer layer peeled", … (`peelTxt`).
+- A jump (tap on the track, arrow key, Page Up/Down, Home/End, or `setPeel(v, true)` from code) glides there over 1.2 s of real time (`PEEL`, `peelTick`); dragging follows the finger. Arrow keys move one whole layer. Tours, lessons and view restore set it at once (`setPeel(0,false,true)`), as before.
+- The layers are worked out ahead of time: `muscleLayersIdle()` runs a few muscles per idle slice after the muscles and the skin load (`attach` schedules it; about 8–11 s for 466 muscles in the test browser, without blocking). `mlWarm()` then prepares each muscle's own material, so the first fade does not stall. Changing see-through no longer sets `needsUpdate` (it is not part of the shader; checked: no new programs), which removed a stall each time a layer started to fade. The muscle-below-the-cut rule (`uPeelOn` 2) is unchanged.
+
+Tests run: phone size (one-finger turn, pinch, three-finger and strip up/down, 1→2→3→1 finger changes, no page scroll while locked, page scroll when unlocked), tap to zoom male and female in skeletal, muscular and All systems (hand → finger → card, foot, knee, eyes, the other foot while zoomed, the hip with the skin on), Zoom out and Esc, desktop mouse and keys, chimpanzee shape. Regression: Short, Long and Deep dive tours start and step and end the zoom; lessons; Evolution and Gut tabs and tours; tutorial (12 steps, "Tap to zoom in" and "Moving the body" rewritten); vitals; cross-section; height and weight. No script errors.
+
+Unfinished / ideas
+- All systems with the skin peeled still draws about 2.4 M triangles in about 2,400 pieces. Merging pieces per system would cut the draw calls but would need a new way to pick and light single parts.
+- With a chimpanzee or other shape on, the zoom box is the reshaped box's corners, so a long chimp arm frames a little wide.
+- A heel tapped from the front lands on whatever is in front of it (the top of the foot); turn the body to tap the heel.
