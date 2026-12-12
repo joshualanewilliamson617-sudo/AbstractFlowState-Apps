@@ -26,6 +26,7 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - 2026-12-11: new 5-round request, Round 1 (spoken full body tour by region, labels instead of arrows, quizzes removed). See the last sections.
 - 2026-12-11: Round 2 (lock and phone gestures, tap to zoom, All systems fixed, smooth muscle peel). See "Round 2" below.
 - 2026-12-11: Round 3 (heart icon and vital signs monitor lessons, body states in the monitor, blood pressure practice). See "Round 3" below.
+- 2026-12-11: Round 4 (body switch in Systems menu, Evolution quick access to every stop, real pictures, skeleton for ancestor shapes, Gut immune fix, menu history, button table). See "Round 4" below.
 
 ## Unfinished / ideas
 - The body files have no inner ear; since Round 3 of 2026-11-23 the hearing lesson uses a built ear model (`buildEar`).
@@ -307,3 +308,113 @@ Unfinished / ideas
 - The practice can't be tested for loudness here: phone speakers vary, so the thumps were pitched up to about 100–200 Hz.
 - With the monitor open the body is smaller, so name labels sit closer together and a drag that starts on a label does not turn the body (as before, just more likely).
 - Exercise ECG spikes vary a little in height (sampling of the existing trace drawing).
+
+
+## 2026-12-11 Round 4 (done): menus, Evolution quick access, Gut fix, menu history
+Owner's answers: Mixed keeps the Systems menu open with a Done button (a); All systems closes the menu and shows the whole body straight on (owner's add-on); a stop from the Section menu goes straight to the body with Previous / Next stop on the card (a); real pictures on the cards, and ancestor shapes shown as a skeleton (a).
+
+### Menu layout now
+- **Section menu**: Section tabs (Body / Evolution / Gut microbiome) → "Evolution · jump to a stop" (one button per stop, date and title, scrolls inside itself, ✓ on the stop showing) → "Body shape · compare shapes on their own" (7 chips, each with a "Learn" link) and the shape's note. Male / Female is no longer here.
+- **Systems menu**: Show (Single / Mixed / All systems, faint-behind tick) → **Body (Male / Female)** → in Mixed only, a bar "N systems on · Done" → system cycler, system chips, structure groups, search.
+- **Systems button**: "Skeletal · Female" on wide screens; on a phone (≤600 px) the body goes on the small top line ("SYSTEMS · FEMALE" / "Skeletal") so both fit (`sysBtn`, `NARROW`).
+- **Section button**: "Body"; "Evolution: <stop title>" while a stop is showing; "Gut microbiome: <item>" while a Gut item is showing; "Body shape: <species>" for a chip; the tab title while a tab is open.
+- Male / Female: the home switch, the Systems-menu switch and code all go through `setSex(sex)` (which works `#sexSeg`); both switches show ✓.
+
+### Evolution quick access
+- The list is built from the pack's own `ERAS` (the pack now registers `eras:ERAS` and `go(i)`), so a new stop appears by itself. The pack's code runs the first time the Section menu opens (`evoPack()`); its tab is still built only when opened.
+- `go(i)` (pack) = exactly what "See it on the body" does in the tab: `api.show(...)` with `efx:'era'+i`, `evo:i` and the picture. Card: picture, date tag, title, text, "‹ Previous stop · n / 14 · Next stop ›".
+- The Evolution tab also got a picture and "‹ Previous stop / Next stop ›" on every stop (scrolls the timeline to that stop).
+- Body-shape chips → their stop: Modern human → Homo sapiens; Chimpanzee → Our line splits from chimpanzees; Lucy → Walking upright; Homo habilis → Stone tools; Homo erectus → Homo erectus: built to run; Early primate → Early primates (`SP_STOP`, matched by title). Neanderthal has no stop: its Learn opens a Neanderthal card (`SPECIES.neander.learn`).
+- Neanderthal card facts and sources: 400,000–40,000 years ago, Europe to the Altai; brain about 1,200–1,750 cm³, height about 1.5–1.75 m, stocky, short forearms and shins (Natural History Museum, London, "Who were the Neanderthals?"); interbreeding about 47,000 years ago, 1–2 % Neanderthal DNA in people with roots outside Africa, immune and skin genes among those kept (Iasi et al., Science 2024; Sümer et al., Nature 2024; Berkeley news summary Dec 2024). "Not our ancestors but our closest relatives" (sister group).
+
+### Real pictures and the skeleton view (owner: the reshaped skin "looks like an alien with wings painted brown")
+- Cause: the ancestor shapes stretch a modern human skin; the chimp also got a dark brown coat, and long arms pulled out from the shoulders read as wings.
+- Now: while the body is in an ancestor's shape (a chip, or a stop that reshapes the whole body), the skin and hair are hidden and the **skeleton** is drawn in that shape (`BONES`, `bonesWanted`, `bonesTick` in `coatTick`, a line in `apply()`; the skeleton loads if needed). Back to Modern human, the skin comes back. Stops that only reshape the head (A growing brain, Homo sapiens, A voice box set low) keep the see-through skin as before. The old chimp coat code is still there but is hidden by the skeleton view.
+- Pictures: Wikimedia Commons, free licences, loaded only when a card opens (500 px; 960 px when tapped). Each card shows the caption and "author · licence · Wikimedia Commons" linking to the file page. Tap the picture to see it bigger; ×, a tap or Esc closes it (`#imgBox`). If a picture can't load (offline) the space just stays hidden.
+- Stops: Tiktaalik model, Harvard (CC0, Ryan Schwark) · Morganucodon (CC BY-SA 3.0, FunkMonk) · Darwinius fossil (CC BY-SA 2.5, Franzen et al.) · Sahelanthropus skull, Senckenberg (CC0, Daderot) · Lucy reconstruction, National Museum Prague (CC BY 3.0, Anagoria) · Laetoli footprints cast (CC BY-SA 3.0, Momotarou2012) · Oldowan tools, Timiryazev Museum (CC0, A. Sigachev) · Turkana Boy by Mauricio Antón (CC BY 4.0) · Homo erectus head, NHM London (CC BY-SA 2.0, Werner Ustorf) · Sima de los Huesos skull 5 (CC BY-SA 4.0, Bjoertvedt) · Jebel Irhoud reconstruction, Neanderthal Museum (CC BY-SA 4.0) · Gray's Anatomy coccyx (public domain). No picture yet: "A voice box set low", "Still changing".
+- Chips: Darwinius (early primate), chimpanzee, São Paulo Zoo (CC BY-SA 4.0, Wilfredo Rodríguez), Lucy (Prague), Homo habilis skull cast, Kulturama Zurich (CC BY-SA 3.0, Tiia Monto), Turkana Boy (erectus), Neanderthal man, NHM London (CC BY-SA 2.0, Werner Ustorf). Modern human has none (the body is the picture).
+
+### The Gut immune fix
+- What happened: Gut and Evolution share one "See it on the body" routine (`packApi.show`). It closed the tab without remembering where you came from, so the Section button fell back to "Body · Male" and the Section menu showed "✓ Body" and "✓ Modern human", which looked like Evolution had been switched to Modern. Gut never actually changed the species (checked).
+- Fix: `show` now records where it came from (`NAV.evo` = stop number, `NAV.gut` = item name and the selection it made). Section button: "Gut microbiome: Train the immune system" etc. Gut items never change the Evolution picks (species chip stays, checked with Lucy chosen); Evolution stops never change the Gut tab's open row or card (checked through all 14 stops with the Colon card open). Showing a Gut item still clears a stop's own effect (as before), so the gut is shown on the plain body.
+- Checked: all 10 "See it on the body" buttons in the Gut tab, plus the card's own button (immune). The other rows (phyla, history) only open the card inside the tab and don't touch the body.
+
+### Single / Mixed / All
+- Before: Mixed kept the menu open with no way to finish but tapping outside. Now a Done bar ("3 systems on · Done") closes the menu and frames the systems.
+- All systems closes the menu, resets tap-to-zoom and shows the whole body straight on (facing you).
+- All 6 switches tested (single↔mixed, single↔all, mixed↔all): the ticks always match what is drawn, no leftover hidden parts or stuck labels.
+
+### Menu history (ready for Home and Back; no buttons yet)
+- In plain words: the app keeps a short diary of "where you are". Each line notes which menu is open, which tab, whether the heart monitor is open, which Evolution stop or Gut item is on the body, the tap-to-zoom level, the body (male/female), the system, and Single/Mixed/All. A new line is written after any of these change (menus, tabs and the monitor write one straight away; the rest are picked up within 0.4 s). If nothing changed, no line is added. It keeps the last 40.
+- `nav.go({menu|tab|vitals|evo|gut})` is the one way to open and close menus, tabs, the monitor, stops and Gut items; the top-bar buttons, tabs, Back to the body, the heart, the Evolution list and Previous / Next stop all use it.
+- `nav.back()` goes to the line before (undoing zoom, stop or Gut item, tab, monitor, menu, body and view as needed). `nav.home()` closes everything and goes to the plain body view. `nav.history()` lists the diary. Tested: tab → stop → plain body → home.
+
+### Tests (phone 390×844 frame and desktop 1280×820)
+- Male/Female in sync from the home switch, the Systems menu and `setSex`; Systems button shows the body. Every stop from the Section menu (both bodies): right card, picture, Previous / Next, Section label, body effect. Chips and Learn links, Neanderthal card. Gut labels. Single/Mixed/All. Picture viewer and Esc. Evolution tab Previous / Next.
+- Regression: tours (Short, Long, Deep dive, Evolution, Gut), lessons, tutorial (12 steps listed), cross-section, height, one-finger turn and pinch, tap-to-zoom on the hand (also in chimp shape), heart monitor open/closed (about 40 fps with 4× CPU slow-down, as before). No script errors.
+
+Unfinished / ideas
+- Two stops have no picture yet ("A voice box set low", "Still changing"); a larynx diagram and a lactase-persistence map would fit.
+- On a phone the Section button cuts long stop titles ("Homo erectus: built…").
+- Tapping the body while reshaped still hits the un-reshaped shape (old note).
+- Home and Back buttons themselves: next round.
+
+### Every button in the app (for the naming system)
+| Where | Says now | What it does |
+|---|---|---|
+| Top bar | Section · (Body / Evolution: … / Gut microbiome: … / Body shape: …) | Opens the Section menu; shows where you are |
+| Top bar | Systems · (Skeletal · Male) | Opens the Systems menu; shows the system and body |
+| Top bar | Learn · (Tours / Tour: … / Lesson: …) | Opens the Learn menu; shows the running tour or lesson |
+| Top bar | ⋮ (Profile and settings) | Opens Profile and Settings |
+| Section menu | Body / Evolution / Gut microbiome | Shows the body, or opens that tab |
+| Section menu | (each stop) "~date · Title" | Goes to that Evolution stop on the body |
+| Section menu | Modern human, Chimpanzee, Lucy, Homo habilis, Homo erectus, Neanderthal, Early primate | Reshapes the body (as a skeleton) and shows its card |
+| Section menu | Learn (beside each shape) | Opens the stop that shape belongs to (Neanderthal: its own card) |
+| Systems menu | Single / Mixed / All systems | One system / several together / every system (closes the menu, body straight on) |
+| Systems menu | Show the other systems faintly behind (tick box) | Ghosts the other systems |
+| Systems menu | Male / Female | Picks the body |
+| Systems menu | Done (Mixed only) | Closes the menu and frames the systems |
+| Systems menu | ‹ / › | Previous / next system |
+| Systems menu | (11 system chips) | Shows that system (Mixed: adds or removes it) |
+| Systems menu | (structure groups, e.g. Skull 29) | Lights up and frames that group |
+| Systems menu | (search results) | Goes to that part |
+| Learn menu | Tours / Guided lessons | Switches the list |
+| Learn menu | Short / Long / Deep dive / Resume (per tour) | Starts that spoken tour |
+| Learn menu | (each lesson) and ▶ 1. Part … | Starts the lesson, or one part of it |
+| Learn menu | Reading the vital signs monitor | Starts the monitor walkthrough |
+| Learn menu | (body conditions from packs) | Lights up the affected parts |
+| ⋮ menu | Profile / Settings | Switches the page |
+| ⋮ menu | Light / Dim / Dark | Look of the app |
+| ⋮ menu | Off / Key parts / As many as fit | Name labels on the body |
+| ⋮ menu | Show flow along vessels and nerves (tick box) | Moving flow |
+| ⋮ menu | Real time / Slow ×4 | Speed of heartbeat and breathing |
+| ⋮ menu | Add / Remove (add-on packs) | Adds or removes a pack |
+| ⋮ menu | Replay tutorial | Runs the first-run tutorial again |
+| Stage | Male / Female (top right) | Picks the body (same as the Systems menu) |
+| Stage | ♥ (heart) | Opens / closes the vital signs monitor |
+| Stage | 🔒 (lock) | Locks or unlocks the body (L key) |
+| Stage | 🔊 Tap to turn sound on | Starts sound for a tour |
+| Stage | ⤺ Zoom out | Zooms out one level |
+| Stage | (side strip) | Moves the body up and down (phone) |
+| Stage | (name labels) | Picks that part |
+| Stage | Ask the tutor / × / Ask / Stop | Opens, closes and uses the AI tutor |
+| Vital signs monitor | ▶ Walk me through it | Reads each reading aloud in turn |
+| Vital signs monitor | × | Closes the monitor |
+| Vital signs monitor | HR / BP / Resp / Output / SpO₂ / ECG trace | Opens that learning card |
+| Vital signs monitor | Rest / Exercise / Sleep | Body state |
+| Vital signs monitor | ← Back / 🔊 Read aloud / speed | Card controls |
+| Vital signs monitor | Pump / Let it down / First sound / Last sound / Again | Blood pressure practice |
+| Vital signs monitor | Label one beat | Freezes the ECG and labels P, QRS, T |
+| Vital signs monitor | Back / Stop / Next (Finish) | Walkthrough controls |
+| Tour card | ▾ / × / Back / Pause (Play) / Next / Mute / Loop | Tour controls |
+| Tour card (end) | Replay the tour / Close | After the last stop |
+| Lesson card | ▾ / × / Mute / Back / Auto-play / Next | Lesson controls |
+| Info card | (picture) | Shows the picture bigger (× closes) |
+| Info card | ‹ Previous stop / Next stop › | Moves through the Evolution stops on the body |
+| Below the body | Reset (height and weight) | Back to the average build |
+| Tab page | ‹ Back to the body | Closes the tab |
+| Evolution tab | See it on the body › | Goes to that stop on the body |
+| Evolution tab | ‹ Previous stop / Next stop › | Scrolls the timeline |
+| Gut tab | (each row) | Opens its card |
+| Gut tab | See it on the body › / × | Goes to it on the body / closes the card |
+| Tutorial | Skip / Back / Next | Tutorial controls |
