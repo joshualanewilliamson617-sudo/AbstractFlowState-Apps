@@ -27,6 +27,7 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - 2026-12-11: Round 2 (lock and phone gestures, tap to zoom, All systems fixed, smooth muscle peel). See "Round 2" below.
 - 2026-12-11: Round 3 (heart icon and vital signs monitor lessons, body states in the monitor, blood pressure practice). See "Round 3" below.
 - 2026-12-11: Round 4 (body switch in Systems menu, Evolution quick access to every stop, real pictures, skeleton for ancestor shapes, Gut immune fix, menu history, button table). See "Round 4" below.
+- 2026-12-12: Round 5 (system cycle on the home screen, every name label a button, Vocabulary with real pictures on every part card, Study lab, picture credits). See "Round 5" below; the plan for what comes next is under "Next on the roadmap".
 
 ## Unfinished / ideas
 - The body files have no inner ear; since Round 3 of 2026-11-23 the hearing lesson uses a built ear model (`buildEar`).
@@ -418,3 +419,366 @@ Unfinished / ideas
 | Gut tab | (each row) | Opens its card |
 | Gut tab | See it on the body › / × | Goes to it on the body / closes the card |
 | Tutorial | Skip / Back / Next | Tutorial controls |
+| Home screen (under the top bar) | ‹ / › | Previous / next system, Single view (also swipe across the row, or [ and ]) |
+| Home screen (under the top bar) | 03 / 11 · Skeletal | Opens the Systems menu |
+| On the body | (each name label) | Opens that part's card (tap; a drag turns the body) |
+| Part card | ☆ / ★ | Adds to / removes from My list |
+| Part card | × | Closes the card (carries on a paused tour) |
+| Part card | Vocabulary (drop-down) | Pronunciation, root, terms, where it lies, connects to, picture |
+| Vocabulary | 🔊 | Says the name |
+| Vocabulary | (connects-to and neighbour names) | Flies to that part and opens its card |
+| Vocabulary | (system name) | Switches to that system |
+| Vocabulary | (picture) | Opens the picture big; pinch or wheel to zoom |
+| Learn menu | Study lab | Opens the Study lab tab |
+| Study lab | Parts / My list ★ | Which list to show |
+| Study lab | System / Area | Picks the list |
+| Study lab | (search box) | Finds parts by name, root or term |
+| Study lab | (each part) | Flies to it, opens its card with Vocabulary open |
+| Study lab | Picture / On the body | What the front of a study card shows |
+| Study lab | Study cards | Starts the study cards for the list |
+| Study card | (the card) / Space | Flips it |
+| Study card | Still learning / Know it | Puts it back soon / moves it up a box |
+| Study card | × / Esc | Stops the study cards |
+| Settings › About | Picture credits | Lists every picture's author and licence |
+
+## 2026-12-12 Round 5 (done): system cycle, tappable labels, vocabulary with real pictures, Study lab
+Owner's answers: pictures are downloaded into `assets/img/` (a); full fact-checked entries and pictures for about 250 priority parts, a basic entry for the rest (a); a study card shows the real picture when there is one, otherwise the part glowing on the body, with a "Picture / On the body" switch (a).
+
+### System cycle (home screen)
+- One slim row (42 px) right under the top bar: `‹ ● 03 / 11 · Skeletal ›` (`#hCyc`, `hcPrev`, `hcMid`, `hcNext`). Same order as the Systems menu cycler, wraps round at both ends.
+- Each step switches to Single view and that system on the current body (`hcStep`: leaves Mixed/All, then `setSys`). Swipe across the row (left = next), or press `[` and `]` on a keyboard. Tapping the name opens the Systems menu.
+- Kept in step by `hcSync()`, called from `renderInfo()` (so the menu cycler, ticks and Systems button all agree) and from `menuTick` (every 0.4 s). During a tour or lesson the arrows are disabled and the row says "Locked while the tour plays" / "Locked during the lesson". The menu history (Round 4) records the system as before.
+
+### Every name label is a button
+- The labels (`#lbls button`) take no pointer events, so a drag that starts on a name still turns the body. The body's own tap code (`bodyTap`, used by both the touch gestures and the mouse click) asks `labelAt(x,y)` first: each label's tap area is at least 32 px tall, and where two overlap the nearer centre wins. A clean tap opens the part's card (`labelTap` → `selectPart`). Tab reaches the labels and Enter opens them (their own click handler).
+- Pressed look (`.press`) while a finger or the mouse is down on a label; on desktop the label under the mouse grows (`.hov`, `LBL.hot`).
+- Works for normal labels, tour labels and zoom labels. During a tour a label tap pauses the tour (`LBL.resume`); the card's × closes the card and carries the tour on.
+- The card has a × (`#cardX`) and a ☆ (`#cardStar`). On a phone a label tap scrolls just enough that the card's name and first lines show under the body (`cardIntoView`).
+
+### Vocabulary (how it is stored)
+- Source: `_wip/vocab_src.txt` (one line per entry: key | name patterns | say it | root | other names | official Latin | key terms | connects to | Wikipedia article for the picture). `_wip/vocab_gen.py` checks it (every "connects to" must be another entry, every bare term must be in the shared term list) and writes `vocab.json`; `_wip/imgbuild.py` adds the pictures and writes `vocab_app.json`; `r5patch.py` puts it at the end of `index.html` as `<script type="application/json" id="vocabData">`. It is not read until the first card opens (`vocData()`), so first load is no slower (measured: 7 to 9 s with the processor slowed 4×, before and after).
+- One entry per name: left and right share it (`vNorm` drops "left", "right", "of left"…), and both bodies use the same data. An exact name match wins; otherwise the first pattern that fits (families such as "rib", "finger phalanx", "cervical vertebra", "forearm flexors"). Vessels only take heart and vessel entries (so "dorsal metacarpal vein" is not read as a metacarpal).
+- The drop-down shows: the name, a sound-it-out spelling and 🔊 (the app voice); the root and what it means, other names, the official Terminologia Anatomica name where it differs; key terms with one-line meanings; where it lies (area, side or midline, and its nearest neighbours above/below — proximal/distal in a limb —, in front/behind, nearer/further from the midline, worked out from the model); connects to (buttons that fly to the nearest matching part, same side first); its systems; "See the real thing" (picture, caption, author, licence, link). Open/closed is remembered on the device (`ca-vocab-open`).
+- Parts with no entry get a basic one: area, side, neighbours and systems from the model, "coming soon" for the root and pronunciation, and "Image coming soon" (a picture that fails to load turns into the same line; never a broken image).
+
+### Pictures
+- `assets/img/<name>.webp` (at most 800 px, WebP quality 75) and `assets/img/t/<name>.webp` (128 px thumbnails for the Study lab list). Loaded only when the drop-down is open or the list is showing (`loading=lazy`). The Round 4 Evolution and body-shape pictures moved here too (`wmUrl` now points at `assets/img`); they work offline.
+- All from Wikimedia Commons, public domain or CC0 / CC BY / CC BY-SA, no cadaver or dissection photos (checked by eye on contact sheets). Mostly Gray's Anatomy (1918) plates, OpenStax, BodyParts3D renders, Blausen, Scientific Animations, plus a few MRI/X-ray images and photos of living eyes and lips. Removed on checking: a dog (the "canine tooth" article's picture), an elephant (penis), elephant skin, a foot photo, a rib-bone photo, a video, and one GFDL picture (not allowed). The breast diagram first picked was swapped for the Gray's Anatomy plate, because its own description says it is now thought to be wrong.
+- The picture viewer now zooms: pinch on a phone, the mouse wheel on a desktop; a zoomed picture moves with one finger or the mouse; × or Esc closes it.
+- The full credit list is in Settings › About › Picture credits (built from the data when opened) and below.
+
+### Coverage (part names on each body, left and right counted once)
+A part "has an entry" when a full vocabulary entry covers it (its own or its family's, for example every rib uses "rib"). "Has a picture" counts the parts whose entry has a picture. All other parts get the basic entry and "Image coming soon". 277 full entries, 258 pictures in all (243 for parts and 15 for Evolution and body shapes), 9.8 MB in `assets/img/`.
+
+| System | Male: parts / entry / picture | Female: parts / entry / picture |
+|---|---|---|
+| Heart and vessels | 439 / 142 / 142 | 87 / 58 / 58 |
+| Digestive | 43 / 43 / 43 | 58 / 58 / 58 |
+| Endocrine | 3 / 3 / 3 | 0 |
+| Skin | 5 / 5 / 5 | 6 / 6 / 6 |
+| Lymphatic | 2 / 2 / 2 | 14 / 14 / 14 |
+| Muscles | 218 / 216 / 215 | 8 / 8 / 7 |
+| Nervous | 121 / 118 / 118 | 218 / 169 / 169 |
+| Reproductive | 8 / 8 / 8 | 32 / 32 / 32 |
+| Respiratory | 25 / 25 / 24 | 43 / 43 / 41 |
+| Skeletal | 183 / 180 / 179 | 52 / 44 / 44 |
+| Urinary | 4 / 4 / 4 | 14 / 14 / 14 |
+| **All** | **1051 / 746 / 743** | **532 / 446 / 443** |
+
+Still basic: on the male body about 300 small vessel names (branches of branches), on the female body some brain and spinal-cord subdivisions (49), 29 vessel names, 8 small bone-tissue names. Missing pictures: trapezium (none free and clear found), two airway parts and one muscle family.
+
+### Study lab (Learn menu, third tab)
+- Parts: pick a system and an area (Whole body or the ten Round 1 areas). It lists every part there head to toe, left and right merged, with a thumbnail and its pronunciation (first 80, then "Show more"). On the female body it includes the male muscles and bones she borrows. Tapping one closes the menu, flies the body to the part, lights it and opens its card with Vocabulary open.
+- Search by name, root or term ("femur", "Latin for thigh", "carpal", "sieve" → ethmoid). Names that start with the word come first, then entries whose name or root match, then entries whose terms match.
+- My list: the ☆ on any card. Kept on this device (`ca-mylist`) by system and name, so it works on both bodies.
+- Study cards: up to 40 cards from the list on screen. The front is the picture (Picture) or the part glowing on the body with all name labels hidden (On the body; also used when a part has no picture). Tap to flip: name, pronunciation, root. "Still learning" puts the card back three cards later; "Know it" moves it up a box. Boxes are saved per body, system and part (`ca-study`), and the next session starts with the lowest boxes. No scores, no tests. × or Esc stops.
+
+### Tutorial and help
+- New steps: Change system (the cycle row), Names are buttons, Vocabulary, Study lab. The Section step was out of date (it still said Male/Female is there) and now describes the Section menu as it is.
+- About text: labels, vocabulary, Study lab; keys `[` `]`.
+
+### Tests (phone 390×844 frame and desktop 1366×860)
+- Cycle: tap (03 → 04), swipe right (back to 03), wrap (01 ‹ → 11), keys `]` and `[`, menu cycler and Systems button agree, locked during a tour (and unlocked after). Row 42 px; the body view is the same height as before.
+- Labels: a drag that starts on "Femur" turns the body and opens nothing; a tap 12 px below the label's centre opens the femur card; mouse click opens; Tab + Enter opens; tour: a tap pauses, × resumes; zoom labels open their card.
+- Vocabulary: femur (FEE-mur, Latin "thigh", 9 terms, proximal hip bone / distal patella, connects to hip bone, tibia, patella; Tibia flies to the right tibia with Vocabulary open), uterus on the female body, picture opens, zooms, Esc closes.
+- Study lab: skeletal whole body (head to toe), hand (scaphoid, lunate, trapezium…), searches, My list, study cards (labels hidden, flip, Still learning, Know it, saved boxes, ×), female reproductive and muscles.
+- Regression (scripts reg2, reg3b): Short/Long/Deep dive tours, lesson, Evolution and Gut tabs and tours, tutorial, cross-section, height, vital signs, chimp hand zoom. No errors.
+
+
+### Picture credits (all from Wikimedia Commons)
+Changes made to every picture: resized to at most 800 px on the long side and saved as WebP (quality 75), plus a 128 px thumbnail in `assets/img/t/`. Nothing else was changed (no crops, no edits). CC BY and CC BY-SA credits show on each card under the picture.
+
+| File (assets/img/) | Used for | Author | Licence | Source |
+|---|---|---|---|---|
+| Frontal_bone_lateral3.webp | frontal bone | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Frontal_bone_lateral3.png |
+| Parietal_bone_posterior2.webp | parietal bone | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Parietal_bone_posterior2.png |
+| Temporal_bone_lateral5.webp | temporal bone | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Temporal_bone_lateral5.png |
+| Occipital_bone_lateral2.webp | occipital bone | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Occipital_bone_lateral2.png |
+| Sphenoid_bone_lateral_view.webp | sphenoid bone | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Sphenoid_bone_-_lateral_view.png |
+| Orbital_bones.webp | ethmoid | The original uploader was Je at uwo at English Wikipedia. | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:Orbital_bones.png |
+| Illu_facial_bones.webp | nasal bone, vomer | Uploaded by Arcadian | Public domain | https://commons.wikimedia.org/wiki/File:Illu_facial_bones.jpg |
+| Lacrimal_bone_lateral_view6.webp | lacrimal bone | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Lacrimal_bone_-_lateral_view6.png |
+| Maxilla_anterior.webp | maxilla | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Maxilla_anterior.png |
+| Palatine_bone_animation_02.webp | palatine bone | Polygon data were generated by Database Center for Life Science | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Palatine_bone_-_animation_02.gif |
+| Mandible_bone_animation_02.webp | mandible | Polygon data were generated by Database Center for Life Science | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Mandible_bone_-_animation_02.gif |
+| 712_Hyoid_Bone.webp | hyoid bone | OpenStax College | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:712_Hyoid_Bone.jpg |
+| Gray192.webp | inferior nasal concha | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray192.png |
+| Gray1003.webp | incisor, premolar | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1003.png |
+| Gray1008.webp | canine tooth | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1008.png |
+| Lower_wisdom_tooth.webp | molar | No machine-readable author provided. Gleam~commonswiki assumed | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Lower_wisdom_tooth.jpg |
+| Blausen_0863_ToothAnatomy_02.webp | gingiva | BruceBlaus. When using this image in external sources it can be cited  | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0863_ToothAnatomy_02.png |
+| Zygomatic_bone_anterior.webp | zygomatic bone | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Zygomatic_bone_anterior.png |
+| Larynx_external_en.webp | laryngeal ligaments, thyroid cartilage | Olek Remesz | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Larynx_external_en.svg |
+| Tonsils_diagram.webp | soft palate muscles | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Tonsils_diagram.jpg |
+| C1_lateral.webp | atlas | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:C1_lateral.png |
+| C2_lateral.webp | axis | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:C2_lateral.png |
+| Cervical_vertebrae_lateral2.webp | cervical vertebra | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Cervical_vertebrae_lateral2.png |
+| Thoracic_vertebrae_back5.webp | thoracic vertebra | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Thoracic_vertebrae_back5.png |
+| Lumbar_vertebrae_anterior.webp | lumbar vertebra | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Lumbar_vertebrae_anterior.png |
+| 716_Intervertebral_Disk.webp | intervertebral disk | Jmarchn | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:716_Intervertebral_Disk.svg |
+| Sacrum_anterior_view04.webp | sacrum | BodyParts3D is made by DBCLS | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Sacrum_-_anterior_view04.png |
+| Coccyx_anterior_view02.webp | coccyx | BodyParts3D is made by DBCLS | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Coccyx_-_anterior_view02.png |
+| Second_rib_Gray.webp | rib | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Second_rib_Gray.png |
+| Costal_cartilages_frontal.webp | costal cartilage | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Costal_cartilages_frontal.png |
+| Sternum_composition.webp | manubrium, body of sternum | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Sternum_composition.png |
+| Xiphoid_process_frontal.webp | xiphoid process | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Xiphoid_process_frontal.png |
+| Clavicle_anterior_view.webp | clavicle | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Clavicle_-_anterior_view.png |
+| Pectoral_girdle_front_diagram.webp | scapula | LadyofHats Mariana Ruiz Villarreal | Public domain | https://commons.wikimedia.org/wiki/File:Pectoral_girdle_front_diagram.svg |
+| Humerus_anterior_view.webp | humerus | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Humerus_-_anterior_view.png |
+| Radius_anterior_view2.webp | radius | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Radius_-_anterior_view2.png |
+| Ulna_anterior_view.webp | ulna | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Ulna_-_anterior_view.png |
+| Gray420.webp | interosseous membrane | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray420.png |
+| AnteriorViewOfRightScaphoid.webp | scaphoid | Adrien Charpy | Public domain | https://commons.wikimedia.org/wiki/File:AnteriorViewOfRightScaphoid.jpg |
+| TwoAspectsOfRightLunate.webp | lunate | Henry Gray | Public domain | https://commons.wikimedia.org/wiki/File:TwoAspectsOfRightLunate.png |
+| HandSkeletonWithTriqueterumHighlighted.webp | triquetral | Henry Gray | Public domain | https://commons.wikimedia.org/wiki/File:HandSkeletonWithTriqueterumHighlighted.png |
+| Right_sidedPisiform.webp | pisiform | Adrien Charpy | Public domain | https://commons.wikimedia.org/wiki/File:Right-sidedPisiform.jpg |
+| RightTrapezoid.webp | trapezoid | Leo Testut | Public domain | https://commons.wikimedia.org/wiki/File:RightTrapezoid.jpg |
+| Right_sidedCapitate.webp | capitate | Henry Gray | Public domain | https://commons.wikimedia.org/wiki/File:Right-sidedCapitate.png |
+| OsCrochuDroit.webp | hamate | Adrien Charpy | Public domain | https://commons.wikimedia.org/wiki/File:OsCrochuDroit.jpg |
+| Metacarpal_bones_left_hand_01_palmar_view_with_label.webp | metacarpal | BodyParts3D is made by DBCLS. Rendering the image is by was_a_bee, usi | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Metacarpal_bones_(left_hand)_01_palmar_view_with_label.png |
+| Scheme_human_hand_bones_en.webp | finger phalanx, toe phalanx | Mariana Ruiz Villarreal; retouches by Nyks | Public domain | https://commons.wikimedia.org/wiki/File:Scheme_human_hand_bones-en.svg |
+| Hip_bone_anterior_high_res.webp | hip bone | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Hip_bone_anterior_high-res.jpg |
+| Femur_anterior_view2.webp | femur, femoral condyle | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Femur_-_anterior_view2.png |
+| Knee_diagram.webp | patella, anterior cruciate ligament, posterior cruciate ligament, quadriceps tendon | Mysid | Public domain | https://commons.wikimedia.org/wiki/File:Knee_diagram.svg |
+| Tibia_frontal_view.webp | tibia | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Tibia_-_frontal_view.png |
+| Fibula_anterior_view.webp | fibula | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Fibula_-_anterior_view.png |
+| Subtalar_Joint.webp | talus, calcaneus | Unknown | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Subtalar_Joint.svg |
+| Gray268_Navicular_bone.webp | navicular bone | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray268_-_Navicular_bone.png |
+| CuboidOfRightFoot.webp | cuboid bone | Henry Gray | Public domain | https://commons.wikimedia.org/wiki/File:CuboidOfRightFoot.png |
+| Cuneiform_bone_animation01.webp | cuneiform bone | BodyParts3D is made by DBCLS. | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Cuneiform_bone_animation01.gif |
+| Metatarsal_bones01_superior_view.webp | metatarsal | BodyParts3D is made by DBCLS. | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Metatarsal_bones01_-_superior_view.png |
+| SesamoidBonesOfFoot.webp | sesamoid bone | Jmarchn | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:SesamoidBonesOfFoot.svg |
+| Gray349.webp | meniscus | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray349.png |
+| Gray345.webp | patellar ligament | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray345.png |
+| Knee_medial_view.webp | collateral ligament of knee | National Institute of Arthritis and Musculoskeletal and Skin Diseases | Public domain | https://commons.wikimedia.org/wiki/File:Knee_medial_view.gif |
+| Gray1194.webp | cricoid cartilage | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1194.png |
+| Gray950.webp | arytenoid cartilage | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray950.png |
+| Gray952.webp | corniculate cartilage | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray952.png |
+| Gray956.webp | cuneiform cartilage | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray956.png |
+| Gray958.webp | epiglottis | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray958.png |
+| MRI_of_human_eye.webp | extraocular muscles | The original uploader was Genesis12 at English Wikipedia. | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:MRI_of_human_eye.jpg |
+| Eyemuscles.webp | levator palpebrae superioris | Edelhart Kempeneers | Public domain | https://commons.wikimedia.org/wiki/File:Eyemuscles.png |
+| Sternocleidomastoideus.webp | sternocleidomastoid | Image:Gray385.png modified by Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Sternocleidomastoideus.png |
+| Sobo_1909_267.webp | platysma | Dr. Johannes Sobotta | Public domain | https://commons.wikimedia.org/wiki/File:Sobo_1909_267.png |
+| Scalenus.webp | scalene muscles | User:Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Scalenus.png |
+| Digastricus.webp | digastric | Image:Gray385.png modified by Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Digastricus.png |
+| Mylohyoid_muscle.webp | mylohyoid | User:Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Mylohyoid_muscle.PNG |
+| Infrahyoid_muscles.webp | hyoid muscles | Mikael Häggström. When using this image in external works, it may be c | Public domain | https://commons.wikimedia.org/wiki/File:Infrahyoid_muscles.png |
+| Genioglossus.webp | tongue muscles | Image:Gray1019.png modiefied by Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Genioglossus.png |
+| Musculus_splenius_capitis_marked.webp | splenius capitis | modified by Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Musculus_splenius_capitis_marked.png |
+| Gray410.webp | pectoralis major | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray410.png |
+| Pectoralis_minor.webp | pectoralis minor | Original: ‍Användare:Chrizz Vector: Pixelsquid🎱 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Pectoralis_minor.svg |
+| Deltoideus.webp | deltoid | Original: sv:Användare:Chrizz | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Deltoideus.png |
+| Trapezius.webp | trapezius | Unknown | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Trapezius.png |
+| SerratusMagnus.webp | serratus anterior | Leo Testut | Public domain | https://commons.wikimedia.org/wiki/File:SerratusMagnus.jpg |
+| Rhomboideus_major.webp | rhomboid | modified by Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Rhomboideus_major.png |
+| Levator_scapulae.webp | levator scapulae | modified by Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Levator_scapulae.png |
+| Shoulder_joint_bf.webp | rotator cuff | Jmarchn | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Shoulder_joint_bf.svg |
+| Teres_major.webp | teres major | User:Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Teres_major.PNG |
+| Subclavius_muscle_frontal2.webp | subclavius | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Subclavius_muscle_frontal2.png |
+| Gray389_Erector_spinae.webp | erector spinae | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray389_-_Erector_spinae.png |
+| Gray389.webp | deep back muscles | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray389.png |
+| Respiratory_system.webp | diaphragm | Theresa knott | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Respiratory_system.svg |
+| Intercostal_muscle.webp | intercostal muscles | Henry Gray; modified by user:gautehuus | Public domain | https://commons.wikimedia.org/wiki/File:Intercostal-muscle.jpg |
+| Transversus_thoracis.webp | transversus thoracis | modified by Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Transversus_thoracis.png |
+| DeepNapeMuscles.webp | serratus posterior | Leo Testut | Public domain | https://commons.wikimedia.org/wiki/File:DeepNapeMuscles.jpg |
+| 1120_Muscles_that_Move_the_Forearm_Humerus_Flex_Sin.webp | biceps brachii | CFCF | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:1120_Muscles_that_Move_the_Forearm_Humerus_Flex_Sin.png |
+| Triceps_brachii.webp | triceps brachii | Unknown | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Triceps_brachii.png |
+| MusclesAnt_rieuresDuBras.webp | brachialis | Adrien Charpy | Public domain | https://commons.wikimedia.org/wiki/File:MusclesAnt%C3%A9rieuresDuBras.jpg |
+| Gray417_color.webp | brachioradialis | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray417_color.PNG |
+| Coracobrachialis_muscle05.webp | coracobrachialis | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Coracobrachialis_muscle05.png |
+| Gray1232.webp | anconeus | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1232.png |
+| Gray413.webp | pronator teres | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray413.png |
+| PronatorQuadratus_SurroundingAnatomy.webp | pronator quadratus | George A. Piersol | Public domain | https://commons.wikimedia.org/wiki/File:PronatorQuadratus%26SurroundingAnatomy.jpg |
+| CroquisSupinadorCorto.webp | supinator | Leo Testut | Public domain | https://commons.wikimedia.org/wiki/File:CroquisSupinadorCorto.jpg |
+| Gray421.webp | forearm flexors | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray421.png |
+| Carpal_Tunnel.webp | forearm extensors | DoPhotoShop | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Carpal-Tunnel.svg |
+| Wrist_and_hand_deeper_palmar_dissection_en.webp | hand muscles | Wilfredo Rodríguez | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Wrist_and_hand_deeper_palmar_dissection-en.svg |
+| Illu_trunk_muscles.webp | external oblique | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Illu_trunk_muscles.jpg |
+| Gray392.webp | linea alba | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray392.png |
+| Gray430_en.webp | iliopsoas | Jmarchn | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gray430-en.svg |
+| Gluteus_maximus_3D.webp | gluteus maximus | BodyParts3D/Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Gluteus_maximus_3D.gif |
+| Gluteus_medius_muscle08.webp | gluteus medius | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Gluteus_medius_muscle08.png |
+| Gluteus_minimus_muscle07.webp | gluteus minimus | Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Gluteus_minimus_muscle07.png |
+| Piriformis.webp | deep hip rotators | Johannes Sobotta | Public domain | https://commons.wikimedia.org/wiki/File:Piriformis.jpg |
+| Gray430_with_TensorFasciaLata_en.webp | tensor fasciae latae | Jmarchn | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gray430_with_TensorFasciaLata-en.svg |
+| Anterior_Hip_Muscles_2.webp | iliotibial tract, gracilis, adductors | Beth ohara | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Anterior_Hip_Muscles_2.PNG |
+| Sartorius.webp | sartorius | modified by Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Sartorius.png |
+| Illu_lower_extremity_muscles.webp | vastus muscles | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Illu_lower_extremity_muscles.jpg |
+| Hamstrings.webp | hamstrings | BodyParts3D/Anatomography | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Hamstrings.gif |
+| Posterior_compartment_of_leg_popliteus_muscle.webp | popliteus | Polygon data were generated by Database Center for Life Science[2] | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Posterior_compartment_of_leg_-_popliteus_muscle.png |
+| Gray439.webp | gastrocnemius | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray439.png |
+| SoleusAndArch.webp | soleus | Johannes Sobotta | Public domain | https://commons.wikimedia.org/wiki/File:SoleusAndArch.jpg |
+| Plantaris_muscle_posterior_view.webp | plantaris | Polygon data is generated by Database Center for Life Science | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Plantaris_muscle_-_posterior_view.png |
+| 1123_Muscles_of_the_Leg_that_Move_the_Foot_and_Toes_b.webp | calcaneal tendon | J. Gordon Betts, Kelly A. Young, James A. Wise, Eddie Johnson, Brandon | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:1123_Muscles_of_the_Leg_that_Move_the_Foot_and_Toes_b.png |
+| Tibialis.webp | tibialis anterior | Bildberabetning: sv:Användare:Chrizz. Original uploader was Chrizz at  | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Tibialis.png |
+| Gray442.webp | tibialis posterior | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray442.png |
+| Inferior_view_fibularis_longus_muscle_animation.webp | fibularis muscles | Polygon data were generated by Database Center for Life Science[2] | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Inferior_view_fibularis_longus_muscle_-_animation.gif |
+| Posterior_compartment_of_leg_flexor_hallucis_longus.webp | leg flexors and extensors | Polygon data were generated by Database Center for Life Science[2] | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Posterior_compartment_of_leg_-_flexor_hallucis_longus.png |
+| Gray444.webp | foot muscles | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray444.png |
+| Pelvic_Muscles_Male_Side.webp | pelvic floor muscles | BruceBlaus | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Pelvic_Muscles_(Male_Side).png |
+| CG_Heart.webp | left ventricle, right ventricle | DrJanaOfficial | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:CG_Heart.gif |
+| Diagram_of_the_human_heart_cropped.webp | atrium, mitral valve, tricuspid valve, aortic valve, pulmonary valve, pulmonary trunk, pulmonary vein, inferior vena cava | Wapcaplet | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Diagram_of_the_human_heart_(cropped).svg |
+| Gray_internal_structure_of_heart.webp | interventricular septum | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray_internal_structure_of_heart.png |
+| Papillary_muscles.webp | papillary muscle | Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Papillary_muscles.png |
+| Coronary_arteries.webp | coronary arteries | Coronary.pdf: Patrick J. Lynch, medical illustrator derivative work: F | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Coronary_arteries.svg |
+| Gray491.webp | cardiac veins | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray491.png |
+| Blausen_0261_CoronaryVessels_Posterior.webp | coronary sinus | BruceBlaus. When using this image in external sources it can be cited  | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0261_CoronaryVessels_Posterior.png |
+| Aorta_segments.webp | aorta | User:Mikael Häggström, using source image by Edoarado | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Aorta_segments.svg |
+| Gray505.webp | superior vena cava | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray505.png |
+| Gray506.webp | brachiocephalic artery, common carotid artery, subclavian artery | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray506.svg |
+| Gray1174.webp | brachiocephalic vein | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1174.png |
+| Axillary_limits.webp | axillary artery | Mikael Häggström. When using this image in external works, it may be c | Public domain | https://commons.wikimedia.org/wiki/File:Axillary_limits.PNG |
+| Gray526.webp | brachial artery | Henry Gray | Public domain | https://commons.wikimedia.org/wiki/File:Gray526.png |
+| Gray1237.webp | radial artery, ulnar artery | Rhcastilhos | Public domain | https://commons.wikimedia.org/wiki/File:Gray1237.svg |
+| Hand_arteries.webp | palmar arch | A loose necktie | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Hand_arteries.svg |
+| 2134_Thoracic_Upper_Limb_Veins.webp | cephalic vein, basilic vein | OpenStax College | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:2134_Thoracic_Upper_Limb_Veins.jpg |
+| Gray558.webp | jugular vein | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray558.png |
+| Gray1032.webp | azygos vein | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1032.png |
+| Gray532.webp | celiac trunk, common hepatic artery | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray532.png |
+| Superior_mesenteric_a.webp | mesenteric artery | The original uploader was Nephron at English Wikipedia. | Public domain | https://commons.wikimedia.org/wiki/File:Superior_mesenteric_a.gif |
+| Gray591.webp | mesenteric vein | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray591.png |
+| Gray591_Portal_vein.webp | hepatic portal vein | Jmarchn | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gray591-Portal_vein.png |
+| Volume_rendering_of_hepatic_veins_annotated.webp | hepatic vein | Mikael Häggström, M.D. Author info - Reusing images- Conflicts of inte | CC0 | https://commons.wikimedia.org/wiki/File:Volume_rendering_of_hepatic_veins,_annotated.jpg |
+| Gray1188.webp | splenic artery | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1188.png |
+| Gray1121.webp | renal artery | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1121.png |
+| Gray1122.webp | renal vein | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1122.png |
+| Iliac_artery_bifurcation_and_aorta.webp | common iliac artery | Mikael Häggström. When using this image in external works, it may be c | Public domain | https://commons.wikimedia.org/wiki/File:Iliac_artery_bifurcation_and_aorta.PNG |
+| Iliac_veins.webp | common iliac vein | Gray's Anatomy | Public domain | https://commons.wikimedia.org/wiki/File:Iliac_veins.gif |
+| Sobo_1909_573_574.webp | femoral artery | Dr. Johannes Sobotta | Public domain | https://commons.wikimedia.org/wiki/File:Sobo_1909_573-574.png |
+| Femoral_triangle_diagram.webp | femoral vein | Craig Hacking | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Femoral-triangle-diagram.jpg |
+| Gray580.webp | great saphenous vein | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray580.png |
+| Gray553.webp | tibial arteries | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray553.png |
+| Circle_of_Willis_en.webp | cerebral arteries | Rhcastilhos | Public domain | https://commons.wikimedia.org/wiki/File:Circle_of_Willis_en.svg |
+| Illu_conducting_passages.webp | tracheal cartilage | Lord Akryl, Jmarchn | Public domain | https://commons.wikimedia.org/wiki/File:Illu_conducting_passages.svg |
+| 3D_Medical_Animation_Bronchus_Description.webp | main bronchus, lobar bronchus, segmental bronchus | https://www.scientificanimations.com | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:3D_Medical_Animation_Bronchus_Description.jpg |
+| Gray962.webp | bronchopulmonary segment | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray962.png |
+| Lungs_diagram_detailed.webp | lung | Patrick J. Lynch, medical illustrator | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:Lungs_diagram_detailed.svg |
+| Gray854.webp | nasal cartilage | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray854.png |
+| Gray1030.webp | pharyngeal constrictors | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1030.png |
+| Gray959.webp | laryngeal muscles | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray959.png |
+| tongue.webp | tongue | Mahdiabbasinv | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:%D8%B2%D8%A8%D8%A7%D9%86_tongue.jpg |
+| Blausen_0780_SalivaryGlands.webp | salivary glands | BruceBlaus. When using this image in external sources it can be cited  | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0780_SalivaryGlands.png |
+| Tractus_intestinalis_esophagus.webp | esophagus | Olek Remesz | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Tractus_intestinalis_esophagus.svg |
+| Gray1046.webp | stomach | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1046.svg |
+| Tractus_intestinalis_duodenum.webp | duodenum | Olek Remesz | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Tractus_intestinalis_duodenum.svg |
+| Illu_small_intestine.webp | jejunum, ileum | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Illu_small_intestine.jpg |
+| Gray1075.webp | ileocecal valve | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1075.png |
+| Tractus_intestinalis_cecum.webp | caecum | Olek Remesz | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Tractus_intestinalis_cecum.svg |
+| Tractus_intestinalis_appendix_vermiformis.webp | appendix | Olek Remesz | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Tractus_intestinalis_appendix_vermiformis.svg |
+| Tractus_intestinalis_intestinum_crassum.webp | colon | Olek Remesz | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Tractus_intestinalis_intestinum_crassum.svg |
+| Rectum_anatomy_en.webp | rectum | Armin Kübelbeck | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Rectum_anatomy_en.svg |
+| Anatomy_Abdomen_Tiesworks.webp | liver | Tvanbr | Public domain | https://commons.wikimedia.org/wiki/File:Anatomy_Abdomen_Tiesworks.jpg |
+| Gallbladder_organ.webp | gallbladder | BruceBlaus | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Gallbladder_(organ).png |
+| Digestive_system_showing_bile_duct.webp | bile ducts | File:Digestive system showing bile duct.png: Pueblo.gsa.gov derivative | Public domain | https://commons.wikimedia.org/wiki/File:Digestive_system_showing_bile_duct.svg |
+| Blausen_0699_PancreasAnatomy2.webp | pancreas | BruceBlaus. When using this image in external sources it can be cited  | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0699_PancreasAnatomy2.png |
+| Mesentery_extending_from_the_duodenojejunal_flexure_to_the_ileocecal_junction_wi.webp | mesentery | [1] | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mesentery_extending_from_the_duodenojejunal_flexure_to_the_ileocecal_junction._(with_label).png |
+| Blausen_0592_KidneyAnatomy_01.webp | kidney | BruceBlaus. When using this image in external sources it can be cited  | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0592_KidneyAnatomy_01.png |
+| Illu_kidney2.webp | renal pelvis | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Illu_kidney2.jpg |
+| Urinary_system.webp | ureter, urinary bladder | Jordi March i Nogué [1] | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Urinary_system.svg |
+| Female_and_Male_Urethra.webp | urethra | OpenStax College | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Female_and_Male_Urethra.jpg |
+| Gyrus_sulcus_en.webp | cerebral cortex gyri | Jmarchn | CC0 | https://commons.wikimedia.org/wiki/File:Gyrus_sulcus-en.svg |
+| Grey_matter_and_white_matter_very_high_mag.webp | white matter of cerebrum | Nephron | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Grey_matter_and_white_matter_-_very_high_mag.jpg |
+| Gray733.webp | corpus callosum | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray733.png |
+| Gray747.webp | fornix | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray747.png |
+| Brain_chrischan_thalamus.webp | thalamus | Unknown | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Brain_chrischan_thalamus.jpg |
+| Hypothalamus.webp | hypothalamus | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Hypothalamus.jpg |
+| Gray739_emphasizing_hippocampus.webp | hippocampus | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray739-emphasizing-hippocampus.png |
+| Amyg.webp | amygdala | User Washington irving on en.wikipedia | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Amyg.png |
+| Cortical_surface_with_an_overlay_of_the_basal_ganglia_and_thalamus.webp | basal ganglia | Colder B | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Cortical_surface_with_an_overlay_of_the_basal_ganglia_and_thalamus.jpg |
+| Brain_ventricle_anatomy_diagram.webp | brain ventricles | Case courtesy of Dr Matt Skalski, <a href="https://radiopaedia.org/">R | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Brain-ventricle-anatomy-diagram.jpg |
+| 1311_Brain_Stem.webp | brainstem | OpenStax | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:1311_Brain_Stem.jpg |
+| Gehirn_lateral_Lobi_Stammhirn_Cerebellum_eng.webp | cerebellum | NEUROtiker | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gehirn,_lateral_-_Lobi_%2B_Stammhirn_%2B_Cerebellum_eng.svg |
+| Blausen_0822_SpinalCord.webp | spinal cord | BruceBlaus | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0822_SpinalCord.png |
+| Gray773.webp | optic nerve | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray773.png |
+| Gray571.webp | eye nerves | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray571.png |
+| Sciatic_nerve2.webp | sciatic nerve | KDS4444 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Sciatic_nerve2.jpg |
+| Gray823.webp | leg nerves | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray823.png |
+| Nerves_of_the_left_upper_extremity.webp | arm nerves | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Nerves_of_the_left_upper_extremity.gif |
+| Gray808.webp | nerve plexus | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray808.png |
+| Gray791.webp | vagus nerve | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray791.png |
+| Grant_1962_654.webp | cranial nerves of the face | Grant, John Charles Boileu | Public domain | https://commons.wikimedia.org/wiki/File:Grant_1962_654.png |
+| Gray806.webp | phrenic nerve | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray806.png |
+| Gray819.webp | intercostal nerve | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray819.png |
+| Human_eye_with_blood_vessels.webp | eyeball | ROTFLOLEB | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Human_eye_with_blood_vessels.jpg |
+| Cornea.webp | cornea | Mikael Häggström | CC0 | https://commons.wikimedia.org/wiki/File:Cornea.png |
+| Sclera.webp | sclera | Mikael Häggström | CC0 | https://commons.wikimedia.org/wiki/File:Sclera.PNG |
+| Human_eye_close_up_anterior_view.webp | iris | Rapidreflex | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Human_eye_close_up,_anterior_view.jpg |
+| Eye_and_ray_path3.webp | lens | Tgru001 | CC0 | https://commons.wikimedia.org/wiki/File:Eye_and_ray_path3.svg |
+| Schematic_diagram_of_the_human_eye_en.webp | vitreous body | Rhcastilhos. And Jmarchn. | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Schematic_diagram_of_the_human_eye_en.svg |
+| Human_eye_cross_sectional_view_grayscale.webp | retina | NIH National Eye Institute | Public domain | https://commons.wikimedia.org/wiki/File:Human_eye_cross-sectional_view_grayscale.png |
+| Gray896.webp | lacrimal apparatus | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray896.png |
+| Closed_human_eye_superior_view.webp | eyelid | Rapidreflex | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Closed_human_eye,_superior_view.jpg |
+| Gray904.webp | external ear | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray904.png |
+| Hypophyse.webp | pituitary gland | Patrick J. Lynch, medical illustrator | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Hypophyse.png |
+| Pineal_gland.webp | pineal body | Images are generated by Life Science Databases. | CC BY-SA 2.1 jp | https://commons.wikimedia.org/wiki/File:Pineal_gland.png |
+| Adrenal_Gland_detail_English.webp | adrenal gland | Antinksčio sandara.png Author: EdgarasLe | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Adrenal_Gland_detail_-_English.png |
+| Anterior_thyroid.webp | thyroid gland | CFCF | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Anterior_thyroid.jpg |
+| Diagram_showing_the_position_of_the_spleen_CRUK_417.webp | spleen | Cancer Research UK uploader | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Diagram_showing_the_position_of_the_spleen_CRUK_417.svg |
+| Illu_thymus.webp | thymus | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Illu_thymus.jpg |
+| Schematic_of_lymph_node_showing_lymph_sinuses.webp | lymph node | KC Panchal | Public domain | https://commons.wikimedia.org/wiki/File:Schematic_of_lymph_node_showing_lymph_sinuses.svg |
+| Illu_lymph_capillary.webp | lymphatic vessel | SEER | Public domain | https://commons.wikimedia.org/wiki/File:Illu_lymph_capillary.png |
+| Illu_mouth.webp | palatine tonsil | Unknown | Public domain | https://commons.wikimedia.org/wiki/File:Illu_mouth.jpg |
+| 3D_medical_animation_skin_layers_ku.webp | skin | https://www.scientificanimations.com/ | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:3D_medical_animation_skin_layers_ku.jpg |
+| Gray945.webp | hair | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray945.png |
+| Lips_2023.webp | lip | PumpkinMan1943 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Lips_2023.jpg |
+| Gray1172.webp | breast | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1172.png |
+| Testicle_hariadhi.webp | testis | Hariadhi | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Testicle_hariadhi.svg |
+| Epididymis_KDS.webp | epididymis | KDS444 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Epididymis-KDS.jpg |
+| Gray1149.webp | deferent duct | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1149.png |
+| Male_anatomy_1.webp | seminal vesicle, penis | The old versions were from Tsaitgaist. This new image is reworked, cha | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Male_anatomy_1.png |
+| Prostatelead.webp | prostate | Created by US government agency National Cancer Institute | Public domain | https://commons.wikimedia.org/wiki/File:Prostatelead.jpg |
+| Basic_Female_Reproductive_System_English.webp | ovary, uterine tube | Source file: LouisBB This file: Svenskbygderna | Public domain | https://commons.wikimedia.org/wiki/File:Basic_Female_Reproductive_System_(English).svg |
+| Illu_cervix.webp | uterus | Original: ‍US Government Vector: Pixelsquid🎱 | Public domain | https://commons.wikimedia.org/wiki/File:Illu_cervix.svg |
+| Cervix_svg_hariadhi.webp | cervix | Hariadhi | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Cervix_svg_hariadhi.svg |
+| Vaginal_Canal_Normal_vs_Menopause.webp | vagina | BruceBlaus | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Vaginal_Canal_Normal_vs._Menopause.png |
+| Gray1161.webp | ligaments of uterus | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1161.png |
+| 20260307_Lucy_Australopithecus_afarensis_Nationalmuseum_Prag_anagoria.webp | Evolution / body shape: A life-size reconstruction of Lucy, National Museum, Prague. | Anagoria | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:20260307_„Lucy“_(Australopithecus_afarensis)_Nationalmuseum_Prag_anagoria.jpg |
+| Darwinius_masillae_PMO_214_214.webp | Evolution / body shape: Darwinius, a 47-million-year-old early primate fossil from M | Franzen et al. | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Darwinius_masillae_PMO_214.214.jpg |
+| Gray100.webp | Evolution: Traces of the past (coccyx) | Henry Vandyke Carter (Gray's Anatomy, 1918) | Public domain | https://commons.wikimedia.org/wiki/File:Gray100.png |
+| Homo_erectus_reconstruction_Natural_History_Museum_London.webp | Evolution / body shape: A reconstruction of a Homo erectus head, Natural History Mus | Werner Ustorf | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Homo_erectus_reconstruction,_Natural_History_Museum,_London.jpg |
+| Homo_habilis_in_Kulturama.webp | Evolution / body shape: A Homo habilis skull (cast), Kulturama museum, Zurich. | Tiia Monto | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Homo_habilis_in_Kulturama.jpg |
+| Homo_heidelbergensis_Atapuerca_5_IMG_5649_BMNH.webp | Evolution / body shape: Skull 5 from Sima de los Huesos, Spain, about 430,000 years  | Bjoertvedt | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Homo_heidelbergensis_Atapuerca_5_IMG_5649_BMNH.jpg |
+| Homo_sapiens_sapiens_Fundort_Jebel_Irhoud_Marokko.webp | Evolution / body shape: A reconstruction of an early Homo sapiens from Jebel Irhoud, | Neanderthal Museum, Mettmann | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Homo_sapiens_sapiens_(Fundort_Jebel_Irhoud_Marokko).jpg |
+| Laetoli_footprints_replica.webp | Evolution / body shape: A cast of the Laetoli footprints, about 3.66 million years o | Momotarou2012 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Laetoli_footprints_replica.jpg |
+| Morganucodon.webp | Evolution / body shape: Morganucodon, one of the earliest mammals, about 10 cm long  | FunkMonk | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Morganucodon.jpg |
+| Neanderthal_man_reconstruction_Natural_History_Museum_London.webp | Evolution / body shape: A reconstruction of a Neanderthal man, Natural History Museu | Werner Ustorf | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Neanderthal_man_reconstruction,_Natural_History_Museum,_London.jpg |
+| Pan_troglodytes_in_Sao_Paulo_Zoo_02.webp | Evolution / body shape: A chimpanzee: long arms, short legs, a small braincase and a | Wilfredo Rodríguez | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Pan_troglodytes_in_Sao_Paulo_Zoo_02.jpg |
+| Sahelanthropus_tchadensis_skull_Naturmuseum_Senckenberg_DSC02104.webp | Evolution / body shape: The skull of Sahelanthropus tchadensis, about 7 million year | Daderot | CC0 | https://commons.wikimedia.org/wiki/File:Sahelanthropus_tchadensis_skull_-_Naturmuseum_Senckenberg_-_DSC02104.JPG |
+| Tiktaalik_model_at_the_Harvard_Museum_of_Natural_History.webp | Evolution / body shape: A life-size model of Tiktaalik, Harvard Museum of Natural Hi | Ryan Schwark | CC0 | https://commons.wikimedia.org/wiki/File:Tiktaalik_model_at_the_Harvard_Museum_of_Natural_History.jpg |
+| Tools_of_Oldowan_culture_in_the_Timiryazev_museum.webp | Evolution / body shape: Oldowan stone tools, a kind made from about 2.6 million year | Aleksandr Sigachev | CC0 | https://commons.wikimedia.org/wiki/File:Tools_of_Oldowan_culture_in_the_Timiryazev_museum.jpg |
+| Turkana_boy_by_Mauricio_Ant_n.webp | Evolution / body shape: Turkana Boy, a young Homo erectus: his skeleton and how he m | Mauricio Antón | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Turkana_boy_by_Mauricio_Antón.jpg |
+
+### Unfinished (Round 5)
+- About 1,100 male and 530 female part names; the 277 entries cover most of them through families (see the coverage table). Still basic: most named small vessels (about 300 male vessel names: branches of branches), some female brain areas (olfactory, insular and thalamic subnuclei, spinal cord segments), the skin and hair details of the female body, a few ligaments (check ligaments of the eye, long plantar ligament) and bone-tissue parts (compact/trabecular bone, epicondylar entheses).
+- Pictures: some entries share one picture (for example the hamstrings or the leg-nerves plate), and some pictures show a region rather than the exact part (a family's picture). Trapezium has none (no clear free picture found yet).
+- Drawn nerves (spinal cord, sciatic and the other 20 nerves drawn as lines) have vocabulary, but they are not listed in the Study lab's parts list (they are not in the body manifests); search finds them only by their word entry.
+- On desktop the mouse pointer over a label stays a "grab" hand (the label grows and lights instead).
+- Study cards on the body are hard to see for tiny parts (a single carpal bone): the view frames the part and its close neighbours.
+- Not tested on the real phone yet.
+
+## Next on the roadmap
+1. **Home and Back buttons** next to the three-dot menu. They use the Round 4 menu history (`nav.back()`, `nav.home()`, `HIST`): Back steps back one place (menu, tab, Evolution stop, Gut item, zoom level, monitor); Home goes to the plain body view.
+2. **A naming system for every button**, using the Round 4 button table above (plus the Round 5 additions: the cycle row ‹ › and its name, the card's ☆ and ×, Vocabulary, 🔊, the Study lab tab, Parts / My list ★, System / Area, Study cards, Picture / On the body, Still learning / Know it).
+3. **Multiple-choice tests** built on the Study lab (same system/area lists, the vocabulary for wrong answers that look alike, the pictures as questions). Later, **touch-to-pick** as its own test (the app names a part, you tap it on the body).
+4. **Anatomy additions**: more full vocabulary entries (vessels, female brain areas), more pictures, the drawn nerves in the Study lab list, an inner ear model in the bodies.
