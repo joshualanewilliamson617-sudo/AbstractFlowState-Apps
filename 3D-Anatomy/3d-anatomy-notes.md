@@ -777,6 +777,51 @@ Changes made to every picture: resized to at most 800 px on the long side and sa
 - Study cards on the body are hard to see for tiny parts (a single carpal bone): the view frames the part and its close neighbours.
 - Not tested on the real phone yet.
 
+## 2026-12-12 Evolution rebuilt (Part 1 of 2; Part 2 is Sight)
+Why: the owner disliked the old Evolution. The body was stretched into an ape shape in two seconds ("an alien with wings painted brown"), which squeezed millions of years into an instant and wrongly suggested we came from chimpanzees. The fish and ear stops were liked and are kept word for word.
+
+What it is now
+- **The 3D body is never reshaped.** Every stop shows YOUR body with the part the stop is about lit up, plus drawn helpers: labels, see-through grey comparison copies (for example a chimpanzee-style big toe, a smaller brain), moving paths and a small animated diagram in a box at the lower left of the stage (`evPanel`, a canvas in #stage; it never covers the part and never falls off the screen).
+- **19 stops, in time order** (ids in `ERAS`, all in the Evolution pack): eye, arches, nerve, fish, ears, hair, testes, primates, tail, split, upright, foot, tools, run, brain, face, voice, leftover, milk. Each has: the story, **The evidence**, **What it costs you today**, and **When** (a 24-hour dial and two to-scale bars). `leftover` has no date.
+- **Time to scale:** the last 500 million years squeezed into one day (`DAY=500e6`, from the first eye). Fish come ashore at 6:00 am, mammals at 2:24 pm, walking upright at about 11:48 pm, our species 52 seconds before midnight. (Correction: in chat I first said "10:30 pm" for walking upright on a 375-million-year clock; the clock is 500 million years and the right time is 11:48 pm.)
+- **Zoomable strip** in the Evolution tab: pinch, wheel or drag; buttons for all 500 million, last 10 million, last 1 million, last 50,000 years. Tick labels stay at least 62 px apart (M = million years ago, k = thousand). Tap a dot to open the stop.
+- **Family bush** (SVG, 0 to 8 million years ago): 12 groups with fossil date bars; dashed lines are likely links, because no fossil is known for certain to be a direct ancestor. Chimpanzees are shown as cousins on their own branch. Tapping a group opens its stop; Neanderthals open their own card. Swipes sideways on a phone.
+- **Section menu:** the old "Body shape" chips are now "Relatives and ancestors · open their stop": Chimpanzee → Cousins, not ancestors; Early primate → Early primates; Lucy → Walking upright; Homo habilis → A thumb for tools; Homo erectus → Built to run; Neanderthal → its own card; Homo sapiens (you) → A smaller face and jaw. The ✓ marks the one showing.
+- **Stop card:** an Evolution block (`#cardEvo`, filled by `evoCard` from the pack's `card(i)`) under the text, with a "Timeline and family bush ›" button that opens the tab at the clock and marks the current stop. ‹ Previous / Next › stay.
+- **Tours:** Short = eye, arches, fish, ears, tail, upright, brain, face. Long = every stop.
+- Code: pack text from `_wip/evo_pack.js`, effects from `_wip/evo_fx.js` (`EVFX.evo_<id>`), applied by `_wip/evo_patch.py` (with `evo_css.css`). `evoNow()` now matches the stop's own effect key (`eras[i].fx`). `packApi` gained `sex()`, `evoNow()`, `want`, `neander()`; tabs may have `onOpen(el,api)`.
+- The old shape code (SPECIES, setSpecies, MO morph) is still in the file but nothing calls the reshaping any more; SPECIES.neander.learn and SP_IMG.neander feed the Neanderthal card.
+
+Facts checked (sources)
+- Back-to-front retina and blind spot; octopus eyes wired the other way (Berkeley Understanding Evolution; National Geographic on Müller cells).
+- Gill (pharyngeal) arches → jaw, ear bones, hyoid, larynx, each with its nerve (Gray's; WSU embryology).
+- Left recurrent laryngeal nerve hooks under the aortic arch (6th arch artery); about 4.5 m detour in giraffes (WSU; Lecturio).
+- Jawed fish about 436 million years ago (2022 Nature, China fossils); fish come ashore about 375 Mya (Tiktaalik); hair fossils about 165 Mya.
+- Testis descent through the inguinal canal; why the scrotum evolved is still debated.
+- Tail loss about 25 Mya, linked to a TBXT gene change (Xia et al. 2024, Nature).
+- Laetoli footprints 3.66 Mya; Lucy about 3.2 Mya, about 110 cm; Oldowan tools from about 2.6 Mya; endurance running (Bramble and Lieberman 2004, with critics noted).
+- Brain sizes: about 450 cm³ (Lucy's species), about 850 cm³ (early Homo erectus), about 1,350 cm³ today (Smithsonian Human Origins).
+- Voice box: humans lost the vocal membranes other primates have (Nishimura et al. 2022, Science); the low larynx raises choking risk.
+- Palmaris longus missing in about 1 in 7 people (range about 1 in 20 to 1 in 5); ear muscles still active (2025 study); plica semilunaris = leftover third eyelid.
+- Lactase persistence: several separate changes in the last 10,000 years.
+
+New picture credits (assets/img, WebP, resized only)
+| File | Author | Licence | Source |
+|---|---|---|---|
+| Retina-diagram.svg | after Santiago Ramón y Cajal (1911); redrawn by Anka Friedrich and others | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Retina-diagram.svg |
+| Gray41.png | Henry Vandyke Carter, Gray's Anatomy (1918) | Public domain | https://commons.wikimedia.org/wiki/File:Gray41.png |
+| GiraffaRecurrEn.svg | Dr Bug (Vladimir V. Medeyko) | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:GiraffaRecurrEn.svg |
+| PilioerectionAnimation.gif (one frame) | AnthonyCaccese | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:PilioerectionAnimation.gif |
+| Diagram to illustrate the descent of the testis… .png | Gray's Anatomy (1918) | Public domain | https://commons.wikimedia.org/wiki/File:Diagram_to_illustrate_the_descent_of_the_testis_and_the_manner_in_which_the_tunica_vaginalis_is_derived.png |
+Other stop pictures reuse Round 4 and Round 5 files (credits listed there). All show in Settings › About › Picture credits.
+
+Tested (headless Edge, 390x844 and desktop): all 19 stops on both bodies open from the Section menu with no errors, the right card, effect and Section label; card ‹ › ; timeline button; strip; bush taps; Neanderthal card; relatives ✓; Short tour runs. Note: in the headless browser the camera fly takes many seconds while a system loads; on a phone it is about one second.
+
+Unfinished
+- Part 2: Sight ("How you see" spoken lesson + Vision lab), already planned with the owner.
+- Female voice-box stop: the comparison ring sits a little high on the female model.
+- The old reshaping code could be deleted in a clean-up round.
+
 ## Next on the roadmap
 1. **Home and Back buttons** next to the three-dot menu. They use the Round 4 menu history (`nav.back()`, `nav.home()`, `HIST`): Back steps back one place (menu, tab, Evolution stop, Gut item, zoom level, monitor); Home goes to the plain body view.
 2. **A naming system for every button**, using the Round 4 button table above (plus the Round 5 additions: the cycle row ‹ › and its name, the card's ☆ and ×, Vocabulary, 🔊, the Study lab tab, Parts / My list ★, System / Area, Study cards, Picture / On the body, Still learning / Know it).
