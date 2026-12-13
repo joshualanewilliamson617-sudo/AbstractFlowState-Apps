@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta data-frame charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Core 43 preview frame. Loaded inside <iframe sandbox="allow-scripts"> with no same-origin access,
+     so site HTML (including custom HTML blocks and imported pages) can never read the app's data. -->
+<meta data-frame http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https:; media-src data: blob: https:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; frame-src https://maps.google.com https://www.google.com https://www.youtube-nocookie.com https://player.vimeo.com; connect-src https:; form-action 'none'; base-uri 'none'">
+<title>Preview</title>
+<script data-frame>
+(function () {
+  var parser = new DOMParser();
+  function render(html, keepScroll) {
+    var y = keepScroll ? window.scrollY : 0;
+    var doc = parser.parseFromString(html, 'text/html');
+    document.title = doc.title;
+    document.documentElement.lang = doc.documentElement.lang || 'en';
+    // Replace head content except this frame's own policy and script.
+    Array.prototype.slice.call(document.head.children).forEach(function (n) { if (!n.hasAttribute('data-frame')) n.remove(); });
+    Array.prototype.slice.call(doc.head.children).forEach(function (n) { if (n.tagName !== 'SCRIPT' || n.type === 'application/ld+json') document.head.appendChild(document.importNode(n, true)); });
+    document.body.innerHTML = doc.body.innerHTML;
+    // innerHTML does not run scripts: re-create them so the site's runtime works in the preview.
+    Array.prototype.slice.call(document.body.querySelectorAll('script')).forEach(function (s) {
+      var n = document.createElement('script'); n.textContent = s.textContent; s.replaceWith(n);
+    });
+    window.scrollTo(0, y);
+  }
+  addEventListener('message', function (e) {
+    if (e.source !== parent || !e.data) return;
+    if (e.data.type === 'render') render(e.data.html, e.data.keepScroll);
+    if (e.data.type === 'scrollTo') { var el = document.querySelector(e.data.selector); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  // Links leave the preview only on the live site; here they just tell the app.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (h.charAt(0) === '#') { e.preventDefault(); var t = h.length > 1 && document.getElementById(h.slice(1)); if (t) t.scrollIntoView({ behavior: 'smooth' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    e.preventDefault(); parent.postMessage({ type: 'link', href: h }, '*');
+  }, true);
+  document.addEventListener('submit', function (e) { e.preventDefault(); }, false);
+  parent.postMessage({ type: 'ready' }, '*');
+})();
+</script>
+<meta data-frame name="frame">
+</head>
+<body></body>
+</html>
