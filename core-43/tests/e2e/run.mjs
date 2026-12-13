@@ -84,6 +84,33 @@ await check('project import creates a copy', async () => {
   await p.goto(base + '#/projects'); await p.waitForSelector('[data-import]');
   await upload(p, '[data-import]', OUT + 'hvac.project.json'); await p.click('dialog .silver'); await p.waitForURL(/\/projects\/[^/]+$/);
 });
+await check('project manager: search, duplicate, archive, delete + undo, trash restore', async () => {
+  await p.goto(base + '#/projects'); await p.waitForSelector('[data-act="dup"]');
+  const count = () => p.$$eval('#plist .card[data-pid]', x => x.length);
+  await p.fill('#pq', 'smokehouse'); await p.waitForTimeout(200);
+  if (await count() !== 1) throw new Error('search should find exactly the restaurant sample');
+  await p.fill('#pq', ''); await p.waitForTimeout(200); const n0 = await count();
+  await p.click('[data-act="dup"]'); await p.fill('dialog input', 'SAMPLE Copy Test'); await p.click('dialog .silver');
+  await p.waitForSelector('.toast:has-text("Duplicated")'); await p.waitForTimeout(200);
+  if (await count() !== n0 + 1) throw new Error('duplicate did not add a project');
+  await p.fill('#pq', 'copy test'); await p.waitForTimeout(200);
+  await p.click('[data-act="arch"]'); await p.waitForTimeout(300);
+  if (await count() !== 0) throw new Error('archived project still in Active');
+  await p.click('[data-show="archived"]'); await p.waitForTimeout(200);
+  if (await count() !== 1) throw new Error('archived project missing from Archived');
+  await p.click('[data-act="arch"]'); await p.click('[data-show="active"]'); await p.waitForTimeout(200);
+  await p.click('[data-act="del"]'); await p.waitForSelector('.toast:has-text("moved to trash")');
+  if (await count() !== 0) throw new Error('deleted project still listed');
+  await p.click('.toast:has-text("moved to trash") .btn:not(.icon)'); await p.waitForTimeout(300);
+  if (await count() !== 1) throw new Error('undo delete did not bring it back');
+  await p.click('[data-act="del"]'); await p.waitForTimeout(200); await p.click('[data-show="trash"]'); await p.waitForTimeout(200);
+  await p.click('[data-act="restore"]'); await p.waitForTimeout(200); await p.click('[data-show="active"]'); await p.waitForTimeout(200);
+  if (await count() !== 1) throw new Error('restore from trash failed');
+  await p.click('[data-act="del"]'); await p.waitForTimeout(200); await p.click('[data-show="trash"]'); await p.waitForTimeout(200);
+  await p.click('[data-act="purge"]'); await p.click('dialog .danger, dialog .silver'); await p.waitForTimeout(300);
+  if (await count() !== 0) throw new Error('delete forever failed');
+  await p.fill('#pq', ''); await p.click('[data-show="active"]');
+});
 await check('kit editor: palette from logo, fix contrast', async () => {
   await p.goto(base + '#/kits'); await p.click('[data-new]'); await p.click('dialog [data-kit="k-lawn"]'); await p.waitForURL(/#\/kits\/kit-/);
   await upload(p, '[data-fromimg]', file('logo.png', fx.logo, 'image/png')); await p.waitForSelector('dialog .kit-swatch'); await p.click('dialog .silver');
