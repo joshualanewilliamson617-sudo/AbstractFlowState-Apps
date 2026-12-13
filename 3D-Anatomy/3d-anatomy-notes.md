@@ -29,7 +29,7 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - 2026-12-11: Round 4 (body switch in Systems menu, Evolution quick access to every stop, real pictures, skeleton for ancestor shapes, Gut immune fix, menu history, button table). See "Round 4" below.
 - 2026-12-12: Round 5 (system cycle on the home screen, every name label a button, Vocabulary with real pictures on every part card, Study lab, picture credits). See "Round 5" below; the plan for what comes next is under "Next on the roadmap".
 - 2026-12-12: Evolution rebuilt around your own body (Part 1). 2026-12-12/13: Sight (Part 2): "How you see" lesson and the Vision lab. See "Part 2 (done): Sight".
-- 2026-12-13: new 3-round request (progress and levels; "Remember it" memory hooks for lessons and tours; a scripted study path per system). Round 1 done. See "2026-12-13 Round 1".
+- 2026-12-13: new 3-round request (progress and levels; "Remember it" memory hooks for lessons and tours; a scripted study path per system). Rounds 1 and 2 done. See "2026-12-13 Round 1" and "Round 2".
 
 ## Unfinished / ideas
 - The body files have no inner ear; since Round 3 of 2026-11-23 the hearing lesson uses a built ear model (`buildEar`).
@@ -871,6 +871,15 @@ Plan agreed: Round 1 progress map + levels (owner chose "levels with Open anyway
 - Unlocking (`lvOpenTo`): a level opens when every lesson in the level before is finished, or with "Open anyway" (`PG.skip`). Locked lessons are faded with 🔒; tapping one keeps the menu open and says how to open it. Finishing a level shows "Level N finished: Level N+1 is open."
 - Tours (`renderTourList`): a record line (tours finished, days in a row) and the key; every Short / Long / Deep dive button has its dot (`pgTour`; `pgTourStart` in `startSysTour`, `pgTourDone` in `finishTour`). Tours are never locked. Progress is shared by both bodies.
 - Tested (phone 390×844): fresh start (Level 1 open, 31 locked buttons, Next up = Tour of the skeleton), playing One heartbeat part 1 turns it green and the lesson amber, locked tap message with the menu still open, finishing Level 1 opens Level 2, ★ for a part finished on two days, Open anyway opens the rest, tour dot after finishing, everything kept after a reload. No script errors.
+
+### Round 2 (done): "Remember it" memory hooks and study tips
+Owner's answer: spoken after each stop, with a switch in Settings.
+- Data `MEM` (search "Remember it" in index.html; source copy in `_wip/mem.js`, applied by `_wip/mempatch.py`): `MEM.L[lesson name][stop title]` (all 101 lesson stops), `MEM.G['sys|group label']` (all 86 groups), `MEM.P[stop title]` (all 19 Evolution and 13 Gut tour stops). Kinds: word roots, sayings (Old People From Texas Eat Spiders; So Long To Pinky, Here Comes The Thumb; Tiger Cubs Need MILC; breakfast 7, lunch 12, dinner 5; SITS; LR6 SO4; DAVE; Dow Jones Industrial; SEVEN UP; the cranial nerve rhyme), things to feel or try (Adam's apple, cracker, ruler drop, palmaris longus), pictures in the mind, easy numbers.
+- Lessons: the hook shows in a yellow "💡 Remember it" box under the text (`#lMem`, `memShow`) and is spoken after the stop (`lessonSay` + `memSay`). After the last stop, Next opens "Say it back" (`lessonRecap`): say the parts in order, "Show me" reveals the list (`#lRecapList`), a "📝 Study tip" about coming back tomorrow (`LES_TIP`), Back returns to the last stop, Finish ends. With hooks off, Finish ends straight away as before.
+- Tours (`memTour`, worked out once per stop and kept on it as `s.mem`, so Back shows the same): Short region stops give the hook of the first new group there (`memG`); Long group stops and Deep dive group stops give their group's hook the first time (`memG1`); Deep dive part stops give the vocabulary root ("Frontal bone: from Latin frons, forehead."), each once; every "End of the…" stop gives the say-it-back study tip (`MEM_TIP`); Evolution and Gut stops use `MEM.P`. Each group hook is used once per tour (`TR.memSeen`).
+- Settings › "Memory hooks and study tips" (`#hooksTog`, `HOOKS.on`, localStorage `ca-hooks` = "0" when off).
+- Tested (phone): coverage check (no lesson stop, group or pack stop without a hook, no unused hook), One heartbeat hook, recap, Show me, Back, Finish (lesson green), Skeletal Short region hook, end tip, Deep dive roots, Evolution hook, switch off hides and silences them and is saved. No script errors.
+- Not changed: the tour length estimates do not count the hooks (about 5 seconds more per stop that has one). On the phone the One heartbeat caption can sit on top of the "Say it back" card, as it does on its other stops.
 
 ## Next on the roadmap
 1. **Home and Back buttons** next to the three-dot menu. They use the Round 4 menu history (`nav.back()`, `nav.home()`, `HIST`): Back steps back one place (menu, tab, Evolution stop, Gut item, zoom level, monitor); Home goes to the plain body view.

@@ -296,6 +296,8 @@ body.tourside .sndchip{left:calc(50% - (clamp(280px,30vw,380px) + 30px) / 2)}
 .lesson .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.seen{background:#3fcf86}.dots i.on{background:var(--sys)}
 /* progress (Dec 2026): ○ not started · ◐ started · ● finished · ★ reviewed on another day */
+.memo{margin:6px 0 0;padding:7px 10px;border-radius:8px;border-left:3px solid #ffc83d;background:color-mix(in srgb,#ffc83d 10%,transparent);font-size:.94em;line-height:1.45}.memo b{color:#ffc83d;font-weight:600;margin-right:4px}
+.lrecap{margin:6px 0 0;padding-left:20px}
 .pgd{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;border:2px solid #6b7a83;margin-right:6px;vertical-align:-1px;box-sizing:border-box;font-style:normal}
 .pgd.s1{border-color:#f2b84b;background:linear-gradient(90deg,#f2b84b 50%,transparent 50%)}.pgd.s2{border-color:#3fcf86;background:#3fcf86}
 .pgd.s3{border:0;width:auto;height:auto;color:#ffc83d;font-size:13px;line-height:1;vertical-align:0}
@@ -723,6 +725,7 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
         <div class="ctl"><span class="label">Name labels · zoom in to name smaller parts</span>
           <div class="seg" id="lblSeg"><button data-v="off" aria-pressed="false">Off</button><button data-v="key" aria-pressed="true">Key parts</button><button data-v="dense" aria-pressed="false">As many as fit</button></div></div>
         <label class="check"><input type="checkbox" id="flow" checked> Show flow along vessels and nerves</label>
+        <label class="check"><input type="checkbox" id="hooksTog" checked> Memory hooks and study tips (spoken after each lesson and tour stop)</label>
         <div class="ctl"><span class="label">Time</span>
           <div class="seg" id="spdSeg"><button data-v="1" aria-pressed="true">Real time</button><button data-v="0.25" aria-pressed="false">Slow ×4</button></div>
           <p class="note" id="pwvNote">The arterial pulse wave travels at its real speed, about 5 m/s.</p></div>
@@ -815,7 +818,7 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
     <div class="lesson" id="lesson" hidden>
       <div class="lname"><span id="lName"></span><span class="lbtns"><button class="closex cmin" id="lMin" aria-label="Shrink the lesson card" aria-expanded="true" title="Shrink">▾</button><button class="closex" id="lClose" aria-label="Close lesson">×</button></span></div>
       <h3 id="lTitle"></h3>
-      <p id="lText"></p>
+      <p id="lText"></p><p class="memo" id="lMem" hidden></p><ol class="lrecap" id="lRecapList" hidden></ol><button class="btn" id="lShow" hidden>Show me</button>
       <div class="stopts lopts"><button class="btn" id="lMute" aria-pressed="false">Mute</button><label class="lrate">Voice speed <select id="lRate" aria-label="Voice speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
       <button class="btn primary" id="lLab" hidden>Open the Vision lab</button>
       <div class="foot"><div class="dots" id="lDots"></div>
@@ -830,7 +833,7 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
     <div class="lesson stour" id="stour" hidden aria-live="polite">
       <div class="lname"><span id="stTag"></span><span class="lbtns"><button class="closex cmin" id="stMin" aria-label="Shrink the tour card" aria-expanded="true" title="Shrink">▾</button><button class="closex" id="stClose" aria-label="Close tour">×</button></span></div>
       <h3 id="stTitle"></h3>
-      <p id="stText"></p>
+      <p id="stText"></p><p class="memo" id="stMem" hidden></p>
       <div class="stprog" aria-hidden="true"><b id="stBar"></b></div>
       <div class="stctl" id="stCtl">
         <button class="btn" id="stPrev">Back</button><button class="btn primary" id="stPlay">Pause</button><button class="btn" id="stNext">Next</button>
@@ -3136,11 +3139,258 @@ function renderLessons(){const open=lvOpenTo(),all=LESSONS.reduce((a,l)=>a+l.ste
   +`<div class="pglv"><div class="pglvh">Labs <small>always open</small></div>`
   +`<div class="lcard"><button class="lstart" id="vlLesson"><b>Vision lab</b><span>Hands-on: find your blind spot, the pupil reflex, eye muscles that follow you, and "what if it's cut here?"</span></button></div>`
   +`<div class="lcard"><button class="lstart" id="vmLesson"><b>Reading the vital signs monitor</b><span>Heart rate, blood pressure, breathing, output, oxygen and the ECG · 6 stops · about 2 min</span></button></div></div>`;}
+/* ================================================================ "Remember it" (Dec 2026, round 2 of the progress / memory / study request)
+   One memory hook per lesson stop (MEM.L[lesson][stop title]), per tour group (MEM.G['sys|group']) and per Evolution or
+   Gut tour stop (MEM.P[title]). Deep dive part stops use the vocabulary's word root. Spoken after the stop's own text and
+   shown in a highlighted box; Settings › Memory hooks turns them off (ca-hooks). Kinds: word roots, sayings (mnemonics),
+   something to feel or try on your own body, pictures in the mind, numbers made easy. */
+const MEM={L:{
+'The path of a breath':{
+ 'Nose':'The curled bones inside your nose are the conchae, Latin for "shells". They work like a radiator: breathe in cold air through your nose and it reaches your throat warm.',
+ 'Pharynx and larynx':'Rest a finger on your Adam\'s apple and swallow. It jumps up: that is the larynx rising while the epiglottis folds down over it.',
+ 'Trachea':'Run a finger down the front of your neck below the Adam\'s apple: the ridges are the C-shaped rings. Trachea comes from the Greek for "rough".',
+ 'Bronchi':'Picture an upside-down tree: the trachea is the trunk, the bronchi the branches, the alveoli the leaves. The right bronchus is wider and steeper, so a swallowed peanut usually goes right.',
+ 'Lungs and alveoli':'Alveolus is Latin for "little hollow". Spread flat, all of them would cover about a quarter of a tennis court.',
+ 'Diaphragm':'Diaphragm is Greek for "partition". Put a hand on your belly and breathe in: it pushes out because the diaphragm drops and moves your gut down.'},
+'Journey of a meal':{
+ 'Mouth':'Try it: hold a plain cracker on your tongue for a minute. It starts to taste sweet as saliva turns its starch into sugar.',
+ 'Esophagus':'Peristalsis works like squeezing toothpaste up a tube, one ring at a time. That is why you can swallow lying down.',
+ 'Stomach':'Rugae is Latin for "wrinkles": think of a deflated balloon full of creases. Its acid is about as sour as lemon juice, and a layer of mucus stops it digesting itself.',
+ 'Liver':'Bile works like washing-up liquid on a greasy pan: it breaks fat into tiny drops that enzymes can reach.',
+ 'Gallbladder':'Gall is the old word for bile, so the gallbladder is simply a "bile bag". That is why gallstones often hurt after a fatty meal: the bag squeezes.',
+ 'Pancreas':'Think of the pancreas as the chef\'s knife set: one juice with enzymes for all three foods, fat, protein and carbohydrate.',
+ 'Small intestine':'Small in width, not length: about four times your height. In order: duodenum, jejunum, ileum, "Dow Jones Industrial".',
+ 'Large intestine':'Trace it on yourself: up your right side, across under the ribs, down your left side. Large in width, but only about 1.5 metres long.'},
+'One heartbeat':{
+ 'The whole heart':'Make a fist: that is about the size of your heart. Squeeze it once a second and you have its job, about 100,000 times a day.',
+ 'Right atrium':'Atrium is Latin for "entrance hall". The atria are the waiting rooms; the ventricles are the pumps.',
+ 'Right ventricle':'"Try before you buy": blood meets the TRIcuspid valve on the right before the BIcuspid (mitral) valve on the left.',
+ 'Left atrium':'The mitral valve has two flaps that look like a bishop\'s mitre, his tall pointed hat. Left side, two flaps.',
+ 'Left ventricle':'The pulse you feel at your wrist is the left ventricle\'s push, arriving a fraction of a second after each beat.',
+ 'Coronary vessels':'Corona is Latin for "crown": the coronary arteries circle the heart like a crown. A blocked one causes a heart attack.'},
+'Tour of the skeleton':{
+ 'Skull':'The cranial bones: "Old People From Texas Eat Spiders": occipital, parietal, frontal, temporal, ethmoid, sphenoid.',
+ 'Teeth':'In each quarter of your mouth count 2-1-2-3: two incisors, one canine, two premolars, three molars. Four quarters make 32.',
+ 'Spine':'Breakfast at 7, lunch at 12, dinner at 5: 7 neck (cervical), 12 chest (thoracic) and 5 lower-back (lumbar) vertebrae.',
+ 'Rib cage':'Count down 7, 3, 2: 7 true ribs, 3 false ribs, 2 floating ribs on each side.',
+ 'Shoulder girdle':'Clavicle is Latin for "little key": it turns like a key in a lock when you raise your arm. Feel it from the base of your neck to your shoulder.',
+ 'Arm':'Give a thumbs-up: the radius runs down to your thumb side, the ulna to your little-finger side.',
+ 'Hands':'Wrist bones, thumb side first: "So Long To Pinky, Here Comes The Thumb": scaphoid, lunate, triquetrum, pisiform, hamate, capitate, trapezoid, trapezium.',
+ 'Pelvis':'You sit on your ischium (the sit bones), put your hands on your hips on the ilium, and the pubis is at the front.',
+ 'Legs':'Fib is a little lie, so the fibula is the little bone, on the outside of the leg; the tibia is the big shin bone you can feel.',
+ 'Feet':'Tarsal bones: "Tiger Cubs Need MILC": talus, calcaneus, navicular, medial, intermediate and lateral cuneiforms, cuboid.',
+ 'Joints and living bone':'Ligaments link bone to bone; tendons tie muscle to bone. Your skeleton is rebuilt about once every ten years.'},
+'Fight or flight':{
+ 'Adrenal glands':'Ad-renal means "on the kidney": they sit on top like little hats. Adrenaline is the Latin name, epinephrine the Greek one, for the same hormone.',
+ 'Heart':'Sympathetic = Stress (fight or flight). Parasympathetic = Peace (rest and digest). Two S\'s and two P\'s.',
+ 'Airways and lungs':'An asthma reliever inhaler copies this exact signal to open the bronchi.',
+ 'Liver':'Fuel first, food later: sugar pours out of the liver and digestion pauses. That is the "butterflies" feeling in your stomach.',
+ 'Legs and arms':'Walk across the room swinging the arm on the same side as your leg: it feels wrong, because the opposite swing cancels the twist of your body.',
+ 'Eyes':'Big pupils mean alarm: more light in, so you can see the danger. Calm again, they shrink back.'},
+'Path of a nerve signal':{
+ 'A fingertip touch':'Your fingertips have some of the most closely packed touch receptors in the body. That is why Braille is read with them.',
+ 'Up the arm':'About 60 metres a second is the speed of a racing car. Median means "middle": this nerve runs down the middle of the forearm.',
+ 'Into the spinal cord':'"DAVE": Dorsal is Afferent (in), Ventral is Efferent (out). Signals come in at the back of the cord and leave at the front.',
+ 'Brainstem and thalamus':'The thalamus is the brain\'s switchboard: every sense except smell is relayed through it.',
+ 'Sensory and motor cortex':'Move forward: the motor strip is in front of the central groove, the sensory strip just behind it.',
+ 'Back down':'Afferent Arrives, Efferent Exits. The command going out to the muscles is efferent.',
+ 'The hand moves':'Try the ruler drop with a friend: about 0.2 seconds of reaction time lets the ruler fall about 20 cm before you catch it.'},
+'How a muscle moves':{
+ 'The knee bends':'"Ham" is an old word for the back of the knee: the hamstrings are the strings behind it.',
+ 'The knee straightens':'Quadriceps means "four heads": four muscles that share one tendon over the kneecap. Every kick uses them.',
+ 'The command':'Femoral to the front, sciatic to the back. The sciatic nerve is the thickest in the body, about as wide as your thumb.',
+ 'A hinge and a lever':'Patella is Latin for "small plate". It works like a pulley, lifting the tendon so the quadriceps pull with more leverage.',
+ 'Muscles only pull':'Muscles pull, they never push. So every move needs a partner: one muscle does it, its opposite undoes it.',
+ 'Inside a muscle':'Myosin is the rower and actin the rope. With no ATP the oars lock: that is why muscles stiffen after death.',
+ 'The elbow works the same way':'Bi means two and tri means three: the biceps has two heads at the front, the triceps three at the back. Bend your elbow and feel which one bulges.',
+ 'Shoulder':'Rotator cuff: "SITS": supraspinatus, infraspinatus, teres minor, subscapularis. Deltoid is named after the Greek letter delta, a triangle.',
+ 'Blood supply':'That flood of blood is why your skin flushes and your muscles feel pumped after hard exercise.'},
+"Blood's round trip":{
+ 'Left ventricle':'At rest your whole blood supply, about 5 litres, goes round about once a minute.',
+ 'Aorta':'The aorta is about 2.5 cm across, a little wider than your thumb: the body\'s main road.',
+ 'Down to the leg':'A for Arteries, A for Away from the heart. Veins visit the heart on the way back.',
+ 'Back up the veins':'Your calf is a second heart: every step squeezes its veins and pushes blood upward. That is why sitting still on a long flight is a risk.',
+ 'Venae cavae':'Vena cava means "hollow vein". Superior brings blood from above, inferior from below, both into the right atrium.',
+ 'Right heart':'Right side to the lungs, left side to the body. The short trip to the lungs needs much less pressure.',
+ 'Pulmonary arteries':'Arteries are named by direction, not colour: away from the heart, even with oxygen-poor blood. Pulmo is Latin for lung.',
+ 'Lungs':'Every breath out carries away carbon dioxide your cells made a minute ago.',
+ 'Home again':'The pulmonary veins are the mirror image of the pulmonary arteries: the only veins that carry oxygen-rich blood.'},
+'Hearing a sound':{
+ 'Outer ear':'Cup your hand behind your ear: sounds in front get louder. The pinna (Latin for "feather" or "wing") does that all the time.',
+ 'Ear canal':'Earwax is not dirt: it cleans and protects the canal. Cotton buds just push it deeper.',
+ 'Eardrum':'Its proper name, tympanic membrane, comes from the Greek tympanon, a drum.',
+ 'Three tiny bones':'Hammer, anvil, stirrup, in the order sound passes: malleus, incus, stapes. The stapes is about 3 mm, the size of a grain of rice.',
+ 'Cochlea':'Cochlea is Greek for "snail shell". High notes are picked up near its wide base, low notes near its tip.',
+ 'Hair cells':'Hair cells do not grow back in people. A rule of thumb: if you have to shout to be heard, it is loud enough to harm them.',
+ 'Hearing nerve':'Cranial nerve eight is the vestibulocochlear nerve: hearing and balance in one, because the inner ear does both.',
+ 'Brainstem':'Block one ear and try to point to a sound: it is harder, because the brainstem can no longer compare the two ears.',
+ 'Hearing cortex':'Temporal lobe, by your temples: hearing is processed right beside where sound comes in.'},
+'How bones heal':{
+ 'The break':'Four steps, like mending a road: clot (dig), soft callus (gravel), hard callus (concrete), remodelling (resurface).',
+ 'Blood clot':'Haematoma means "blood swelling" (Greek haima, blood). The bruise around a break is this clot.',
+ 'Soft callus':'A callus is a thick patch that grows where it is needed, just like the hard skin on a hand that grips a tool.',
+ 'Hard callus':'Osteo-BLASTs Build, osteo-CLASTs Clear away.',
+ 'Remodelling':'Bone grows where it is loaded: a tennis player\'s racket arm has thicker bones than the other arm.',
+ 'Healed':'For strong bones remember D, C, P and E: vitamin D, Calcium, Protein and Exercise.'},
+'How you see':{
+ 'Cornea and lens':'The cornea is the fixed lens and the lens is the zoom. Read something close and a ring of muscle lets the lens round up.',
+ 'An upside-down picture':'Hold a magnifying glass at arm\'s length toward a window across the room: the picture flips. Your eye does the same.',
+ 'Rods and cones':'C for Cones, C for Colour. Rods for the dark: look slightly to one side of a faint star and it appears, because your rods take over.',
+ 'Wired back to front':'The blind spot is always there and your brain paints over it. Find yours in the Vision lab.',
+ 'A million fibres':'About 125 million light cells, about 1 million fibres: the retina shrinks the picture about 125 to 1 before it leaves the eye.',
+ 'The optic chiasm':'Chiasm comes from the Greek letter chi, written X: the nerves cross like an X.',
+ 'Left world, right brain':'Opposite is the rule: the right brain sees the left world, just as it moves your left hand.',
+ 'Side roads':'Shine a light into one eye and both pupils shrink: that is the side road to the midbrain at work.',
+ 'The thalamus relay':'Layers 2 + 3 = 5: the layers that get the same-side eye add up. The other eye has 1, 4 and 6.',
+ 'Optic radiation':'Meyer\'s loop is "pie in the sky": damage there takes away an upper quarter of what you see.',
+ 'Visual cortex':'Bump the back of your head and you "see stars": the visual cortex is right there.',
+ 'What and where':'"What" runs low, beside your ears (temporal lobe); "where" runs high, at the top (parietal lobe).',
+ 'From light to knowing':'About a fifth of a second from light to knowing: the same as the time it takes you to catch a dropped ruler.'}},
+G:{
+'integ|Skin':'Your largest organ: about 1.5 to 2 square metres. Epi means "upon", so the epidermis sits upon the dermis.',
+'integ|Hair':'Goosebumps are tiny muscles pulling each hair upright, a leftover from furry ancestors.',
+'integ|Lips':'Lips look red because their skin is thin, with blood vessels close under it.',
+'integ|Eyes':'Iris was the Greek goddess of the rainbow. Pupil is Latin for "little doll": the tiny you reflected in someone\'s eye.',
+'integ|Breast fat and ligaments':'Cooper\'s ligaments are named after Astley Cooper, the surgeon who described them in 1840.',
+'musc|Eye muscles':'"LR6, SO4, the rest are 3": lateral rectus = nerve six, superior oblique = nerve four, all the others = nerve three.',
+'musc|Face and jaw':'Clench your teeth and feel your cheek and temple bulge: the masseter and temporalis, the chewing muscles.',
+'musc|Neck':'Sternocleidomastoid is its own address: from the sternum and clavicle (cleido) up to the mastoid behind your ear.',
+'musc|Tongue, throat and voice box':'A name ending in -glossus moves the tongue: glossa is Greek for tongue.',
+'musc|Shoulder and chest':'Rotator cuff: "SITS": supraspinatus, infraspinatus, teres minor, subscapularis.',
+'musc|Upper arm':'Biceps has two heads, triceps three. Bend your elbow and the biceps bulges; push down on a table and feel the triceps.',
+'musc|Forearm and hand':'Palm side bends (the flexors), back of the hand straightens (the extensors).',
+'musc|Abdomen':'The six-pack is the rectus abdominis. Rectus means "straight": its fibres run straight up and down.',
+'musc|Breathing muscles':'Intercostal means "between the ribs". They lift the ribs like the handle of a bucket.',
+'musc|Back':'Erector spinae: the muscle that keeps the spine erect, holding you upright all day.',
+'musc|Hip and buttock':'The gluteus maximus is the biggest muscle in the body: it lifts you up stairs and out of a chair.',
+'musc|Thigh':'Sartorius comes from the Latin for "tailor": the longest muscle in the body, it helps cross your legs, as tailors once sat to sew.',
+'musc|Leg and foot':'The calf muscles join into the Achilles tendon, the strongest in the body, named after the Greek hero\'s one weak spot.',
+'skel|Skull':'"Old People From Texas Eat Spiders": occipital, parietal, frontal, temporal, ethmoid, sphenoid.',
+'skel|Teeth and gums':'Count 2-1-2-3 in each quarter: incisors, canine, premolars, molars.',
+'skel|Spine':'Breakfast at 7, lunch at 12, dinner at 5: cervical, thoracic, lumbar.',
+'skel|Ribs and sternum':'7 true, 3 false, 2 floating, on each side.',
+'skel|Shoulder girdle':'Clavicle means "little key": it turns like a key when you raise your arm.',
+'skel|Arm bones':'Thumbs up: radius on the thumb side, ulna on the little-finger side.',
+'skel|Hand bones':'"So Long To Pinky, Here Comes The Thumb": the eight wrist bones in order.',
+'skel|Pelvis':'Sit on the ischium, hands on hips on the ilium, pubis at the front.',
+'skel|Leg bones':'Fib is a little lie: the fibula is the little bone. The tibia is the big shin bone.',
+'skel|Foot bones':'"Tiger Cubs Need MILC": talus, calcaneus, navicular, medial, intermediate and lateral cuneiforms, cuboid.',
+'skel|Joints, cartilage and ligaments':'Ligaments link bone to bone; tendons tie muscle to bone.',
+'nerv|Cerebrum':'Lobes by job: Frontal for forward planning, Parietal for position and touch, Occipital at the back for sight, Temporal by your temples for sound.',
+'nerv|Diencephalon':'Thalamus is the switchboard; the hypothalamus below it (hypo means "under") is the thermostat for heat, thirst and hunger.',
+'nerv|Cerebellum and brainstem':'Cerebellum is Latin for "little brain": balance and smooth movement. The brainstem keeps you breathing.',
+'nerv|Spinal cord':'The cord ends about the first or second lumbar vertebra, so a spinal tap is done lower down, safely below it.',
+'nerv|Eye':'C for Cones, C for Colour; rods see in the dark.',
+'nerv|Ear':'Hammer, anvil, stirrup: malleus, incus, stapes.',
+'nerv|Cranial nerves':'The twelve in order: "Oh Oh Oh To Touch And Feel Very Good Velvet, Such Heaven": olfactory, optic, oculomotor, trochlear, trigeminal, abducens, facial, vestibulocochlear, glossopharyngeal, vagus, accessory, hypoglossal.',
+'nerv|Arm nerves':'The brachial plexus, from the spine outward: "Really Tired? Drink Coffee Black": roots, trunks, divisions, cords, branches.',
+'nerv|Leg nerves':'The sciatic nerve is the thickest in the body, about as wide as your thumb.',
+'nerv|Other nerves and ganglia':'Ganglion is Greek for "knot": a cluster of nerve cells outside the brain and spinal cord.',
+'endo|Pituitary and hypothalamus':'The hypothalamus is the boss; the pea-sized pituitary under it is the "master gland" that carries out its orders.',
+'endo|Pineal gland':'Shaped like a pine cone, it makes melatonin when it gets dark: your sleep signal.',
+'endo|Thyroid':'Thyroid is Greek for "shield-shaped": a butterfly at the front of your neck that sets your body\'s pace.',
+'endo|Thymus':'T cells are T for Thymus: they are trained there.',
+'endo|Adrenal glands':'Ad-renal means "on the kidney": they sit on top like little hats.',
+'endo|Pancreas':'Islets of Langerhans: little islands of hormone cells. Insulin lowers blood sugar, glucagon raises it.',
+'endo|Gonads':'Gonad comes from the Greek for "seed": the ovaries and testes.',
+'card|Coronary vessels':'Corona means "crown": these arteries circle the heart like a crown.',
+'card|Heart':'Make a fist: that is about the size of your heart.',
+'card|Pulmonary vessels':'Pulmo is Latin for lung. Pulmonary arteries carry oxygen-poor blood: arteries mean "away", not "red".',
+'card|Aorta and great arteries':'The aorta is a little wider than your thumb: the body\'s main road out of the heart.',
+'card|Venae cavae and great veins':'Vena cava means "hollow vein": the two biggest veins, from above and from below.',
+'card|Head and brain vessels':'Your brain is about 2 percent of your weight but takes about 15 percent of your blood flow at rest.',
+'card|Arm vessels':'Feel your pulse on the thumb side of your wrist: the radial artery runs with the radius.',
+'card|Leg vessels':'Your calf is a second heart: walking squeezes the veins and pumps the blood back up.',
+'card|Organ and trunk vessels':'Name the organ and you usually have the artery: renal for the kidney, splenic for the spleen, hepatic for the liver.',
+'lymph|Spleen':'Odd numbers: about 1 by 3 by 5 inches, about 7 ounces, under ribs 9 to 11 on the left.',
+'lymph|Thymus':'T cells are T for Thymus: they are trained there.',
+'lymph|Tonsils':'Tonsils are the guards at the gates of the throat, checking what you breathe and swallow.',
+'lymph|Lymph node (detailed)':'The swollen "glands" in your neck during a cold are lymph nodes working hard.',
+'resp|Nose and sinuses':'The conchae are "shells" that work like a radiator, warming and wetting the air.',
+'resp|Pharynx and larynx':'Rest a finger on your Adam\'s apple and swallow: the larynx jumps up.',
+'resp|Trachea':'Feel the rings below your Adam\'s apple. Trachea is Greek for "rough".',
+'resp|Bronchi':'An upside-down tree: trachea trunk, bronchi branches, alveoli leaves.',
+'resp|Lungs':'The right lung has 3 lobes and the left only 2: it gives up room for the heart.',
+'resp|Diaphragm':'Breathe in with a hand on your belly: it pushes out as the diaphragm drops.',
+'dig|Mouth and salivary glands':'Hold a cracker on your tongue for a minute: saliva makes it taste sweet.',
+'dig|Pharynx and esophagus':'Swallowing works like squeezing toothpaste up a tube, so it works lying down too.',
+'dig|Stomach':'Rugae means "wrinkles": a deflated balloon full of creases that smooths out as it fills.',
+'dig|Liver':'Bile works like washing-up liquid on a greasy pan.',
+'dig|Gallbladder and bile ducts':'Gall is the old word for bile: the gallbladder is a "bile bag".',
+'dig|Pancreas':'One juice, three foods: enzymes for fat, protein and carbohydrate.',
+'dig|Small intestine':'"Dow Jones Industrial": duodenum, jejunum, ileum, in the order food passes.',
+'dig|Large intestine':'Trace it on yourself: up your right side, across under the ribs, down your left.',
+'uri|Kidneys':'Together your kidneys filter all your blood plasma about 60 times a day.',
+'uri|Ureters':'Ureter has two e\'s and there are two ureters; urethra has one e and there is one urethra.',
+'uri|Bladder':'An adult bladder holds about 400 to 600 mL; the first urge usually comes at about half that.',
+'uri|Urethra':'Urethra has one e, and there is one; ureter has two e\'s, and there are two.',
+'repro|Ovaries':'Ovary comes from ovum, Latin for egg. Each is about the size of an almond.',
+'repro|Uterine tubes':'An egg is usually fertilised in the uterine tube, not in the uterus itself.',
+'repro|Uterus and cervix':'Cervix is Latin for "neck": the neck of the uterus.',
+'repro|Vagina':'Vagina is Latin for "sheath": a muscular canal.',
+'repro|Breast glands':'Milk glands sit like bunches of grapes, with ducts as the stems leading to the nipple.',
+'repro|Testes':'They hang outside the body because sperm develop best a couple of degrees cooler than the core.',
+'repro|Epididymis and ducts':'The route out: "SEVEN UP": seminiferous tubules, epididymis, vas deferens, ejaculatory duct, (nothing), urethra, penis.',
+'repro|Glands':'The seminal vesicles, prostate and bulbourethral glands make most of the fluid; sperm are only a small part.',
+'repro|Penis':'An erection is a blood event: spongy tissue fills when its arteries widen, under the calm "rest and digest" nerves.'},
+P:{
+'The back-to-front eye':'Octopus eyes are wired the right way round: eyes evolved more than once, and ours kept an early design.',
+'Gill arches become your face':'Gills to jaws to ears: your jaw, ear bones and voice box all began as gill arches.',
+"The voice-box nerve's detour":'In a giraffe the same nerve takes a detour of about 4.5 metres, down the neck and back up.',
+'Fish come ashore':'One bone, two bones, many bones: upper arm, forearm, wrist. The same pattern in a fish fin and your arm.',
+'Jaw bones become ear bones':'You hear with ancient jaw: the hammer and anvil were once jaw-joint bones.',
+'Hair and goosebumps':'Goosebumps are fur standing on end with no fur left to raise.',
+'The long road down':'The testes start near the kidneys and travel down, which is why their blood vessels and nerves begin up there.',
+'Early primates':'Forward-facing eyes to judge a leap, nails instead of claws to grip a branch.',
+'Losing the tail':'Coccyx comes from the Greek for cuckoo, after its beak shape: your tail\'s leftover.',
+'Cousins, not ancestors':'Chimpanzees are cousins, not grandparents: we share a common ancestor, we did not come from them.',
+'Walking upright':'Lucy stood about 110 cm tall, about the height of a five-year-old child.',
+'The arched foot':'Wet your foot and step on paper: the gap in the print is your arch, a spring that chimpanzees lack.',
+'A thumb for tools':'Touch your thumb tip firmly to your little-finger tip: a strong grip like this is a human speciality.',
+'Built to run':'Humans cool down by sweating, not panting, so we can keep running for a long time.',
+'A bigger brain, a harder birth':'450, 850, 1,350: Lucy\'s kind, early Homo erectus, you. The brain roughly tripled.',
+'A smaller face and jaw':'Smaller jaws are why so many people\'s wisdom teeth have no room.',
+'A voice built for speech':'A low voice box gives more sounds and more risk of choking: the price of speech.',
+'Leftover parts':'Touch your thumb to your little finger and bend your wrist: a tendon pops up in most people, but about 1 in 7 have none.',
+'Still changing':'Drinking milk as an adult is new: most adults lose the ability, and some groups evolved to keep it in the last 10,000 years.',
+'Stomach':'Few microbes survive the stomach\'s acid: it is the gut\'s first gatekeeper.',
+'Duodenum and jejunum':'"Dow Jones Industrial": duodenum, jejunum, ileum. Microbes get more numerous the further you go.',
+'Ileum':'The ileum takes up vitamin B12 and sends bile back to the liver.',
+'Colon':'Most of your microbes live here: the colon is the busiest neighbourhood.',
+'Digest fibre':'Fibre is food for your microbes; they turn it into butyrate, fuel for your colon\'s own cells.',
+'Make vitamins':'Newborn babies get a vitamin K injection because their gut has no bacteria yet to make it.',
+'Train the immune system':'Microbes are the immune system\'s sparring partners: they teach it what to ignore.',
+'Guard against germs':'A full car park leaves no space: friendly microbes take the room and food that harmful ones need.',
+'Recycle bile':'About 95 percent of bile acids are taken back in the ileum and used again.',
+'Talk to the brain':'Vagus means "wandering": a long two-way line between your gut and your brain.',
+'Who lives there':'Two big families make up most of it: Bacillota and Bacteroidota.',
+'A lifetime of microbes':'By about age three your gut community already looks like an adult\'s.',
+'How we found out':'Antonie van Leeuwenhoek first saw microbes through his own home-made lenses in the 1670s.'}};
+const HOOKS={on:(()=>{try{return localStorage.getItem('ca-hooks')!=='0';}catch(e){return true;}})()};
+// the hook for a lesson stop
+function memLesson(les,stp){if(!HOOKS.on)return '';const m=MEM.L[les.name];return m&&m[stp.title]||'';}
+// the hook for a tour stop: worked out the first time the stop shows (kept on the stop, so Back shows the same one),
+// and each group's hook is given only once per tour (TR.memSeen)
+const MEM_TIP='Say it back: close your eyes and name what you just heard, head to toe. Then come back tomorrow: remembering after a gap is what makes it stick.';
+function memTour(s){if(!s)return '';if(s.mem===undefined){let h='';
+    if(/^End of the/.test(s.title))h=MEM_TIP;
+    else if(TR.pack)h=MEM.P[s.title]||'';
+    else if(s.part){const n=(s.names&&s.names[0])||s.title,e=vocFor(n);if(e&&e.r&&!/coming soon/i.test(e.r))h=`${cap1(n)}: ${/^(Latin|Greek|Old|Arabic|Middle)\b/.test(e.r)?'from ':''}${e.r}.`;}
+    else for(const g of (s.memG1?[s.memG1]:s.memG||[])){const k=s.sys+'|'+g;if(MEM.G[k]&&!TR.memSeen.has(k)){h=MEM.G[k];TR.memSeen.add(k);break;}}
+    if(h&&s.part){if(TR.memSeen.has('t|'+h))h='';else TR.memSeen.add('t|'+h);}
+    s.mem=h;}
+  return HOOKS.on?s.mem:'';}
+const memLabel=h=>h===MEM_TIP||h===LES_TIP?'Study tip':'Remember it';
+function memShow(id,h){const el=$(id);el.hidden=!h;el.innerHTML=h?`<b>${memLabel(h)==='Study tip'?'📝':'💡'} ${memLabel(h)}</b> `+pgE(h):'';}
+const memSay=h=>h?' '+memLabel(h)+'. '+h:'';
+const LES_TIP='Come back tomorrow and replay any part: its dot turns into a star. Remembering after a gap, rather than rereading straight away, is one of the surest ways to make it stick.';
+
 // tours: started, finished, finished again on another day
 const pgTour=(id,m)=>{const r=PG.tour[id+'|'+m];return !r?0:r.d&&r.d.length>=2?3:r.d&&r.d.length?2:1;};
 function pgTourStart(id,m){const k=id+'|'+m,r=PG.tour[k]||(PG.tour[k]={d:[]});r.st=1;pgStudied();pgSave();}
 function pgTourDone(id,m){const k=id+'|'+m,r=PG.tour[k]||(PG.tour[k]={d:[]});r.d=r.d||[];if(!r.d.includes(pgDay()))r.d.push(pgDay());pgStudied();pgSave();}
 renderLessons();
+$('hooksTog').checked=HOOKS.on;$('hooksTog').onchange=e=>{HOOKS.on=e.target.checked;try{localStorage.setItem('ca-hooks',HOOKS.on?'1':'0');}catch(x){}};
 $('lessonList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.skip){PG.skip[b.dataset.skip]=1;pgSave();renderLessons();toast('Level '+(+b.dataset.skip+1)+' is open.');return;}
   if(b.dataset.lock){toast(`Level ${+b.dataset.lock+1} is locked. Finish Level ${b.dataset.lock} first, or tap "Open anyway".`);return;}
@@ -3153,7 +3403,7 @@ function endLesson(how){if(!L.on)return;if(VM.byLesson)vmClose();else if(VM.open
   if(how==='drop')VIEW.s=null;else if(how!=='keep')restoreView();}
 async function showStep(){const les=LESSONS[L.i],stp=les.steps[L.step];const my=++L.gen||(L.gen=1);
   const S=secsOf(les),k=secOf(les,L.step),sec=S[k];
-  $('lTitle').textContent=stp.title;$('lText').textContent=stp.text;$('lName').textContent=`${les.name} · part ${k+1} of ${S.length}: ${sec.title}`;
+  L.recap=false;$('lShow').hidden=true;$('lRecapList').hidden=true;$('lTitle').textContent=stp.title;$('lText').textContent=stp.text;memShow('lMem',memLesson(les,stp));$('lName').textContent=`${les.name} · part ${k+1} of ${S.length}: ${sec.title}`;
   {const r=PG.les[les.name],seen=r?r.s:[];$('lDots').innerHTML=les.steps.slice(sec.start,sec.end+1).map((_,j)=>`<i class="${sec.start+j===L.step?'on':seen.includes(sec.start+j)?'seen':''}"></i>`).join('');}
   $('lPrev').disabled=L.step===0;$('lLab').hidden=!(les.fx==='sight'&&L.step===les.steps.length-1);$('lNext').textContent=L.step===les.steps.length-1?'Finish':L.step===sec.end?'Next part':'Next';
   const find=async(sys,match)=>{if(SYSTEMS[st.sys].id!==sys){st.sys=SYS[sys].i;clearSel();await refresh(false);}
@@ -3166,8 +3416,17 @@ async function showStep(){const les=LESSONS[L.i],stp=les.steps[L.step];const my=
   selectSet(list,{title:stp.title,tag:`Tour · ${les.name} · part ${k+1}, stop ${L.step-sec.start+1} of ${sec.end-sec.start+1}`,desc:stp.text,src:list.length?sourceLine(list):''});
   if(list.length){if(les.fx==='knee')fit(list);else focusOn(list);}L.autoT=0;fxStep(stp,list);lessonSay(stp);}
 function pgLevelToast(lv){if(lv!=null)setTimeout(()=>toast(`Level ${lv+1} finished: Level ${lv+2} is open.`),1600);}
-$('lNext').onclick=()=>{const les=LESSONS[L.i],lv=pgStop(les,L.step);if(L.step>=les.steps.length-1){endLesson();toast(pgLesson(les)>=2?'Lesson complete: every part is green.':'Lesson complete.');pgLevelToast(lv);return;}L.step++;showStep();pgLevelToast(lv);};
-$('lPrev').onclick=()=>{if(L.step>0){L.step--;showStep();}};
+// the end of a lesson: "say it back" (the parts in order, hidden until Show me) and when to come back; Finish ends it
+function lessonRecap(){const les=LESSONS[L.i],S=secsOf(les);L.recap=true;L.gen=(L.gen||0)+1;TR.tok++;hush();
+  $('lTitle').textContent='Say it back';$('lName').textContent=`${les.name} · the end`;
+  $('lText').textContent=`Before you go: without looking, say the ${S.length>1?S.length+' parts':'stops'} of this lesson in order, and one thing you remember from each. Then tap Show me to check.`;
+  const list=S.length>1?S.map(x=>x.title):les.steps.map(x=>x.title);$('lRecapList').innerHTML=list.map(t=>`<li>${pgE(t)}</li>`).join('');$('lRecapList').hidden=true;$('lShow').hidden=false;
+  memShow('lMem',LES_TIP);$('lDots').innerHTML='';$('lLab').hidden=!(les.fx==='sight');$('lNext').textContent='Finish';$('lPrev').disabled=false;
+  say('Say it back. '+$('lText').textContent+memSay(LES_TIP),()=>{});}
+$('lShow').onclick=()=>{$('lRecapList').hidden=false;$('lShow').hidden=true;};
+$('lNext').onclick=()=>{const les=LESSONS[L.i];if(L.recap){endLesson();toast(pgLesson(les)>=2?'Lesson complete: every part is green.':'Lesson complete.');return;}
+  const lv=pgStop(les,L.step);if(L.step>=les.steps.length-1&&HOOKS.on){lessonRecap();pgLevelToast(lv);return;}if(L.step>=les.steps.length-1){endLesson();toast(pgLesson(les)>=2?'Lesson complete: every part is green.':'Lesson complete.');pgLevelToast(lv);return;}L.step++;showStep();pgLevelToast(lv);};
+$('lPrev').onclick=()=>{if(L.recap){showStep();return;}if(L.step>0){L.step--;showStep();}};
 $('lClose').onclick=endLesson;
 $('lAuto').onclick=()=>{L.auto=!L.auto;L.autoT=0;$('lAuto').setAttribute('aria-pressed',String(L.auto));};
 // auto-play plays the current part, then waits at its end
@@ -3930,7 +4189,7 @@ function fxStep(stp,list){if(stp.cap)fxCap(stp.cap);else if(!FXS.on)fxCap(null);
 function fxTick(dt){FXS.t+=dt;FX[FXS.kind].tick(dt);if(FXS.capHold>0){FXS.capHold-=dt;fxCap(FXS.capTxt);}}
 /* guided lessons are spoken too, with the same voice, mute and speed as the tours; Auto-play waits for the voice */
 function lessonSay(stp){if(!L.on)return;TR.tok++;L.speaking=true;const my=L.gen;
-  say(stp.title+'. '+stp.text,()=>{if(L.gen!==my)return;L.speaking=false;L.autoT=AUTO_SEC-1.2;});}
+  say(stp.title+'. '+stp.text+memSay(memLesson(LESSONS[L.i],stp)),()=>{if(L.gen!==my)return;L.speaking=false;L.autoT=AUTO_SEC-1.2;});}
 function syncLessonVoice(){$('lMute').setAttribute('aria-pressed',String(VO.muted));$('lMute').textContent=VO.muted?'Unmute':'Mute';$('lRate').value=String(VO.rate);}
 $('lMute').onclick=()=>{VO.muted=!VO.muted;saveVO();syncLessonVoice();syncTourCtl();if(!L.on)return;
   if(VO.muted){TR.tok++;hush();L.speaking=false;}else{unlockVoice();lessonSay(LESSONS[L.i].steps[L.step]);}};
@@ -5102,12 +5361,12 @@ function buildSysSteps(sys,mode,mine,sex){sex=sex||st.sex;mine=mine||bodyParts.f
     const byG=gs.map(g=>({g,parts:rp.filter(p=>labOf(p,sys)===g.label)})).filter(x=>x.parts.length);
     const here='Here: '+listText(byG.map(x=>x.g.label==='Other'?'other smaller structures':x.g.label.toLowerCase()))+'.';
     let text=rname+'. '+here;
-    if(mode==='short'){const fresh=byG.filter(x=>!seen.has(x.g.label)&&x.g.label!=='Other');fresh.forEach(x=>{seen.add(x.g.label);text+=' '+x.g.desc;});}
-    steps.push({sys,title:rname,text,show:here,parts:rp,reg:rid,frame:rp});
+    let memG=[];if(mode==='short'){const fresh=byG.filter(x=>!seen.has(x.g.label)&&x.g.label!=='Other');fresh.forEach(x=>{seen.add(x.g.label);text+=' '+x.g.desc;});memG=fresh.map(x=>x.g.label);}
+    steps.push({sys,title:rname,text,show:here,parts:rp,reg:rid,frame:rp,memG});
     if(mode!=='short')for(const x of byG){const first=!seen.has(x.g.label)&&x.g.label!=='Other';seen.add(x.g.label);
       const items=namedItems(x.parts),gl=x.g.label==='Other'?'Other structures':x.g.label,desc=first?' '+x.g.desc:'';
-      if(mode==='long'){const nl=listText(items.map(i=>i.label));steps.push({sys,title:gl,sub:rname,text:`${gl}.${desc} ${nl}.`,show:nl+'.',parts:x.parts,reg:rid,frame:rp,names:items.map(i=>i.label)});continue;}
-      if(first)steps.push({sys,title:gl,sub:rname,text:`${gl}.${desc}`,parts:x.parts,reg:rid,frame:rp});
+      if(mode==='long'){const nl=listText(items.map(i=>i.label));steps.push({sys,title:gl,sub:rname,text:`${gl}.${desc} ${nl}.`,show:nl+'.',parts:x.parts,reg:rid,frame:rp,names:items.map(i=>i.label),memG1:first?x.g.label:null});continue;}
+      if(first)steps.push({sys,title:gl,sub:rname,text:`${gl}.${desc}`,parts:x.parts,reg:rid,frame:rp,memG1:x.g.label});
       for(const it of items)steps.push({sys,title:it.label,sub:rname+' · '+gl,text:it.label+'.',show:rname+' · '+gl,parts:it.parts,reg:rid,frame:rp,part:true,names:[it.label]});}
     if(skin&&rid==='head')steps.push(...SKIN_BLOCK_STEPS.map(b=>Object.assign({sys,parts:[]},b)));}   // the cut-out block follows the head and face
   const end=full?`That was the ${nm} system.`+(next?` Next, the ${SYSTEMS[SYS[next].i].name.toLowerCase()} system.`:' That was the last one: the full body tour is over.'):`That was the ${nm} system on the ${sex} body.`;
@@ -5144,7 +5403,7 @@ function prefetchNext(){const run=TR.run;if(!TR.seq||TR.si+1>=TR.seq.length)retu
 /* Tours play on the body that is chosen (the Male / Female switch) and never change it themselves. */
 async function startSysTour(id,mode,opt={}){TR.busy=false;pgTourStart(id,mode);saveView();tourPrep();const sysTour=id==='full'||!!SYS[id],pk=sysTour?null:ensurePack(id);if(!sysTour&&!(pk&&pk.tour))return;
   if(pk&&mode==='deep')mode='long';const run=++TR.run;
-  Object.assign(TR,{on:true,id,mode,pack:pk,seq:pk?null:id==='full'?FULL_ORDER.slice():[id],si:0,i:0,paused:false,steps:[]});TR.tok++;
+  Object.assign(TR,{on:true,memSeen:new Set(),id,mode,pack:pk,seq:pk?null:id==='full'?FULL_ORDER.slice():[id],si:0,i:0,paused:false,steps:[]});TR.tok++;
   LBL.tour=new Set();LBL.dirty=true;soundChip(false);
   $('stour').hidden=false;tourLayout();$('stCtl').hidden=false;$('stAns').hidden=true;$('stTitle').textContent='Getting the body ready…';$('stText').textContent='';syncTourCtl();
   const r=opt.resume;if(r&&TR.seq)TR.si=Math.max(0,Math.min(TR.seq.length-1,r.si|0));
@@ -5163,13 +5422,13 @@ async function showTourStep(){const tok=++TR.tok,s=TR.steps[TR.i];if(!s||!TR.on)
   if(s.re&&!list.length)list=bodyParts.filter(p=>visibleIn(p,s.sys)&&labOf(p,s.sys)===s.group);   // a pack stop can name just the parts it talks about (re), with its group as the fallback
   const n=TR.steps.length,many=TR.seq&&TR.seq.length>1;
   $('stTag').textContent=`${tourName()} · ${MODE_NAME[TR.mode]} · ${st.sex} body · `+(many?`${SYSTEMS[SYS[s.sys].i].name} (${TR.si+1} of ${TR.seq.length}) · `:'')+`${TR.i+1} of ${n}`;
-  $('stTitle').textContent=s.title;$('stText').textContent=s.show||s.text;$('stBar').style.width=((many?(TR.si+(TR.i+1)/n)/TR.seq.length:(TR.i+1)/n)*100)+'%';
+  const hk=memTour(s);memShow('stMem',hk);$('stTitle').textContent=s.title;$('stText').textContent=s.show||s.text;$('stBar').style.width=((many?(TR.si+(TR.i+1)/n)/TR.seq.length:(TR.i+1)/n)*100)+'%';
   tourSpot(list);tourLabels(s,list);selectSet(list,{title:s.title,tag:`Tour · ${s.sub||tourName()}`,desc:s.text,src:list.length?sourceLine(list):''});
   if(s.reg)focusOn(s.part&&s.sys!=='integ'?list:(s.frame||list).filter(p=>inScene.has(p)),false,regionBox(st.sex,s.reg,s.sys),!!s.part);
   else if(list.length)focusOn(list,s.whole);
   skinBlock(s.blk||null);evoFx(TR.pack&&s.efx||null);saveResume();
   $('stPrev').disabled=TR.i===0&&!(TR.seq&&TR.si>0);if(TR.paused)return;
-  say(s.text,()=>TR.timers.push(setTimeout(()=>{if(tok===TR.tok)nextTourStep();},s.part?250:700)));}
+  say(s.text+memSay(hk),()=>TR.timers.push(setTimeout(()=>{if(tok===TR.tok)nextTourStep();},s.part?250:700)));}
 function nextTourStep(){if(TR.i<TR.steps.length-1){TR.i++;showTourStep();}else endPhase();}
 async function endPhase(){if(TR.busy)return;TR.busy=true;try{await endPhase2();}finally{TR.busy=false;}}
 async function endPhase2(){const tok=++TR.tok;hush();tourSpotOff();
