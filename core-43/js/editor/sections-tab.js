@@ -16,7 +16,7 @@ export async function sectionsTab(root, ctx) {
       <div class="row" style="margin-bottom:12px"><p class="dim" style="margin:0;flex:1;min-width:200px">Sections run top to bottom. Empty sections hide themselves on the live site until you add their info.</p>
         <button class="btn sm silver" type="button" data-add>${icon('plus')}Add section</button></div>
       <ol class="sec-list" role="list">${list.map((s, i) => {
-        const B = BLOCKS[s.type]; if (!B) return '';
+        const B = Object.hasOwn(BLOCKS, s.type) ? BLOCKS[s.type] : null; if (!B) return '';
         const vars = Object.entries(B.variants || {});
         return `<li class="sec-row${s.hidden ? ' off' : ''}" data-i="${i}">
           <div class="sec-main"><span class="label">${String(i + 1).padStart(2, '0')}</span><b>${esc(B.label)}</b>${B.chrome ? '<span class="pill">Always on</span>' : ''}</div>
@@ -47,7 +47,7 @@ export async function sectionsTab(root, ctx) {
       case 'down': if (i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; ctx.change(); paint(); refocus('down', i + 1); } break;
       case 'view': ctx.preview.scrollTo(`[data-sec="${s.id}"]`); $('.ws')?.dataset.show === 'edit' && innerWidth < 1250 && $('[data-show="preview"]')?.click(); break;
       case 'copy': { const html = await buildSection(p, s.id); toast(await copyText(html) ? 'Section HTML copied' : 'Copy failed. Your browser blocked the clipboard.'); break; }
-      case 'del': { const [gone] = list.splice(i, 1); ctx.change(); paint(); toast(`${BLOCKS[gone.type].label} removed`, { action: () => { list.splice(i, 0, gone); ctx.change(); paint(); } }); break; }
+      case 'del': { const [gone] = list.splice(i, 1); ctx.change(); paint(); toast(`${BLOCKS[gone.type]?.label || 'Section'} removed`, { action: () => { list.splice(i, 0, gone); ctx.change(); paint(); } }); break; }
     }
   });
 

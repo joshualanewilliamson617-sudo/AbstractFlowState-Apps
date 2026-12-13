@@ -2,6 +2,7 @@
 import * as db from './core/db.js';
 import { route, start } from './core/router.js';
 import { loadSettings, loadProfile, purgeOldTrash } from './core/repo.js';
+import { gcAssets } from './core/assets.js';
 import { maybeAutoSnapshot } from './core/backup.js';
 import { state, on, flush } from './core/store.js';
 import { renderShell, setTheme } from './ui/shell.js';
@@ -43,7 +44,7 @@ async function boot() {
   on('save-error', (e) => toast('Could not save: ' + (e?.message || 'storage error') + '. Export a backup from Settings.', { ms: 9000 }));
   // Background housekeeping: automatic snapshot and 30-day trash cleanup.
   setTimeout(async () => {
-    try { await maybeAutoSnapshot(state.settings.backupFrequency); await purgeOldTrash(); } catch (e) { console.warn('Housekeeping:', e); }
+    try { await maybeAutoSnapshot(state.settings.backupFrequency); await purgeOldTrash(); await gcAssets(); } catch (e) { console.warn('Housekeeping:', e); }
   }, 3000);
   setInterval(() => maybeAutoSnapshot(state.settings.backupFrequency).catch(() => { }), 10 * 60e3);
   on('saved', () => { if (state.settings.backupFrequency === 'change') maybeAutoSnapshot('change').catch(() => { }); });

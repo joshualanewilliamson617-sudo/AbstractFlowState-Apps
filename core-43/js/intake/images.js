@@ -1,7 +1,10 @@
 // In-browser image pipeline: fix phone-photo rotation, resize, compress (WebP, JPEG fallback).
 // Big phone photos (4-12 MB) become ~100-300 KB before they are ever stored.
+// Every image is re-drawn on a canvas, which also strips hidden photo data (GPS location, camera info).
 
-const LIMITS = { logo: 512, photo: 1600, hero: 1920, gallery: 1600, team: 800, signature: 1200 };
+const LIMITS = { logo: 512, photo: 1920, hero: 1920, gallery: 1920, team: 800, signature: 1200 };
+const MAX_FILE = 60 * 1024 * 1024;  // 60 MB: bigger than any phone photo
+const MAX_PIXELS = 120e6;            // ~120 megapixels: decoding more could run a phone out of memory
 
 function canWebp() {
   const c = document.createElement('canvas'); c.width = c.height = 1;
@@ -18,10 +21,12 @@ let webp = null;
 export async function processImage(file, { kind = 'photo', quality = 0.8 } = {}) {
   if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|heic|avif|bmp)$/i.test(file.name || '')) throw new Error('That file is not an image.');
   if (/svg/.test(file.type)) throw new Error('SVG logos are not supported yet. Please upload a PNG or JPG.');
-  const max = LIMITS[kind] || 1600;
+  if (file.size > MAX_FILE) throw new Error('That image is over 60 MB. Please pick a smaller photo.');
+  const max = LIMITS[kind] || 1920;
   let bmp;
   try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch { bmp = await loadViaImg(file); }
+  if (bmp.width * bmp.height > MAX_PIXELS) { bmp.close?.(); throw new Error('That image is too large to process on this device. Please pick a smaller photo.'); }
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
   const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
@@ -34,10 +39,7 @@ export async function processImage(file, { kind = 'photo', quality = 0.8 } = {})
   // Logos keep transparency: WebP if possible, otherwise PNG. Photos: WebP, otherwise JPEG.
   const mime = webp ? 'image/webp' : kind === 'logo' ? 'image/png' : 'image/jpeg';
   const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Could not compress this image.')), mime, quality));
-  // If compression made it bigger (tiny or already-optimized files), keep the original.
-  if (blob.size > file.size && scale === 1 && /image\/(webp|jpeg|png)/.test(file.type)) {
-    return { blob: file, width: w, height: h, mime: file.type, bytes: file.size, originalBytes: file.size };
-  }
+  // Always keep the re-drawn copy (never the original file) so no GPS or camera data is stored or published.
   return { blob, width: w, height: h, mime: blob.type || mime, bytes: blob.size, originalBytes: file.size };
 }
 

@@ -2,6 +2,8 @@
 // Secrets (the device AI key) are never written into a backup file.
 import * as db from './db.js';
 import { uid, now, blobToDataURL, dataURLToBlob } from './util.js';
+import { gcAssets } from './assets.js';
+import { sanitizeProject, sanitizeKit, sanitizeAsset, isSafeImageDataUrl, safeId } from './sanitize.js';
 
 export const FORMAT = 1;
 const DATA_STORES = ['kv', 'packages', 'projects', 'kits'];   // small records, kept in snapshots
@@ -11,7 +13,7 @@ function scrubKv(rows) {
   return rows.filter(r => !SECRET_KV.has(r.key)).map(r => r.key === 'settings' ? { ...r, value: { ...r.value, deviceAiKey: '' } } : r);
 }
 
-/** Take a snapshot of all records (images are referenced, not copied; they never change). */
+/** Take a snapshot of all records. Images are referenced, not copied; gcAssets() keeps every image a snapshot still needs. */
 export async function snapshot(reason = 'auto') {
   const data = {};
   for (const s of DATA_STORES) data[s] = await db.all(s);
@@ -24,7 +26,9 @@ export async function snapshot(reason = 'auto') {
 async function prune() {
   const keep = (await db.kvGet('settings'))?.snapshotsKept || 20;
   const all = (await db.all('snapshots')).sort((a, b) => b.at.localeCompare(a.at));
-  for (const s of all.slice(keep)) await db.del('snapshots', s.id);
+  const old = all.slice(keep);
+  for (const s of old) await db.del('snapshots', s.id);
+  if (old.length) await gcAssets(); // photos only the dropped snapshots needed can go now
 }
 export async function listSnapshots() {
   return (await db.all('snapshots')).sort((a, b) => b.at.localeCompare(a.at)).map(({ id, at, reason, counts }) => ({ id, at, reason, counts }));
@@ -93,9 +97,8 @@ export async function applyImport(json, mode = 'merge') {
   const settingsNow = await db.kvGet('settings');
   for (const s of [...DATA_STORES, 'assets']) {
     const keyName = s === 'kv' ? 'key' : 'id';
-    let rows = json.stores[s] || [];
-    if (s === 'assets') rows = await Promise.all(rows.map(async a => { const { dataUrl, ...rest } = a; return { ...rest, blob: dataUrl ? await dataURLToBlob(dataUrl) : null }; }));
-    if (s === 'kv') rows = rows.filter(r => !SECRET_KV.has(r.key));
+    // Every record is cleaned before it is stored, so a crafted backup can't plant code (core/sanitize.js).
+    const rows = await cleanRows(s, Array.isArray(json.stores[s]) ? json.stores[s] : []);
     if (mode === 'replace') { ops.push({ store: s, type: 'clear' }); rows.forEach(r => ops.push({ store: s, value: r })); continue; }
     const cur = new Map((await db.all(s)).map(r => [r[keyName], r]));
     for (const r of rows) { const c = cur.get(r[keyName]); if (!c || (r.updatedAt || '') > (c.updatedAt || '')) ops.push({ store: s, value: r }); }
@@ -105,4 +108,18 @@ export async function applyImport(json, mode = 'merge') {
   const st = await db.kvGet('settings');
   if (st && settingsNow?.deviceAiKey && !st.deviceAiKey) await db.kvSet('settings', { ...st, deviceAiKey: settingsNow.deviceAiKey });
   return ops.length;
+}
+
+const KV_KEYS = new Set(['settings', 'profile', 'packagesSeeded', 'lastExportAt']);
+async function cleanRows(store, rows) {
+  if (store === 'projects') return rows.map(r => { try { const p = sanitizeProject(r); return p.id ? p : null; } catch { return null; } }).filter(Boolean);
+  if (store === 'kits') return rows.map(r => { try { const k = sanitizeKit(r); if (!k.id) return null; if (r.builtIn === true) k.builtIn = true; if (r.deletedAt) k.deletedAt = String(r.deletedAt).slice(0, 40); return k; } catch { return null; } }).filter(Boolean);
+  if (store === 'assets') {
+    const out = [];
+    for (const r of rows) { const a = sanitizeAsset(r); if (a && isSafeImageDataUrl(r?.dataUrl)) { const blob = await dataURLToBlob(r.dataUrl); out.push({ ...a, mime: blob.type, blob }); } }
+    return out;
+  }
+  if (store === 'kv') return rows.filter(r => r && KV_KEYS.has(r.key) && !SECRET_KV.has(r.key));
+  if (store === 'packages') return rows.filter(r => r && safeId(r.id)).map(r => JSON.parse(JSON.stringify(r)));
+  return rows;
 }

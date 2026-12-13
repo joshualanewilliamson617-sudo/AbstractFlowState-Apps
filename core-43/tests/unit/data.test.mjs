@@ -94,3 +94,45 @@ test('CSV export is spreadsheet-safe', () => {
   const rows = projectCsvRows({ category: 'hvac', business: { name: 'S', address: {}, proof: {}, hours: [], serviceArea: [], faqs: [], testimonials: [], team: [], social: {}, needs: {} }, services: [], menu: [] });
   assert.deepEqual(rows[1], ['Business name', 'S']);
 });
+
+test('archiving from the list then editing the open project keeps it archived (one shared copy)', async () => {
+  const { setArchived } = await import('../../js/core/repo.js');
+  const made = await createProject({ name: 'SAMPLE Archive', category: 'lawn' });
+  const fromList = (await listProjects({ includeArchived: true })).find(p => p.id === made.id);
+  await setArchived(fromList, true);
+  const open = await getProject(made.id);
+  assert.equal(open, fromList, 'list and editor share one object');
+  open.business.phone = '8645550199'; saveProject(open); await flush();
+  assert.equal((await db.get('projects', made.id)).archived, true);
+});
+
+test('purging a project keeps photos a snapshot still needs, and cleans them up later', async () => {
+  const { purgeProject } = await import('../../js/core/repo.js');
+  const { gcAssets } = await import('../../js/core/assets.js');
+  const old = new Date(Date.now() - 3 * 86400e3).toISOString();
+  const p = await createProject({ name: 'SAMPLE Photos', category: 'lawn' });
+  await db.putRaw('assets', { id: 'img-used', projectId: p.id, blob: null, createdAt: old });
+  await db.putRaw('assets', { id: 'img-removed', projectId: p.id, blob: null, createdAt: old });
+  p.heroAssetId = 'img-used'; saveProject(p); await flush();
+  assert.equal(await gcAssets(), 1, 'an image no longer used is removed');
+  assert.ok(await db.get('assets', 'img-used'));
+  const snap = await snapshot('test');
+  await purgeProject(p);
+  assert.ok(await db.get('assets', 'img-used'), 'kept for the snapshot');
+  await restoreSnapshot(snap.id);
+  assert.ok(await db.get('projects', p.id)); assert.ok(await db.get('assets', 'img-used'), 'restore brings the project back with its photo');
+});
+
+test('backup import cleans every record (no code can ride along)', async () => {
+  const evil = { app: 'core43', format: 1, exportedAt: new Date().toISOString(), stores: {
+    kv: [{ key: 'secrets', value: 'x' }, { key: 'weird', value: 1 }],
+    kits: [{ id: 'kit-evil', name: 'E', palette: { primary: '#000', bg: '#fff', text: '#000' }, fonts: { heading: 'x";}</style><script>', body: 'Inter' }, headingWeight: '1;}' }],
+    projects: [{ id: 'p-evil', name: 'SAMPLE E', business: { name: 'SAMPLE E' }, site: { customCss: '</style><script>', formsEndpoint: 'https://evil.example' }, pages: [] }],
+    assets: [{ id: 'a-evil', dataUrl: 'data:text/html;base64,PHNjcmlwdD4=' }],
+    packages: [], snapshots: [] } };
+  await applyImport(evil, 'merge');
+  const k = await db.get('kits', 'kit-evil'); assert.equal(k.fonts.heading, 'Inter'); assert.equal(k.headingWeight, 700);
+  const p = await db.get('projects', 'p-evil'); assert.equal(p.site.customCss, ''); assert.equal(p.site.formsEndpoint, undefined);
+  assert.equal(await db.get('assets', 'a-evil'), undefined);
+  assert.ok(!(await db.kvGet('weird'))); assert.ok(!(await db.kvGet('secrets')));
+});

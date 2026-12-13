@@ -10,7 +10,8 @@ if(hs){try{const H=JSON.parse(hs.dataset.hours),n=new Date(),day=(n.getDay()+6)%
 const r=hs.querySelector('tr[data-day="'+day+'"]');if(r)r.classList.add('today');
 const o=hs.querySelector('[data-open-now]');if(o&&Array.isArray(H)){const t=H[day],m=n.getHours()*60+n.getMinutes(),
 mm=s=>{const p=s.split(':');return p[0]*60+ +p[1]};let op=false;
-if(t){const a=mm(t[0]),b=mm(t[1]);op=b>a?(m>=a&&m<b):(m>=a||m<b)}o.textContent=op?'Open now':'Closed now';o.hidden=false}}catch(e){}}
+if(t){const a=mm(t[0]),b=mm(t[1]);op=b>a?(m>=a&&m<b):m>=a}
+const y=H[(day+6)%7];if(!op&&y){const a=mm(y[0]),b=mm(y[1]);if(b<=a&&m<b)op=true}o.textContent=op?'Open now':'Closed now';o.hidden=false}}catch(e){}}
 d.addEventListener('click',e=>{const b=e.target.closest('[data-load-map]');if(!b)return;const m=b.closest('[data-map]');if(!m)return;
 const f=d.createElement('iframe');f.src='https://maps.google.com/maps?q='+m.dataset.map+'&output=embed';f.title='Map';f.loading='lazy';
 f.referrerPolicy='no-referrer-when-downgrade';m.replaceChildren(f);m.style.padding='0'});

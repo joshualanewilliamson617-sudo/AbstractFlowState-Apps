@@ -31,11 +31,11 @@ export function debounce(fn, ms) {
   return d;
 }
 
-/** URL-safe slug: "Joe's BBQ & Grill" -> "joes-bbq-grill" */
 /** Lowercase for use mid-sentence, but keep acronyms (HVAC, AC, BBQ) and words like "iPhone" as written. */
 export function midSentence(text) {
   return String(text ?? '').split(/(\s+)/).map(w => (/^[A-Z][a-z'’-]*(?:[.,!?:;]*)$/.test(w) ? w.toLowerCase() : w)).join('');
 }
+/** URL-safe slug: "Joe's BBQ & Grill" -> "joes-bbq-grill" */
 export function slugify(s) {
   return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
     .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'page';
@@ -96,7 +96,7 @@ export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sa
 export const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** "17:30" -> "5:30 PM"; "09:00" -> "9 AM" */
 export function fmtTime(t) {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); if (!m) return String(t || '');
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(t || '')); if (!m) return ''; // never echo unexpected text
   let h = +m[1]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
   return m[2] === '00' ? `${h} ${ap}` : `${h}:${m[2]} ${ap}`;
 }

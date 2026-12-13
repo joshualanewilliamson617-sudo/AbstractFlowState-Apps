@@ -1,16 +1,20 @@
 // One project in and out: JSON (complete, with its images and custom style kit) and CSV (readable table).
 import * as db from '../core/db.js';
 import { uid, now, clone, blobToDataURL, dataURLToBlob, money, DAYS, fmtTime } from '../core/util.js';
-import { normalizeProject, catById } from '../core/models.js';
+import { catById, referencedAssetIds } from '../core/models.js';
 import { projectAssets } from '../core/assets.js';
 import { getKit } from '../core/repo.js';
 import { emit } from '../core/store.js';
+import { sanitizeProject, sanitizeAsset, sanitizeKit, isSafeImageDataUrl } from '../core/sanitize.js';
+import { STARTER_KITS } from '../kits/starter-kits.js';
+const STARTER_IDS = new Set(STARTER_KITS.map(k => k.id));
 
 export const PROJECT_FORMAT = 1;
 
 export async function exportProjectJson(p) {
   const kit = await getKit(p.kitId);
-  const assets = await Promise.all((await projectAssets(p.id)).map(async a => ({ ...a, blob: undefined, dataUrl: a.blob ? await blobToDataURL(a.blob) : null })));
+  const used = referencedAssetIds(p); // removed images are left out
+  const assets = await Promise.all((await projectAssets(p.id)).filter(a => used.has(a.id)).map(async a => ({ ...a, blob: undefined, dataUrl: a.blob ? await blobToDataURL(a.blob) : null })));
   return { app: 'core43', kind: 'project', format: PROJECT_FORMAT, exportedAt: now(), project: clone(p), kit: kit.builtIn ? null : kit, assets };
 }
 
@@ -21,32 +25,40 @@ export function checkProjectJson(json) {
   return { name: json.project.business.name || json.project.name, images: (json.assets || []).length, customKit: !!json.kit };
 }
 
-/** Import as a NEW project (never overwrites). Returns the new project. */
+/** Import as a NEW project (never overwrites). Every field is cleaned first (see core/sanitize.js). Returns the new project. */
 export async function importProjectJson(json) {
   checkProjectJson(json);
-  const p = normalizeProject(clone(json.project));
+  const p = sanitizeProject(json.project);
   const newId = uid(), idMap = new Map();
-  for (const a of json.assets || []) {
-    if (!a?.id) continue;
-    const blob = a.dataUrl ? await dataURLToBlob(a.dataUrl) : null; if (!blob) continue;
+  for (const raw of Array.isArray(json.assets) ? json.assets : []) {
+    const a = sanitizeAsset(raw);
+    if (!a || !isSafeImageDataUrl(raw.dataUrl)) continue; // only real PNG/JPEG/WebP/GIF images
+    const blob = await dataURLToBlob(raw.dataUrl);
     const id = uid(); idMap.set(a.id, id);
-    const { dataUrl, ...rest } = a;
-    await db.putRaw('assets', { ...rest, id, projectId: newId, blob, createdAt: now() });
+    await db.putRaw('assets', { ...a, mime: blob.type, id, projectId: newId, blob, createdAt: now() });
   }
   const remap = id => (id && idMap.get(id)) || null;
   p.logoAssetId = remap(p.logoAssetId); p.heroAssetId = remap(p.heroAssetId);
   p.gallery = p.gallery.map(remap).filter(Boolean);
   for (const m of p.business.team) if (m.photoAssetId) m.photoAssetId = remap(m.photoAssetId);
-  if (json.kit && json.kit.id) {
-    const existing = await db.get('kits', json.kit.id);
-    if (!existing) await db.put('kits', { ...json.kit, builtIn: false });
+  for (const s of p.services) if (s.photoAssetId) s.photoAssetId = remap(s.photoAssetId);
+  for (const pg of p.pages) for (const sec of pg.sections) if (sec.data?.photoAssetId) sec.data.photoAssetId = remap(sec.data.photoAssetId);
+  if (json.kit && typeof json.kit === 'object') {
+    const kit = sanitizeKit(json.kit);
+    if (kit.id && !STARTER_IDS.has(kit.id)) {
+      const existing = await db.get('kits', kit.id);
+      if (!existing) await db.put('kits', { ...kit, builtIn: false });
+    }
   }
   Object.assign(p, { id: newId, createdAt: now(), updatedAt: now(), rev: 0, deletedAt: null, archived: false });
   await db.put('projects', p); emit('projects');
   return p;
 }
 
-const csvCell = v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"` : s; };
+// Spreadsheet apps run cells that start with = + - @ (or a tab / carriage return before one) as formulas,
+// so those get a leading apostrophe. Quotes, commas and line breaks are quoted the normal CSV way.
+const FORMULA_START = /^[=+\-@\t\r]/;
+const csvCell = v => { const s = String(v ?? ''); const f = FORMULA_START.test(s); return f || /[",\n\r]/.test(s) ? `"${(f ? "'" : '') + s.replace(/"/g, '""')}"` : s; };
 export const toCsv = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n');
 
 /** Readable two-column table of everything about the business. */

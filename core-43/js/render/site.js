@@ -7,6 +7,18 @@ import { siteCss } from './site-css.js';
 import { resolvePalette } from '../kits/color.js';
 import { RUNTIME_JS } from './runtime.js';
 
+// ---------- Output guards: whatever is stored, only safe values reach the HTML ----------
+const isTime = (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const IMG_URL = /^(?:data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+|blob:[A-Za-z0-9:/._%-]+)$/;
+/** An image URL Core 43 made itself (an embedded image), or '' for anything else. */
+export const safeImgUrl = (u) => (typeof u === 'string' && IMG_URL.test(u) ? u : '');
+const dim = (n, d) => { const v = Math.round(Number(n)); return Number.isFinite(v) && v > 0 && v <= 10000 ? v : d; };
+/** Custom CSS can't close the <style> tag or open HTML. */
+export const safeCss = (css) => String(css || '').replace(/<\/?(style|script)/gi, '/* blocked */').replace(/<!--|-->/g, '');
+/** Editor-only data-edit attributes are removed from published HTML. */
+const stripEditorAttrs = (html) => html.replace(/ data-edit="[^"]*"/g, '');
+
 /**
  * @param {object} project
  * @param {object} o
@@ -23,21 +35,25 @@ export function renderSite(project, { kit, assets = new Map(), fontCss = '', mod
   const parts = [];
   const navItems = [];
   let chrome = { callbar: '', footer: '' };
-  for (const sec of page.sections) {
-    if (sec.hidden) continue;
-    const blk = BLOCKS[sec.type]; if (!blk) continue;
+  page.sections.forEach((raw, i) => {
+    if (raw.hidden) return;
+    // Section ids go into HTML ids and labels; anything unusual is replaced (defense against crafted files).
+    const sec = SAFE_ID.test(raw.id) ? raw : { ...raw, id: `s${i}` };
+    const blk = Object.hasOwn(BLOCKS, sec.type) ? BLOCKS[sec.type] : null; if (!blk) return;
     let html = '';
     try { html = blk.render.call(blk, ctx, sec) || ''; } catch (e) { console.error('Block failed', sec.type, e); html = ''; }
-    if (!html) continue;
-    if (blk.chrome) { chrome[sec.type] = html; continue; }
+    if (!html) return;
+    if (blk.chrome) { chrome[sec.type] = html; return; }
     if (blk.nav) { const id = /id="([^"]+)"/.exec(html)?.[1]; if (id && !navItems.some(n => n.id === id)) navItems.push({ id, label: blk.nav }); }
     parts.push(mode === 'preview' ? `<div data-sec="${esc(sec.id)}">${html}</div>` : html);
-  }
+  });
+  // Every page needs exactly one H1 (SEO, screen readers). If the hero is hidden, add a hidden one.
+  if (!parts.some(h => h.includes('<h1'))) parts.unshift(`<h1 class="sr">${esc([project.business.name, project.business.tagline].filter(Boolean).join(': ') || 'Welcome')}</h1>`);
   const head = headHtml(project, ctx, page);
   const header = headerHtml(ctx, navItems.slice(0, 5));
   const concept = mode === 'concept' ? `<div class="concept" role="note">Concept by Core 43 · a preview of a possible new website, not ${esc(project.business.name || 'this business')}'s live site</div>` : '';
-  const css = siteCss(kit, { dark: !!project.site.darkMode, customCss: project.site.customCss });
-  return `<!DOCTYPE html>
+  const css = siteCss(kit, { dark: !!project.site.darkMode, customCss: safeCss(project.site.customCss) });
+  const out = `<!DOCTYPE html>
 <html lang="en">
 <head>
 ${head}
@@ -55,6 +71,7 @@ ${chrome.callbar}
 <script>${RUNTIME_JS}</script>
 </body>
 </html>`;
+  return mode === 'preview' ? out : stripEditorAttrs(out);
 }
 
 export function makeCtx(project, { kit, assets = new Map(), mode = 'export', profile = null }) {
@@ -63,12 +80,12 @@ export function makeCtx(project, { kit, assets = new Map(), mode = 'export', pro
     project, kit, mode, biz: project.business, pal: resolvePalette(kit.palette), catGroup: cat.group,
     creditUrl: normalizeUrl(profile?.website || ''),
     asset: (id) => (id ? assets.get(id) : null),
-    hasAsset: (id) => !!(id && assets.get(id)?.url),
+    hasAsset: (id) => !!(id && safeImgUrl(assets.get(id)?.url)),
     /** <img> with real width/height (no layout shift), lazy unless eager. */
     img(id, { eager = false, sizes = '100vw', alt } = {}) {
-      const a = id && assets.get(id); if (!a?.url) return '';
+      const a = id && assets.get(id); const url = safeImgUrl(a?.url); if (!url) return '';
       const altText = alt != null && alt !== '' ? alt : (a.alt || '');
-      return `<img src="${a.url}" width="${a.width || 1200}" height="${a.height || 800}" alt="${esc(altText)}" sizes="${sizes}" decoding="async"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
+      return `<img src="${url}" width="${dim(a.width, 1200)}" height="${dim(a.height, 800)}" alt="${esc(altText)}" sizes="${esc(sizes)}" decoding="async"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
     },
   };
   return ctx;
@@ -119,7 +136,7 @@ export function localBusinessSchema(project, { url = '', imageUrl = '' } = {}) {
   if (b.open247) s.openingHoursSpecification = [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' }];
   else if (b.hours.some(h => !h.closed)) {
     const D = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    s.openingHoursSpecification = b.hours.filter(h => !h.closed && h.open && h.close).map(h => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: D[h.day], opens: h.open, closes: h.close }));
+    s.openingHoursSpecification = b.hours.filter(h => !h.closed && isTime(h.open) && isTime(h.close) && D[h.day]).map(h => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: D[h.day], opens: h.open, closes: h.close }));
   }
   const same = socialLinks(b).map(l => l.url); if (same.length) s.sameAs = same;
   const svcs = project.services.filter(x => x.name);
@@ -134,7 +151,8 @@ function headHtml(project, ctx, page) {
   const schema = JSON.stringify(localBusinessSchema(project, { url })).replace(/</g, '\\u003c');
   const robots = ctx.mode === 'concept' ? '<meta name="robots" content="noindex,nofollow">' : '';
   const theme = ctx.pal.primary;
-  const fav = project.logoAssetId && ctx.asset(project.logoAssetId)?.url ? `<link rel="icon" href="${ctx.asset(project.logoAssetId).url}">` : '';
+  const favUrl = project.logoAssetId ? safeImgUrl(ctx.asset(project.logoAssetId)?.url) : '';
+  const fav = favUrl ? `<link rel="icon" href="${favUrl}">` : '';
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
@@ -155,7 +173,8 @@ export function sectionDocument(project, secId, { kit, assets, profile }) {
   const ctx = makeCtx(project, { kit, assets, mode: 'export', profile });
   for (const page of project.pages) {
     const sec = page.sections.find(s => s.id === secId); if (!sec) continue;
-    const html = BLOCKS[sec.type]?.render.call(BLOCKS[sec.type], ctx, sec) || '';
+    const blk = Object.hasOwn(BLOCKS, sec.type) ? BLOCKS[sec.type] : null;
+    const html = stripEditorAttrs(blk?.render.call(blk, ctx, SAFE_ID.test(sec.id) ? sec : { ...sec, id: 'sec' }) || '');
     return `<!-- ${esc(BLOCKS[sec.type]?.label || sec.type)} section from Core 43. Fonts: ${esc(kit.fonts.heading)} + ${esc(kit.fonts.body)} -->
 <style>${siteCss(kit, { dark: !!project.site.darkMode })}</style>
 ${html}

@@ -110,6 +110,15 @@ function deepFill(target, defaults) {
 }
 
 /** Deep copy with fresh ids (used by Duplicate). Asset ids are remapped by the caller. */
+/** Every image id a project points at (logo, hero, gallery, team, services, section photos). */
+export function referencedAssetIds(p) {
+  const ids = new Set([p?.logoAssetId, p?.heroAssetId, ...(p?.gallery || [])]);
+  for (const m of p?.business?.team || []) ids.add(m?.photoAssetId);
+  for (const s of p?.services || []) ids.add(s?.photoAssetId);
+  for (const pg of p?.pages || []) for (const sec of pg?.sections || []) ids.add(sec?.data?.photoAssetId);
+  ids.delete(undefined); ids.delete(null); ids.delete('');
+  return ids;
+}
 export function duplicateProject(p, newName) {
   const c = clone(p); const t = now();
   Object.assign(c, { id: uid(), name: newName || p.name + ' (copy)', createdAt: t, updatedAt: t, rev: 0, deletedAt: null, archived: false, leadId: p.leadId, clientId: null, status: 'draft' });

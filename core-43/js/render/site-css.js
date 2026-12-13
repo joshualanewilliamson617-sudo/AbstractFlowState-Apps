@@ -22,7 +22,7 @@ export function kitVars(kit, { dark = false } = {}) {
     '--c-cta': cta.bg, '--c-on-cta': cta.fg,
     '--c-tint': c.tint,
     '--f-head': fontStack(kit.fonts?.heading || 'Inter'), '--f-body': fontStack(kit.fonts?.body || 'Inter'),
-    '--hw': String(kit.headingWeight || 700), '--hcase': kit.headingCase === 'upper' ? 'uppercase' : 'none',
+    '--hw': String([400, 500, 600, 700, 800, 900].includes(Number(kit.headingWeight)) ? Number(kit.headingWeight) : 700), '--hcase': kit.headingCase === 'upper' ? 'uppercase' : 'none',
     '--htrack': kit.headingCase === 'upper' ? '.02em' : '-.01em',
     '--r': r + 'px', '--r-btn': btnR, '--sh': shadow, '--sp-s': sm + 'px', '--sp-l': lg + 'px',
   };

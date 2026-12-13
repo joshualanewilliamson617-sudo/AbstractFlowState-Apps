@@ -3,6 +3,7 @@
 import * as db from './db.js';
 import { uid, now, blobToDataURL } from './util.js';
 import { processImage } from '../intake/images.js';
+import { referencedAssetIds } from './models.js';
 
 const urlCache = new Map();
 
@@ -26,7 +27,9 @@ export async function dataUrl(asset) {
 
 /** Map of id -> {url, width, height, alt, caption} for every asset a project uses (for rendering). */
 export async function assetMap(project, extraIds = []) {
-  const list = await projectAssets(project.id);
+  // Only images the project actually uses (removed ones are skipped, so previews stay fast).
+  const used = referencedAssetIds(project);
+  const list = (await projectAssets(project.id)).filter(a => used.has(a.id));
   const ids = new Set(extraIds);
   const map = new Map();
   for (const a of list) map.set(a.id, a);
@@ -52,4 +55,24 @@ export async function copyAssets(fromProjectId, toProjectId) {
     await db.putRaw('assets', c); map.set(a.id, c.id);
   }
   return map;
+}
+
+/**
+ * Delete images nothing needs any more: not used by a live project, the profile, or any project
+ * saved in a snapshot (so restoring a snapshot always brings its photos back). New uploads get a
+ * 1-day grace period, because an image is saved a moment before the project points at it.
+ */
+export async function gcAssets({ graceMs = 86400e3 } = {}) {
+  const keep = new Set();
+  for (const p of await db.all('projects')) referencedAssetIds(p).forEach(id => keep.add(id));
+  for (const snap of await db.all('snapshots')) for (const p of snap.data?.projects || []) referencedAssetIds(p).forEach(id => keep.add(id));
+  const profile = await db.kvGet('profile');
+  for (const id of [profile?.logoAssetId, profile?.signature?.assetId]) if (id) keep.add(id);
+  let removed = 0;
+  for (const a of await db.all('assets')) {
+    if (keep.has(a.id) || !a.projectId) continue; // profile images (no project) are never collected here
+    if (Date.now() - new Date(a.createdAt || 0) < graceMs) continue;
+    urlCache.delete(a.id); await db.del('assets', a.id); removed++;
+  }
+  return removed;
 }

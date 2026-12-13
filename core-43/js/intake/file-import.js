@@ -36,7 +36,12 @@ export async function importFileToProject(file, project, ctx, after) {
   let text = await file.text();
   if (name.endsWith('.json')) {
     let data; try { data = JSON.parse(text); } catch { toast('That .json file could not be read.'); return; }
-    if (data?.business && data?.pages) { toast('This is a full project file. Use "Import project" on the Projects screen to add it.'); return; }
+    // Core 43's own files go through their own import screens, never into the notes sorter.
+    if (data?.app === 'core43' || (data?.business && data?.pages)) {
+      const where = data.kind === 'kit' || (data.palette && data.fonts) ? '"Import kit" on the Style kits screen'
+        : data.stores ? 'Settings > Backups > Restore' : '"Import project" on the Projects screen';
+      toast(`This is a Core 43 ${data.kind === 'kit' ? 'style kit' : data.stores ? 'backup' : 'project'} file. Use ${where} instead.`); return;
+    }
     text = jsonToText(data);
   } else if (name.endsWith('.md') || name.endsWith('.markdown')) text = markdownToText(text);
   else if (!name.endsWith('.txt') && !/^text\//.test(file.type)) { toast('Use a .txt, .md or .json file here.'); return; }

@@ -41,11 +41,12 @@ export const BODY_FONTS = ['Inter', 'Source Sans 3', 'Nunito Sans', 'DM Sans', '
 
 /** Font file URLs for a family (relative to the core-43 folder). */
 export function fontFiles(family) {
-  const f = FONTS[family]; if (!f) return [];
+  const f = Object.hasOwn(FONTS, family) ? FONTS[family] : null; if (!f) return [];
   if (f.range) return [{ url: `assets/fonts/${f.file}-latin-wght-normal.woff2`, weight: `${f.range[0]} ${f.range[1]}` }];
   return f.weights.map(w => ({ url: `assets/fonts/${f.file}-latin-${w}-normal.woff2`, weight: String(w) }));
 }
-export const fontStack = (family) => `"${family}", ${FONTS[family]?.fallback || 'system-ui, sans-serif'}`;
+/** CSS font-family value. Only fonts Core 43 ships are allowed (anything else becomes Inter). */
+export const fontStack = (family) => { const f = Object.hasOwn(FONTS, family) ? family : 'Inter'; return `"${f}", ${FONTS[f].fallback}`; };
 
 // ---------- Base64 cache for embedding fonts into previews and single-file exports ----------
 const cache = new Map();
@@ -62,7 +63,7 @@ async function toDataURL(url) {
 /** @font-face CSS for the given families with fonts embedded as data URIs. */
 export async function embeddedFontCss(families) {
   const out = [];
-  for (const fam of [...new Set(families)].filter(f => FONTS[f])) {
+  for (const fam of [...new Set(families)].filter(f => Object.hasOwn(FONTS, f))) {
     for (const f of fontFiles(fam)) {
       try { out.push(`@font-face{font-family:"${fam}";src:url(${await toDataURL(f.url)}) format("woff2");font-weight:${f.weight};font-style:normal;font-display:swap}`); }
       catch (e) { console.warn(e.message); }

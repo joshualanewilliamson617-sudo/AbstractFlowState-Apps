@@ -160,12 +160,12 @@ export const BLOCKS = {
       if (!hasHours(b) && !showAddr) return '';
       let hoursHtml = '';
       if (b.open247) hoursHtml = '<p class="open-now">Open 24 hours, 7 days a week</p>';
-      else if (b.hours.some(h => !h.closed)) hoursHtml = `<p class="open-now" data-open-now hidden></p><table><caption class="sr">Business hours</caption><tbody>${b.hours.map(h => `<tr data-day="${h.day}"><td>${DAYS[h.day]}</td><td>${h.closed ? 'Closed' : `${fmtTime(h.open)} – ${fmtTime(h.close)}`}</td></tr>`).join('')}</tbody></table>`;
+      else if (b.hours.some(h => !h.closed)) hoursHtml = `<p class="open-now" data-open-now hidden></p><table><caption class="sr">Business hours</caption><tbody>${b.hours.map(h => `<tr data-day="${Number(h.day) || 0}"><td>${DAYS[h.day] || ''}</td><td>${h.closed ? 'Closed' : fmtTime(h.open) && fmtTime(h.close) ? `${esc(fmtTime(h.open))} – ${esc(fmtTime(h.close))}` : 'Call for hours'}</td></tr>`).join('')}</tbody></table>`;
       if (b.byAppointment) hoursHtml += '<p>By appointment.</p>';
       if (b.hoursNote) hoursHtml += `<p class="muted">${esc(b.hoursNote)}</p>`;
       const q = encodeURIComponent(addr);
       const map = showAddr ? `<div class="map" data-map="${esc(q)}"><div><address class="addr">${esc(addr)}</address><div class="btns" style="justify-content:center;margin-top:0"><a class="btn btn-primary" href="https://www.google.com/maps/dir/?api=1&amp;destination=${q}" rel="noopener" target="_blank">${svg('pin')}Get directions</a><button class="btn btn-line" type="button" data-load-map>Show map</button></div><p class="muted" style="font-size:.85rem;margin-top:12px">The map loads from Google when you tap Show map.</p></div></div>` : '';
-      const hoursJson = esc(JSON.stringify(b.open247 ? 'always' : b.hours.map(h => h.closed ? null : [h.open, h.close])));
+      const hoursJson = esc(JSON.stringify(b.open247 ? "always" : b.hours.map(h => h.closed || !fmtTime(h.open) || !fmtTime(h.close) ? null : [h.open, h.close])));
       return `<section id="hours" class="hours" data-hours="${hoursJson}"><div class="wrap grid${map ? ' g2' : ''}"><div><h2${editable(sec, 'title')}>${esc(t(sec, 'title', showAddr ? 'Hours & location' : 'Hours'))}</h2>${hoursHtml}</div>${map}</div></section>`;
     },
   },
@@ -248,7 +248,7 @@ export function summarizeHours(hours) {
   if (!hours?.some(h => !h.closed)) return null;
   const S = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], groups = [];
   for (const h of hours) {
-    const key = h.closed ? 'Closed' : `${fmtTime(h.open)}–${fmtTime(h.close)}`;
+    const key = h.closed ? 'Closed' : fmtTime(h.open) && fmtTime(h.close) ? `${fmtTime(h.open)}–${fmtTime(h.close)}` : 'Call for hours';
     const last = groups[groups.length - 1];
     if (last && last.key === key && last.end === h.day - 1) last.end = h.day; else groups.push({ key, start: h.day, end: h.day });
   }

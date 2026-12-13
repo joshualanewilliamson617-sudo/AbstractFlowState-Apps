@@ -1,6 +1,7 @@
 // Style kit library and kit editor. A kit = palette (+ optional dark palette), font pairing,
 // spacing, corner roundness, button style, shadow depth, image treatment and heading style.
 // Editing a kit restyles every project that uses it, live.
+import { sanitizeKit } from '../core/sanitize.js';
 import { mount, setActive } from '../ui/shell.js';
 import { $, $$, bind, refill, toast, confirmDlg, promptDlg, pickFiles, selectField, textField, areaField, dialog } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -61,7 +62,7 @@ export function checkKitJson(j) {
   const k = j?.app === 'core43' && j.kind === 'kit' ? j.kit : j;
   if (!k || typeof k !== 'object' || !k.palette || !k.fonts) throw new Error('This is not a Core 43 style kit file.');
   for (const key of ['primary', 'bg', 'text']) if (!normHex(k.palette[key])) throw new Error(`The kit's ${key} color is missing or not a hex color.`);
-  return k;
+  return sanitizeKit(k); // only known fonts, weights, colors and options survive
 }
 async function importKitFile() {
   const [f] = await pickFiles({ accept: '.json,application/json' }); if (!f) return;

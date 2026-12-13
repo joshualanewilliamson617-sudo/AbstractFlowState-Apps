@@ -5,7 +5,7 @@ import { state, queueSave, emit } from './store.js';
 import { newProject, normalizeProject, duplicateProject, defaultProfile, defaultSettings } from './models.js';
 import { STARTER_KITS } from '../kits/starter-kits.js';
 import { PACKAGE_DEFAULTS } from '../profile/package-defaults.js';
-import { copyAssets } from './assets.js';
+import { copyAssets, gcAssets } from './assets.js';
 import { uid, now, clone } from './util.js';
 
 // ---------- Settings and profile ----------
@@ -24,8 +24,9 @@ export function saveProfile() { const p = state.profile; queueSave('profile', ()
 // ---------- Projects ----------
 const cache = new Map();
 export async function listProjects({ includeArchived = false, includeDeleted = false } = {}) {
-  const all = (await db.all('projects')).map(normalizeProject);
-  all.forEach(p => cache.set(p.id, cache.get(p.id) || p));
+  // Hand back the cached object when there is one, so a change made here (archive, trash) and an
+  // edit made in an open project always land on the same copy and can't overwrite each other.
+  const all = (await db.all('projects')).map(r => { if (cache.has(r.id)) return cache.get(r.id); const p = normalizeProject(r); cache.set(p.id, p); return p; });
   return all.filter(p => (includeDeleted || !p.deletedAt) && (includeArchived || !p.archived || p.deletedAt)).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 }
 /** Load a project. The same object is returned on every call so all views edit one copy. */
@@ -58,9 +59,11 @@ export async function setArchived(p, archived) { p.archived = archived; await db
 /** Soft delete: kept in Trash for 30 days, then removed. */
 export async function trashProject(p) { p.deletedAt = now(); await db.put('projects', p); emit('projects'); }
 export async function restoreProject(p) { p.deletedAt = null; await db.put('projects', p); emit('projects'); }
+/** Forget cached projects (after a restore or import replaced them in the database). */
+export function clearProjectCache() { cache.clear(); }
 export async function purgeProject(p) {
-  for (const a of await db.byIndex('assets', 'projectId', p.id)) await db.del('assets', a.id);
   await db.del('projects', p.id); cache.delete(p.id); emit('projects');
+  await gcAssets(); // its images go too, unless a snapshot still needs them
 }
 export async function purgeOldTrash(days = 30) {
   const cutoff = Date.now() - days * 86400e3;

@@ -44,7 +44,7 @@ export async function exportTab(root, ctx) {
     </section>
     <section class="panel flat" style="padding:16px;margin-bottom:14px"><h2>Copy one section</h2>
       <p class="dim" style="margin-top:0">Copies a section's HTML with its styles, ready to paste into another site.</p>
-      <div class="row"><label class="sr-only" for="secpick">Section</label><select class="select" id="secpick" style="max-width:320px">${page.sections.filter(s => BLOCKS[s.type]).map(s => `<option value="${s.id}">${esc(BLOCKS[s.type].label)}${s.hidden ? ' (hidden)' : ''}</option>`).join('')}</select>
+      <div class="row"><label class="sr-only" for="secpick">Section</label><select class="select" id="secpick" style="max-width:320px">${page.sections.filter(s => Object.hasOwn(BLOCKS, s.type)).map(s => `<option value="${esc(s.id)}">${esc(BLOCKS[s.type].label)}${s.hidden ? ' (hidden)' : ''}</option>`).join('')}</select>
         <button class="btn" type="button" data-copysec>${icon('code')}Copy section HTML</button></div>
     </section>
     <section class="panel flat" style="padding:16px"><h2>Project data</h2>

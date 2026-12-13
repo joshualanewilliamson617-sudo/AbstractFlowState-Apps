@@ -7,6 +7,7 @@ import { catById } from '../core/models.js';
 import { listKits, getKit, createKit } from '../core/repo.js';
 import { go } from '../core/router.js';
 import { resolvePalette, contrastReport, darkFrom } from './color.js';
+import { fontStack } from './fonts.js';
 
 /** Small visual of a kit: color strip + heading/body font names. Used here and in the library. */
 export function kitCard(k, { active = false, suggested = false } = {}) {
@@ -66,10 +67,13 @@ export async function styleTab(root, ctx) {
 /** A mini mockup of the kit (heading, text, buttons) using its real colors and fonts. */
 export function kitSample(k, dark = false) {
   const p = resolvePalette(dark ? (k.palette.dark || darkFrom(k.palette)) : k.palette);
-  const r = k.button === 'pill' ? 999 : k.button === 'sharp' ? 0 : k.radius;
-  const ff = f => `'${f}', system-ui, sans-serif`;
-  return `<div class="kit-sample" style="background:${p.bg};color:${p.text};font-family:${ff(k.fonts.body)}">
-    <div style="font:${k.headingWeight || 700} 22px/1.15 ${ff(k.fonts.heading)};${k.headingCase === 'upper' ? 'text-transform:uppercase;' : ''}">Fast, friendly service</div>
+  // Every value is whitelisted or numeric, so even a hand-edited kit can't break out of style="".
+  const radius = Math.max(0, Math.min(32, Number(k.radius) || 0));
+  const r = k.button === 'pill' ? 999 : k.button === 'sharp' ? 0 : radius;
+  const ff = f => esc(fontStack(f)).replace(/&quot;/g, "'");
+  const hw = [400, 500, 600, 700, 800, 900].includes(Number(k.headingWeight)) ? Number(k.headingWeight) : 700;
+  return `<div class="kit-sample" style="background:${p.bg};color:${p.text};font-family:${ff(k.fonts?.body)}">
+    <div style="font:${hw} 22px/1.15 ${ff(k.fonts?.heading)};${k.headingCase === 'upper' ? 'text-transform:uppercase;' : ''}">Fast, friendly service</div>
     <p style="margin:6px 0 12px;color:${p.muted};font-size:14px">Body text and <span style="color:${p.link};text-decoration:underline">a link</span> on the page background.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><span style="background:${p.primary};color:${p.onPrimary};padding:9px 14px;border-radius:${r}px;font-weight:700;font-size:14px">Get a quote</span>
       <span style="background:${p.accent};color:${p.onAccent};padding:9px 14px;border-radius:${r}px;font-weight:700;font-size:14px">Call now</span>
