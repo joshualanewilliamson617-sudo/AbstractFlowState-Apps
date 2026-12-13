@@ -5,6 +5,7 @@ import { icon } from '../ui/icons.js';
 import { esc, slugify, download, bytes, telHref } from '../core/util.js';
 import { BLOCKS } from '../templates/blocks.js';
 import { buildSite, buildSection } from '../render/build.js';
+import { seoTitle, seoDescription } from '../render/site.js';
 import { exportProjectJson, projectCsvRows, toCsv } from './project-io.js';
 import { busy } from '../core/store.js';
 import { assetMap } from '../core/assets.js';
@@ -37,6 +38,14 @@ export async function exportTab(root, ctx) {
       <div class="field full"><label for="sdomain">Web address of the new site (if known)</label><input class="input" id="sdomain" type="url" data-path="site.domain" value="${esc(p.site.domain)}" placeholder="https://example.com" autocomplete="off">
         <p class="help">Tells Google which address is the real one. Leave blank until the domain is set up.</p></div>
       <div class="full"><label class="switch" for="scredit"><input type="checkbox" role="switch" id="scredit" data-path="site.showCredit" data-type="bool"${p.site.showCredit ? ' checked' : ''}><span>Show "Built by AbstractFlowState" in the footer</span></label></div></div></section>
+    <section class="panel flat" style="padding:16px;margin-bottom:14px"><h2>Search result (Google)</h2>
+      <p class="dim" style="margin-top:0">How this page shows up in Google and when the link is shared. Leave a box empty to use the automatic text shown in grey.</p>
+      <div class="fields" data-seoform>
+        <div class="field full"><label for="seot">Page title</label><input class="input" id="seot" data-path="pages.0.seo.title" maxlength="120" value="${esc(page.seo.title)}" placeholder="${esc(seoTitle(p, { seo: {} }))}" aria-describedby="seotc"><p class="help" id="seotc" data-count="t" aria-live="polite"></p></div>
+        <div class="field full"><label for="seod">Description</label><textarea class="textarea" id="seod" rows="3" data-path="pages.0.seo.description" maxlength="320" placeholder="${esc(seoDescription(p, { seo: {} }))}" aria-describedby="seodc">${esc(page.seo.description)}</textarea><p class="help" id="seodc" data-count="d" aria-live="polite"></p></div>
+      </div>
+      <div class="serp" aria-label="Preview of the Google result"><span class="serp-url" data-serp-url></span><span class="serp-title" data-serp-t></span><span class="serp-desc" data-serp-d></span></div>
+    </section>
     <section class="panel flat" style="padding:16px;margin-bottom:14px"><h2>Website</h2>
       <p class="dim" style="margin-top:0">One file with everything inside (text, styles, fonts, photos). Upload it to any web host as <b>index.html</b>, or open it on any device. It works without Core 43.</p>
       <div class="row"><button class="btn silver wrap" type="button" data-html>${icon('download')}Download ${esc(file)}.html</button><button class="btn" type="button" data-copyall>${icon('copy')}Copy full HTML</button></div>
@@ -52,7 +61,20 @@ export async function exportTab(root, ctx) {
       <div class="row"><button class="btn" type="button" data-json>${icon('download')}Project .json</button><button class="btn" type="button" data-csv>${icon('download')}Project .csv</button></div>
     </section>`;
 
-  bind($('[data-siteform]', root), p, () => ctx.change());
+  bind($('[data-siteform]', root), p, () => { ctx.change(); paintSerp(); });
+  bind($('[data-seoform]', root), p, () => { ctx.change(); paintSerp(); });
+  // Length meters: Google shows about 60 characters of a title and about 155 of a description.
+  function meter(n, lo, hi) { return n === 0 ? 'Using the automatic text.' : n < lo ? `${n} characters. A little short; aim for ${lo}–${hi}.` : n > hi ? `${n} characters. Google will cut it off after about ${hi}.` : `${n} characters. Good length.`; }
+  function paintSerp() {
+    const t = page.seo.title.trim(), d = page.seo.description.trim();
+    $('[data-count="t"]', root).textContent = meter(t.length, 30, 60);
+    $('[data-count="d"]', root).textContent = meter(d.length, 70, 155);
+    const title = seoTitle(p, page), desc = seoDescription(p, page);
+    $('[data-serp-url]', root).textContent = (p.site.domain || 'your-new-site.com').replace(/^https?:\/\//, '').replace(/\/$/, '');
+    $('[data-serp-t]', root).textContent = title.length > 60 ? title.slice(0, 58) + '…' : title;
+    $('[data-serp-d]', root).textContent = desc.length > 158 ? desc.slice(0, 155) + '…' : desc;
+  }
+  paintSerp();
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-html]')) {
       const html = await busy(buildSite(p, { mode: 'export' }));

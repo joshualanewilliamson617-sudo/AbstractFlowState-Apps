@@ -3,7 +3,7 @@
 import { fontFiles } from '../kits/fonts.js';
 import { esc } from '../core/util.js';
 
-export const SIG_FONTS = { script1: 'Dancing Script', script2: 'Caveat' };
+export const SIG_FONTS = { script1: 'Dancing Script', script2: 'Caveat', script3: 'Great Vibes' };
 
 /** Drawing pad on a <canvas>. Returns { clear, isEmpty, toPng, toSvg, undo, destroy }. */
 export function createSigPad(canvas, { ink = '#111111', onChange } = {}) {

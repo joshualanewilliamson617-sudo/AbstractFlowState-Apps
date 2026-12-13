@@ -47,6 +47,13 @@ export function setTheme(t) {
   document.documentElement.dataset.mode = mode;
   paintTheme();
 }
+// "System" follows the device live: switching the phone to light or dark updates the app right away.
+const systemLight = globalThis.matchMedia?.('(prefers-color-scheme: light)');
+systemLight?.addEventListener?.('change', (e) => {
+  if (state.settings?.theme !== 'system') return;
+  document.documentElement.dataset.mode = e.matches ? 'light' : 'dark';
+  paintTheme();
+});
 function paintTheme() {
   const light = document.documentElement.dataset.mode === 'light';
   const b = $('#themeBtn'); if (!b) return;

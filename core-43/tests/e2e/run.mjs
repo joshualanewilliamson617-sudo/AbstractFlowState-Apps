@@ -131,6 +131,25 @@ await check('profile: details, typed + drawn signature, packages', async () => {
   await p.goto(base + '#/profile/packages'); await p.waitForSelector('[data-pk]');
   if ((await p.$$('[data-pk]')).length < 4) throw new Error('research packages missing');
 });
+await check('review fixes: package reorder, 3 signature styles, Google preview, service status', async () => {
+  await p.goto(base + '#/profile/packages'); await p.waitForSelector('[data-pk]');
+  const names = () => p.$$eval('[data-pk] h2', x => x.map(h => h.textContent));
+  const before = await names(); await p.click('[data-move="down"][data-i="0"]'); await p.waitForTimeout(300);
+  const after = await names(); if (after[0] !== before[1] || after[1] !== before[0]) throw new Error('package did not move down');
+  await p.reload(); await p.waitForSelector('[data-pk]'); if ((await names())[0] !== before[1]) throw new Error('package order not saved');
+  await p.click('[data-move="up"][data-i="1"]'); await p.waitForTimeout(300);
+  await p.goto(base + '#/profile/signature'); await p.click('[data-st="typed"]'); await p.waitForSelector('[data-path="font"]');
+  if ((await p.$$('[data-path="font"] option')).length !== 3) throw new Error('expected 3 typed signature styles');
+  await p.goto(base + '#/projects'); await p.click('.card[data-pid]'); await p.waitForSelector('[data-tab="export"]'); await p.click('[data-tab="export"]'); await p.waitForSelector('#seot');
+  if (!(await p.textContent('[data-serp-t]')).trim()) throw new Error('Google preview title empty');
+  await p.fill('#seot', 'SAMPLE short'); await p.waitForTimeout(200);
+  if (!/short/.test(await p.textContent('[data-count="t"]'))) throw new Error('title meter did not react');
+  if ((await p.textContent('[data-serp-t]')) !== 'SAMPLE short') throw new Error('preview did not update');
+  await p.fill('#seot', ''); await p.waitForTimeout(200);
+  await p.goto(base + '#/settings/services'); await p.waitForSelector('.panel .pill');
+  if (!(await p.textContent('main')).includes('Not set up')) throw new Error('service status missing');
+  if (!(await p.$('a[href*="SERVICES.md#claude-ai"]'))) throw new Error('setup guide link missing');
+});
 await check('settings: backup download, snapshot, AI key stays out of backups', async () => {
   await p.goto(base + '#/settings/ai'); await p.fill('#aikey', 'sk-ant-SAMPLE-not-a-real-key-0000000000000'); await p.click('[data-savekey]'); await p.waitForTimeout(300);
   await p.goto(base + '#/settings/backups'); await p.waitForSelector('[data-export]');

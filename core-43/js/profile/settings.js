@@ -14,17 +14,19 @@ import { busy } from '../core/store.js';
 const TABS = [['app', 'App', 'gear'], ['backups', 'Backups', 'archive'], ['ai', 'AI assist', 'spark'], ['services', 'Services & costs', 'cloud']];
 
 /** Outside services, in the order Core 43 will connect them. Free option always listed first. */
+// Step-by-step setup and costs for every service (public file in the repo).
+export const SERVICES_DOC = 'https://github.com/joshualanewilliamson617-sudo/AbstractFlowState-Apps/blob/main/core-43/SERVICES.md';
 export const SERVICES = [
-  { name: 'Hosting for client sites', phase: 7, free: 'Cloudflare Pages: free (unlimited sites, 500 builds/month). GitHub Pages and Netlify free also work.', paid: 'Only if a client needs more: Netlify Pro $19/mo. Not expected.', secret: 'CLOUDFLARE_API_TOKEN (Pages Edit only) + CLOUDFLARE_ACCOUNT_ID, stored on the Core 43 server' },
-  { name: 'Core 43 server (logins, forms, chat, billing)', phase: 6, free: 'Cloudflare Workers + D1 database + R2 files: free tier.', paid: 'Workers Paid $5/mo, recommended once paying clients go live.', secret: 'Several server secrets, listed in .env.example. None ever go in the browser.' },
-  { name: 'Lead forms to email', phase: 8, free: 'Core 43 server + Resend free: 3,000 emails/month, 100/day. Until then, forms open the visitor\'s email app (no service needed).', paid: 'Resend Pro $20/mo for sending from clients\' own domains.', secret: 'RESEND_API_KEY' },
-  { name: 'Text messages (opt-in only)', phase: 8, free: 'No free option for business texting in the US.', paid: 'Twilio: about $1.15/mo per number + about $0.0083 per text + carrier fees + one-time A2P registration ($4.50 brand, $15 vetting) and $1.50–$10/mo per campaign, per client.', secret: 'TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN' },
-  { name: 'Card payments', phase: 9, free: 'Stripe has no monthly fee.', paid: '2.9% + 30¢ per card payment; subscriptions add 0.7% (Stripe Billing).', secret: 'STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET' },
-  { name: 'AI (Claude)', phase: 1, free: 'Everything works with no key: built-in templates.', paid: 'Pay per use. Opus 5.5 (best writing) $4 / $20 per million tokens in/out; Haiku 5.5 (chat widget) $0.10 / $0.50. A tagline or FAQ set costs about 1–3¢ on Opus.', secret: 'Now: your key on this device (AI assist tab). From Phase 6: ANTHROPIC_API_KEY on the server only.' },
-  { name: 'Business email for clients', phase: 7, free: 'Zoho Mail Forever Free: up to 5 users, 1 domain (web and app only).', paid: 'Google Workspace from about $7 per user per month.', secret: 'None in Core 43. The client owns the mailbox.' },
-  { name: 'Domains', phase: 7, free: 'No free option for a real .com.', paid: 'About $10–$20 a year (Cloudflare Registrar sells at cost).', secret: 'None.' },
-  { name: 'Spam protection on forms', phase: 6, free: 'Cloudflare Turnstile: free. Plus a hidden honeypot field and rate limits.', paid: '—', secret: 'TURNSTILE_SECRET_KEY' },
-  { name: 'Visit tracking', phase: 11, free: 'Cloudflare Web Analytics: free, no cookies.', paid: '—', secret: 'None (a public site token).' },
+  { name: 'Hosting for client sites', doc: 'hosting-for-client-sites', phase: 7, free: 'Cloudflare Pages: free (unlimited sites, 500 builds/month). GitHub Pages and Netlify free also work.', paid: 'Only if a client needs more: Netlify Pro $19/mo. Not expected.', secret: 'CLOUDFLARE_API_TOKEN (Pages Edit only) + CLOUDFLARE_ACCOUNT_ID, stored on the Core 43 server' },
+  { name: 'Core 43 server (logins, forms, chat, billing)', doc: 'core-43-server-logins-forms-chat-billing', phase: 6, free: 'Cloudflare Workers + D1 database + R2 files: free tier.', paid: 'Workers Paid $5/mo, recommended once paying clients go live.', secret: 'Several server secrets, listed in .env.example. None ever go in the browser.' },
+  { name: 'Lead forms to email', doc: 'lead-forms-to-email', phase: 8, free: 'Core 43 server + Resend free: 3,000 emails/month, 100/day. Until then, forms open the visitor\'s email app (no service needed).', paid: 'Resend Pro $20/mo for sending from clients\' own domains.', secret: 'RESEND_API_KEY' },
+  { name: 'Text messages (opt-in only)', doc: 'text-messages-opt-in-only', phase: 8, free: 'No free option for business texting in the US.', paid: 'Twilio: about $1.15/mo per number + about $0.0083 per text + carrier fees + one-time A2P registration ($4.50 brand, $15 vetting) and $1.50–$10/mo per campaign, per client.', secret: 'TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN' },
+  { name: 'Card payments', doc: 'card-payments', phase: 9, free: 'Stripe has no monthly fee.', paid: '2.9% + 30¢ per card payment; subscriptions add 0.7% (Stripe Billing).', secret: 'STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET' },
+  { name: 'AI (Claude)', doc: 'claude-ai', phase: 1, free: 'Everything works with no key: built-in templates.', paid: 'Pay per use. Opus 5.5 (best writing) $4 / $20 per million tokens in/out; Haiku 5.5 (chat widget) $0.10 / $0.50. A tagline or FAQ set costs about 1–3¢ on Opus.', secret: 'Now: your key on this device (AI assist tab). From Phase 6: ANTHROPIC_API_KEY on the server only.' },
+  { name: 'Business email for clients', doc: 'business-email-for-clients', phase: 7, free: 'Zoho Mail Forever Free: up to 5 users, 1 domain (web and app only).', paid: 'Google Workspace from about $7 per user per month.', secret: 'None in Core 43. The client owns the mailbox.' },
+  { name: 'Domains', doc: 'domains', phase: 7, free: 'No free option for a real .com.', paid: 'About $10–$20 a year (Cloudflare Registrar sells at cost).', secret: 'None.' },
+  { name: 'Spam protection on forms', doc: 'spam-protection-on-forms', phase: 6, free: 'Cloudflare Turnstile: free. Plus a hidden honeypot field and rate limits.', paid: '—', secret: 'TURNSTILE_SECRET_KEY' },
+  { name: 'Visit tracking', doc: 'visit-tracking', phase: 11, free: 'Cloudflare Web Analytics: free, no cookies.', paid: '—', secret: 'None (a public site token).' },
 ];
 
 export async function settingsView({ tab = 'app' }, { dir }) {
@@ -143,25 +145,36 @@ async function ai(body) {
     const k = key.value.trim();
     if (!k) return toast('Paste a key first.');
     if (!/^sk-ant-[\w-]{20,}$/.test(k)) { if (!(await confirmDlg('Unusual key', 'That doesn\'t look like a Claude API key (they start with "sk-ant-"). Save it anyway?', 'Save anyway'))) return; }
-    s.deviceAiKey = k; if (s.aiRoute === 'off') s.aiRoute = 'device'; saveSettings(); await saveNow();
+    s.deviceAiKey = k; s.aiLastTest = null; if (s.aiRoute === 'off') s.aiRoute = 'device'; saveSettings(); await saveNow();
     key.value = ''; toast('Key saved on this device'); ai(body);
   });
   $('[data-forget]', body).addEventListener('click', async () => {
     if (!(await confirmDlg('Remove key', 'Remove the API key from this device? AI buttons will use templates.', 'Remove', true))) return;
-    s.deviceAiKey = ''; saveSettings(); await saveNow(); toast('Key removed'); ai(body);
+    s.deviceAiKey = ''; s.aiLastTest = null; saveSettings(); await saveNow(); toast('Key removed'); ai(body);
   });
   $('[data-test]', body).addEventListener('click', async (e) => {
     e.currentTarget.disabled = true; status.textContent = 'Testing…';
-    try { const r = await busy(ask({ system: 'Reply with exactly: OK', prompt: 'Say OK.', maxTokens: 300 })); status.textContent = `Key works (${s.aiModel}): ${r.slice(0, 40)}`; }
-    catch (err) { status.textContent = 'Test failed: ' + (err?.status === 401 ? 'the key was not accepted.' : err.message); }
-    finally { $('[data-test]', body).disabled = false; }
+    try { const r = await busy(ask({ system: 'Reply with exactly: OK', prompt: 'Say OK.', maxTokens: 300 })); status.textContent = `Key works (${s.aiModel}): ${r.slice(0, 40)}`; s.aiLastTest = { ok: true, at: new Date().toISOString() }; }
+    catch (err) { status.textContent = 'Test failed: ' + (err?.status === 401 ? 'the key was not accepted.' : err.message); s.aiLastTest = { ok: false, at: new Date().toISOString() }; }
+    finally { $('[data-test]', body).disabled = false; saveSettings(); }
   });
 }
 
 // ---------- Services ----------
+/** Not set up / Connected / Error, from what this device knows. The server-side services connect from Phase 6 on. */
+function serviceStatus(x) {
+  const s = state.settings;
+  if (x.doc === 'claude-ai') {
+    if (!s.deviceAiKey) return { label: 'Not set up', cls: '', detail: 'Optional. AI buttons use the built-in templates.' };
+    if (s.aiLastTest && s.aiLastTest.ok === false) return { label: 'Error', cls: ' warn', detail: `The last key test failed (${fmtDate(s.aiLastTest.at)}). Open AI assist and test again.` };
+    return { label: 'Connected', cls: ' on', detail: s.aiLastTest?.ok ? `Key saved on this device. Last test passed ${fmtDate(s.aiLastTest.at)}.` : 'Key saved on this device. Not tested yet.' };
+  }
+  return { label: 'Not set up', cls: '', detail: `Connects in Phase ${x.phase}. Nothing to do yet.` };
+}
 async function services(body) {
   body.innerHTML = `<p class="dim">Core 43 works today with no outside services. These connect in later phases. You'll get step-by-step setup instructions for each, and secret keys always go on the Core 43 server, never in this app or in chat.</p>
-    <div class="stack">${SERVICES.map(x => `<section class="panel"><span class="br"></span><header><h2>${esc(x.name)}</h2><div class="actions"><span class="pill">${x.phase === 1 ? 'Available now' : `Phase ${x.phase}`}</span></div></header>
-      <dl class="kv"><dt>Free option</dt><dd>${esc(x.free)}</dd><dt>If paid</dt><dd>${esc(x.paid)}</dd><dt>Secret</dt><dd>${esc(x.secret)}</dd></dl></section>`).join('')}</div>
+    <div class="stack">${SERVICES.map(x => { const st = serviceStatus(x); return `<section class="panel"><span class="br"></span><header><h2>${esc(x.name)}</h2><div class="actions"><span class="pill${st.cls}">${esc(st.label)}</span></div></header>
+      <dl class="kv"><dt>Status</dt><dd>${esc(st.detail)}</dd><dt>Free option</dt><dd>${esc(x.free)}</dd><dt>If paid</dt><dd>${esc(x.paid)}</dd><dt>Secret</dt><dd>${esc(x.secret)}</dd></dl>
+      <p style="margin:12px 0 0"><a class="btn sm" href="${SERVICES_DOC}#${x.doc}" target="_blank" rel="noopener">${icon('file')}Setup guide and costs</a></p></section>`; }).join('')}</div>
     <p class="help dim" style="margin-top:14px">Prices checked December 2026 from each provider's pricing page (sources in PLAN.md). They can change.</p>`;
 }

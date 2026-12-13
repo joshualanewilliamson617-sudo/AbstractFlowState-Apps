@@ -54,6 +54,8 @@ async function boot() {
   if ('serviceWorker' in navigator && secure) {
     navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline mode unavailable:', e.message));
   }
-  addEventListener('pagehide', () => flush());
+  // Leaving the page finishes any autosave in progress. With autosave off, nothing is written
+  // without the Save button (the browser's "leave site?" warning covers unsaved changes).
+  addEventListener('pagehide', () => { if (state.settings.autosave !== false) flush(); });
 }
 boot();

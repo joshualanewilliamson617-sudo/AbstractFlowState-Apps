@@ -34,6 +34,7 @@ export const FONTS = {
   'Public Sans': { file: 'public-sans', range: [100, 900], kind: 'sans', fallback: 'system-ui, sans-serif' },
   'Dancing Script': { file: 'dancing-script', range: [400, 700], kind: 'script', fallback: 'cursive' },
   'Caveat': { file: 'caveat', range: [400, 700], kind: 'script', fallback: 'cursive' },
+  'Great Vibes': { file: 'great-vibes', weights: [400], kind: 'script', fallback: 'cursive' },
   'Space Mono': { file: 'space-mono', weights: [400, 700], kind: 'mono', fallback: 'ui-monospace, monospace' },
 };
 export const HEADING_FONTS = Object.keys(FONTS).filter(f => FONTS[f].kind !== 'mono');

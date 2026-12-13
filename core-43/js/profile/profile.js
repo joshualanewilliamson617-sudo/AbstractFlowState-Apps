@@ -118,6 +118,8 @@ async function packages(body) {
         const w = packageWarnings(k);
         return `<section class="panel${k.archived ? ' off' : ''}" data-pk="${i}"><span class="br"></span>
         <header><h2>${esc(k.name || 'Untitled')}${k.archived ? ' (archived)' : ''}</h2><div class="actions"><span class="label">${moneyRange(k.setupMinCents, k.setupMaxCents)} setup · ${moneyRange(k.monthlyMinCents, k.monthlyMaxCents)}/mo</span>
+          <button class="btn sm icon" type="button" data-move="up" data-i="${i}" aria-label="Move ${esc(k.name || 'package')} up"${i === 0 ? ' disabled' : ''}>${icon('up')}</button>
+          <button class="btn sm icon" type="button" data-move="down" data-i="${i}" aria-label="Move ${esc(k.name || 'package')} down"${i === list.length - 1 ? ' disabled' : ''}>${icon('down')}</button>
           <button class="btn sm" type="button" data-arch="${i}">${k.archived ? 'Unarchive' : 'Archive'}</button></div></header>
         ${w.length ? `<div class="note warn" style="margin-bottom:12px">${w.map(esc).join('<br>')}</div>` : ''}
         <details${i === 0 ? ' open' : ''}><summary class="label" style="cursor:pointer;padding:6px 0">Edit</summary><div class="fields" style="margin-top:10px">
@@ -148,6 +150,17 @@ async function packages(body) {
     const sec = e.target.closest('[data-pk]'); const k = sec ? list[+sec.dataset.pk] : null;
     const cat = e.target.closest('[data-cat]');
     if (cat && k) { k.categories ||= []; const i = k.categories.indexOf(cat.dataset.cat); if (i >= 0) k.categories.splice(i, 1); else k.categories.push(cat.dataset.cat); cat.classList.toggle('on', i < 0); cat.setAttribute('aria-pressed', String(i < 0)); savePackage(k); return; }
+    // Reorder: pitch decks, proposals and the package picker list packages in this order.
+    const mv = e.target.closest('[data-move]');
+    if (mv) {
+      const i = +mv.dataset.i, j = mv.dataset.move === 'up' ? i - 1 : i + 1; if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      list.forEach((x, n) => { if (x.order !== n) { x.order = n; savePackage(x); } });
+      paint();
+      const again = $(`[data-move="${mv.dataset.move}"][data-i="${j}"]`, body);
+      (again && !again.disabled ? again : $(`[data-move="${mv.dataset.move === 'up' ? 'down' : 'up'}"][data-i="${j}"]`, body))?.focus();
+      return;
+    }
     const arch = e.target.closest('[data-arch]'); if (arch) { const x = list[+arch.dataset.arch]; x.archived = !x.archived; savePackage(x); paint(); return; }
     if (k && e.target.closest('[data-rep]')) {
       k.addOns ||= [];

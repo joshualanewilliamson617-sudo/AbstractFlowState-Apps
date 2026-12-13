@@ -177,7 +177,9 @@ export const BLOCKS = {
       const heads = { quote: ['Free estimate', 'Get your free quote'], booking: ['Book a visit', 'Request an appointment'], catering: ['Catering & events', 'Plan your event'], contact: ['Say hello', 'Get in touch'] };
       const svcOpts = ctx.project.services.filter(s => s.name).map(s => `<option>${esc(s.name)}</option>`).join('');
       const f = (name, label, type = 'text', extra = '', full = false) => `<div class="${full ? 'full' : ''}"><label for="${sec.id}-${name}">${label}</label><input id="${sec.id}-${name}" name="${name}" type="${type}" ${extra}></div>`;
-      const fields = [f('name', 'Your name', 'text', 'autocomplete="name" required'), f('phone', 'Phone', 'tel', 'autocomplete="tel" inputmode="tel" required'), f('email', 'Email', 'email', 'autocomplete="email"')];
+      // A phone number OR an email is needed (the runtime checks), so neither is marked required on its own.
+      const need = `aria-describedby="${sec.id}-need"`;
+      const fields = [`<p class="full form-need" id="${sec.id}-need">Your name, plus a phone number or email so we can reply.</p>`, f('name', 'Your name', 'text', 'autocomplete="name" required'), f('phone', 'Phone', 'tel', `autocomplete="tel" inputmode="tel" ${need}`), f('email', 'Email', 'email', `autocomplete="email" ${need}`)];
       if (v === 'quote') fields.push(f('address', 'Service address', 'text', 'autocomplete="street-address"'));
       if (v === 'booking') fields.push(f('date', 'Preferred date', 'date'), f('time', 'Preferred time', 'time'));
       if (v === 'catering') fields.push(f('date', 'Event date', 'date'), f('guests', 'Number of guests', 'number', 'min="1" inputmode="numeric"'));

@@ -1,4 +1,4 @@
-// Original starter style kits. Every color pair is checked by tests/unit/kits.test.mjs
+// Original starter style kits. Every color pair is checked by tests/unit/color.test.mjs
 // (the renderer also auto-fixes contrast, but the kits are built to pass on their own).
 // Extra variants for the 3 research target groups: trades, lawn/cleaning/pressure, food.
 

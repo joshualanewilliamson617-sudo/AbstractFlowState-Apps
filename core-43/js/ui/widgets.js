@@ -10,12 +10,12 @@ import { busy } from '../core/store.js';
  * prefix ("services.2"). Buttons carry data-rep-act and data-rep for the click handler.
  */
 export function repeaterHtml({ key, items, itemLabel, addLabel, fieldsHtml, empty = '' }) {
-  return `<div class="repeater" data-rep-list="${key}">${items.length ? items.map((it, i) => `<div class="rep-item">
+  return `<div class="repeater" data-rep-list="${key}">${items.length ? items.map((it, i) => { const nm = esc(itemLabel(it, i)); return `<div class="rep-item">
       <div class="rep-head"><span class="label">${esc(itemLabel(it, i))}</span>
-        <button class="btn sm icon" type="button" data-rep="${key}" data-rep-act="up" data-i="${i}" aria-label="Move up"${i === 0 ? ' disabled' : ''}>${icon('up')}</button>
-        <button class="btn sm icon" type="button" data-rep="${key}" data-rep-act="down" data-i="${i}" aria-label="Move down"${i === items.length - 1 ? ' disabled' : ''}>${icon('down')}</button>
-        <button class="btn sm icon" type="button" data-rep="${key}" data-rep-act="del" data-i="${i}" aria-label="Remove">${icon('trash')}</button></div>
-      <div class="fields">${fieldsHtml(it, i, `${key}.${i}`)}</div></div>`).join('') : (empty ? `<p class="dim">${empty}</p>` : '')}
+        <button class="btn sm icon" type="button" data-rep="${key}" data-rep-act="up" data-i="${i}" aria-label="Move ${nm} up"${i === 0 ? ' disabled' : ''}>${icon('up')}</button>
+        <button class="btn sm icon" type="button" data-rep="${key}" data-rep-act="down" data-i="${i}" aria-label="Move ${nm} down"${i === items.length - 1 ? ' disabled' : ''}>${icon('down')}</button>
+        <button class="btn sm icon" type="button" data-rep="${key}" data-rep-act="del" data-i="${i}" aria-label="Remove ${nm}">${icon('trash')}</button></div>
+      <div class="fields">${fieldsHtml(it, i, `${key}.${i}`)}</div></div>`; }).join('') : (empty ? `<p class="dim">${empty}</p>` : '')}
     <button class="btn" type="button" data-rep="${key}" data-rep-act="add">${icon('plus')}${esc(addLabel)}</button></div>`;
 }
 
@@ -39,7 +39,7 @@ export function imageSlotHtml({ slot, label, assetId, help = '' }) {
   return `<div class="field full" data-img-slot="${slot}"><span class="lbl">${esc(label)}</span>
     <div class="row" style="align-items:flex-start">
       <div class="tile" style="width:180px"><div class="img" data-img-thumb>${assetId ? '' : `<div style="display:grid;place-items:center;height:100%;color:var(--text-dim)">${icon('image')}</div>`}</div>
-        <div class="acts"><button type="button" data-img-act="pick">${assetId ? 'Replace' : 'Upload'}</button>${assetId ? '<button type="button" data-img-act="remove">Remove</button>' : ''}</div></div>
+        <div class="acts"><button type="button" data-img-act="pick" aria-label="${assetId ? 'Replace' : 'Upload'} ${esc(label)}">${assetId ? 'Replace' : 'Upload'}</button>${assetId ? `<button type="button" data-img-act="remove" aria-label="Remove ${esc(label)}">Remove</button>` : ''}</div></div>
       <div class="stack" style="flex:1;min-width:200px">${assetId ? `<div class="field"><label for="alt-${slot}">Alt text (describes the image for screen readers and Google)</label><input class="input" id="alt-${slot}" data-img-alt maxlength="140" placeholder="e.g. Technician repairing an outdoor AC unit"></div><p class="help" data-img-meta></p>` : ''}${help ? `<p class="help">${help}</p>` : ''}</div>
     </div></div>`;
 }

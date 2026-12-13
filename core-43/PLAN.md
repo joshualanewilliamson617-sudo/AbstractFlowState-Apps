@@ -272,16 +272,16 @@ Vendored instead of CDN so presenter mode and the whole app work offline and not
 - [ ] Lane approves plan and picks a look (and sends logo file when ready)
 
 **Phase 1 — Shell, profile, projects, intake, kits, single-page site, preview, HTML export** (16+ starter kits: the 12+ in SPEC, plus variants)
-- [ ] Tokens + components for the chosen look, emblem, light/dark, motion, PWA manifest, service worker
-- [ ] IndexedDB layer with migrations, store, autosave, local backup snapshots, JSON export/import
-- [ ] Profile + signature pad + packages (from research) + settings + services list
-- [ ] Project manager: create, duplicate, archive, delete with undo, search
-- [ ] Guided intake (all steps), paste sorter with review screen, image pipeline
-- [ ] 16+ starter kits + kit editor + apply instantly
-- [ ] Section blocks needed for a full single-page site + renderer + device preview
-- [ ] Single-file HTML export; copy any section's HTML (SPEC 20.5); Lighthouse 90+ on a sample
-- [ ] AI assist (SPEC 21): device-key route, review box, no-key template versions for tagline, about text, services and FAQs
-- [ ] Unit + e2e tests, review, fixes, PROGRESS.md, push
+- [x] Tokens + components for the chosen look, emblem, light/dark, motion, PWA manifest, service worker
+- [x] IndexedDB layer with migrations, store, autosave, local backup snapshots, JSON export/import
+- [x] Profile + signature pad + packages (from research) + settings + services list
+- [x] Project manager: create, duplicate, archive, delete with undo, search
+- [x] Guided intake (all steps), paste sorter with review screen, image pipeline
+- [x] 16+ starter kits + kit editor + apply instantly
+- [x] Section blocks needed for a full single-page site + renderer + device preview
+- [x] Single-file HTML export; copy any section's HTML (SPEC 20.5); Lighthouse 90+ on a sample
+- [x] AI assist (SPEC 21): device-key route, review box, no-key template versions for tagline, about text, services and FAQs
+- [x] Unit + e2e tests, review, fixes, PROGRESS.md, push
 
 **Phase 2 — Leads**: bundled research CSV, import/merge preview, filters, statuses + history, notes, follow-ups, reminders, start project from lead, export, AI/no-key outreach draft from a lead's gaps (SPEC 21).
 

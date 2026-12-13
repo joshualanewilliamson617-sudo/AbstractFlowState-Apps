@@ -24,7 +24,7 @@ const COLOR_KEYS = [['primary', 'Primary (buttons, brand)'], ['secondary', 'Seco
 export async function kitsView(_p, { dir }) {
   setActive('/kits', 'Style kits');
   const kits = await listKits();
-  const projects = await listProjects();
+  const projects = await listProjects({ includeArchived: true, includeDeleted: true });
   const uses = id => projects.filter(p => p.kitId === id).length;
   const v = mount(`
     <div class="page-head layer"><div><p class="label slash">Format creation</p><h1>Style kits</h1><p>Colors, fonts, spacing and shape, saved as a kit. Apply one to a project and the whole site restyles.</p></div>
@@ -80,7 +80,9 @@ export async function kitEditorView({ id }, { dir, query = {} }) {
   k.palette.bg ||= '#FFFFFF'; k.palette.surface ||= resolvePalette(k.palette).surface; k.palette.muted ||= resolvePalette(k.palette).muted;
   const fromProject = query.from ? await getProject(query.from) : null;
   setActive('/kits', k.name);
-  const users = (await listProjects()).filter(p => p.kitId === k.id).length;
+  // Count every project, archived and in the trash too, so a kit still in use can't be deleted.
+  const using = (await listProjects({ includeArchived: true, includeDeleted: true })).filter(p => p.kitId === k.id);
+  const users = using.length, hiddenUsers = using.filter(p => p.archived || p.deletedAt).length;
   const v = mount(`
     <div class="page-head layer"><div><p class="label slash">${k.builtIn ? 'Starter kit' : 'My kit'}</p><h1 data-kname>${esc(k.name)}</h1>
       <p>${users ? `Used by ${users} project${users > 1 ? 's' : ''}. Changes show up in ${users > 1 ? 'all of them' : 'it'} right away.` : 'Not used by any project yet.'}</p></div>
@@ -170,7 +172,7 @@ export async function kitEditorView({ id }, { dir, query = {} }) {
     if (e.target.closest('[data-export]')) download(`${slugify(k.name) || 'kit'}.core43-kit.json`, JSON.stringify({ app: 'core43', kind: 'kit', format: 1, kit: { ...clone(k), builtIn: false } }, null, 2), 'application/json');
     if (e.target.closest('[data-reset]') && await confirmDlg('Reset kit', `Put "${starterById(k.id).name}" back to its original colors and fonts?`, 'Reset')) { await resetStarterKit(k.id); toast('Kit reset'); kitEditorView({ id }, { dir: 'fwd', query }); }
     if (e.target.closest('[data-del]')) {
-      if (users) { toast(`Switch the ${users} project${users > 1 ? 's' : ''} using this kit to another kit first.`); return; }
+      if (users) { toast(`Switch the ${users} project${users > 1 ? 's' : ''} using this kit to another kit first${hiddenUsers ? ` (${hiddenUsers} archived or in the trash)` : ''}.`); return; }
       if (await confirmDlg('Delete kit', `Delete "${k.name}"? This can't be undone.`, 'Delete', true)) { await deleteKit(k); toast('Kit deleted'); go('/kits'); }
     }
     if (e.target.closest('[data-fromimg]')) paletteFromImage();

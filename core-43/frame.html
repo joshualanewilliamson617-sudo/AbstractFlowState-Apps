@@ -8,6 +8,8 @@
 <meta data-frame http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https:; media-src data: blob: https:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; frame-src https://maps.google.com https://www.google.com https://www.youtube-nocookie.com https://player.vimeo.com; connect-src https:; form-action 'none'; base-uri 'none'">
 <title>Preview</title>
 <script data-frame>
+    // Respect the device's reduce-motion setting.
+    function motion() { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
 (function () {
   var parser = new DOMParser();
   function render(html, keepScroll) {
@@ -28,13 +30,13 @@
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data) return;
     if (e.data.type === 'render') render(e.data.html, e.data.keepScroll);
-    if (e.data.type === 'scrollTo') { var el = document.querySelector(e.data.selector); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (e.data.type === 'scrollTo') { var el = document.querySelector(e.data.selector); if (el) el.scrollIntoView({ behavior: motion(), block: 'start' }); }
   });
   // Links leave the preview only on the live site; here they just tell the app.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
     var h = a.getAttribute('href') || '';
-    if (h.charAt(0) === '#') { e.preventDefault(); var t = h.length > 1 && document.getElementById(h.slice(1)); if (t) t.scrollIntoView({ behavior: 'smooth' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (h.charAt(0) === '#') { e.preventDefault(); var t = h.length > 1 && document.getElementById(h.slice(1)); if (t) t.scrollIntoView({ behavior: motion() }); else window.scrollTo({ top: 0, behavior: motion() }); return; }
     e.preventDefault(); parent.postMessage({ type: 'link', href: h }, '*');
   }, true);
   document.addEventListener('submit', function (e) { e.preventDefault(); }, false);

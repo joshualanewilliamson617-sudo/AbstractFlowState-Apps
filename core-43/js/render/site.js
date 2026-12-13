@@ -1,6 +1,6 @@
 // Client site renderer, shared by the live preview and every export, so what Lane sees is what ships.
 // renderSite() returns one complete, self-contained HTML document.
-import { esc, formatPhone, telHref, isEmail, normalizeUrl } from '../core/util.js';
+import { esc, formatPhone, telHref, isEmail, normalizeUrl, midSentence } from '../core/util.js';
 import { catById } from '../core/models.js';
 import { BLOCKS, mainAction, socialLinks } from '../templates/blocks.js';
 import { siteCss } from './site-css.js';
@@ -113,7 +113,7 @@ export function seoTitle(project, page) {
 }
 export function seoDescription(project, page) {
   if (page?.seo?.description) return page.seo.description;
-  const b = project.business, svc = project.services.filter(s => s.name).slice(0, 3).map(s => s.name.toLowerCase());
+  const b = project.business, svc = project.services.filter(s => s.name).slice(0, 3).map(s => midSentence(s.name));
   const where = b.serviceArea.length ? b.serviceArea.slice(0, 3).join(', ') : [b.address.city, b.address.state].filter(Boolean).join(', ');
   let d = [b.tagline, svc.length ? `${b.name || 'We'} offer${b.name ? 's' : ''} ${svc.join(', ')}` : '', where ? `Serving ${where}` : '', b.phone ? `Call ${formatPhone(b.phone)}` : ''].filter(Boolean).join('. ');
   if (d.length > 158) d = d.slice(0, 155).replace(/\s+\S*$/, '') + '…';

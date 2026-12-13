@@ -160,7 +160,7 @@ export async function intakeTab(root, ctx) {
       <span class="spacer"></span><span class="label">${aiAvailable() ? 'AI: on' : 'AI: off (templates)'}</span>
     </div>
     <div class="progress" aria-hidden="true"><i></i></div>
-    <div class="stepper" role="list" data-stepper></div>
+    <nav class="stepper-nav" aria-label="Intake steps"><ol class="stepper" data-stepper></ol></nav>
     <section class="panel flat" style="padding:16px"><h2 data-step-title style="font:400 12px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)"></h2><div data-step></div></section>
     <div class="row" style="margin-top:14px"><button class="btn" type="button" data-back>${icon('arrowL')}Back</button><span class="spacer"></span><button class="btn silver" type="button" data-next>Next${icon('arrowR')}</button></div>`;
   const stepEl = $('[data-step]', root);
@@ -168,7 +168,7 @@ export async function intakeTab(root, ctx) {
   function paintStepper() {
     const doneCount = STEPS.filter(s => s.done(p)).length;
     $('.progress i', root).style.width = Math.round(doneCount / STEPS.length * 100) + '%';
-    $('[data-stepper]', root).innerHTML = STEPS.map((s, i) => `<button type="button" role="listitem" data-go="${i}" class="${s.done(p) ? 'done' : ''}"${i === idx ? ' aria-current="step"' : ''}><b>${String(i + 1).padStart(2, '0')}</b>${esc(s.label)}</button>`).join('');
+    $('[data-stepper]', root).innerHTML = STEPS.map((s, i) => `<li><button type="button" data-go="${i}" class="${s.done(p) ? 'done' : ''}"${i === idx ? ' aria-current="step"' : ''}><b>${String(i + 1).padStart(2, '0')}</b>${esc(s.label)}${s.done(p) ? '<span class="sr-only"> (filled in)</span>' : ''}</button></li>`).join('');
   }
   async function show(i, focus = false) {
     idx = Math.max(0, Math.min(STEPS.length - 1, i)); lastStep.set(p.id, idx);

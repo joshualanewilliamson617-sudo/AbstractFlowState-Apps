@@ -187,6 +187,7 @@ ${silver}
 /* Forms */
 .form{display:grid;gap:14px;background:var(--c-bg);color:var(--c-text);border:1px solid var(--c-border);border-radius:var(--r);padding:clamp(18px,3vw,32px);box-shadow:var(--sh)}
 .fgrid{display:grid;gap:14px}
+.form-need{margin:0;font-size:.92rem;color:var(--c-muted)}
 @media(min-width:640px){.fgrid{grid-template-columns:1fr 1fr}.fgrid .full{grid-column:1/-1}}
 .form label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
 .form input,.form select,.form textarea{width:100%;min-height:48px;padding:12px 14px;font:inherit;color:var(--c-text);background:var(--c-bg);border:1.5px solid var(--c-muted);border-radius:min(var(--r),10px)}
