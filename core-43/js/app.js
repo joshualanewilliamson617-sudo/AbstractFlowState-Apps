@@ -1,0 +1,58 @@
+// Core 43 boot: open the database, load settings/profile, draw the shell, start the router.
+import * as db from './core/db.js';
+import { route, start } from './core/router.js';
+import { loadSettings, loadProfile, purgeOldTrash } from './core/repo.js';
+import { maybeAutoSnapshot } from './core/backup.js';
+import { state, on, flush } from './core/store.js';
+import { renderShell, setTheme } from './ui/shell.js';
+import { toast } from './ui/dom.js';
+import { emblem } from './ui/emblem.js';
+import { setFontBase } from './kits/fonts.js';
+import { dashboardView, projectsView } from './projects/projects.js';
+import { workspaceView } from './projects/workspace.js';
+import { kitsView, kitEditorView } from './kits/kits.js';
+import { profileView } from './profile/profile.js';
+import { settingsView } from './profile/settings.js';
+
+async function boot() {
+  const bootEl = document.getElementById('boot');
+  bootEl.insertAdjacentHTML('afterbegin', emblem({ cls: 'loading' }));
+  setFontBase(new URL('./', location.href).href);
+  try {
+    await db.open();
+  } catch (e) {
+    bootEl.innerHTML = `<div class="empty"><p><b>Core 43 can't save on this browser.</b></p><p>${e.message}</p></div>`;
+    return;
+  }
+  await loadSettings(); await loadProfile();
+  // Apply the saved theme (theme-boot.js already set it from localStorage before paint)
+  try { localStorage.setItem('core43-theme', state.settings.theme); } catch { }
+  renderShell();
+  setTheme(state.settings.theme);
+  db.persist();
+
+  route('/', dashboardView);
+  route('/projects', projectsView);
+  route('/projects/:id/:tab?', workspaceView);
+  route('/kits', kitsView);
+  route('/kits/:id', kitEditorView);
+  route('/profile/:tab?', profileView);
+  route('/settings/:tab?', settingsView);
+  await start();
+
+  on('save-error', (e) => toast('Could not save: ' + (e?.message || 'storage error') + '. Export a backup from Settings.', { ms: 9000 }));
+  // Background housekeeping: automatic snapshot and 30-day trash cleanup.
+  setTimeout(async () => {
+    try { await maybeAutoSnapshot(state.settings.backupFrequency); await purgeOldTrash(); } catch (e) { console.warn('Housekeeping:', e); }
+  }, 3000);
+  setInterval(() => maybeAutoSnapshot(state.settings.backupFrequency).catch(() => { }), 10 * 60e3);
+  on('saved', () => { if (state.settings.backupFrequency === 'change') maybeAutoSnapshot('change').catch(() => { }); });
+
+  // Offline support. Registered after first render so it never slows startup.
+  const secure = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+  if ('serviceWorker' in navigator && secure) {
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline mode unavailable:', e.message));
+  }
+  addEventListener('pagehide', () => flush());
+}
+boot();
