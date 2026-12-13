@@ -20,6 +20,10 @@ A new session must be able to continue from this file.
 - Libraries vendored (JSZip, mammoth, PptxGenJS, pdf-lib); own SVG charts.
 - Chat widget model default `claude-haiku-5-5` (cheap); Lane's AI assist default `claude-opus-5-5`. Both switchable.
 
+## Phase 0 review
+- Independent reviewer findings were all fixed (see PLAN.md section 8).
+- Biggest decision from it: before Phase 6 (logins and client data), Core 43 moves to its own web address, because github.io storage is shared with Lane's other apps.
+
 ## Known issues
 - GitHub Pages status could not be checked from the build environment (network blocks github.io and the Pages API). Lane checks the link; steps to turn Pages on are in the Phase 0 message.
 

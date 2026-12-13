@@ -25,7 +25,7 @@ Ground rules that apply to every feature:
 | 1.1 | Fill in my name, business name, logo, phone, email, service area and website | Fields save automatically within 1s. Logo upload is resized to max 512px and stored. Profile appears on proposals, contracts, invoices, reports, and deck cover and closing slides. |
 | 1.2 | Add a signature by typing or drawing | Typed: choose from 3 script-style renderings. Drawn: a finger or mouse pad that works on touch, with Clear and Undo stroke. Saved as SVG plus PNG. Used to pre-sign contracts on my side. |
 | 1.3 | Enter payment details for invoices | Fields: pay-to name, mailing address, Stripe link option, Zelle or Cash App handle (text), check instructions, terms text. No card or bank numbers are ever stored. A note explains why. |
-| 1.4 | Edit default packages and prices | Pre-filled from `pricing-and-packages.md`: Never Miss a Job, Get the Quote, Order Direct, Basic Presence, Founding Client, and the add-ons. I can add, edit, reorder and archive packages. Each has setup fee, monthly fee, term, what's included and what's not. Changes flow to new proposals, decks and invoices. Old documents keep their own prices. |
+| 1.4 | Edit default packages and prices | Pre-filled from `pricing-and-packages.md`: Never Miss a Job, Get the Quote, Order Direct, the low-cost entry offer, and the add-ons, each with the research's price range plus a default price I can change. Packages I add are marked as mine, not from the research. I can add, edit, reorder and archive packages. Each has setup fee, monthly fee, term, what's included and what's not. Changes flow to new proposals, decks and invoices. Old documents keep their own prices. |
 | 1.5 | Switch light or dark mode | Applies instantly with no reload. Choice is remembered. "System" follows the device setting. |
 | 1.6 | Turn autosave on or off and set backup frequency | Autosave on by default. With it off, a "Save" button and an unsaved-changes dot appear. Local backups run on the schedule I pick (every change batch, hourly, daily). |
 | 1.7 | Store API keys and service settings | Each key field shows a warning: "Stored only on this device. Anyone using this device can see it." Keys are masked, can be revealed by holding, and can be cleared. Backend URL and connection test show "Connected" or the exact error. |
@@ -62,7 +62,7 @@ Ground rules that apply to every feature:
 | # | I can… | Acceptance criteria |
 |---|---|---|
 | 4.1 | Create and save a kit | Palette: primary, secondary, accent, background, surface, text, muted text, plus a dark-mode set. Font pairing: heading and body from a curated Google Fonts list. Spacing scale (compact, normal, airy), corner roundness (0–24px), button style (solid, outline, pill, sharp), shadow depth (none to strong), image treatment (none, rounded, duotone, frame). |
-| 4.2 | Pick from 12+ original starter kits | HVAC/Plumbing/Electrical (3 variants), Lawn and Landscape, Cleaning, Pressure Washing, Restaurant (2 variants), Food Truck, Salon/Barber, Auto, Church/Nonprofit, Retail, Contractor, Fitness, Professional Services, and AbstractFlowState. Each previews as a small card. |
+| 4.2 | Pick from 16+ original starter kits | HVAC/Plumbing/Electrical (3 variants), Lawn and Landscape, Cleaning, Pressure Washing, Restaurant (2 variants), Food Truck, Salon/Barber, Auto, Church/Nonprofit, Retail, Contractor, Fitness, Professional Services, and AbstractFlowState. Each previews as a small card. |
 | 4.3 | Make a palette from a logo or photo | Upload, or use the project logo. Extracts 5–8 colors (k-means in a worker or canvas). Proposes a full palette with roles assigned and contrast already fixed. I can swap roles before applying. |
 | 4.4 | Check contrast | Every text/background pair in the kit shows a ratio and AA pass or fail (4.5:1 normal, 3:1 large). Each fail gets a one-tap "Fix" that nudges lightness to the nearest passing color while keeping the hue. |
 | 4.5 | Apply a kit | The whole project (every page, section, form, deck slide, flyer) restyles instantly with no reload. Undo restores the previous kit. |
@@ -77,6 +77,7 @@ Ground rules that apply to every feature:
 | 5.2 | Edit navigation | Reorder items, add external links, nest one level, choose header layout (3 variants: logo left, centered, split) with a sticky option and mobile menu style. |
 | 5.3 | Edit the footer | Columns, links, hours, social, copyright, and an optional "Built by AbstractFlowState" credit with a per-client on/off toggle. |
 | 5.4 | Add sections from a library | Hero, services grid, bento grid, about, team, pricing, menu, gallery, before/after slider, testimonials, FAQ accordion, hours + map, service area, emergency call-now banner, contact form, lead form, booking form, quote form, click-to-call bar, social links, blog/news, events, coupons/specials, video embed, footer, AI chat widget, custom HTML. Each has 2–3 layout variations. |
+| 5.5a | Set booking rules | Request mode (visitor suggests times, business confirms; the default) or slot mode (days, hours, slot length, buffer, lead time, max per slot, blackout dates). |
 | 5.5 | Build custom forms | Field types: text, email, phone, number, date, time, select, checkbox, radio, textarea, file note, consent checkbox. Required toggle, labels, help text, step grouping. Submissions go to the client's email and leads list (Phase 8). |
 | 5.6 | Run a simple store | Products with name, price, options, photo, description, in-stock toggle. Cart, then order by email, by text link, or by a Stripe payment link. No card data touches Core 43. |
 | 5.7 | Post blog or news items | Title, date, body (rich text: bold, italic, links, lists, headings), cover image. List and detail pages are generated. |
@@ -96,6 +97,7 @@ Ground rules that apply to every feature:
 | 6.3 | Print a proposal or sales sheet | Letter-size print layout with my branding, package, price, what's included, and next steps. Prints to PDF from the browser cleanly (no app chrome). |
 | 6.4 | See a data sheet | A spreadsheet-style table of every project field. Edit cells in place. Export to CSV. |
 | 6.5 | Save a custom format template | Arrange sections and pages, save as a named template, and reuse it on any project. |
+| 6.6 | Show a prospect 2–3 design options | One tap makes 2–3 versions of the concept site with different kits and section variants, shown side by side. Picking one makes it the project's design. |
 
 ## 7. Pitch slideshow
 
@@ -131,9 +133,9 @@ Ground rules that apply to every feature:
 
 | # | I can… | Acceptance criteria |
 |---|---|---|
-| 10.1 | Auto-reply to every new lead | Email auto-reply within 1 minute via Resend. A text auto-reply only if the visitor checked the SMS consent box. |
+| 10.1 | Auto-reply to every new lead | Email auto-reply within 1 minute via Resend (sent during the form request). A text auto-reply only if the visitor checked the SMS consent box. |
 | 10.2 | Edit follow-up sequences | Per client: steps with delay (minutes, hours, days), channel, and message with merge fields. Default: instant reply, day 2 reminder, day 7 check-in. Sequences stop when a lead replies or is marked won. |
-| 10.3 | Stay compliant | Texts only to opted-in numbers, every text includes "Reply STOP to opt out", and STOP or HELP are handled automatically. Every email has an unsubscribe link and the business's postal address (CAN-SPAM). Opt-outs are permanent until the person opts back in. |
+| 10.3 | Stay compliant | Texts only to opted-in numbers, every text includes "Reply STOP to opt out", and STOP or HELP are handled automatically. Every email has an unsubscribe link, a one-click List-Unsubscribe header and the business's postal address (CAN-SPAM). Opt-outs are permanent until the person opts back in. No texts before 8am or after 9pm local time. Each client business is registered for texting (A2P 10DLC) under its own name. |
 | 10.4 | Know the costs | The settings screen and docs list Resend and Twilio prices (free tier first) and recommend the cheapest reliable setup. |
 
 ## 11. Review booster
@@ -151,7 +153,7 @@ Ground rules that apply to every feature:
 |---|---|---|
 | 12.1 | Build a proposal | Scope, package, price, timeline, included and not included, my branding, valid-until date. Print or PDF. |
 | 12.2 | Use contract templates | Website service agreement, monthly service terms, cancellation, payment terms, content ownership, hosting responsibilities. Each is fully written, editable, with merge fields and a banner: "Template — have a South Carolina lawyer review before use." |
-| 12.3 | Get it signed online | Send a link. The client opens it, reviews, types or draws a signature, and agrees. The backend records name, IP, user agent, date and time, and a document hash. A signed PDF with an audit-trail page is stored and downloadable by both sides. |
+| 12.3 | Get it signed online | Send a link. The client opens it, confirms their email with a one-time code, agrees to sign electronically (ESIGN/UETA), reviews, types or draws a signature, and agrees. The backend records name, IP, user agent, date and time, and a document hash. A signed PDF with an audit-trail page is stored and downloadable by both sides. |
 | 12.4 | Track status | Draft → Sent → Viewed → Signed / Declined, with timestamps. |
 
 ## 13. Client billing and invoices
@@ -177,7 +179,7 @@ Ground rules that apply to every feature:
 
 | # | Client / I can… | Acceptance criteria |
 |---|---|---|
-| 15.1 | Client logs in | Email + password (hashed) or a magic link. Roles: client, client staff. |
+| 15.1 | Client logs in | Email + password (hashed) or a magic link. Roles: **client** (edits what I allow, sees invoices and reports) and **client staff** (same edits, sees leads, orders and bookings, but no invoices, contracts or user management). |
 | 15.2 | I set what they can edit | Per client: hours, specials, prices, menu items, photos, announcements. Everything else is locked. |
 | 15.3 | I choose the publish mode | Instant publish, or "Needs my approval". Approvals show a diff and Approve/Reject. |
 | 15.4 | Client sees their data | Leads, orders, bookings, invoices (with a pay link), reports, and analytics (per the Phase 11 decision). |
@@ -187,7 +189,7 @@ Ground rules that apply to every feature:
 | # | I can… | Acceptance criteria |
 |---|---|---|
 | 16.1 | Deploy the backend | Cloudflare Workers + D1 + R2, following BACKEND-SETUP.md from a tablet or phone (dashboard steps, no terminal needed). A terminal path is also given. |
-| 16.2 | Have accounts and roles | Owner, client, client staff. PBKDF2-SHA256 password hashing (WebCrypto, 100k iterations, per-user salt). Sessions via signed tokens with expiry. |
+| 16.2 | Have accounts and roles | Owner, client, client staff. PBKDF2-SHA256 password hashing (WebCrypto, 100k iterations, per-user salt). Sessions via random opaque tokens (stored hashed) with expiry. |
 | 16.3 | Store data securely | Leads, orders, bookings, invoices, contracts, review requests and analytics in D1. Files in R2. Every query is parameterized. |
 | 16.4 | Proxy Claude | `/v1/ai/*` and `/v1/chat/*` call Claude with the server-held key. Per-site and per-IP limits. |
 | 16.5 | Offer a REST API | Per client site: content, leads, orders, bookings, forms, products. API keys with read/write scopes, hashed at rest, shown once. Rate limits. Webhooks (lead.created, order.created, booking.created, invoice.paid) with HMAC signatures and retries. |
