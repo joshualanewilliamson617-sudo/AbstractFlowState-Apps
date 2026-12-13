@@ -5,6 +5,7 @@ import { catById, referencedAssetIds } from '../core/models.js';
 import { projectAssets } from '../core/assets.js';
 import { getKit } from '../core/repo.js';
 import { emit } from '../core/store.js';
+import { toCsv } from '../core/csv.js';
 import { sanitizeProject, sanitizeAsset, sanitizeKit, isSafeImageDataUrl } from '../core/sanitize.js';
 import { STARTER_KITS } from '../kits/starter-kits.js';
 const STARTER_IDS = new Set(STARTER_KITS.map(k => k.id));
@@ -55,11 +56,8 @@ export async function importProjectJson(json) {
   return p;
 }
 
-// Spreadsheet apps run cells that start with = + - @ (or a tab / carriage return before one) as formulas,
-// so those get a leading apostrophe. Quotes, commas and line breaks are quoted the normal CSV way.
-const FORMULA_START = /^[=+\-@\t\r]/;
-const csvCell = v => { const s = String(v ?? ''); const f = FORMULA_START.test(s); return f || /[",\n\r]/.test(s) ? `"${(f ? "'" : '') + s.replace(/"/g, '""')}"` : s; };
-export const toCsv = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+// CSV writing lives in core/csv.js (formula-safe). Re-exported here for existing callers.
+export { toCsv };
 
 /** Readable two-column table of everything about the business. */
 export function projectCsvRows(p) {

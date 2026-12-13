@@ -27,7 +27,8 @@ export const catById = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[CAT
 /** Map a research CSV category ("Lawn care", "HVAC / plumbing / electrical", "Barber"...) to a category id. */
 export function categoryFromText(t) {
   const s = String(t || '').toLowerCase();
-  const rules = [[/hvac|heating|air cond/, 'hvac'], [/plumb|drain|septic/, 'plumbing'], [/electric/, 'electrical'],
+  // A leading word wins ("Retail thrift / nonprofit" is a shop), then the first rule that matches.
+  const rules = [[/^retail/, 'retail'], [/^(church|ministr)/, 'church'], [/hvac|heating|air cond/, 'hvac'], [/plumb|drain|septic/, 'plumbing'], [/electric/, 'electrical'],
     [/lawn|landscap|tree|mow/, 'lawn'], [/pressure|power wash|soft wash/, 'pressure'], [/clean|maid|janitor/, 'cleaning'],
     [/food truck/, 'foodtruck'], [/restaurant|grill|bbq|cafe|diner|pizza|bakery|food|kitchen|seafood/, 'restaurant'],
     [/barber|salon|nail|hair|beauty|spa|lash/, 'salon'], [/auto|detail|body shop|tire|mechanic|car /, 'auto'],
