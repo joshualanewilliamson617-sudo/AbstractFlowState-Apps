@@ -28,6 +28,7 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - 2026-12-11: Round 3 (heart icon and vital signs monitor lessons, body states in the monitor, blood pressure practice). See "Round 3" below.
 - 2026-12-11: Round 4 (body switch in Systems menu, Evolution quick access to every stop, real pictures, skeleton for ancestor shapes, Gut immune fix, menu history, button table). See "Round 4" below.
 - 2026-12-12: Round 5 (system cycle on the home screen, every name label a button, Vocabulary with real pictures on every part card, Study lab, picture credits). See "Round 5" below; the plan for what comes next is under "Next on the roadmap".
+- 2026-12-12: Evolution rebuilt around your own body (Part 1). 2026-12-12/13: Sight (Part 2): "How you see" lesson and the Vision lab. See "Part 2 (done): Sight".
 
 ## Unfinished / ideas
 - The body files have no inner ear; since Round 3 of 2026-11-23 the hearing lesson uses a built ear model (`buildEar`).
@@ -818,9 +819,45 @@ Other stop pictures reuse Round 4 and Round 5 files (credits listed there). All 
 Tested (headless Edge, 390x844 and desktop): all 19 stops on both bodies open from the Section menu with no errors, the right card, effect and Section label; card ‹ › ; timeline button; strip; bush taps; Neanderthal card; relatives ✓; Short tour runs. Note: in the headless browser the camera fly takes many seconds while a system loads; on a phone it is about one second.
 
 Unfinished
-- Part 2: Sight ("How you see" spoken lesson + Vision lab), already planned with the owner.
+- Part 2: Sight, done (see below).
 - Female voice-box stop: the comparison ring sits a little high on the female model.
 - The old reshaping code could be deleted in a clean-up round.
+
+## Part 2 (done): Sight (agreed with the owner on 2026-12-12, all answers "a"; built 2026-12-12, tested and finished 2026-12-13)
+Owner's words: "do your best work ... something for the human eye like a really intricate expression on how it communicates with the brain".
+- **Where:** a spoken guided lesson "How you see" in Learn › Guided lessons (steps 1-5 on the body), plus a hands-on **Vision lab** opened from the eye's card and from Learn. The lesson ends by offering the lab. The Evolution "eye" stop (back-to-front retina) links to the Vision lab.
+- **Lesson steps:** 1 Light in (cornea and lens bend light, picture lands upside down). 2 Retina close-up (layered cut-away: light passes the wiring to reach rods and cones; rods = dim light, cones = colour; ganglion cells; about a million fibres in the optic nerve). 3 The crossing (pulses from both eyes, left and right halves of the world in two colours, crossing at the chiasm). 4 Relay and arrival (LGN in the thalamus, optic radiation, visual cortex; "what" stream along the bottom, "where" stream along the top). 5 Timing clock in milliseconds.
+- **Vision lab:** blind-spot test; pupil reflex (both 3D pupils shrink, and why); 3D eyes that follow the finger or mouse with the six eye muscles named; "What if it's cut here?" (tap optic nerve / chiasm / tract and see which part of the world goes dark).
+- Pathway parts in the bodies. Male: Left/Right optic nerve, Optic chiasm, Left/Right optic tract, Left/Right lateral geniculate body, Left/Right occipital lobe, Optic part of left/right retina. Female: Right/Left retina, Right/Left optic disc, optic chiasma, optic tract, dorsal lateral geniculate nucleus (left/right), optic radiation, occipital pole, cuneus cortex, lingual gyrus.
+- Light on the phone: pulses are a few dots. Fact-check everything; sources go in the notes.
+
+What was built (search index.html for "Sight (Dec 2026")
+- Learn › Guided lessons › **How you see** (`fx:'sight'`, 13 stops in 5 parts: Light in, The retina, The crossing, Relay and arrival, Timing). Each stop has `fxk` (light, flip, retina, wiring, nerve, cross, tracts, side, lgn, radiation, cortex, streams, time) handled in `FX.sight.step`. The last stop shows "Open the Vision lab" (`#lLab`).
+- The pathway on the body: `sgAnchors()` finds eyes, optic nerves, chiasm, tracts, LGN, visual cortex, temporal and parietal targets, pretectal area, superior colliculus, ciliary ganglia from each body's own parts (with fallbacks); `sgRoutes()` builds 8 curves (eye × crossing × upper/lower field, upper field through Meyer's loop). Left half of the world is blue (`SG_BLUE`), right half orange. Dots run along them (`sgRun`). Everything lives in `SG.root` inside `FXS.root` and is thrown away at each stop.
+- Eyes: pupil size is now a uniform (`mat.userData.pr`, `sgPupil(mm)`), eyes turn with `sgLook`. `st.eyeOn` keeps the eyeballs solid in a faint face (in `apply()`). `sgEyesHome()` puts them back.
+- Drawn figure `#sgFig` (720×400 canvas, redrawn about 12 times a second): beside the body at 760 px or wider, under the stage on a phone (`sgFigPlace`). Figures: figLight, figRetina, figFunnel, figCross, figShare, figLGN, figMap, figStreams, figTime, figH, figFields.
+- **Vision lab** (`#vlab`, `vlOpen/vlClose/vlMode`, runs as moving lesson `fx:'vlab'`): Blind spot (opens a white full-screen page `#sgBS`, right/left eye, fill-in test with stripes), Pupils (light in either eye, room light slider, "damage the left optic nerve"; both pupils shrink, slowed 8×), Eye muscles (eyes follow finger or mouse over `#sgPad`, or trace the doctor's H; the six muscles glow by effort, nerve named), Cut the path (healthy, right optic nerve, chiasm, right tract, right Meyer's loop, right visual cortex; red ring on the body, each eye's field drawn).
+- Opened from: Learn › Guided lessons (Vision lab row), the end of How you see, the "Vision lab ›" button on any eye or visual-pathway part card (`sgCardLab`) and on the Evolution eye stop's card. Esc closes the blind-spot page, then the lab.
+- `fxEnd()` now runs an undo list (`FXS.objs.undo`) so the lesson and lab put the skin, spotlight, eyes and figure back.
+
+Fixed on 2026-12-13 while testing
+- The crossing figure was upside down (eyes at the bottom, "the world" drawn at the top beyond the brain). Now the world is at the top, the eyes face it, the chiasm and brain are behind them.
+- Blind-spot page: the dot was squashed into an oval because the canvas was measured before the instructions text filled the bar. The text is set first now (ratio checked 1.000 on phone and desktop). The fill-in stripes stay on a phone screen. Distance wording "a little under 4 times the gap" (1/tan 15° ≈ 3.7).
+
+Facts used (checked against standard textbook values; no new web sources this session)
+- Cornea about 2/3 of the eye's focusing; retina about 0.25 mm; about 90 to 120 million rods, about 6 million cones; about 1 million ganglion fibres per optic nerve; blind spot about 15° to the outer side.
+- Nasal fibres cross at the chiasm, which sits above the pituitary; about 1 in 10 fibres go to the midbrain (pretectal area: pupils; superior colliculus: turning to movement); a few reach the body clock (suprachiasmatic nucleus).
+- LGN: 6 layers, 1, 4, 6 from the other eye, 2, 3, 5 from the same eye; 1 to 2 large cells (movement), 3 to 6 small cells; more fibres come down from the cortex than up from the eyes.
+- Meyer's loop carries the upper opposite quarter ("pie in the sky"); the centre fills about half of the primary visual cortex; occipital strokes often spare the centre (two blood supplies).
+- Timing: retina 20 to 40 ms, thalamus 30 to 50 ms, V1 50 to 70 ms, "animal or not" about 150 ms (Thorpe 1996), awareness about 200 to 300 ms. Pupil reflex starts in about 0.2 s and reaches both eyes.
+- Eye muscles: lateral rectus = abducens (VI), superior oblique = trochlear (IV), the rest oculomotor (III); H test: up and out superior rectus, up and in inferior oblique, down and out inferior rectus, down and in superior oblique.
+- Field losses: optic nerve = one eye blind; chiasm = both outer halves (bitemporal); tract = opposite half in both eyes (homonymous); Meyer's loop = upper opposite quarter; cortex = opposite half, centre often spared.
+
+Tested (headless Edge): male phone 390×844 (lesson stops, lab from the lesson's end, all 4 tools, blind-spot page, Esc, Evolution eye stop card → lab button, One heartbeat lesson afterwards), female desktop 1280×800 (stops 5, 6, 9, lab all 4 tools, close puts everything back, optic nerve card → lab button). No script errors.
+
+Unfinished / ideas
+- On a phone the lesson card covers much of the stage, so the 3D pathway is small; the drawn figure under the stage carries the explanation.
+- The pathway curves are hand-shaped between measured anchors (not traced vessels or tracts), so they are a guide, not exact anatomy.
 
 ## Next on the roadmap
 1. **Home and Back buttons** next to the three-dot menu. They use the Round 4 menu history (`nav.back()`, `nav.home()`, `HIST`): Back steps back one place (menu, tab, Evolution stop, Gut item, zoom level, monitor); Home goes to the plain body view.

@@ -22,6 +22,27 @@
 #stage canvas.evpanel{position:absolute;left:max(10px,env(safe-area-inset-left,0px));bottom:34px;width:min(46%,300px);height:auto;touch-action:auto;border-radius:12px;background:rgba(8,12,14,.9);border:1px solid var(--line);pointer-events:none;z-index:4}
 @media (min-width:901px){#stage canvas.evpanel{width:min(30%,340px);bottom:40px}}
 .evleg{margin-top:6px!important;font-size:12px}
+
+/* ---- Sight: the drawn figure, the Vision lab card, the blind-spot page */
+#stage canvas.sgfig{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:72px;width:min(32%,340px);height:auto;border-radius:12px;background:rgba(8,12,14,.9);border:1px solid var(--line);pointer-events:none;z-index:4}
+#vlab.below{position:relative;left:auto;bottom:auto;transform:none;width:auto;margin:10px max(12px,env(safe-area-inset-left,0px)) 0;border-radius:12px}
+#vlab.below #vlText{max-height:none;overflow:visible}
+canvas.sgfig.below{display:block;width:100%;height:auto;background:#0b1114;border-bottom:1px solid var(--line)}
+.sgpad{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.vlab .vlseg{display:flex;flex-wrap:wrap;gap:4px}
+.vlab .vlseg button{flex:1 1 auto;min-height:36px;border:1px solid var(--line);background:var(--raise);color:var(--ink);border-radius:8px;font:inherit;font-size:12.5px;padding:5px 8px;cursor:pointer}
+.vlab .vlseg button[aria-pressed="true"]{border-color:var(--sys);color:var(--sys);box-shadow:inset 0 0 0 1px var(--sys)}
+.vlab .vlnow{color:var(--sys);font-size:12.5px;min-height:1.3em}
+.vlctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vlcuts{display:flex;flex-wrap:wrap;gap:4px}
+.vlctl .btn[aria-pressed="true"]{border-color:#ff6b5a;color:#ffb3a8}
+.vlroom{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}.vlroom input{width:110px}
+@media (max-width:600px){#vlText{max-height:18vh;max-height:18svh;overflow-y:auto}.vlab .vlseg button{font-size:12px;padding:4px 6px}}
+.cardlab{margin:4px 0 2px;justify-self:start}
+.sgbs{position:fixed;inset:0;z-index:1000;background:#fff;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.sgbs canvas{width:100%;height:100%;min-height:0;display:block;touch-action:none}
+.bsbar{background:#10161a;color:#e8eef0;padding:10px 14px max(10px,env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.bsbar p{margin:0;font-size:14px;line-height:1.4;max-width:70ch}.bsb{display:flex;gap:8px;flex-wrap:wrap}
+body.bsopen{overflow:hidden}
 </style></head><body>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ca-theme')||'dark'}catch(e){}</script>
 <title>3D Anatomy</title>
@@ -278,6 +299,7 @@ body.tourside .sndchip{left:calc(50% - (clamp(280px,30vw,380px) + 30px) / 2)}
 /* tour and lesson cards shrink to one line (tap it to open again); the body is framed in the space above the card */
 .lbtns{display:flex;gap:6px;align-items:center;flex:none}
 .cmin{font-size:16px;min-width:28px;min-height:28px}
+.lesson{grid-template-columns:minmax(0,1fr)}.lesson>*{min-width:0}
 .lesson .lname>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lesson.collapsed{width:min(380px,calc(100% - 32px));padding:7px 10px 7px 12px;gap:1px;cursor:pointer}
 .lesson.collapsed>:not(.lname):not(h3){display:none!important}
@@ -781,9 +803,16 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
       <h3 id="lTitle"></h3>
       <p id="lText"></p>
       <div class="stopts lopts"><button class="btn" id="lMute" aria-pressed="false">Mute</button><label class="lrate">Voice speed <select id="lRate" aria-label="Voice speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
+      <button class="btn primary" id="lLab" hidden>Open the Vision lab</button>
       <div class="foot"><div class="dots" id="lDots"></div>
         <div class="qbtns"><button class="btn" id="lPrev">Back</button><button class="btn" id="lAuto" aria-pressed="false">Auto-play</button><button class="btn primary" id="lNext">Next</button></div></div>
     </div>
+    <div class="lesson vlab" id="vlab" hidden>
+      <div class="lname"><span>Vision lab</span><span class="lbtns"><button class="closex cmin" id="vlMin" aria-label="Shrink the Vision lab" aria-expanded="true" title="Shrink">▾</button><button class="closex" id="vlX" aria-label="Close the Vision lab">×</button></span></div>
+      <div class="vlseg" id="vlSeg" role="group" aria-label="Vision lab tools"><button data-v="blind" aria-pressed="false">Blind spot</button><button data-v="pupil" aria-pressed="false">Pupils</button><button data-v="follow" aria-pressed="false">Eye muscles</button><button data-v="cut" aria-pressed="false">Cut the path</button></div>
+      <h3 id="vlTitle"></h3><p id="vlText"></p><p class="vlnow" id="vlNow" aria-live="polite"></p><div class="vlctl" id="vlCtl"></div>
+    </div>
+    <canvas class="sgfig" id="sgFig" width="720" height="400" hidden aria-hidden="true"></canvas>
     <div class="lesson stour" id="stour" hidden aria-live="polite">
       <div class="lname"><span id="stTag"></span><span class="lbtns"><button class="closex cmin" id="stMin" aria-label="Shrink the tour card" aria-expanded="true" title="Shrink">▾</button><button class="closex" id="stClose" aria-label="Close tour">×</button></span></div>
       <h3 id="stTitle"></h3>
@@ -829,7 +858,7 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
 
   <!-- Under the body: only the info cards -->
   <section id="info" class="band" aria-live="polite">
-    <div class="card" id="card" hidden><div class="cact"><button id="cardStar" aria-pressed="false" aria-label="Add this part to My list" title="Add to My list (Study lab)" hidden>☆</button><button id="cardX" aria-label="Close this card" title="Close">×</button></div><figure class="cimg" id="cardImg" hidden><button id="cardImgB" aria-label="Show this picture bigger"><img id="cardImgI" alt="" decoding="async"></button><figcaption id="cardImgC"></figcaption></figure><div class="tag" id="cardTag"></div><h3 id="cardName"></h3><p id="cardDesc"></p><div class="evc" id="cardEvo" hidden></div><dl class="mf" id="cardFacts" hidden></dl><details class="vocab" id="cardVocab" hidden><summary>Vocabulary <small id="vocabSum"></small></summary><div class="vb" id="vocabBody"></div></details>
+    <div class="card" id="card" hidden><div class="cact"><button id="cardStar" aria-pressed="false" aria-label="Add this part to My list" title="Add to My list (Study lab)" hidden>☆</button><button id="cardX" aria-label="Close this card" title="Close">×</button></div><figure class="cimg" id="cardImg" hidden><button id="cardImgB" aria-label="Show this picture bigger"><img id="cardImgI" alt="" decoding="async"></button><figcaption id="cardImgC"></figcaption></figure><div class="tag" id="cardTag"></div><h3 id="cardName"></h3><p id="cardDesc"></p><button class="btn cardlab" id="cardLab" hidden>Vision lab ›</button><div class="evc" id="cardEvo" hidden></div><dl class="mf" id="cardFacts" hidden></dl><details class="vocab" id="cardVocab" hidden><summary>Vocabulary <small id="vocabSum"></small></summary><div class="vb" id="vocabBody"></div></details>
       <div class="cnav" id="cardNav" hidden><button class="btn" id="cnPrev">‹ Previous stop</button><span id="cnPos"></span><button class="btn" id="cnNext">Next stop ›</button></div><div class="src" id="cardSrc"></div></div>
     <div class="card syscard"><div class="tag">About this system</div><h3 id="sysCardName"></h3><p id="sysSummary"></p><dl class="facts" id="facts"></dl><p class="fillnote" id="fillnote" hidden></p></div>
   </section>
@@ -1195,6 +1224,7 @@ AnatomyPacks.register({id:'microbiome',name:'The gut microbiome',tour:GUT_TOUR,
   el.addEventListener('keydown',e=>{const t=e.target.closest('.tv-tap');if(t&&(e.key==='Enter'||e.key===' ')&&e.target===t){e.preventDefault();t.click();}if(e.key==='Escape'&&!pop.hidden){e.stopPropagation();close();}});
 }}});
 </script>
+<div class="sgbs" id="sgBS" hidden role="dialog" aria-modal="true" aria-label="Blind spot test"><canvas id="bsCv"></canvas><div class="bsbar"><p id="bsHow"></p><div class="bsb"><button class="btn" id="bsEye"></button><button class="btn" id="bsFill"></button><button class="btn primary" id="bsClose">Done</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
@@ -1971,13 +2001,13 @@ function eyeGeometry(){if(eyeGeo)return eyeGeo;const R=EYE_R,g=new THREE.SphereG
   for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);const th=Math.acos(THREE.MathUtils.clamp(v.z/R,-1,1));
     if(th<.62){v.multiplyScalar(1+.085*Math.pow(1-th/.62,2));pa.setXYZ(i,v.x,v.y,v.z);}}   // the cornea's bulge
   g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();return eyeGeo=g;}
-function eyeMaterial(iris){const mat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.45,metalness:0,clearcoat:.4,clearcoatRoughness:.22,envMapIntensity:.4});   // a soft, moist shine rather than a glassy one
+function eyeMaterial(iris){const mat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.45,metalness:0,clearcoat:.4,clearcoatRoughness:.22,envMapIntensity:.4});mat.userData.pr={value:.15};   // pupil size (an angle on the eyeball); the Sight lesson and Vision lab change it   // a soft, moist shine rather than a glassy one
   const ic=new THREE.Color(iris).convertSRGBToLinear();
-  mat.onBeforeCompile=sh=>{sh.uniforms.uIris={value:ic};
+  mat.onBeforeCompile=sh=>{sh.uniforms.uIris={value:ic};sh.uniforms.uPR=mat.userData.pr;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEP=normalize(position);');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;uniform vec3 uIris;').replace('#include <color_fragment>',`#include <color_fragment>
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;uniform vec3 uIris;uniform float uPR;').replace('#include <color_fragment>',`#include <color_fragment>
   float th=acos(clamp(vEP.z,-1.0,1.0)),ph=atan(vEP.y,vEP.x);
-  const float IR=0.52,PR=0.15;
+  const float IR=0.52;float PR=uPR;
   vec3 c=vec3(0.6,0.55,0.5)*mix(1.0,0.5,smoothstep(1.1,2.3,th));   // an off-white, darker toward the back where it sits in the socket
   float vein=pow(max(0.0,sin(ph*19.0+sin(th*23.0)*2.2)),40.0)*smoothstep(0.9,1.7,th); c=mix(c,vec3(0.6,0.15,0.12),vein*0.45);
   float r=th/IR, fib=0.72+0.28*sin(ph*70.0+sin(ph*9.0)*2.5)*sin(r*18.0+ph*5.0);
@@ -2268,6 +2298,7 @@ function apply(){const A=actv();let tris=0;if(st.peel&&A.has('musc'))muscleLayer
     else if(st.mode==='layered')o=.07;
     if(skinFull&&!(p.sys==='integ'&&(p.shell||p.eye))){o=0;pick=false;}   // the skin is fully on: nothing under it is drawn at all
     if(st.fxOnly&&o>0&&inA(p)&&!st.fxOnly(p)){o=0;pick=false;}   // a moving lesson can show just the pieces it needs
+    if(p.eye&&st.eyeOn&&o<1){o=1;pick=true;}   // Sight lesson and Vision lab: solid eyes in a faint face
     if(BONES.on){if(p.sys==='integ'&&!p.eye){o=0;pick=false;}else if(p.sys==='skel'&&o<1){o=1;pick=true;}}   // an ancestor's shape: its skeleton, not a stretched modern skin
     if(COAT.on&&/^(hair|ponytail|eyebrow|pubic hair)/i.test(p.name)){o=0;pick=false;}   // the chimpanzee has its own coat
     if(st.spot&&st.spotEye&&p.faceSheet&&!st.spot.has(p)){o=0;pick=false;}   // eye-muscle stops: the face muscles in front of the eye are taken away so the muscles in the socket show
@@ -2352,7 +2383,7 @@ function packNotes(p,g){let s='';for(const pk of PACKS.values())if(pk.loaded&&ty
 function renderCard(){const s=st.sel;if(!$('tutor').hidden)tutorCtxLine();$('card').hidden=!s||!!s.quiet;if(!s||s.quiet)return;
   const im=s.img,fi=$('cardImg'),ii=$('cardImgI');if(!im)fi.hidden=true;else{const u=wmUrl(im,500);if(ii.dataset.u!==u){ii.dataset.u=u;fi.hidden=true;ii.onload=()=>{if(ii.dataset.u===u)fi.hidden=false;};ii.src=u;}else fi.hidden=!ii.complete||!ii.naturalWidth;ii.alt=im.cap||s.title;$('cardImgC').innerHTML=imgCredit(im);}
   const EP=s.evo!=null?PACKS.get('evolution'):null,nv=$('cardNav');nv.hidden=!(EP&&EP.eras);if(!nv.hidden){const n=EP.eras.length;$('cnPos').textContent=(s.evo+1)+' / '+n;$('cnPrev').disabled=s.evo<=0;$('cnNext').disabled=s.evo>=n-1;}$('cardTag').textContent=s.tag;$('cardName').textContent=s.title;$('cardDesc').textContent=s.desc;$('cardSrc').textContent=s.src;
-  const f=$('cardFacts');f.hidden=!s.mf;f.innerHTML=s.mf?['Origin','Insertion','Action','Nerve'].map((k,i)=>`<div><dt>${k}</dt><dd>${s.mf[i]}</dd></div>`).join(''):'';evoCard(s);vocabCard(s);}
+  const f=$('cardFacts');f.hidden=!s.mf;f.innerHTML=s.mf?['Origin','Insertion','Action','Nerve'].map((k,i)=>`<div><dt>${k}</dt><dd>${s.mf[i]}</dd></div>`).join(''):'';evoCard(s);vocabCard(s);sgCardLab(s);}
 
 /* search */
 const DRAWN={};const drawnNames=sex=>DRAWN[sex]||(DRAWN[sex]=drawnNerves(sex,null,null,null,true));
@@ -2380,7 +2411,7 @@ let tween=null;const tmpBox=new THREE.Box3(),tmpB2=new THREE.Box3();
    frames it to that space. The shift eases in and out when a card opens, shrinks or closes. */
 const VOFF={c:0,t:0,x:0,xt:0,u:0,ut:0,l:0,lt:0};   // c/t: height covered at the bottom; x/xt: width taken by the tour panel at the right; u/ut: the monitor at the top (phone: the body shrinks into the space below it); l/lt: the monitor at the left (wide screen: the body moves right)
 function coverNow(){const sr=stage.getBoundingClientRect();if(!sr.height)return 0;let c=0;
-  for(const id of ['stour','lesson','sCard']){const el=$(id);if(!el||el.hidden||el.classList.contains('side')||el.classList.contains('below'))continue;const r=el.getBoundingClientRect();if(r.height)c=Math.max(c,sr.bottom-r.top+10);}
+  for(const id of ['stour','lesson','sCard','vlab']){const el=$(id);if(!el||el.hidden||el.classList.contains('side')||el.classList.contains('below'))continue;const r=el.getBoundingClientRect();if(r.height)c=Math.max(c,sr.bottom-r.top+10);}
   return Math.min(c,sr.height*.62);}
 function sideNow(){const el=$('stour');if(el.hidden||!el.classList.contains('side')||el.classList.contains('collapsed'))return 0;const sr=stage.getBoundingClientRect(),r=el.getBoundingClientRect();
   return r.width?Math.min(sr.width*.5,sr.right-r.left+12):0;}
@@ -3026,7 +3057,21 @@ const LESSONS=[
   S_('skel','Soft callus','Over roughly the next few weeks, cartilage and fibrous tissue bridge the gap. It is not yet strong, which is why a cast or a metal rod holds the bone still.',/^right femur$/i,{sec:'Callus',fxk:2,cap:'About weeks 1 to 3'}),
   S_('skel','Hard callus','Bone-building cells (osteoblasts) turn the soft callus into woven bone, a bony collar that locks the ends together. A broken thigh bone usually takes about 3 to 6 months to join in an adult.',/^right femur$/i,{fxk:3,cap:'About weeks 3 to 12 and beyond'}),
   S_('skel','Remodelling','Over months to years, osteoclasts remove the extra bone and osteoblasts rebuild it along the lines of stress, until the bone is close to its old shape.',/^right femur$/i,{sec:'Remodelling',fxk:4,cap:'Months to years'}),
-  S_('skel','Healed','Children heal fastest. Smoking, poor blood supply and some diseases slow healing; calcium, vitamin D and protein support it.',/^right femur$/i,{fxk:5,cap:'Healed'})]}
+  S_('skel','Healed','Children heal fastest. Smoking, poor blood supply and some diseases slow healing; calcium, vitamin D and protein support it.',/^right femur$/i,{fxk:5,cap:'Healed'})]},
+ {name:'How you see',tag:'Nervous · light to brain, both eyes, timed',fx:'sight',steps:[
+  S_('nerv','Cornea and lens','Light enters through the clear cornea, which does about two thirds of the focusing. It passes through the pupil, the hole in the coloured iris, and the lens fine-tunes the focus: a ring of muscle lets it round up for near things and flatten for far ones.',/retina|optic disc/i,{sec:'Light in',fxk:'light'}),
+  S_('nerv','An upside-down picture','Like a camera, each eye throws an upside-down, back-to-front picture onto the retina at the back. Nothing turns it the right way up: the brain simply learns what the pattern means. Each eye sees from a slightly different place, and the brain compares the two pictures to judge depth.',/retina|optic disc/i,{fxk:'flip'}),
+  S_('nerv','Rods and cones','The retina is a sheet about a quarter of a millimetre thick. It holds roughly 90 to 120 million rods, which work in dim light but see no colour, and about 6 million cones for colour and fine detail. Cones are packed tightest in the fovea, the small spot you aim at whatever you look at.',/retina|optic disc/i,{sec:'The retina',fxk:'retina'}),
+  S_('nerv','Wired back to front','Light passes through the nerve cells before it reaches the rods and cones at the back. Their signals then travel forward again, to bipolar cells and then ganglion cells, whose fibres run across the inner surface to the optic disc. The disc has no rods or cones, so each eye has a blind spot. You can find yours in the Vision lab.',/optic disc|retina/i,{fxk:'wiring'}),
+  S_('nerv','A million fibres','About a million ganglion-cell fibres leave each eye as the optic nerve. The retina has already done a lot of work: some ganglion cells report edges and contrast, others colour or movement. Over a hundred million light cells are summed into a million fibres; only in the fovea can a cone have a line almost to itself.',/optic nerve/i,{fxk:'nerve'}),
+  S_('nerv','The optic chiasm','The two optic nerves meet under the brain at the optic chiasm, just above the pituitary gland. Fibres from the inner, nose-side half of each retina cross to the other side; fibres from the outer half stay on their own side.',/optic chiasm/i,{sec:'The crossing',fxk:'cross'}),
+  S_('nerv','Left world, right brain','Follow the colours. Everything on your left, seen by both eyes, is blue; everything on your right is orange. After the crossing the right optic tract carries only the left half of the world, and the left tract only the right half. Each side of the brain sees the opposite half of the world, just as it feels and moves the opposite side of the body.',/optic tract/i,{fxk:'tracts'}),
+  S_('nerv','Side roads','About one fibre in ten leaves the main route for the midbrain: the pretectal area works the pupils, and the superior colliculus turns your eyes and head toward something that moves. A few fibres reach the body clock just above the chiasm, which uses daylight to set your sleep cycle.',/superior colliculus$|pretectal/i,{fxk:'side'}),
+  S_('nerv','The thalamus relay','Most fibres end in the lateral geniculate nucleus of the thalamus, a relay with six layers that keep the two eyes apart. More fibres come down to it from the cortex than come up from the eyes, so what you pay attention to can be turned up and the rest turned down.',/lateral geniculate/i,{sec:'Relay and arrival',fxk:'lgn'}),
+  S_('nerv','Optic radiation','From the thalamus a broad fan of fibres, the optic radiation, sweeps back around the side of the brain to the occipital lobe. Part of it loops forward into the temporal lobe (Meyer\'s loop) and carries the upper part of the opposite half of the world.',/optic radiation|occipital lobe|occipital pole/i,{fxk:'radiation'}),
+  S_('nerv','Visual cortex','The primary visual cortex lines the calcarine groove at the back of the brain. It keeps a map of the world, still upside down, and the small central area you look at fills about half of it. Its cells answer to edges at particular angles, to movement, colour and the small differences between the two eyes.',/occipital lobe|occipital pole|cuneus cortex|lingual gyrus/i,{fxk:'cortex'}),
+  S_('nerv','What and where','From there signals flow forward in two main streams. The lower "what" stream runs into the temporal lobe and recognises objects, words and faces; a patch of the fusiform gyrus answers most strongly to faces. The upper "where" or "how" stream runs into the parietal lobe and keeps track of where things are and how to reach for them.',/inferior temporal gyrus|fusiform|superior parietal lobule|precuneus/i,{fxk:'streams'}),
+  S_('nerv','From light to knowing','Seeing takes time. Turning light into signals in the retina takes about 20 to 40 thousandths of a second (ms). Signals reach the thalamus at about 30 to 50 ms and the visual cortex at about 50 to 70 ms. By about 150 ms the brain can tell whether a picture shows an animal, and you are aware of seeing it at roughly 200 to 300 ms. The brain makes up for the delay by predicting where moving things will be. Next, try the Vision lab.',/optic (nerve|chiasm|tract)|lateral geniculate|occipital lobe|occipital pole|cuneus cortex/i,{sec:'Timing',fxk:'time'})]}
 ];
 const L={on:false,i:0,step:0,auto:false,autoT:0},AUTO_SEC=9;
 const secsOf=les=>les.secs||(les.secs=(()=>{const out=[];les.steps.forEach((s,k)=>{if(s.sec||!k)out.push({title:s.sec||les.name,start:k});});
@@ -3036,9 +3081,10 @@ const tourLen=n=>{const s=n*AUTO_SEC;return s<60?'under 1 min':'about '+Math.rou
 function renderLessons(){$('lessonList').innerHTML=LESSONS.map((l,i)=>{const S=secsOf(l);
   return `<div class="lcard"><button class="lstart" data-i="${i}"><b>${l.name}</b><span>${l.tag} · ${S.length} parts · ${l.steps.length} stops · ${tourLen(l.steps.length)}</span></button>
   <div class="lparts">${S.map((s,j)=>`<button data-i="${i}" data-s="${j}" aria-label="Play part ${j+1}, ${s.title}">▶ ${j+1}. ${s.title}<small>${s.end-s.start+1} stop${s.end>s.start?'s':''} · ${tourLen(s.end-s.start+1)}</small></button>`).join('')}</div></div>`;}).join('')
+  +`<div class="lcard"><button class="lstart" id="vlLesson"><b>Vision lab</b><span>Hands-on: find your blind spot, the pupil reflex, eye muscles that follow you, and "what if it's cut here?"</span></button></div>`
   +`<div class="lcard"><button class="lstart" id="vmLesson"><b>Reading the vital signs monitor</b><span>Heart rate, blood pressure, breathing, output, oxygen and the ECG · 6 stops · about 2 min</span></button></div>`;}
 renderLessons();
-$('lessonList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id==='vmLesson'){vmWalkStart();return;}if(b)startLesson(+b.dataset.i,b.dataset.s!==undefined?+b.dataset.s:0);});
+$('lessonList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id==='vmLesson'){vmWalkStart();return;}if(b&&b.id==='vlLesson'){vlOpen();return;}if(b)startLesson(+b.dataset.i,b.dataset.s!==undefined?+b.dataset.s:0);});
 function startLesson(i,sec=0){evoFx(null);spReset();saveView();closeSysTour('keep');fxEnd();mixOff();st.skin=0;st.skinOwn=1;setPeel(0,false,true);skinSlider();const les=LESSONS[i];Object.assign(L,{on:true,i,step:secsOf(les)[sec].start,autoT:0,speaking:false});
   st.mode='isolate';syncView();apply();unlockVoice();syncLessonVoice();fxStart(les);
   if(les.scn){setScn(les.scn);if(!VM.open){vmOpen();VM.byLesson=true;}}if(VM.open)vmCompact(true);   // watch the numbers change; the monitor stays small beside the lesson card
@@ -3049,7 +3095,7 @@ async function showStep(){const les=LESSONS[L.i],stp=les.steps[L.step];const my=
   const S=secsOf(les),k=secOf(les,L.step),sec=S[k];
   $('lTitle').textContent=stp.title;$('lText').textContent=stp.text;$('lName').textContent=`${les.name} · part ${k+1} of ${S.length}: ${sec.title}`;
   $('lDots').innerHTML=les.steps.slice(sec.start,sec.end+1).map((_,j)=>`<i class="${sec.start+j===L.step?'on':''}"></i>`).join('');
-  $('lPrev').disabled=L.step===0;$('lNext').textContent=L.step===les.steps.length-1?'Finish':L.step===sec.end?'Next part':'Next';
+  $('lPrev').disabled=L.step===0;$('lLab').hidden=!(les.fx==='sight'&&L.step===les.steps.length-1);$('lNext').textContent=L.step===les.steps.length-1?'Finish':L.step===sec.end?'Next part':'Next';
   const find=async(sys,match)=>{if(SYSTEMS[st.sys].id!==sys){st.sys=SYS[sys].i;clearSel();await refresh(false);}
     for(let n=0;!st.ready&&n<200&&my===L.gen;n++)await new Promise(r=>setTimeout(r,150));   // a load started by the previous stop is still running
     const lab=p=>{const g=(p.grp&&p.grp.sys===sys)?p.grp:groupOf(sys,p.name);return g?g.label:'';};
@@ -3401,10 +3447,417 @@ function healTick(dt){const o=FXS.objs;if(!o.femur)return;o.level+=(o.target-o.l
     o.crack.material.opacity*=o.target>0||o.brkT>snap?1:0;o.crack.visible=o.crack.material.opacity>.02;}
   [o.clot,o.soft,o.hard].forEach(m=>m.visible=m.material.opacity>.02);}
 
+/* ================================================================ Sight (Dec 2026, Part 2 of the Evolution + Sight request)
+   "How you see" (a guided lesson, fx:'sight') and the Vision lab (fx:'vlab') share these pieces:
+   - the visual pathway on YOUR body, worked out from the body's own parts (eyes, optic nerves, chiasm, tracts, lateral
+     geniculate nuclei, visual cortex), as a few curves with glowing dots: the left half of the world in blue, the right
+     half in orange, so you can watch each half cross to the opposite side of the brain;
+   - the eyeballs: their pupils can widen and narrow (uPR in the eye shader) and they can turn (rotation on their matrix);
+   - a small drawn figure (#sgFig): beside the body on a wide screen, just under the picture on a phone.
+   Everything is built when a lesson stop or lab mode opens and thrown away when it closes, so the rest of the app
+   costs nothing extra. Light on the phone: a few dozen dots and thin lines. */
+const SG={step:null,fig:null,figT:-1,anch:null,routes:null,pulses:[],tick:null,undo:[],mode:null};
+const SG_BLUE='#5ab4ff',SG_ORANGE='#ffa040',SG_GREEN='#6dffa8',SG_YEL='#ffe066';
+const sgCtr=list=>boxL(list).getCenter(new V3());
+function sgParts(re,not){return bodyParts.filter(p=>inScene.has(p)&&re.test(p.name)&&!(not&&not.test(p.name)));}
+// the pathway's anchor points, body space, from this body's own parts (fallbacks keep it working if a part is missing)
+function sgAnchors(){if(SG.anch&&SG.anch.sex===st.sex)return SG.anch;
+  const E=EYES[st.sex].c.map(c=>new V3(...c)),ER=E.reduce((a,b)=>a.x<b.x?a:b),EL=E.reduce((a,b)=>a.x>b.x?a:b);
+  const ch=sgParts(/optic chiasm/i),CH=ch.length?sgCtr(ch):ER.clone().lerp(EL,.5).add(new V3(0,.022,-.05));
+  const side=(list,s)=>list.filter(p=>Math.sign(sgCtr([p]).x-CH.x||1)===s);
+  const pick=(re,s,fb,not)=>{const l=side(sgParts(re,not),s);return l.length?sgCtr(l):fb;};
+  const A={sex:st.sex,CH,E:{},ON:{},OT:{},LG:{},OC:{},IT:{},PA:{},SC:{},PT:{},CG:{},back:{},front:{}};
+  for(const s of [-1,1]){const e=s<0?ER:EL;A.E[s]=e;A.back[s]=e.clone().add(new V3(-s*.003,0,-EYE_R*.92));A.front[s]=e.clone().add(new V3(0,0,EYE_R*1.02));
+    A.ON[s]=pick(/optic nerve/i,s,A.back[s].clone().lerp(CH,.5));
+    A.OT[s]=pick(/optic tract/i,s,CH.clone().add(new V3(s*.012,0,-.018)));
+    A.LG[s]=pick(/lateral geniculate/i,s,CH.clone().add(new V3(s*.02,0,-.029)));
+    let oc=side(sgParts(/cuneus cortex|lingual gyrus/i),s);if(!oc.length)oc=side(sgParts(/occipital lobe|occipital pole/i),s);
+    if(oc.length){const c=sgCtr(oc);A.OC[s]=new V3(CH.x+(c.x-CH.x)*(st.sex==='female'?.8:.45),c.y-.004,c.z-(st.sex==='female'?0:.012));}else A.OC[s]=CH.clone().add(new V3(s*.012,.004,-.1));
+    A.IT[s]=pick(/inferior temporal gyrus|fusiform/i,s,A.OC[s].clone().add(new V3(s*.025,-.015,.045)));
+    A.PA[s]=pick(/superior parietal lobule/i,s,A.OC[s].clone().add(new V3(s*.012,.05,.02)));
+    A.SC[s]=pick(/superior colliculus$/i,s,A.LG[s].clone().add(new V3(-s*.016,0,-.004)),/brachium/i);
+    A.PT[s]=pick(/pretectal/i,s,A.SC[s].clone().add(new V3(s*.003,.002,.006)));
+    A.CG[s]=pick(/ciliary ganglion/i,s,e.clone().add(new V3(-s*.0055,.007,-.02)));}
+  const sc=A.SC[-1].clone().lerp(A.SC[1],.5);A.EW=new V3(sc.x,sc.y-.004,sc.z+.009);A.SCN=CH.clone().add(new V3(0,.006,-.002));
+  return SG.anch=A;}
+// one route per eye, per crossing and per half of the visual field (upper field goes through Meyer's loop in the temporal lobe)
+function sgRoutes(){const A=sgAnchors();if(SG.routes&&SG.routes.sex===st.sex)return SG.routes;const R=[];
+  for(const e of [-1,1])for(const cross of [true,false])for(const up of [true,false]){const h=cross?-e:e,field=h<0?'L':'R';   // h: the hemisphere; right brain (h<0) sees the left field
+    const near=A.CH.clone().add(new V3(e*.0025,0,.002)),mid=A.CH.clone().add(new V3(h*.0028,0,-.003));
+    const loop=up?A.LG[h].clone().add(new V3(h*.026,-.012,.014)):A.LG[h].clone().add(new V3(h*.02,.008,-.012));
+    const rad=A.LG[h].clone().lerp(A.OC[h],.55).add(new V3(h*.022,up?-.006:.008,0));
+    const pts=[A.back[e],A.ON[e],near,mid,A.OT[h],A.LG[h],loop,rad,A.OC[h]];
+    const c=new THREE.CatmullRomCurve3(pts,false,'centripetal'),sp=c.getSpacedPoints(120);
+    const near_=(P)=>{let b=0,bd=1e9;sp.forEach((q,i)=>{const d=q.distanceTo(P);if(d<bd){bd=d;b=i;}});return b/120;};
+    R.push({e,cross,up,h,field,col:field==='L'?SG_BLUE:SG_ORANGE,c,sp,uCH:near_(A.CH),uLG:near_(A.LG[h]),uOT:near_(A.OT[h])});}
+  R.sex=st.sex;return SG.routes=R;}
+/* ---- small 3D helpers (everything goes in SG.root, a group inside FXS.root, emptied at each stop) */
+const sgX=(c,o={})=>new THREE.MeshBasicMaterial(Object.assign({color:lin(c),transparent:true,depthTest:false,depthWrite:false},o));
+function sgAdd(o){o.renderOrder=o.renderOrder||22;SG.root.add(o);return o;}
+function sgTube(curve,col,r=.0007,op=.45){return sgAdd(new THREE.Mesh(new THREE.TubeGeometry(curve,64,r,5,false),sgX(col,{opacity:op})));}
+function sgDot(col,r=.0016){const m=sgAdd(new THREE.Mesh(sgDotG(),sgX(col)));m.scale.setScalar(r);m.renderOrder=24;
+  const h=new THREE.Mesh(sgDotG(),sgX(col,{opacity:.3}));h.scale.setScalar(2.2);h.renderOrder=23;m.add(h);return m;}
+const sgDotG=()=>SG.dotG||(SG.dotG=new THREE.SphereGeometry(1,10,8));
+function sgLab(t,pos,h,col,al){const s=txtSprite(t,(h||.0042)*1.8,col);s.center.set(al==='r'?0:al==='l'?1:.5,.5);s.position.copy(pos);SG.root.add(s);return s;}
+function sgGlow(list,col,k=.35){const c=lin(col);for(const p of list){p.mat.emissive.copy(c).multiplyScalar(k);useMat(p);FXS.glow.add(p);}}
+function sgClearGlow(){for(const p of FXS.glow){p.mat.emissive.set(0);useMat(p);}FXS.glow=new Set();}
+function sgReset(){if(SG.root){SG.root.traverse(m=>{if(m.geometry&&m.geometry!==SG.dotG)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose();}});SG.root.parent&&SG.root.parent.remove(SG.root);}
+  SG.root=new THREE.Group();FXS.root.add(SG.root);SG.pulses=[];SG.tick=null;sgClearGlow();}
+// the camera from a chosen side and height: az turns round the body (0 = front), el looks down from above (radians)
+function sgFit(pts,az=0,el=.2,pad=1.25){const b=new THREE.Box3();pts.forEach(p=>b.expandByPoint(p.clone().applyMatrix4(bodyRoot.matrix)));
+  const c=b.getCenter(new V3()),sz=b.getSize(new V3()),fov=camera.fov*Math.PI/180,hfov=2*Math.atan(Math.tan(fov/2)*camera.aspect);
+  VOFF.t=coverNow();VOFF.xt=sideNow();const fr=Math.max(.38,1-VOFF.t/Math.max(1,stage.clientHeight)),r=sz.length()/2;
+  const D=Math.max(controls.minDistance*1.2,Math.max(r/Math.tan(fov/2)/fr,r/Math.tan(hfov/2))*pad*.62);
+  const dir=new V3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));flyTo(c,c.clone().addScaledVector(dir,D),1.2);}
+// signal dots running along the routes; which(r) picks routes, at(r,t) gives the place along it (0..1) or -1 to hide
+function sgRun(which,opt={}){const n=opt.n||3,R=sgRoutes().filter(which);
+  for(const r of R){if(opt.lines!==false)sgTube(r.c,r.col,.0006,.35);for(let k=0;k<n;k++){const d=sgDot(opt.col||r.col,opt.r||.0014);SG.pulses.push({d,r,k,n});}}
+  const p=new V3();return (t)=>{for(const P of SG.pulses){if(!P.r)continue;let u=opt.at?opt.at(P.r,t,P.k/P.n):((t*(opt.sp||.16)+P.k/P.n)%1);
+    const stop=opt.stop?opt.stop(P.r):1;if(u>stop){u=-1;}P.d.visible=u>=0;if(u>=0){P.r.c.getPointAt(Math.min(1,u),p);P.d.position.copy(p);}}};}
+/* ---- the eyeballs: pupil size (mm) and where they look */
+const eyeParts=()=>bodyParts.filter(p=>p.eye&&inScene.has(p));
+const prOf=mm=>Math.asin(Math.min(.6,mm/2/(EYE_R*1000)));
+function sgPupil(mm,which){for(const p of eyeParts()){if(which&&Math.sign(p.mesh.userData.base.elements[12])!==which)continue;const u=p.mat.userData.pr;if(u)u.value=prOf(mm);}}
+const sgEuler=new THREE.Euler(0,0,0,'YXZ'),sgM=new THREE.Matrix4();
+function sgLook(p,yaw,pitch){sgEuler.set(-pitch,yaw,0);sgM.makeRotationFromEuler(sgEuler);p.mesh.matrix.multiplyMatrices(p.mesh.userData.base,sgM);p.mesh.matrixWorldNeedsUpdate=true;}
+function sgEyesHome(){for(const p of eyeParts()){p.mesh.matrix.copy(p.mesh.userData.base);p.mesh.matrixWorldNeedsUpdate=true;const u=p.mat.userData.pr;if(u)u.value=prOf(3.5);}}
+/* ---- the figure: a small drawn diagram that redraws about 12 times a second */
+function sgFig(draw){SG.fig=draw;SG.figT=-1;const cv=$('sgFig');cv.hidden=!draw;sgFigPlace();if(draw)sgFigDraw(0,true);}
+const SG_SIDE=matchMedia('(min-width:760px)');
+function sgFigPlace(){const cv=$('sgFig'),side=SG_SIDE.matches;if(side&&cv.parentNode!==stage)stage.append(cv);else if(!side&&cv.parentNode===stage)stage.after(cv);cv.classList.toggle('below',!side);
+  const v=$('vlab');if(side&&v.parentNode!==stage)stage.append(v);else if(!side&&v.parentNode===stage)cv.after(v);v.classList.toggle('below',!side);}
+SG_SIDE.addEventListener('change',sgFigPlace);
+function sgFigDraw(t,now){if(!SG.fig)return;if(!now&&SG.figT>=0&&t-SG.figT<.08)return;SG.figT=t;const cv=$('sgFig'),x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
+  try{SG.fig(x,t,cv.width,cv.height);}catch(e){console.warn('sight figure',e);}}
+const T_=(x,t,px,py,size,col,align='left',weight='')=>evTxt(x,t,px,py,size,col,align,weight);
+function sgArrowHead(x,ax,ay,bx,by,col,s=12){const a=Math.atan2(by-ay,bx-ax);x.fillStyle=col;x.beginPath();x.moveTo(bx,by);x.lineTo(bx-s*Math.cos(a-.45),by-s*Math.sin(a-.45));x.lineTo(bx-s*Math.cos(a+.45),by-s*Math.sin(a+.45));x.closePath();x.fill();}
+function sgTree(x,cx,base,h,flip){const s=flip?-1:1;x.fillStyle='#8a5a32';x.fillRect(cx-h*.06,base-s*h*.45,h*.12,s*h*.45);if(flip){x.fillRect(cx-h*.06,base,h*.12,h*.45);}
+  x.fillStyle='#3fbf6a';x.beginPath();x.moveTo(cx,base-s*h);x.lineTo(cx-h*.32,base-s*h*.35);x.lineTo(cx+h*.32,base-s*h*.35);x.closePath();x.fill();}
+/* figure 1: the eye from the side, light from a tree bending through the cornea and lens to an upside-down picture */
+function figLight(flip){return (x,t,w,h)=>{T_(x,flip?'The picture lands upside down':'Light in: cornea, pupil, lens',w/2,30,28,'#fff','center','600');
+  const cy=h/2+20,ex=470,R=118;
+  // eyeball
+  x.fillStyle='#1d2a31';x.beginPath();x.arc(ex,cy,R,0,7);x.fill();x.strokeStyle='#c9d3dc';x.lineWidth=4;x.beginPath();x.arc(ex,cy,R,-2.55,2.55);x.stroke();
+  x.strokeStyle='#ff8fa0';x.lineWidth=7;x.beginPath();x.arc(ex,cy,R-6,-1.25,1.25);x.stroke();   // retina
+  x.strokeStyle='#9fe4ff';x.lineWidth=4;x.beginPath();x.arc(ex-60,cy,72,2.42,3.86);x.stroke();   // cornea bulge
+  x.fillStyle='#6b8ea0';x.fillRect(ex-92,cy-56,8,36);x.fillRect(ex-92,cy+20,8,36);   // iris
+  x.fillStyle='rgba(220,235,255,.75)';x.beginPath();x.ellipse(ex-70,cy,16,34,0,0,7);x.fill();   // lens
+  x.fillStyle='#e8c77a';x.fillRect(ex+R-8,cy-12,70,24);   // optic nerve
+  // tree
+  const tx=110,tb=cy+70,th=140;sgTree(x,tx,tb,th,false);
+  const top=[tx,tb-th],bot=[tx,tb],lens=[ex-70,cy],img=y=>[ex+R-10,cy+(cy-y)*.42];
+  const it=img(top[1]),ib=img(bot[1]);
+  for(const [P,Q,col] of [[top,it,'#ffe27a'],[bot,ib,'#9fe4ff']]){x.strokeStyle=col;x.globalAlpha=.75;x.lineWidth=3;
+    for(const dy of [-26,0,26]){x.beginPath();x.moveTo(P[0],P[1]);x.lineTo(lens[0]-10,lens[1]+dy);x.lineTo(Q[0],Q[1]);x.stroke();}x.globalAlpha=1;
+    const u=(t*.45)%1,ax=u<.6?P[0]+(lens[0]-10-P[0])*u/.6:lens[0]-10+(Q[0]-lens[0]+10)*(u-.6)/.4,ay=u<.6?P[1]+(lens[1]-P[1])*u/.6:lens[1]+(Q[1]-lens[1])*(u-.6)/.4;
+    x.fillStyle='#fff';x.beginPath();x.arc(ax,ay,6,0,7);x.fill();}
+  // the image on the retina: a small upside-down tree
+  x.save();x.globalAlpha=flip?.6+.4*Math.sin(t*4):.85;sgTree(x,ex+R-26,cy-28,52,true);x.restore();
+  T_(x,'cornea',ex-150,cy-92,22,'#9fe4ff','center');T_(x,'lens',ex-70,cy+64,22,'#dce9ff','center');T_(x,'retina',ex+96,cy-112,22,'#ff8fa0','center');T_(x,'optic nerve',ex+R+44,cy+38,20,'#e8c77a','center');
+  if(flip){x.fillStyle='rgba(8,12,14,.85)';evRR(x,16,h-62,w-32,50,10);x.fill();T_(x,'Upside down and back to front: the brain learns to read it',w/2,h-37,22,'#ffe27a','center','600');}
+  else T_(x,'about 2/3 of the focusing is done by the cornea',w/2,h-26,21,'#c9d3dc','center');};}
+/* figure 2: the retina in layers. Light comes from the top, passes the ganglion and bipolar cells, and reaches the rods and cones;
+   with back=true the signals run back up and along the fibres to the optic disc (no light cells there: the blind spot) */
+function figRetina(back){return (x,t,w,h)=>{T_(x,back?'Signals run back out: the wiring and the blind spot':'Inside the retina: rods and cones',w/2,28,27,'#fff','center','600');
+  const y0=70,yG=110,yB=170,yR=232,yP=300,disc=w-120;
+  x.fillStyle='#3a2a24';x.fillRect(20,yP,disc-40,26);T_(x,'pigment layer',30,yP+44,19,'#b59a8a');
+  T_(x,'light ↓',30,y0-6,20,'#ffe27a');T_(x,'ganglion cells',w-220,yG-28,19,'#9fb0bb','left');T_(x,'bipolar cells',w-220,yB-24,19,'#c9b8ff','left');
+  const CC=['#ff6b6b','#5fe08a','#6aa8ff'];
+  for(let i=0;i<14;i++){const cx=44+i*((disc-90)/13),cone=i%3===1;
+    if(cone){x.fillStyle=CC[i%9===1?0:i%9===4?1:2];x.beginPath();x.moveTo(cx-9,yP);x.lineTo(cx+9,yP);x.lineTo(cx+4,yR+6);x.lineTo(cx-4,yR+6);x.closePath();x.fill();}
+    else{x.fillStyle='#d9d9e8';x.fillRect(cx-4,yR-14,8,yP-yR+14);}
+    x.fillStyle='#c9b8ff';x.beginPath();x.arc(cx,yB,7,0,7);x.fill();x.strokeStyle='rgba(201,184,255,.6)';x.lineWidth=2;x.beginPath();x.moveTo(cx,yB+7);x.lineTo(cx,yR-14);x.stroke();
+    if(i%2===0){x.fillStyle='#9fb0bb';x.beginPath();x.arc(cx+10,yG,10,0,7);x.fill();x.strokeStyle='rgba(159,176,187,.6)';x.beginPath();x.moveTo(cx+10,yG+10);x.lineTo(cx,yB-7);x.stroke();}}
+  T_(x,'rods (dim light)',60,yR-30,19,'#e5e5f2');T_(x,'cones (colour)',250,yR-30,19,'#ffb3a0');
+  // the fibres along the inner surface to the optic disc, then out the back
+  x.strokeStyle='#e8c77a';x.lineWidth=6;x.beginPath();x.moveTo(50,yG-18);x.lineTo(disc,yG-18);x.lineTo(disc,yP+40);x.stroke();
+  x.fillStyle='#2b1d1a';x.fillRect(disc-34,yP-6,68,40);T_(x,'optic disc',disc,yP+58,20,'#ff8f7a','center','600');T_(x,'no rods or cones',disc,yP+82,18,'#ff8f7a','center');
+  if(!back){for(let i=0;i<6;i++){const cx=60+i*95,u=((t*.55+i*.17)%1),py=y0+u*(yR-y0);x.strokeStyle='rgba(255,226,120,.95)';x.lineWidth=3;x.beginPath();for(let k=0;k<12;k++)x.lineTo(cx+Math.sin(k*.9+t*8)*4,py-30+k*2.5);x.stroke();
+      if(u>.92){x.fillStyle='rgba(255,255,200,.9)';x.beginPath();x.arc(cx,yR,12,0,7);x.fill();}}}
+  else{for(let i=0;i<5;i++){const cx=60+i*110,u=((t*.35+i*.2)%1);let px,py;
+      if(u<.3){px=cx;py=yR-(yR-yB)*u/.3;}else if(u<.5){px=cx+10*(u-.3)/.2;py=yB-(yB-yG)*(u-.3)/.2;}else if(u<.62){px=cx+10;py=yG-18*(u-.5)/.12;}else{const v=(u-.62)/.38,L=(disc-cx-10)+(yP+40-yG+18);let s=v*L;px=cx+10+Math.min(s,disc-cx-10);py=yG-18+Math.max(0,s-(disc-cx-10));}
+      x.fillStyle='#6fd0ff';x.beginPath();x.arc(px,py,7,0,7);x.fill();}
+    T_(x,'about a million fibres → optic nerve',disc-30,yG-40,20,'#e8c77a','right','600');}};}
+/* figure 3: many light cells, fewer fibres */
+function figFunnel(){return (x,t,w,h)=>{T_(x,'About 125 million light cells, about 1 million fibres',w/2,30,25,'#fff','center','600');
+  const L=[['rods','about 90 to 120 million','#e5e5f2'],['cones','about 6 million','#ffb3a0'],['ganglion-cell fibres','about 1 million per eye','#e8c77a']];
+  L.forEach((r,i)=>{const y=86+i*62;T_(x,r[0],40,y,24,r[2],'left','600');T_(x,r[1],40,y+26,20,'#c9d3dc');});
+  const fx=w-300,fy=h/2+16;for(let i=0;i<22;i++){const y=60+i*12,u=((t*.5+i*.13)%1);x.strokeStyle='rgba(229,229,242,.35)';x.lineWidth=2;x.beginPath();x.moveTo(fx,y);x.lineTo(fx+200,fy);x.stroke();
+    x.fillStyle='#e8c77a';x.beginPath();x.arc(fx+u*200,y+(fy-y)*u,4,0,7);x.fill();}
+  x.fillStyle='#e8c77a';x.fillRect(fx+200,fy-8,80,16);T_(x,'optic nerve',fx+240,fy+32,19,'#e8c77a','center');
+  T_(x,'In the fovea, one cone can have a fibre to itself: sharpest detail',w/2,h-26,20,'#9fe4ff','center');};}
+/* figure 4: the crossing from above. Both eyes look up the page; the left half of the world is blue, the right half orange */
+function figCross(o={}){return (x,t,w,h)=>{T_(x,o.title||'The crossing, seen from above',w/2,26,25,'#fff','center','600');
+  const cx=w/2,ey=128,eL=cx-110,eR=cx+110,chY=ey+84,lg=chY+66,oc=lg+62;   // the world at the top, the eyes facing it, the brain behind them at the bottom
+  // the world: left half blue, right half orange
+  x.fillStyle='rgba(90,180,255,.16)';x.fillRect(16,46,cx-20,34);x.fillStyle='rgba(255,160,64,.16)';x.fillRect(cx+4,46,cx-20,34);
+  T_(x,'the world on your left',cx/2+6,63,19,SG_BLUE,'center','600');T_(x,'the world on your right',cx*1.5,63,19,SG_ORANGE,'center','600');
+  // eyes (viewer's left of the picture is the person's left)
+  for(const [ex,lab] of [[eL,'left eye'],[eR,'right eye']]){x.fillStyle='#1d2a31';x.beginPath();x.arc(ex,ey,34,0,7);x.fill();x.strokeStyle='#c9d3dc';x.lineWidth=3;x.stroke();T_(x,lab,ex<cx?ex-44:ex+44,ey+6,18,'#c9d3dc',ex<cx?'right':'left');}
+  const halves=[[eL,-1],[eL,1],[eR,-1],[eR,1]];   // [eye x, which half of that retina: -1 = its left side]
+  // the retina's left side sees the right of the world (the lens flips it): so blue lands on the right half of each retina
+  const route=(ex,s)=>{const blue=s>0,toR=blue,P=[[ex+s*18,ey+26],[ex+s*8,ey+56],[cx+(ex<cx?-1:1)*8,chY],[cx+(toR?1:-1)*34,lg],[cx+(toR?1:-1)*64,lg+30],[cx+(toR?1:-1)*36,oc]];return {P,col:blue?SG_BLUE:SG_ORANGE,cross:(ex<cx)!==(s<0)};};
+  const R=halves.map(([ex,s])=>route(ex,s));
+  for(const r of R){x.strokeStyle=r.col;x.globalAlpha=.85;x.lineWidth=5;x.beginPath();r.P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();x.globalAlpha=1;
+    if(o.cut&&o.cut(r)){}else{const u=(t*.3+(r.cross?.0:.5))%1,seg=u*(r.P.length-1),i=Math.floor(seg),f=seg-i,a=r.P[i],b=r.P[Math.min(i+1,r.P.length-1)];x.fillStyle='#fff';x.beginPath();x.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,6,0,7);x.fill();}}
+  x.fillStyle='#ffe066';x.beginPath();x.arc(cx,chY,9,0,7);x.fill();T_(x,'optic chiasm',cx+16,chY+4,19,'#ffe066','left','600');
+  T_(x,'thalamus',cx-62,lg+8,18,'#c9d3dc','right');T_(x,'→ right side of the brain',cx+60,oc+16,19,SG_BLUE,'left','600');T_(x,'left side of the brain ←',cx-60,oc+16,19,SG_ORANGE,'right','600');
+  if(o.extra)o.extra(x,t,w,h,{cx,chY,lg,oc});};}
+/* figure 5: where the fibres go */
+function figShare(){return (x,t,w,h)=>{T_(x,'Where the optic nerve fibres go',w/2,30,26,'#fff','center','600');
+  const rows=[['about 9 in 10','thalamus → visual cortex: seeing',SG_YEL,.9],['about 1 in 10','midbrain: pupils, turning your eyes to movement',SG_GREEN,.1],['a few','body clock (above the chiasm): daylight sets your sleep cycle','#ff9fe0',.02]];
+  rows.forEach((r,i)=>{const y=86+i*86,bw=(w-80)*Math.max(.04,r[3]);x.fillStyle=r[2];x.globalAlpha=.85;x.fillRect(40,y,bw*(.92+.08*Math.sin(t*2+i)),26);x.globalAlpha=1;
+    T_(x,r[0],40,y+48,22,r[2],'left','600');T_(x,r[1],200,y+48,20,'#dfe6ea');});};}
+/* figure 6: the six layers of the lateral geniculate nucleus */
+function figLGN(){return (x,t,w,h)=>{T_(x,'The relay: six layers, two eyes kept apart',w/2,30,25,'#fff','center','600');
+  const cx=w/2-60,cy=h+40;for(let i=0;i<6;i++){const r=300-i*36,opp=[0,3,5].includes(i),hl=Math.floor(t/1.2)%6===i;
+    x.strokeStyle=opp?'#ff9f6a':'#7fd6ff';x.globalAlpha=hl?1:.55;x.lineWidth=hl?24:18;x.beginPath();x.arc(cx,cy,r,Math.PI*1.12,Math.PI*1.88);x.stroke();x.globalAlpha=1;
+    T_(x,String(i+1),cx+Math.cos(Math.PI*1.88)*r+18,cy+Math.sin(Math.PI*1.88)*r,20,'#fff','left','600');}
+  T_(x,'layers 1, 4, 6: the eye on the other side',w-300,110,19,'#ff9f6a');T_(x,'layers 2, 3, 5: the eye on the same side',w-300,140,19,'#7fd6ff');
+  T_(x,'1–2: large cells, movement',w-300,196,19,'#dfe6ea');T_(x,'3–6: small cells, detail and colour',w-300,224,19,'#dfe6ea');
+  T_(x,'More fibres come back down from the cortex than up from the eyes',w/2,h-24,19,'#c9d3dc','center');};}
+/* figure 7: the map in the visual cortex, upside down, with the centre made big */
+function figMap(){return (x,t,w,h)=>{T_(x,'Your left field, mapped on the right visual cortex',w/2,30,24,'#fff','center','600');
+  const cx=180,cy=h/2+20,R=120,C=['#ffe066','#ff9f6a','#c77dff'];
+  for(let i=2;i>=0;i--){x.fillStyle=C[i];x.globalAlpha=.75;x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,R*[.22,.55,1][i],Math.PI/2,Math.PI*1.5);x.closePath();x.fill();}x.globalAlpha=1;
+  x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx,cy);x.stroke();T_(x,'upper',cx-70,cy-60,19,'#fff','center');T_(x,'lower',cx-70,cy+66,19,'#fff','center');T_(x,'what you see (left half)',cx-50,cy+R+22,18,'#c9d3dc','center');
+  const bx=360,by=cy,bw=w-bx-30;sgArrowHead(x,cx+10,cy,bx-10,cy,'#c9d3dc',16);
+  const share=[.5,.3,.2];let s=0;for(let i=0;i<3;i++){x.fillStyle=C[i];x.globalAlpha=.75;x.fillRect(bx+s*bw,by-56,share[i]*bw,112);s+=share[i];}x.globalAlpha=1;
+  x.strokeStyle='#14191c';x.lineWidth=5;x.beginPath();x.moveTo(bx,by);x.lineTo(bx+bw,by);x.stroke();T_(x,'calcarine groove',bx+bw/2,by+4,17,'#fff','center');
+  T_(x,'lower field',bx+bw/2,by-74,18,'#fff','center');T_(x,'upper field',bx+bw/2,by+76,18,'#fff','center');
+  T_(x,'the centre you look at fills about half',bx+bw/2,by+108,18,'#ffe066','center','600');};}
+/* figure 8: the two streams, on the side of the brain */
+function figStreams(){return (x,t,w,h)=>{T_(x,'Two streams: "what" and "where"',w/2,30,26,'#fff','center','600');
+  const cx=w/2+20,cy=h/2+30;x.fillStyle='#2a343a';x.beginPath();x.ellipse(cx,cy,250,120,0,0,7);x.fill();x.fillStyle='#232c31';x.beginPath();x.ellipse(cx+70,cy+120,80,28,-.3,0,7);x.fill();
+  const v1=[cx+215,cy+20];x.fillStyle='#ffe066';x.beginPath();x.arc(v1[0],v1[1],16,0,7);x.fill();T_(x,'visual cortex',v1[0]-10,v1[1]+38,18,'#ffe066','center');
+  const S=[[[v1,[cx+80,cy-80],[cx-40,cy-96]],SG_GREEN,'where / how (parietal lobe)'],[[v1,[cx+60,cy+70],[cx-140,cy+70]],'#c77dff','what (temporal lobe): objects, faces, words']];
+  S.forEach(([P,col,lab],k)=>{x.strokeStyle=col;x.lineWidth=12;x.globalAlpha=.8;x.beginPath();x.moveTo(P[0][0],P[0][1]);x.quadraticCurveTo(P[1][0],P[1][1],P[2][0],P[2][1]);x.stroke();x.globalAlpha=1;
+    sgArrowHead(x,P[1][0],P[1][1],P[2][0],P[2][1],col,26);const u=(t*.4+k*.5)%1,q=(a,b,c)=>(1-u)*(1-u)*a+2*(1-u)*u*b+u*u*c;x.fillStyle='#fff';x.beginPath();x.arc(q(P[0][0],P[1][0],P[2][0]),q(P[0][1],P[1][1],P[2][1]),7,0,7);x.fill();
+    T_(x,lab,k?cx-150:cx-60,k?cy+104:cy-124,20,col,'center','600');});
+  T_(x,'front',cx-262,cy-120,18,'#9fb0bb','center');T_(x,'back',cx+262,cy-120,18,'#9fb0bb','center');};}
+/* figure 9: the timing clock */
+const SG_TIMES=[[0,'light reaches the eye'],[30,'retina sends its signal (about 20–40 ms)'],[40,'thalamus (about 30–50 ms)'],[60,'visual cortex (about 50–70 ms)'],[150,'"an animal!" (about 150 ms)'],[250,'you know you saw it (about 200–300 ms)']];
+function figTime(getMs){return (x,t,w,h)=>{const ms=getMs();T_(x,'From light to knowing',w/2,28,26,'#fff','center','600');
+  T_(x,Math.round(ms)+' ms',w/2,82,46,'#ffe066','center','700');T_(x,'thousandths of a second, slowed down about 25 times',w/2,118,18,'#c9d3dc','center');
+  const x0=40,x1=w-40,y=176,X=v=>x0+(x1-x0)*Math.min(1,v/300);x.fillStyle='#2a343a';x.fillRect(x0,y-6,x1-x0,12);x.fillStyle='#ffe066';x.fillRect(x0,y-6,X(ms)-x0,12);
+  SG_TIMES.forEach(([v,lab],i)=>{const px=X(v),on=ms>=v;x.fillStyle=on?'#ffe066':'#55636b';x.beginPath();x.arc(px,y,9,0,7);x.fill();
+    if(on&&i===SG_TIMES.filter(s=>ms>=s[0]).length-1)T_(x,lab,w/2,h-40,22,'#fff','center','600');
+    T_(x,String(v),px,y+30,16,on?'#ffe066':'#7d8a91','center');});};}
+/* ================================================================ the lesson's moving parts, per stop (fxk) */
+function sgView(k){const A=sgAnchors(),eyes=[A.E[-1].clone().add(new V3(-.025,-.022,0)),A.E[1].clone().add(new V3(.025,.022,0))];
+  if(['light','flip','retina','wiring'].includes(k))sgFit(eyes,.55,.18,.95);
+  else if(k==='nerve'||k==='cross')sgFit([...eyes,A.LG[-1],A.LG[1]],0,1.15,1.15);
+  else if(k==='streams')sgFit([A.E[1],A.OC[1],A.PA[1],A.IT[1]],1.25,.25,1);
+  else sgFit([...eyes,A.OC[-1],A.OC[1]],.25,1.05,1.3);}
+// the lesson's own spotlight: the pathway parts stay solid, the rest of the brain fades to a faint outline
+const SG_PATH_RE=/optic (nerve|chiasm|tract|radiation|disc)|retina|lateral geniculate|superior colliculus$|pretectal/i;
+function sgSpot(list){const S=new Set([...sgParts(SG_PATH_RE,/brachium|medial geniculate/i),...list]);st.spot=S;st.spotEye=false;apply();}
+const sgHead=p=>{if(p._sgY===undefined){const c=sgCtr([p]);p._sgY=c.y;p._sgX=Math.abs(c.x);}return p._sgY>EYES[st.sex].c[0][1]-.085&&p._sgX<.1;};
+function sgBegin(){SG.undo=[];FXS.objs.undo=SG.undo;st.eyeOn=true;const s0=st.skin;st.skin=.16;skinSlider();
+  st.fxOnly=p=>p.sys!=='nerv'||sgHead(p);apply();
+  SG.undo.push(()=>{st.eyeOn=false;st.spot=null;st.spotEye=false;st.skin=s0;skinSlider();sgEyesHome();sgFig(null);SG.root=null;SG.pulses=[];SG.tick=null;SG.step=null;});}
+function sgLightBeams(){const A=sgAnchors();for(const s of [-1,1]){const g=new THREE.ConeGeometry(.0045,.05,16,1,true);g.translate(0,-.025,0);g.rotateX(Math.PI/2);
+  const m=sgAdd(new THREE.Mesh(g,sgX('#ffe9a0',{opacity:.12,side:THREE.DoubleSide,blending:THREE.AdditiveBlending})));m.position.copy(A.front[s]).add(new V3(0,0,.051));}}
+FX.sight={start(){sgBegin();},
+ step(s,list){const k=s.fxk;SG.step=k;sgReset();const A=sgAnchors();sgSpot(list);sgView(k);fxCap(null);
+  const glow=(re,col,kk)=>sgGlow(sgParts(re,/brachium|medial geniculate/i),col,kk);
+  if(k==='light'||k==='flip'){sgLightBeams();sgFig(figLight(k==='flip'));glow(/retina|optic disc/i,'#ff8fa0',.3);
+    const B=SG.root.children.slice();SG.tick=t=>{B.forEach(m=>m.material.opacity=.08+.06*Math.sin(t*3));};}
+  else if(k==='retina'||k==='wiring'){sgFig(figRetina(k==='wiring'));glow(/retina/i,'#ff8fa0',.35);if(k==='wiring')glow(/optic disc/i,'#ff5a3a',.7);}
+  else if(k==='nerve'){sgFig(figFunnel());glow(/optic nerve/i,'#e8c77a',.4);const run=sgRun(r=>!r.up,{col:SG_YEL,stop:r=>r.uCH,sp:.5,n:4});SG.tick=t=>run(t);}
+  else if(k==='cross'||k==='tracts'||k==='lgn'||k==='radiation'||k==='cortex'){
+    sgFig(k==='lgn'?figLGN():k==='cortex'?figMap():figCross(k==='radiation'?{title:'To the back of the brain',extra:(x,t,w,h,P)=>{T_(x,'optic radiation',P.cx+130,P.lg+30,18,'#fff','center');}}:{}));
+    if(k==='cross')glow(/optic chiasm/i,'#ffe066',.5);if(k==='tracts')glow(/optic tract/i,'#ffe066',.4);if(k==='lgn')glow(/lateral geniculate/i,'#ffe066',.6);
+    if(k==='radiation')glow(/optic radiation|occipital/i,'#ffe066',.25);if(k==='cortex')glow(/occipital|cuneus|lingual/i,'#ffe066',.3);
+    const stop=k==='cross'||k==='tracts'?(r=>r.uLG):()=>1,run=sgRun(r=>r.up===(k==='cortex'?r.up:true)||k==='radiation'||k==='cortex',{stop,sp:k==='cross'?.2:.14,n:3});
+    if(k==='cross'){sgLab('Optic chiasm',A.CH.clone().add(new V3(0,.012,.006)),.0042,'#ffe066');}
+    if(k==='tracts'||k==='cross'){sgLab('left half of the world',A.E[1].clone().add(new V3(.05,.01,.04)),.0042,SG_BLUE,'l');sgLab('right half',A.E[-1].clone().add(new V3(-.05,.01,.04)),.0042,SG_ORANGE,'r');}
+    if(k==='lgn'){sgLab('Lateral geniculate nucleus',A.LG[-1].clone().add(new V3(-.012,.012,0)),.0038,'#ffe066','r');}
+    if(k==='radiation'){sgLab("Meyer's loop",sgRoutes().find(r=>r.up&&r.h<0).sp[95].clone().add(new V3(-.008,-.008,0)),.0036,'#fff','r');}
+    SG.tick=t=>run(t);}
+  else if(k==='side'){sgFig(figShare());glow(/superior colliculus$|pretectal/i,SG_GREEN,.5);const run=sgRun(r=>r.up,{stop:r=>r.uOT,sp:.2,n:2});
+    const cs=[];for(const s of [-1,1]){const c=new THREE.CatmullRomCurve3([A.OT[s],A.OT[s].clone().lerp(A.PT[s],.5).add(new V3(0,.004,0)),A.PT[s],A.SC[s]]);sgTube(c,SG_GREEN,.0007,.5);cs.push([c,sgDot(SG_GREEN)]);}
+    const scn=new THREE.CatmullRomCurve3([A.CH,A.SCN]);sgTube(scn,'#ff9fe0',.0007,.6);const sd=sgDot('#ff9fe0',.0012);
+    sgLab('to the midbrain',A.SC[-1].clone().add(new V3(-.01,.012,0)),.0036,SG_GREEN,'r');sgLab('body clock',A.SCN.clone().add(new V3(.004,.008,.004)),.0036,'#ff9fe0','l');
+    const p=new V3();SG.tick=t=>{run(t);cs.forEach(([c,d])=>d.position.copy(c.getPointAt((t*.4)%1,p)));sd.position.copy(scn.getPointAt((t*.5)%1,p));};}
+  else if(k==='streams'){sgFig(figStreams());glow(/occipital|cuneus|lingual/i,'#ffe066',.25);glow(/inferior temporal gyrus|fusiform/i,'#c77dff',.3);glow(/superior parietal lobule|precuneus/i,SG_GREEN,.3);
+    const cs=[];for(const s of [-1,1]){const d=new THREE.CatmullRomCurve3([A.OC[s],A.OC[s].clone().lerp(A.PA[s],.5).add(new V3(s*.012,0,0)),A.PA[s]]);
+      const v=new THREE.CatmullRomCurve3([A.OC[s],A.OC[s].clone().lerp(A.IT[s],.5).add(new V3(s*.012,-.008,0)),A.IT[s]]);sgTube(d,SG_GREEN,.0009,.6);sgTube(v,'#c77dff',.0009,.6);cs.push([d,sgDot(SG_GREEN)],[v,sgDot('#c77dff')]);}
+    sgLab('where / how',A.PA[1].clone().add(new V3(.01,.012,0)),.004,SG_GREEN,'r');sgLab('what',A.IT[1].clone().add(new V3(.012,-.01,0)),.004,'#c77dff','r');
+    const p=new V3();SG.tick=t=>{cs.forEach(([c,d],i)=>d.position.copy(c.getPointAt((t*.35+i*.13)%1,p)));};}
+  else if(k==='time'){const T0={t:0};const ms=()=>Math.min(300,(T0.t%14)*25);sgFig(figTime(ms));
+    const at=(r,t,o)=>{const m=ms()-o*6;if(m<25)return -1;if(m<40)return (m-25)/15*r.uLG;if(m<65)return r.uLG+(m-40)/25*(1-r.uLG);return m<120?1:-1;};
+    const run=sgRun(r=>true,{at,n:2});const ret=sgParts(/retina|optic disc/i),v1=sgParts(/occipital|cuneus|lingual/i),hi=sgParts(/inferior temporal gyrus|fusiform/i);
+    SG.tick=(t,dt)=>{T0.t+=dt;run(t);const m=ms();sgGlow(ret,'#ff8fa0',m<30?.45:.1);sgGlow(v1,'#ffe066',m>55&&m<160?.45:.08);sgGlow(hi,'#c77dff',m>140?.4:0);
+      const ev=SG_TIMES.filter(s=>m>=s[0]).pop();fxCap(Math.round(m)+' ms · '+ev[1]);};}
+  if(s.cap)fxCap(s.cap);},
+ tick(dt){const t=FXS.t;if(SG.tick)SG.tick(t,dt);sgFigDraw(t);}};
+/* ================================================================ the Vision lab
+   Four hands-on tools: the blind-spot test (on a white page), the pupil reflex, eyes that follow you (with the six muscles
+   named) and "What if it's cut here?". It runs as its own moving lesson (fx 'vlab'), so opening a lesson or a tour ends it. */
+const VL={on:false,mode:null,pr:{L:3.5,R:3.5},room:.5,flash:null,cutL:false,gaze:null,auto:true,autoT:0,cut:'none'};
+function vlOpen(mode){endLesson('keep');closeSysTour('keep');evoFx(null);spReset();closeMenus();if(tabOpen)closeTab();if(!VL.on)saveView();
+  VL.on=true;$('vlab').hidden=false;sgFigPlace();mixOff();fxStart({fx:'vlab'});vlMode(mode||VL.mode||'pupil');stage.scrollIntoView({behavior:'smooth',block:'start'});}
+function vlClose(){if(!VL.on)return;VL.on=false;fxEnd();$('vlab').hidden=true;$('sgPad').hidden=true;restoreView();}
+async function vlSys(id){if(SYSTEMS[st.sys].id!==id){st.sys=SYS[id].i;st.mode='isolate';syncView();clearSel();await refresh(false);}for(let n=0;!st.ready&&n<200;n++)await new Promise(r=>setTimeout(r,150));}
+FX.vlab={start(){sgBegin();SG.undo.push(()=>{if(VL.on){VL.on=false;$('vlab').hidden=true;$('sgPad').hidden=true;}});},step(){},tick(dt){const t=FXS.t;
+  if(FXS.sex!==st.sex&&st.ready){const m=VL.mode;VL.mode=null;fxStart({fx:'vlab'});VL.on=true;$('vlab').hidden=false;vlMode(m);return;}
+  if(SG.tick)SG.tick(t,dt);sgFigDraw(t);}};
+const VL_INFO={
+ blind:['The blind spot','Where the optic nerve leaves each eye there are no rods or cones, so each eye has a blind spot about 15° to the outer side of where you look. You never notice it: the other eye covers it, and the brain fills the gap with whatever surrounds it. Tap Start the test: it opens a white page.'],
+ pupil:['The pupil reflex','Shine a light into one eye and BOTH pupils shrink, within about a fifth of a second. The signal goes from that eye\'s retina to the pretectal area in the midbrain, which sends it to both sides: the Edinger–Westphal nuclei, the oculomotor nerves and the ciliary ganglia tell the ring muscle in each iris to tighten. Doctors swing a light between the eyes to test this path.'],
+ follow:['Eyes that follow you','Move your finger or mouse over the picture and the eyes turn to look at it. Six muscles move each eye. Watch which ones light up: looking out uses the lateral rectus (abducens nerve, VI), looking in the medial rectus; up and out the superior rectus, up and in the inferior oblique; down and out the inferior rectus, down and in the superior oblique (trochlear nerve, IV). The rest are worked by the oculomotor nerve (III). Both eyes always move together.'],
+ cut:['What if it\'s cut here?','Pick a place on the path. The circles show what each eye would still see, as doctors draw it (each eye tested alone, you looking at the centre). The pattern tells a doctor where the damage is.']};
+const CUTS={none:['Healthy','Each eye sees its whole field.'],
+ nerveR:['Right optic nerve','The right eye is blind; the left eye still sees everything. Causes: injury, glaucoma, optic neuritis.'],
+ chiasm:['Middle of the chiasm','Both outer halves are lost (bitemporal hemianopia): only the crossing fibres are cut. Often a pituitary tumour pressing up from below.'],
+ tractR:['Right optic tract','The left half of the world is lost in both eyes (left homonymous hemianopia).'],
+ meyerR:["Right Meyer's loop",'The upper left quarter is lost in both eyes ("pie in the sky"), from damage in the right temporal lobe.'],
+ cortexR:['Right visual cortex','The left half is lost in both eyes, but the centre is often spared, because the back tip of the cortex has a second blood supply. Usually a stroke.']};
+async function vlMode(m){if(VL.mode===m&&SG.root)return;VL.mode=m;const my=++VL.gen||(VL.gen=1);
+  $('vlSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===m)));
+  fxCap(null);$('vlTitle').textContent=VL_INFO[m][0];$('vlText').textContent=VL_INFO[m][1];$('vlNow').textContent='';$('sgPad').hidden=true;
+  sgReset();sgFig(null);sgEyesHome();st.spot=null;
+  await vlSys(m==='follow'?'musc':'nerv');if(my!==VL.gen||!VL.on)return;
+  sgReset();sgAnchors();
+  if(m==='follow')st.fxOnly=p=>p.sys!=='musc'||EYE_M_RE.test(p.name);else st.fxOnly=p=>p.sys!=='nerv'||sgHead(p);apply();
+  const C=$('vlCtl');C.innerHTML='';const btn=(t,f,cls)=>{const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.textContent=t;b.onclick=f;C.append(b);return b;};
+  if(m==='blind'){btn('Start the test',()=>bsOpen(),'primary');sgSpot(sgParts(/optic disc|retina/i));sgGlow(sgParts(/optic disc/i),'#ff5a3a',.8);sgGlow(sgParts(/optic nerve/i),'#e8c77a',.3);
+    const A=sgAnchors();sgFit([A.E[-1].clone().add(new V3(-.02,-.02,0)),A.E[1].clone().add(new V3(.02,.02,0)),A.ON[1]],.9,.25,.9);sgFig(figRetina(true));
+    sgLab('optic disc: the blind spot',A.back[-1].clone().add(new V3(-.006,.01,-.004)),.0036,'#ff8f7a','r');}
+  else if(m==='pupil')vlPupil(btn);
+  else if(m==='follow')vlFollow(btn);
+  else if(m==='cut')vlCut(btn);}
+/* pupils: light into one eye → retina → optic nerve → both tracts → pretectal area → both Edinger–Westphal nuclei → oculomotor
+   nerves → ciliary ganglia → both irises. Slowed down 8 times so you can follow it. */
+function vlPupil(btn){const A=sgAnchors(),P=[];sgSpot(sgParts(/optic nerve|optic chiasm|optic tract|pretectal|superior colliculus$|ciliary ganglion|oculomotor/i));
+  sgFit([A.E[-1],A.E[1],A.SC[-1],A.SC[1]],.45,.55,1);
+  const aff=(e,h)=>new THREE.CatmullRomCurve3([A.back[e],A.ON[e],A.CH.clone().add(new V3(e*.002,0,0)),A.OT[h],A.PT[h]]);
+  const eff=s=>new THREE.CatmullRomCurve3([A.PT[s>0?1:-1].clone().lerp(A.EW,.6),A.EW.clone().add(new V3(s*.0015,0,0)),A.EW.clone().add(new V3(s*.006,-.012,.015)),A.CH.clone().add(new V3(s*.016,-.005,0)),A.ON[s].clone().add(new V3(0,-.003,0)),A.CG[s],A.front[s]]);
+  const AF={},EF={};for(const e of [-1,1])for(const h of [-1,1]){AF[e+','+h]=aff(e,h);sgTube(AF[e+','+h],SG_YEL,.0006,.35);}
+  for(const s of [-1,1]){EF[s]=eff(s);sgTube(EF[s],SG_GREEN,.0006,.4);}
+  sgLab('pretectal area',A.PT[-1].clone().add(new V3(-.01,.01,0)),.0034,SG_YEL,'r');sgLab('oculomotor nerve',A.CH.clone().add(new V3(.03,-.006,.01)),.0034,SG_GREEN,'l');sgLab('ciliary ganglion',A.CG[1].clone().add(new V3(.012,.006,0)),.0034,SG_GREEN,'l');
+  const cut=new THREE.Mesh(new THREE.TorusGeometry(.0035,.0007,6,20),sgX('#ff4d4d'));sgAdd(cut);cut.position.copy(A.ON[1]);cut.visible=false;
+  const dots=[0,1,2,3].map(()=>sgDot(SG_YEL,.0015)),gd=[0,1].map(()=>sgDot(SG_GREEN,.0015));const beam=new THREE.Mesh(new THREE.CylinderGeometry(.003,.009,.06,16,1,true),sgX('#fff6c0',{opacity:0,side:THREE.DoubleSide}));sgAdd(beam);beam.rotation.x=Math.PI/2;
+  const shine=e=>{VL.flash={e,t:0};beam.position.copy(A.front[e]).add(new V3(0,0,.032));};
+  btn('Light in left eye',()=>shine(1),'primary');btn('Light in right eye',()=>shine(-1),'primary');
+  const room=document.createElement('label');room.className='vlroom';room.innerHTML='Room <input type="range" min="0" max="1" step="0.01" aria-label="Room light, dark to bright"> <span></span>';$('vlCtl').append(room);
+  const ri=room.querySelector('input');ri.value=VL.room;const rs=room.querySelector('span');ri.oninput=()=>{VL.room=+ri.value;};
+  const cb=btn('Damage the left optic nerve: off',()=>{VL.cutL=!VL.cutL;cb.textContent='Damage the left optic nerve: '+(VL.cutL?'on':'off');cb.setAttribute('aria-pressed',String(VL.cutL));},'');cb.setAttribute('aria-pressed',String(VL.cutL));
+  const p=new V3();VL.pr={L:3.5,R:3.5};
+  SG.tick=(t,dt)=>{cut.visible=VL.cutL;rs.textContent=VL.room<.33?'dim':VL.room<.66?'normal':'bright';
+    const base=7-4.6*VL.room;let tgt=base;const F=VL.flash;let msg='';
+    dots.forEach(d=>d.visible=false);gd.forEach(d=>d.visible=false);beam.material.opacity=0;
+    if(F){F.t+=dt;const T=F.t,blocked=VL.cutL&&F.e===1;beam.material.opacity=T<4.5?.35:Math.max(0,.35-(T-4.5));
+      // 0–1.2 s: to the midbrain (both sides); 1.2–2.4 s: back out to both eyes; then both pupils tighten (slowed 8×: really about 0.2 s, then about 1 s to shrink)
+      const u=T/1.2;if(u<1){[-1,1].forEach((h,i)=>{const c=AF[F.e+','+h],uu=blocked?Math.min(u,.28):u;c.getPointAt(uu,p);dots[i].position.copy(p);dots[i].visible=true;});}
+      else if(!blocked&&T<2.4){[-1,1].forEach((s,i)=>{EF[s].getPointAt((T-1.2)/1.2,p);gd[i].position.copy(p);gd[i].visible=true;});}
+      if(!blocked&&T>2.2&&T<6)tgt=Math.min(base,2.2);
+      msg=blocked?'The light reaches the damaged nerve and stops: neither pupil shrinks.':T<1.2?'Signal from the lit eye to the pretectal area on both sides':T<2.4?'Both oculomotor nerves carry the command to the ciliary ganglia':T<6?'Both pupils tighten, the lit eye and the other one':'';
+      if(T>7.5)VL.flash=null;}
+    for(const k of ['L','R']){const sp=VL.pr[k]>tgt?3.2:.9;VL.pr[k]+=(tgt-VL.pr[k])*Math.min(1,dt*sp);}
+    sgPupil(VL.pr.L,1);sgPupil(VL.pr.R,-1);
+    $('vlNow').textContent=`Pupils: left ${VL.pr.L.toFixed(1)} mm · right ${VL.pr.R.toFixed(1)} mm${msg?' · '+msg:''}`;fxCap(msg||null);};}
+/* eyes that follow: a finger or the mouse over the picture is the target; the six muscles of each eye light up by how hard they pull */
+const EYE_NERVE={lateral:'abducens nerve (VI)',sup_obl:'trochlear nerve (IV)'};
+function vlFollow(btn){const A=sgAnchors(),eyes=eyeParts();sgFit([A.E[-1].clone().add(new V3(-.03,-.03,-.03)),A.E[1].clone().add(new V3(.03,.03,.02))],-.32,.2,1.05);
+  const M={};for(const s of [-1,1]){M[s]={};const nm=s<0?'right':'left';
+    for(const [k,re] of [['LR','lateral rectus$'],['MR','medial rectus$'],['SR','superior rectus$'],['IR','inferior rectus$'],['SO','superior oblique$'],['IO','inferior oblique$']])M[s][k]=bodyParts.filter(p=>inScene.has(p)&&new RegExp('^'+nm+' '+re,'i').test(p.name));}
+  const NAME={LR:'lateral rectus',MR:'medial rectus',SR:'superior rectus',IR:'inferior rectus',SO:'superior oblique',IO:'inferior oblique'},COL={LR:'#ff7a5a',MR:'#ffd24a',SR:'#6dffa8',IR:'#5ab4ff',SO:'#c77dff',IO:'#ff9fe0'};
+  for(const k in NAME){const l=M[-1][k];if(l.length){const c=sgCtr(l),d=c.clone().sub(A.E[-1]).setZ(0);d.normalize();sgLab(NAME[k],c.clone().addScaledVector(d,.016).add(new V3(0,0,.012)),.0028,COL[k],d.x<0?'l':d.x>0?'r':undefined);}}
+  sgSpot([...Object.values(M[-1]).flat(),...Object.values(M[1]).flat()]);
+  const pad=$('sgPad');pad.hidden=false;VL.gaze=null;VL.auto=true;VL.autoT=0;
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+  pad.onpointermove=pad.onpointerdown=e=>{const r=pad.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(ndc,camera);const eyeW=A.E[-1].clone().lerp(A.E[1],.5).applyMatrix4(bodyRoot.matrixWorld),d=camera.position.distanceTo(eyeW)*.45;
+    VL.gaze=bodyRoot.worldToLocal(ray.ray.at(d,new V3()));VL.auto=false;VL.autoT=0;};
+  pad.onpointerleave=()=>{VL.autoT=0;};
+  btn('Trace the H (doctor\'s test)',()=>{VL.auto=true;VL.autoT=0;VL.gaze=null;},'primary');
+  sgFig(figH());
+  SG.tick=(t,dt)=>{VL.autoT+=dt;if(!VL.auto&&VL.autoT>6)VL.auto=true;
+    let tgt=VL.gaze;const mid=A.E[-1].clone().lerp(A.E[1],.5);
+    if(VL.auto||!tgt){const H=[[0,0],[-1,0],[-1,1],[-1,-1],[-1,0],[1,0],[1,1],[1,-1],[1,0],[0,0]],q=(t*.5)%(H.length-1),i=Math.floor(q),f=evSm(q-i,0,1),a=H[i],b=H[i+1];
+      const gx=a[0]+(b[0]-a[0])*f,gy=a[1]+(b[1]-a[1])*f;tgt=mid.clone().add(new V3(gx*.16,gy*.12,.3));}
+    const act={};VL.look=[0,0];
+    for(const p of eyes){const s=Math.sign(p.mesh.userData.base.elements[12]),c=s<0?A.E[-1]:A.E[1],d=tgt.clone().sub(c);if(d.z<.02)d.z=.02;
+      const yaw=THREE.MathUtils.clamp(Math.atan2(d.x,d.z),-.7,.7),pitch=THREE.MathUtils.clamp(Math.atan2(d.y,Math.hypot(d.x,d.z)),-.55,.55);sgLook(p,yaw,pitch);
+      const abd=yaw*s,a=THREE.MathUtils.clamp(abd/.35,-1,1),up=Math.max(0,pitch)/.55,dn=Math.max(0,-pitch)/.55;
+      act[s]={LR:Math.max(0,abd)/.7,MR:Math.max(0,-abd)/.7,SR:up*(.5+.5*a),IO:up*(.5-.5*a),IR:dn*(.5+.5*a),SO:dn*(.5-.5*a)};if(s<0)VL.look=[-yaw/.7,pitch/.55];}
+    for(const s of [-1,1])if(act[s])for(const k in NAME)sgGlow(M[s][k],COL[k],.08+.7*Math.min(1,act[s][k]));
+    const top=s=>act[s]?Object.entries(act[s]).sort((a,b)=>b[1]-a[1])[0]:null,nv=k=>k==='LR'?'abducens nerve (VI)':k==='SO'?'trochlear nerve (IV)':'oculomotor nerve (III)';
+    const r=top(-1),l=top(1);$('vlNow').textContent=r&&r[1]>.15?`Working hardest: right eye ${NAME[r[0]]} (${nv(r[0])}) · left eye ${NAME[l[0]]} (${nv(l[0])})`:'Looking straight ahead: all six muscles hold the eye steady';};}
+// the H chart: where each muscle moves the right eye (as you face the person), with a dot where the eyes look now
+function figH(){return (x,t,w,h)=>{T_(x,"The doctor's H test (right eye)",w/2,28,25,'#fff','center','600');
+  const cx=w/2,cy=h/2+18,sx=165,sy=110,L=VL.look||[0,0];x.strokeStyle='#55636b';x.lineWidth=6;x.beginPath();x.moveTo(cx-sx,cy-sy);x.lineTo(cx-sx,cy+sy);x.moveTo(cx+sx,cy-sy);x.lineTo(cx+sx,cy+sy);x.moveTo(cx-sx,cy);x.lineTo(cx+sx,cy);x.stroke();
+  // the person's right eye looking to THEIR right moves toward the viewer's left
+  const lab=[[cx-sx,cy,'lateral rectus (VI)','#ff7a5a','r'],[cx+sx,cy,'medial rectus','#ffd24a','l'],[cx-sx,cy-sy,'superior rectus','#6dffa8','r'],[cx-sx,cy+sy,'inferior rectus','#5ab4ff','r'],[cx+sx,cy-sy,'inferior oblique','#ff9fe0','l'],[cx+sx,cy+sy,'superior oblique (IV)','#c77dff','l']];
+  lab.forEach(([px,py,tx,c,al])=>{x.fillStyle=c;x.beginPath();x.arc(px,py,9,0,7);x.fill();T_(x,tx,al==='r'?px-16:px+16,py,19,c,al==='r'?'right':'left','600');});
+  const gx=cx-L[0]*sx,gy=cy-L[1]*sy;x.fillStyle='#fff';x.beginPath();x.arc(gx,gy,12,0,7);x.fill();x.strokeStyle='#ffe066';x.lineWidth=3;x.stroke();
+  T_(x,'out',cx-sx-12,cy+sy+30,17,'#9fb0bb','center');T_(x,'toward the nose',cx+sx+12,cy+sy+30,17,'#9fb0bb','center');};}
+/* cut the path: a red ring marks the cut on the body; dots that would cross it stop there; the figure shows each eye's field */
+function vlCut(btn){const A=sgAnchors(),R=sgRoutes();sgFit([A.E[-1],A.E[1],A.OC[-1],A.OC[1]],.2,1.1,1);
+  sgSpot([]);const ring=new THREE.Mesh(new THREE.TorusGeometry(.005,.0009,6,24),sgX('#ff4d4d'));sgAdd(ring);ring.renderOrder=26;
+  const where={none:null,nerveR:A.ON[-1],chiasm:A.CH,tractR:A.OT[-1],meyerR:R.find(r=>r.up&&r.h<0).sp[90],cortexR:A.OC[-1]};
+  const blocks={none:()=>false,nerveR:r=>r.e<0,chiasm:r=>r.cross,tractR:r=>r.h<0,meyerR:r=>r.h<0&&r.up,cortexR:r=>r.h<0};
+  const stopAt=r=>{const b=blocks[VL.cut](r);if(!b)return 1;const P=where[VL.cut];let bi=0,bd=1e9;r.sp.forEach((q,i)=>{const d=q.distanceTo(P);if(d<bd){bd=d;bi=i;}});return bi/120;};
+  const run=sgRun(()=>true,{n:2,sp:.18,stop:r=>r.stopU});
+  const sel=document.createElement('div');sel.className='vlcuts';sel.innerHTML=Object.entries(CUTS).map(([k,v])=>`<button class="btn" data-k="${k}" aria-pressed="${k===VL.cut}">${v[0]}</button>`).join('');$('vlCtl').append(sel);
+  const set=k=>{VL.cut=k;R.forEach(r=>r.stopU=stopAt(r));sel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));const P=where[k];ring.visible=!!P;if(P){ring.position.copy(P);}
+    $('vlNow').textContent=CUTS[k][1];sgGlow([...FXS.glow],'#000',0);sgClearGlow();
+    const re={nerveR:/optic nerve/i,chiasm:/optic chiasm/i,tractR:/optic tract/i,meyerR:/optic radiation/i,cortexR:/occipital|cuneus|lingual/i}[k];
+    if(re){const l=sgParts(re).filter(p=>k==='chiasm'||sgCtr([p]).x<A.CH.x);sgGlow(l,'#ff4d4d',.5);}};
+  sel.onclick=e=>{const b=e.target.closest('button');if(b)set(b.dataset.k);};set(VL.cut);
+  sgFig(figFields());
+  SG.tick=t=>{run(t);ring.lookAt(camera.position);ring.scale.setScalar(1+.15*Math.sin(t*5));};}
+// each eye's field as a circle with a small scene inside; the lost part is dark
+function figFields(){return (x,t,w,h)=>{const k=VL.cut;T_(x,'What each eye still sees: '+CUTS[k][0],w/2,28,23,'#fff','center','600');
+  const R=118,cy=h/2+24;[[w/2-150,'left eye',1],[w/2+150,'right eye',-1]].forEach(([cx,lab,e])=>{x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
+    const g=x.createLinearGradient(0,cy-R,0,cy+R);g.addColorStop(0,'#6fb8ff');g.addColorStop(.55,'#bfe4ff');g.addColorStop(.56,'#5fae5a');g.addColorStop(1,'#3d8a3e');x.fillStyle=g;x.fillRect(cx-R,cy-R,2*R,2*R);
+    x.fillStyle='#ffe066';x.beginPath();x.arc(cx-70,cy-62,16,0,7);x.fill();x.fillStyle='#c7684a';x.fillRect(cx-86,cy+4,52,40);x.fillStyle='#7a3a2a';x.beginPath();x.moveTo(cx-94,cy+6);x.lineTo(cx-60,cy-22);x.lineTo(cx-26,cy+6);x.fill();
+    sgTree(x,cx+62,cy+44,74,false);x.strokeStyle='#223';x.lineWidth=3;x.beginPath();x.moveTo(cx+40,cy-70);x.quadraticCurveTo(cx+50,cy-80,cx+60,cy-70);x.quadraticCurveTo(cx+70,cy-80,cx+80,cy-70);x.stroke();
+    x.fillStyle='rgba(12,14,16,.93)';const half=s=>x.fillRect(s<0?cx-R:cx,cy-R,R,2*R),quad=()=>x.fillRect(cx-R,cy-R,R,R);
+    if(k==='nerveR'&&e<0)x.fillRect(cx-R,cy-R,2*R,2*R);
+    if(k==='chiasm')half(e>0?-1:1);   // the outer half of each eye
+    if(k==='tractR')half(-1);if(k==='meyerR')quad();
+    if(k==='cortexR'){x.beginPath();x.rect(cx-R,cy-R,R,2*R);x.arc(cx,cy,24,0,7);x.fill('evenodd');}
+    x.restore();x.strokeStyle='#c9d3dc';x.lineWidth=3;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();x.strokeStyle='#ff4d4d';x.lineWidth=3;x.beginPath();x.moveTo(cx-8,cy);x.lineTo(cx+8,cy);x.moveTo(cx,cy-8);x.lineTo(cx,cy+8);x.stroke();
+    T_(x,lab,cx,cy+R+24,19,'#c9d3dc','center','600');});};}
+/* the blind-spot test: a white page with a cross and a dot; with "fill in" the dot sits on stripes, which the brain carries across */
+const BS={eye:'right',fill:false};
+function bsOpen(){$('sgBS').hidden=false;document.body.classList.add('bsopen');bsDraw();$('bsClose').focus();}
+function bsClose(){$('sgBS').hidden=true;document.body.classList.remove('bsopen');}
+function bsDraw(){const R=BS.eye==='right',cv=$('bsCv'),d=Math.min(2,devicePixelRatio||1),gapC=Math.min($('sgBS').clientWidth*.72,560);
+  // the words first: they set the height of the bar, and so the height of the picture (measuring before them squashed the dot)
+  $('bsHow').textContent=`Close or cover your ${R?'left':'right'} eye. With your ${R?'right':'left'} eye, stare at the + and don't look at the dot. Start close to the screen and slowly move back (or forward): at about ${Math.round(gapC*3.7/38)} cm (a little under 4 times the gap) the ${BS.fill?'red dot vanishes and the blue stripes run straight through where it was: your brain filled the gap in':'dot vanishes. Its light is falling on your optic disc'}.`;
+  $('bsEye').textContent=R?'Test my left eye instead':'Test my right eye instead';$('bsFill').textContent=BS.fill?'Plain dot':'Fill-in test';
+  const r=cv.getBoundingClientRect();cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
+  const x=cv.getContext('2d'),w=cv.width,h=cv.height,gap=gapC*d,cx=w/2-(R?1:-1)*gap/2,dx=w/2+(R?1:-1)*gap/2,y=h/2;
+  x.fillStyle='#fff';x.fillRect(0,0,w,h);
+  if(BS.fill){const sw=Math.max(40*d,Math.min(90*d,Math.min(dx,w-dx)-8*d));x.fillStyle='#2a7de1';for(let k=-12;k<=12;k++)x.fillRect(dx-sw,y+k*12*d,2*sw,5*d);}   // the stripes stay on screen on a phone
+  x.fillStyle='#111';x.font=`700 ${44*d}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('+',cx,y);
+  x.fillStyle=BS.fill?'#e0322b':'#111';x.beginPath();x.arc(dx,y,(BS.fill?14:18)*d,0,7);x.fill();}
+
+// the eye's card (any part of the eye or its pathway, and the Evolution eye stop) links to the Vision lab
+function sgCardLab(s){const b=$('cardLab');let on=false;
+  if(s&&s.part)on=/eye|retina|optic|rectus$|oblique$|lens|cornea|iris|pupil|sclera|geniculate|occipital/i.test(s.part.name)&&!/rectus (femoris|abdominis|capitis)|external oblique|internal oblique|oblique (head|part|arytenoid)/i.test(s.part.name);
+  else if(s&&s.evo!=null){const E=PACKS.get('evolution');on=!!(E&&E.eras&&E.eras[s.evo]&&E.eras[s.evo].id==='eye');}
+  b.hidden=!on;}
+$('cardLab').onclick=()=>vlOpen($('cardLab').dataset.m||null);
+$('lLab').onclick=()=>{endLesson('keep');vlOpen('blind');};
+$('vlSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vlMode(b.dataset.v);});
+$('vlX').onclick=vlClose;
+$('vlMin').onclick=e=>{e.stopPropagation();const c=$('vlab').classList.toggle('collapsed');$('vlMin').setAttribute('aria-expanded',String(!c));VOFF.t=coverNow();};
+$('vlab').addEventListener('click',e=>{if($('vlab').classList.contains('collapsed')&&!e.target.closest('#vlX')){$('vlab').classList.remove('collapsed');$('vlMin').setAttribute('aria-expanded','true');}});
+{const pad=document.createElement('div');pad.id='sgPad';pad.className='sgpad';pad.hidden=true;pad.setAttribute('aria-hidden','true');renderer.domElement.after(pad);}
+$('bsClose').onclick=bsClose;$('bsEye').onclick=()=>{BS.eye=BS.eye==='right'?'left':'right';bsDraw();};$('bsFill').onclick=()=>{BS.fill=!BS.fill;bsDraw();};
+addEventListener('resize',()=>{if(!$('sgBS').hidden)bsDraw();});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('sgBS').hidden){e.stopImmediatePropagation();bsClose();}else if(VL.on&&!tabOpen&&!openMenu){vlClose();}}},true);
+
 function fxStart(les){fxEnd();if(!les.fx||!FX[les.fx])return;FXS.on=true;FXS.les=les;FXS.kind=les.fx;FXS.sex=st.sex;FXS.t=0;FXS.objs={};FXS.glow=new Set();FXS.capHold=0;
   FXS.root=new THREE.Group();bodyRoot.add(FXS.root);FX[les.fx].start();}
 function fxEnd(){$('fxCap').hidden=true;if(!FXS.on)return;FXS.on=false;
-  FXS.root.traverse(m=>{if(m.geometry&&m.geometry!==FXS.objs.dotG&&!m.userData.noDispose)m.geometry.dispose();if(m.material)m.material.dispose();});if(FXS.objs.dotG)FXS.objs.dotG.dispose();bodyRoot.remove(FXS.root);FXS.root=null;
+  if(FXS.objs.undo){const u=FXS.objs.undo.slice().reverse();FXS.objs.undo=null;for(const f of u)try{f();}catch(e){console.warn(e);}}
+  FXS.root.traverse(m=>{if(m.geometry&&m.geometry!==FXS.objs.dotG&&!m.userData.noDispose)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose();}});if(FXS.objs.dotG)FXS.objs.dotG.dispose();bodyRoot.remove(FXS.root);FXS.root=null;
   for(const p of FXS.glow){p.mat.emissive.set(0);useMat(p);}FXS.glow=new Set();
   U.uPoseOn.value=0;setPose();setBob(0);if(FXS.prev.speed!==undefined){phys.speed=FXS.prev.speed;delete FXS.prev.speed;}
   if(FXS.cut){FXS.cut=false;$('slice').value='off';$('slice').dispatchEvent(new Event('change'));}
