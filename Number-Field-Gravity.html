@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Field — gravity</title>
+<style>
+  :root { --ink:#05060a; --line:#1a1a24; --dim:#6e6a60; --warm:#e8a87c; --cool:#9fd8ff;
+          --panel:#080910; --mono:ui-monospace,Menlo,Consolas,monospace; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--ink); color:#cfc9bd; overflow:hidden; }
+  body { font-family:"Iowan Old Style",Palatino,Georgia,serif; display:flex; flex-direction:row; }
+  #stage { position:relative; flex:1 1 auto; min-width:0; height:100%; }
+  canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
+  canvas:active { cursor:grabbing; }
+  #hud { position:absolute; left:16px; top:14px; pointer-events:none;
+         font-family:var(--mono); font-size:11.5px; line-height:1.75; color:#7d7768; }
+  #hud b { color:var(--warm); font-weight:400; }
+
+  /* the panel: a column on the right at desk width, a sheet at the bottom on a phone */
+  #panel { flex:0 0 272px; height:100%; overflow-y:auto; overscroll-behavior:contain;
+           background:var(--panel); border-left:1px solid var(--line);
+           font-family:var(--mono); font-size:11px; }
+  #panel.hidden { display:none; }
+  .sheet-head { position:sticky; top:0; z-index:2; background:var(--panel);
+                border-bottom:1px solid var(--line); padding:9px 12px;
+                display:flex; align-items:center; justify-content:space-between; color:#8d8678; }
+  .sheet-head .grab { display:none; }
+
+  .sect { border-bottom:1px solid #12131c; }
+  .sect > summary { list-style:none; cursor:pointer; padding:9px 12px; color:#6d6759;
+                    display:flex; align-items:center; gap:7px; }
+  .sect > summary::-webkit-details-marker { display:none; }
+  .sect > summary::before { content:"›"; color:#3e3a33; transition:transform .15s; }
+  .sect[open] > summary::before { transform:rotate(90deg); }
+  .sect > summary:hover { color:#b3aa99; }
+  .body { padding:2px 12px 12px; display:flex; flex-direction:column; gap:7px; }
+
+  .row { display:flex; align-items:center; gap:6px; color:#9a9385; }
+  .row.rule { gap:4px; }
+  .spread { justify-content:space-between; }
+  select, input[type=number] { background:#10111a; color:#cfc9bd; border:1px solid #262735;
+    font-family:inherit; font-size:11px; padding:3px 4px; border-radius:2px; min-width:0; }
+  .row.rule select { flex:1 1 auto; }
+  input[type=number] { width:46px; flex:0 0 auto; }
+  input[type=range] { flex:1 1 auto; width:auto; min-width:70px; accent-color:var(--warm); }
+  input[type=checkbox] { accent-color:var(--warm); flex:0 0 auto; }
+  label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+  button { background:transparent; color:#d8cfc0; border:1px solid #34302a; font-family:inherit;
+           font-size:11px; padding:6px 12px; border-radius:2px; cursor:pointer; }
+  button:hover { border-color:var(--warm); color:#fff; }
+  button:focus-visible, summary:focus-visible, select:focus-visible,
+  input:focus-visible { outline:1px solid var(--warm); outline-offset:2px; }
+  .tag { color:#4e4a43; font-size:10px; flex:0 0 auto; }
+  .val { color:var(--warm); flex:0 0 34px; text-align:right; }
+  .note { color:#4e4a43; font-size:10px; line-height:1.5; }
+  .x { border:0; color:#4e4a43; padding:2px 5px; font-size:13px; line-height:1; }
+  .x:hover { color:var(--warm); }
+
+  #worlds { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  #worlds button { padding:6px 4px; font-size:10.5px; color:#9a9385; border-color:#22232e; }
+  #worlds button.on { color:#0a0b10; background:var(--warm); border-color:var(--warm); }
+
+  #open { position:absolute; right:14px; top:12px; z-index:3; background:rgba(8,9,16,.82);
+          font-family:var(--mono); backdrop-filter:blur(3px); }
+
+  @media (max-width:780px) {
+    body { flex-direction:column; }
+    #stage { flex:1 1 auto; }
+    #panel { position:fixed; left:0; right:0; bottom:0; height:auto; max-height:62vh; flex:none;
+             border-left:0; border-top:1px solid var(--line); box-shadow:0 -18px 40px rgba(0,0,0,.55);
+             animation:rise .18s ease-out; }
+    .sheet-head { padding:11px 14px; }
+    .sheet-head .grab { display:block; position:absolute; left:50%; top:5px; width:34px; height:3px;
+                        margin-left:-17px; border-radius:2px; background:#2a2b38; }
+    #open { right:auto; left:50%; top:auto; bottom:16px; transform:translateX(-50%); padding:9px 20px; }
+    .body { gap:11px; }
+    button { padding:8px 12px; }
+  }
+  @keyframes rise { from { transform:translateY(14px); opacity:0 } to { transform:none; opacity:1 } }
+  @media (prefers-reduced-motion:reduce) { #panel { animation:none } .sect > summary::before { transition:none } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    density &nbsp;<b id="h-den">—</b><br>
+    mean rules&nbsp;<b id="h-score">—</b><br>
+    scale &nbsp;&nbsp;&nbsp;<b id="h-scale">—</b><br>
+    center n &nbsp;<b id="h-n">—</b><br>
+    bodies &nbsp;&nbsp;<b id="h-bodies">—</b>
+  </div>
+  <button id="open">controls</button>
+</div>
+
+<aside id="panel">
+  <div class="sheet-head"><span class="grab"></span>controls<button class="x" id="close" title="hide">×</button></div>
+
+  <details class="sect" open>
+    <summary>worlds</summary>
+    <div class="body">
+      <div id="worlds"></div>
+      <div class="note">A world sets every dial below. Turn any of them afterward.</div>
+    </div>
+  </details>
+
+  <details class="sect" open>
+    <summary>rules</summary>
+    <div class="body">
+      <div id="rules"></div>
+      <div class="row spread">
+        <button id="addrule">add rule</button>
+        <span class="tag" id="rulecount"></span>
+      </div>
+    </div>
+  </details>
+
+  <details class="sect" open>
+    <summary>field</summary>
+    <div class="body">
+      <div class="row">combine
+        <select id="combine"><option value="any">any</option><option value="all">all</option><option value="one">one</option></select>
+      </div>
+      <div class="row">numbering
+        <select id="address">
+          <option value="ulam">ulam spiral</option>
+          <option value="rows">rows</option>
+          <option value="cantor">cantor</option>
+          <option value="radial">radial</option>
+        </select>
+      </div>
+      <div class="row"><label><input type="checkbox" id="invert"> invert</label></div>
+    </div>
+  </details>
+
+  <details class="sect" open>
+    <summary>gravity</summary>
+    <div class="body">
+      <div class="row">strength <input type="range" id="G" min="0" max="300" value="100"><span class="val" id="v-G">1.0</span></div>
+      <div class="row">falloff <input type="range" id="fall" min="30" max="350" value="200"><span class="val" id="v-fall">2.0</span></div>
+      <div class="row">reach <input type="range" id="reach" min="2" max="18" value="9"><span class="val" id="v-reach">9</span></div>
+      <div class="row">
+        <select id="sign"><option value="1">attract</option><option value="-1">repel</option></select>
+      </div>
+    </div>
+  </details>
+
+  <details class="sect" open>
+    <summary>space</summary>
+    <div class="body">
+      <div class="row">scale <input type="range" id="scale" min="1" max="16" value="1"><span class="val" id="v-scale">1</span></div>
+      <div class="row">warp <input type="range" id="warp" min="0" max="800" value="380"><span class="val" id="v-warp">3.8</span></div>
+      <div class="row">relief <input type="range" id="relief" min="0" max="400" value="180"><span class="val" id="v-relief">1.8</span></div>
+      <div class="row">curve <input type="range" id="curve" min="-100" max="100" value="0"><span class="val" id="v-curve">0.0</span></div>
+      <div class="note">Below zero the field bowls inward; above it, domes away.</div>
+    </div>
+  </details>
+
+  <details class="sect" open>
+    <summary>matter</summary>
+    <div class="body">
+      <div class="row">particles <input type="range" id="pcount" min="0" max="1400" value="600"><span class="val" id="v-pcount">600</span></div>
+      <div class="row">drag <input type="range" id="damp" min="80" max="99" value="94"><span class="val" id="v-damp">.94</span></div>
+      <div class="row">pull <input type="range" id="sing" min="0" max="400" value="120"><span class="val" id="v-sing">1.2</span></div>
+      <div class="row"><label><input type="checkbox" id="labels" checked> name the nodes</label></div>
+    </div>
+  </details>
+
+  <details class="sect" open>
+    <summary>picture</summary>
+    <div class="body">
+      <div class="row"><button id="shuffle">shuffle rules</button></div>
+      <div class="row"><button id="snap">save png</button></div>
+      <div class="note">Drag the field to turn it, scroll to move in. H hides this panel.</div>
+    </div>
+  </details>
+</aside>
+
+<script>/* worldfield.js — number rules as terrain.
+   Rule objects use the same shape as Number Field, so they copy across unchanged:
+   { on:true, type:"div", k:7, r:0, txt:"" }
+   Works as an ES module, a <script> tag (global WorldField), or in Node. */
+
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.WorldField = api;
+})(typeof self !== "undefined" ? self : this, function () {
+"use strict";
+
+/* ---------------- number predicates ---------------- */
+
+const SIEVE_MAX = 1 << 21;
+let SIEVE = null;
+function buildSieve() {
+  SIEVE = new Uint8Array(SIEVE_MAX);
+  SIEVE[0] = SIEVE[1] = 1;
+  for (let i = 2; i * i < SIEVE_MAX; i++) if (!SIEVE[i]) for (let j = i * i; j < SIEVE_MAX; j += i) SIEVE[j] = 1;
+}
+function isPrime(n) {
+  n = Math.abs(n);
+  if (n < 2) return false;
+  if (n < SIEVE_MAX) { if (!SIEVE) buildSieve(); return SIEVE[n] === 0; }
+  if (n % 2 === 0) return false;
+  for (let i = 3; i * i <= n; i += 2) if (n % i === 0) return false;
+  return true;
+}
+function digitalRoot(n) { n = Math.abs(n); if (n === 0) return 0; const r = n % 9; return r === 0 ? 9 : r; }
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; }
+function lcm(a, b) { return (!a || !b) ? 0 : Math.abs(a * b) / gcd(a, b); }
+function factorize(n) {
+  n = Math.abs(n); const f = [];
+  for (let d = 2; d * d <= n; d++) while (n % d === 0) { f.push(d); n /= d; }
+  if (n > 1) f.push(n);
+  return f;
+}
+function divisors(n) {
+  n = Math.abs(n); if (n === 0) return [];
+  const d = [];
+  for (let i = 1; i * i <= n; i++) if (n % i === 0) { d.push(i); if (i !== n / i) d.push(n / i); }
+  return d.sort((a, b) => a - b);
+}
+const FIB = (function () { const s = new Set([0, 1]); let a = 0, b = 1; while (b < 1e7) { const t = a + b; a = b; b = t; s.add(b); } return s; })();
+function isTriangular(n) { n = Math.abs(n); if (n === 0) return true; const k = (Math.sqrt(8 * n + 1) - 1) / 2; return Math.abs(k - Math.round(k)) < 1e-9; }
+function isPowerOf(n, k) {
+  n = Math.abs(n); k = Math.abs(k);
+  if (k < 2 || n < 1) return false;
+  while (n % k === 0) n /= k;
+  return n === 1;
+}
+function collatzSteps(n) {
+  n = Math.abs(n); if (n < 1) return 0;
+  let s = 0;
+  while (n !== 1 && s < 1000) { n = n % 2 ? 3 * n + 1 : n / 2; s++; }
+  return s;
+}
+function digitSum(n) { n = Math.abs(n); let s = 0; while (n > 0) { s += n % 10; n = Math.floor(n / 10); } return s; }
+function isPalindrome(n) { const s = String(Math.abs(n)); for (let i = 0, j = s.length - 1; i < j; i++, j--) if (s[i] !== s[j]) return false; return true; }
+function hasDigit(n, d) { return String(Math.abs(n)).indexOf(String(Math.abs(d) % 10)) !== -1; }
+function isSemiprime(n) { return factorize(n).length === 2; }
+function isHappy(n) {
+  n = Math.abs(n); const seen = new Set();
+  while (n !== 1 && !seen.has(n)) {
+    seen.add(n);
+    let s = 0;
+    while (n > 0) { const d = n % 10; s += d * d; n = Math.floor(n / 10); }
+    n = s;
+  }
+  return n === 1;
+}
+function sigma(n) { return divisors(n).reduce((a, b) => a + b, 0); }
+
+/* ---------------- rules ---------------- */
+
+function listSet(rule) {
+  if (rule._src !== rule.txt) {
+    rule._src = rule.txt;
+    rule._set = new Set();
+    const parts = String(rule.txt || "").split(/[^0-9-]+/);
+    for (const p of parts) { const v = parseInt(p, 10); if (!isNaN(v)) rule._set.add(v); }
+  }
+  return rule._set;
+}
+
+function ruleHit(rule, n) {
+  if (!rule || !rule.on || n === null || n === undefined) return false;
+  const k = rule.k;
+  switch (rule.type) {
+    case "div":      return k !== 0 && n % k === 0;
+    case "mod":      return k !== 0 && ((n % k) + Math.abs(k)) % Math.abs(k) === ((rule.r % k) + Math.abs(k)) % Math.abs(k);
+    case "root":     return digitalRoot(n) === rule.r;
+    case "prime":    return isPrime(n);
+    case "square":   { const a = Math.abs(n), s = Math.round(Math.sqrt(a)); return a > 0 && s * s === a; }
+    case "fib":      return FIB.has(Math.abs(n));
+    case "tri":      return isTriangular(n);
+    case "power":    return isPowerOf(n, k);
+    case "collatz":  return Math.abs(n) > 0 && collatzSteps(n) >= rule.r;
+    case "divct":    return divisors(n).length >= rule.r;
+    case "palin":    return Math.abs(n) > 9 && isPalindrome(n);
+    case "dsum":     return digitSum(n) === rule.r;
+    case "hasdig":   return hasDigit(n, k);
+    case "semi":     return isSemiprime(n);
+    case "happy":    return isHappy(n);
+    case "coprime":  return k !== 0 && Math.abs(n) > 0 && gcd(n, k) === 1;
+    case "abundant": { const a = Math.abs(n); return a > 0 && sigma(a) - a > a; }
+    case "perfect":  { const a = Math.abs(n); return a > 0 && sigma(a) - a === a; }
+    case "list":     return listSet(rule).has(n);
+    default: return false;
+  }
+}
+
+const RULE_TYPES = ["div", "mod", "root", "prime", "square", "fib", "tri", "power", "collatz",
+  "divct", "palin", "dsum", "hasdig", "semi", "happy", "coprime", "abundant", "perfect", "list"];
+
+/* A field answers one question about a number: does it pass, and by how much. */
+function field(opts) {
+  opts = opts || {};
+  const f = {
+    rules: opts.rules ? opts.rules.map(r => Object.assign({ on: true, k: 1, r: 0, txt: "" }, r)) : [],
+    combine: opts.combine || "all",
+    _cache: new Map()
+  };
+
+  f.evaluate = function (n) {
+    if (f._cache.has(n)) return f._cache.get(n);
+    const hits = [];
+    let active = 0, count = 0;
+    for (const rule of f.rules) {
+      if (rule.on) active++;
+      const hit = ruleHit(rule, n);
+      hits.push(hit);
+      if (hit) count++;
+    }
+    let pass;
+    if (active === 0) pass = false;
+    else if (f.combine === "all") pass = count === active;
+    else if (f.combine === "any") pass = count > 0;
+    else pass = count === 1;
+    const out = { n, hits, count, pass, active };
+    if (f._cache.size < 250000) f._cache.set(n, out);
+    return out;
+  };
+
+  f.test = n => f.evaluate(n).pass;
+  f.score = n => f.evaluate(n).count;
+  f.flush = () => { f._cache.clear(); return f; };
+
+  /* tune(i, patch) edits one rule; tune({combine:"any"}) edits the field */
+  f.tune = function (i, patch) {
+    if (typeof i === "object") Object.assign(f, i);
+    else Object.assign(f.rules[i], patch);
+    return f.flush();
+  };
+  f.add = function (rule) { f.rules.push(Object.assign({ on: true, k: 1, r: 0, txt: "" }, rule)); return f.flush(); };
+  f.remove = function (i) { f.rules.splice(i, 1); return f.flush(); };
+
+  return f;
+}
+
+/* ---------------- addressing: how a place gets its number ---------------- */
+
+const address = {
+  /* straight rows, like the Grid view */
+  rows(cols) { cols = cols || 20; return (x, y) => y * cols + x; },
+
+  /* Ulam spiral: 1 at the origin, winding counterclockwise */
+  ulam() {
+    return function (x, y) {
+      const r = Math.max(Math.abs(x), Math.abs(y));
+      if (r === 0) return 1;
+      const m = (2 * r + 1) * (2 * r + 1);
+      if (y === -r) return m - (r - x);
+      if (x === -r) return m - 2 * r - (y + r);
+      if (y === r)  return m - 4 * r - (x + r);
+      return m - 6 * r - (r - y);
+    };
+  },
+
+  /* Cantor pairing, folded so negatives work — every cell gets a distinct number */
+  cantor() {
+    const fold = v => v >= 0 ? 2 * v : -2 * v - 1;
+    return (x, y) => { const a = fold(x), b = fold(y); return ((a + b) * (a + b + 1)) / 2 + b; };
+  },
+
+  /* rings: distance from the origin decides the number, so worlds come out radial */
+  radial(step) {
+    step = step || 1;
+    return (x, y) => Math.round(Math.sqrt(x * x + y * y) * step) + Math.abs(x + y);
+  },
+
+  /* lattice indices — feed the 5 or 6 integers of a quasicrystal cell */
+  lattice(weights) {
+    const w = weights || [1, 3, 7, 13, 23, 41];
+    return function (K) { let n = 0; for (let i = 0; i < K.length; i++) n += K[i] * (w[i] || 1); return n; };
+  },
+
+  /* anything else */
+  custom(fn) { return fn; }
+};
+
+/* ---------------- world ---------------- */
+
+function world(opts) {
+  opts = opts || {};
+  const w = {
+    field: opts.field || field({ rules: [{ on: true, type: "div", k: 7 }] }),
+    address: opts.address || address.ulam(),
+    levels: opts.levels || 0,      // 0 = flat; otherwise score maps to this many height bands
+    invert: !!opts.invert,         // swap ground and void
+    edits: new Map(),
+    _listeners: []
+  };
+
+  const key = (x, y) => x + "," + y;
+
+  w.at = function (x, y) {
+    const k = key(x, y);
+    if (w.edits.has(k)) return w.edits.get(k);
+    const n = w.address(x, y);
+    const ev = w.field.evaluate(n);
+    const solid = w.invert ? !ev.pass : ev.pass;
+    const height = w.levels ? Math.min(w.levels, ev.count) : (solid ? 1 : 0);
+    return { x, y, n, solid, height, score: ev.count, hits: ev.hits };
+  };
+
+  w.solid = (x, y) => w.at(x, y).solid;
+  w.height = (x, y) => w.at(x, y).height;
+
+  /* a rectangle of cells, ready to draw or walk */
+  w.patch = function (x0, y0, cw, ch) {
+    const cells = new Array(cw * ch);
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) cells[j * cw + i] = w.at(x0 + i, y0 + j);
+    return { x: x0, y: y0, w: cw, h: ch, cells, get: (i, j) => cells[j * cw + i] };
+  };
+
+  /* the four neighbours you can actually step onto */
+  w.neighbors = function (x, y, diagonal) {
+    const dirs = diagonal
+      ? [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
+      : [[1,0],[-1,0],[0,1],[0,-1]];
+    const out = [];
+    for (const [dx, dy] of dirs) { const c = w.at(x + dx, y + dy); if (c.solid) out.push(c); }
+    return out;
+  };
+
+  /* nearest solid cell to a point — for dropping a player in, or landing a jump */
+  w.nearestSolid = function (x, y, maxR) {
+    maxR = maxR || 24;
+    if (w.solid(x, y)) return w.at(x, y);
+    for (let r = 1; r <= maxR; r++) {
+      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (w.solid(x + dx, y + dy)) return w.at(x + dx, y + dy);
+      }
+    }
+    return null;
+  };
+
+  /* breadth-first walk, so you can ask what's reachable on foot */
+  w.reachable = function (x, y, limit) {
+    limit = limit || 500;
+    const seen = new Map(), queue = [[x, y, 0]];
+    seen.set(key(x, y), 0);
+    while (queue.length && seen.size < limit) {
+      const [cx, cy, d] = queue.shift();
+      for (const c of w.neighbors(cx, cy)) {
+        const k = key(c.x, c.y);
+        if (seen.has(k)) continue;
+        seen.set(k, d + 1);
+        queue.push([c.x, c.y, d + 1]);
+      }
+    }
+    return seen;
+  };
+
+  /* carve or fill by hand — edits survive rule changes */
+  w.set = function (x, y, solid) {
+    const base = w.at(x, y);
+    w.edits.set(key(x, y), Object.assign({}, base, { solid, height: solid ? Math.max(1, base.height) : 0 }));
+    return w.emit();
+  };
+  w.unset = function (x, y) { w.edits.delete(key(x, y)); return w.emit(); };
+  w.clearEdits = function () { w.edits.clear(); return w.emit(); };
+
+  /* turning a dial reshapes the whole world at once */
+  w.tune = function (i, patch) { w.field.tune(i, patch); return w.emit(); };
+  w.set_ = w.set;
+  w.onchange = function (fn) { w._listeners.push(fn); return w; };
+  w.emit = function () { for (const fn of w._listeners) fn(w); return w; };
+
+  w.toJSON = () => ({
+    rules: w.field.rules.map(r => ({ on: r.on, type: r.type, k: r.k, r: r.r, txt: r.txt })),
+    combine: w.field.combine, levels: w.levels, invert: w.invert
+  });
+
+  return w;
+}
+
+function fromJSON(j, addressFn) {
+  return world({
+    field: field({ rules: j.rules, combine: j.combine }),
+    address: addressFn || address.ulam(),
+    levels: j.levels, invert: j.invert
+  });
+}
+
+return {
+  field, world, address, fromJSON,
+  ruleHit, RULE_TYPES,
+  num: { isPrime, digitalRoot, gcd, lcm, factorize, divisors, isTriangular, isPowerOf,
+         collatzSteps, digitSum, isPalindrome, hasDigit, isSemiprime, isHappy, sigma, FIB }
+};
+});
+</script>
+<script>/* worldfield-physics.js — gravity for a number field.
+   Mass comes from the rules: a cell weighs as much as the number of rules it
+   passes, and void weighs nothing. Tightening the rules makes a sparse world
+   with a few heavy attractors; loosening makes a dense world with no strong
+   pull anywhere. Density and gravity end up being the same dial.
+
+   Requires worldfield.js. */
+
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.WorldFieldPhysics = api;
+})(typeof self !== "undefined" ? self : this, function () {
+"use strict";
+
+/* deterministic spread of sample points inside an aggregated block */
+const HALTON = [[0,0],[0.5,0.333],[0.25,0.667],[0.75,0.111],[0.125,0.444],[0.625,0.778],[0.375,0.222],[0.875,0.556]];
+
+function attach(world, opts) {
+  opts = opts || {};
+
+  const sim = {
+    world,
+    G: 1,            // strength
+    falloff: 2,      // 1/r^falloff — 2 is inverse square, 1 spreads much further
+    attract: 1,      // +1 pulls toward mass, -1 pushes away
+    reach: 9,        // how far mass reaches, in coarse cells
+    scale: 1,        // numbers aggregated per cell edge — 1 is micro, 16 is macro
+    samples: 6,      // samples per block when aggregating
+    coarse: 2,       // field solved at 1/coarse resolution, then interpolated
+    mass: opts.mass || (c => c.solid ? Math.max(1, c.score) : 0),
+    baked: null,
+    nodes: [],
+    holes: [],
+    stats: { density: 0, meanScore: 0, maxScore: 0, stars: 0, holes: 0, marks: 0 }
+  };
+
+  /* ---- sampling the world into a grid ---- */
+
+  function sampleCell(wx, wy, s) {
+    if (s <= 1) {
+      const c = world.at(wx, wy);
+      return { m: sim.mass(c), pass: c.solid ? 1 : 0, score: c.score };
+    }
+    const n = Math.min(sim.samples, s * s);
+    let m = 0, pass = 0, score = 0;
+    for (let k = 0; k < n; k++) {
+      const h = HALTON[k % HALTON.length];
+      const c = world.at(wx + Math.floor(h[0] * s), wy + Math.floor(h[1] * s));
+      m += sim.mass(c); pass += c.solid ? 1 : 0; score += c.score;
+    }
+    return { m: m / n, pass: pass / n, score: score / n };
+  }
+
+  /* ---- the kernel: how far one unit of mass reaches ---- */
+
+  function kernel(R, p) {
+    const size = 2 * R + 1, k = new Float32Array(size * size);
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const d = Math.sqrt(i * i + j * j);
+      k[(j + R) * size + (i + R)] = d > R ? 0 : 1 / (Math.pow(d, p) + 0.85);
+    }
+    return { k, R, size };
+  }
+
+  /* ---- bake: resolve the whole visible field once, then read it cheaply ---- */
+
+  sim.bake = function (x0, y0, w, h) {
+    const s = Math.max(1, Math.round(sim.scale));
+    const score = new Float32Array(w * h);
+    const massG = new Float32Array(w * h);
+    let passSum = 0, scoreSum = 0, maxScore = 0;
+
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const c = sampleCell((x0 + i) * s, (y0 + j) * s, s);
+      const idx = j * w + i;
+      score[idx] = c.score; massG[idx] = c.m;
+      passSum += c.pass; scoreSum += c.score;
+      if (c.score > maxScore) maxScore = c.score;
+    }
+
+    /* coarse mass */
+    const cf = Math.max(1, sim.coarse | 0);
+    const cw = Math.ceil(w / cf), ch = Math.ceil(h / cf);
+    const cm = new Float32Array(cw * ch);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      cm[Math.floor(j / cf) * cw + Math.floor(i / cf)] += massG[j * w + i];
+    }
+
+    /* scatter each source's reach into the potential grid */
+    const { k, R, size } = kernel(Math.max(1, sim.reach | 0), sim.falloff);
+    const pot = new Float32Array(cw * ch);
+    for (let cj = 0; cj < ch; cj++) for (let ci = 0; ci < cw; ci++) {
+      const m = cm[cj * cw + ci];
+      if (m <= 0.0001) continue;
+      const i0 = Math.max(0, ci - R), i1 = Math.min(cw - 1, ci + R);
+      const j0 = Math.max(0, cj - R), j1 = Math.min(ch - 1, cj + R);
+      for (let tj = j0; tj <= j1; tj++) {
+        const krow = (tj - cj + R) * size + (R - ci);
+        const prow = tj * cw;
+        for (let ti = i0; ti <= i1; ti++) pot[prow + ti] += m * k[krow + ti];
+      }
+    }
+
+    /* normalise so the dials mean the same thing at any scale */
+    let pmax = 0;
+    for (let i = 0; i < pot.length; i++) if (pot[i] > pmax) pmax = pot[i];
+    if (pmax > 0) for (let i = 0; i < pot.length; i++) pot[i] /= pmax;
+
+    /* gradient — uphill points toward mass */
+    const gx = new Float32Array(cw * ch), gy = new Float32Array(cw * ch);
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+      const l = pot[j * cw + Math.max(0, i - 1)], r = pot[j * cw + Math.min(cw - 1, i + 1)];
+      const u = pot[Math.max(0, j - 1) * cw + i], d = pot[Math.min(ch - 1, j + 1) * cw + i];
+      gx[j * cw + i] = (r - l) * 0.5; gy[j * cw + i] = (d - u) * 0.5;
+    }
+
+    sim.stats.density = passSum / (w * h);
+    sim.stats.meanScore = scoreSum / (w * h);
+    sim.stats.maxScore = maxScore;
+    sim.baked = { x0, y0, w, h, cf, cw, ch, score, mass: massG, pot, gx, gy };
+    sim.nodes = findNodes();
+    sim.holes = sim.nodes.filter(n => n.kind === "hole");
+    sim.stats.stars = sim.nodes.filter(n => n.kind === "star").length;
+    sim.stats.holes = sim.holes.length;
+    sim.stats.marks = sim.nodes.filter(n => n.kind === "mark").length;
+    return sim.baked;
+  };
+
+  /* ---- reading the baked field at any point, in cell coordinates ---- */
+
+  function lerpCoarse(arr, fx, fy) {
+    const b = sim.baked;
+    const x = Math.min(b.cw - 1.001, Math.max(0, fx / b.cf));
+    const y = Math.min(b.ch - 1.001, Math.max(0, fy / b.cf));
+    const i = x | 0, j = y | 0, tx = x - i, ty = y - j;
+    const a = arr[j * b.cw + i], c = arr[j * b.cw + i + 1];
+    const d = arr[(j + 1) * b.cw + i], e = arr[(j + 1) * b.cw + i + 1];
+    return (a * (1 - tx) + c * tx) * (1 - ty) + (d * (1 - tx) + e * tx) * ty;
+  }
+
+  sim.potentialAt = (fx, fy) => sim.baked ? lerpCoarse(sim.baked.pot, fx, fy) : 0;
+  sim.forceAt = function (fx, fy) {
+    if (!sim.baked) return [0, 0];
+    const g = sim.G * sim.attract;
+    return [lerpCoarse(sim.baked.gx, fx, fy) * g, lerpCoarse(sim.baked.gy, fx, fy) * g];
+  };
+
+  /* terrain: rule score raises the sheet, mass proximity warps it */
+  sim.heightAt = function (fx, fy, base, warp) {
+    if (!sim.baked) return 0;
+    const b = sim.baked;
+    const i = Math.min(b.w - 1, Math.max(0, Math.round(fx)));
+    const j = Math.min(b.h - 1, Math.max(0, Math.round(fy)));
+    return b.score[j * b.w + i] * (base === undefined ? 1 : base)
+         + sim.potentialAt(fx, fy) * (warp === undefined ? 1 : warp) * sim.G * sim.attract;
+  };
+
+  /* ---- bodies: the places worth naming ----
+     Two kinds. Derived bodies come from the field — a star is a peak in rule
+     score, a black hole is a peak in accumulated mass. They move when you turn
+     the dials. Marks come from the number itself — a perfect number is perfect
+     no matter what rules are loaded — so they hold still and give you fixed
+     reference points to navigate by. */
+
+  const NUM = () => (typeof WorldField !== "undefined" ? WorldField.num : null);
+
+  function namedMark(n) {
+    const num = NUM();
+    if (!num || n < 4) return null;
+    const a = Math.abs(n);
+    if (a <= 100000) {
+      const dv = num.divisors(a);
+      const sum = dv.reduce((x, y) => x + y, 0) - a;
+      if (sum === a) return { label: "perfect", rank: 5 };
+      if (dv.length >= 24) return { label: "highly composite", rank: 3 };
+    }
+    if (num.isPrime(a)) {
+      let p = a, mer = false;
+      while (p % 2 === 1 && p > 1) { if (((p + 1) & p) === 0) { mer = true; break; } break; }
+      if (mer && a > 6) return { label: "mersenne prime", rank: 4 };
+      if (num.isPrime(a + 2) || num.isPrime(a - 2)) return { label: "twin prime", rank: 1 };
+      if (num.isPalindrome(a) && a > 100) return { label: "palindromic prime", rank: 2 };
+    }
+    if (a > 10 && /^(\d)\1+$/.test(String(a))) return { label: "repunit", rank: 2 };
+    return null;
+  }
+
+  sim.nodeConfig = { starRadius: 3, holeCutoff: 0.72, maxStars: 36, maxHoles: 10, maxMarks: 22, marks: true };
+
+  function findNodes() {
+    const b = sim.baked, cfg = sim.nodeConfig, out = [];
+    const R = cfg.starRadius;
+
+    /* stars — local peaks in how many rules a place satisfies */
+    const stars = [];
+    for (let j = R; j < b.h - R; j++) for (let i = R; i < b.w - R; i++) {
+      const v = b.score[j * b.w + i];
+      if (v < Math.max(0.3, sim.stats.maxScore * 0.55)) continue;
+      let peak = true;
+      for (let dj = -R; dj <= R && peak; dj++) for (let di = -R; di <= R; di++) {
+        if (!di && !dj) continue;
+        if (b.score[(j + dj) * b.w + i + di] > v) { peak = false; break; }
+      }
+      if (peak) stars.push({ i, j, kind: "star", strength: v });
+    }
+    stars.sort((a, c) => c.strength - a.strength);
+
+    /* black holes — peaks in accumulated mass, deep enough to dominate */
+    const holes = [];
+    for (let j = 2; j < b.ch - 2; j++) for (let i = 2; i < b.cw - 2; i++) {
+      const v = b.pot[j * b.cw + i];
+      if (v < cfg.holeCutoff) continue;
+      let peak = true;
+      for (let dj = -2; dj <= 2 && peak; dj++) for (let di = -2; di <= 2; di++) {
+        if (!di && !dj) continue;
+        if (b.pot[(j + dj) * b.cw + i + di] > v) { peak = false; break; }
+      }
+      if (peak) holes.push({ i: i * b.cf, j: j * b.cf, kind: "hole", strength: v });
+    }
+    holes.sort((a, c) => c.strength - a.strength);
+
+    /* marks — landmarks that belong to the number, not to the rules */
+    const marks = [];
+    if (cfg.marks && sim.scale <= 2) {
+      const s = Math.max(1, Math.round(sim.scale));
+      for (let j = 0; j < b.h; j += 1) for (let i = 0; i < b.w; i += 1) {
+        const c = world.at((b.x0 + i) * s, (b.y0 + j) * s);
+        const m = namedMark(c.n);
+        if (m) marks.push({ i, j, kind: "mark", label: m.label, strength: m.rank, n: c.n });
+      }
+      marks.sort((a, c) => c.strength - a.strength);
+    }
+
+    const take = (arr, n) => arr.slice(0, n);
+    for (const nd of take(stars, cfg.maxStars).concat(take(holes, cfg.maxHoles), take(marks, cfg.maxMarks))) {
+      const s = Math.max(1, Math.round(sim.scale));
+      if (nd.n === undefined) nd.n = world.at((b.x0 + Math.round(nd.i)) * s, (b.y0 + Math.round(nd.j)) * s).n;
+      out.push(nd);
+    }
+    return out;
+  }
+
+  /* extra pull from black holes, with a sideways component so matter swirls
+     in instead of falling straight down the throat */
+  sim.singularity = 1.2;
+  sim.captureRadius = 1.1;
+  sim.holeForce = function (x, y) {
+    let fx = 0, fy = 0;
+    for (const h of sim.holes) {
+      const dx = h.i - x, dy = h.j - y;
+      const d2 = dx * dx + dy * dy + 1.2;
+      const g = sim.singularity * h.strength / d2;
+      fx += dx * g; fy += dy * g;
+      fx += -dy * g * 0.55; fy += dx * g * 0.55;
+    }
+    return [fx, fy];
+  };
+
+  /* ---- particles ---- */
+
+  sim.particles = [];
+  sim.spawn = function (count, seedFn) {
+    const b = sim.baked;
+    sim.particles.length = 0;
+    for (let i = 0; i < count; i++) {
+      const p = seedFn ? seedFn(i) : { x: Math.random() * (b ? b.w : 64), y: Math.random() * (b ? b.h : 64) };
+      sim.particles.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: 0, vy: 0, age: Math.random() * 200 });
+    }
+    return sim.particles;
+  };
+
+  sim.step = function (dt, damping) {
+    if (!sim.baked) return;
+    const b = sim.baked, d = damping === undefined ? 0.94 : damping;
+    for (const p of sim.particles) {
+      const [fx, fy] = sim.forceAt(p.x, p.y);
+      const [hx, hy] = sim.holes.length ? sim.holeForce(p.x, p.y) : [0, 0];
+      p.vx = (p.vx + (fx + hx) * dt) * d;
+      p.vy = (p.vy + (fy + hy) * dt) * d;
+      p.px = p.x; p.py = p.y;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.age += dt;
+      let eaten = false;
+      for (const h of sim.holes) {
+        const dx = h.i - p.x, dy = h.j - p.y;
+        if (dx * dx + dy * dy < sim.captureRadius * sim.captureRadius) {
+          h.fed = (h.fed || 0) + 1; eaten = true; break;
+        }
+      }
+      const stalled = Math.abs(p.vx) + Math.abs(p.vy) < 0.0008;
+      if (eaten || p.x < 0 || p.y < 0 || p.x > b.w || p.y > b.h || (stalled && p.age > 260)) {
+        p.x = p.px = Math.random() * b.w; p.y = p.py = Math.random() * b.h;
+        p.vx = p.vy = 0; p.age = 0;
+      }
+    }
+  };
+
+  return sim;
+}
+
+return { attach };
+});
+</script>
+<script>
+const WF = WorldField, PHY = WorldFieldPhysics;
+const GW = 88, GH = 56;
+
+const PARAMS = {
+  div:["k"], mod:["k","r"], root:["r"], power:["k"], collatz:["r"], divct:["r"],
+  dsum:["r"], hasdig:["k"], coprime:["k"], prime:[], square:[], fib:[], tri:[],
+  semi:[], happy:[], palin:[], abundant:[], perfect:[]
+};
+const TYPE_LABEL = {
+  div:"divisible by", mod:"n mod k =", root:"digital root", prime:"prime", square:"square",
+  fib:"fibonacci", tri:"triangular", power:"power of", collatz:"collatz ≥", divct:"divisors ≥",
+  palin:"palindrome", dsum:"digit sum =", hasdig:"contains digit", semi:"semiprime",
+  happy:"happy", coprime:"coprime to", abundant:"abundant", perfect:"perfect"
+};
+
+const state = {
+  rules: [
+    { on:true,  type:"div",  k:2, r:0 },
+    { on:true,  type:"prime", k:1, r:0 },
+    { on:false, type:"root", k:1, r:9 }
+  ],
+  combine:"any", address:"ulam", invert:false,
+  G:1, falloff:2, reach:9, sign:1,
+  scale:1, warp:3.8, relief:1.8, curve:0,
+  pcount:600, damp:0.94, singularity:1.2, labels:true
+};
+
+let field, world, sim;
+const heights = new Float32Array(GW * GH);
+let bakePending = true, bakeTimer = null;
+
+function addressFor(name) {
+  if (name === "rows") return WF.address.rows(64);
+  if (name === "cantor") return WF.address.cantor();
+  if (name === "radial") return WF.address.radial(3);
+  return WF.address.ulam();
+}
+
+function rebuild() {
+  field = WF.field({ rules: state.rules, combine: state.combine });
+  world = WF.world({ field, address: addressFor(state.address), invert: state.invert });
+  sim = PHY.attach(world);
+  queueBake();
+}
+
+function queueBake() {
+  bakePending = true;
+  clearTimeout(bakeTimer);
+  bakeTimer = setTimeout(bake, 70);
+}
+
+function bake() {
+  if (!sim) return;
+  sim.G = state.G; sim.falloff = state.falloff; sim.reach = state.reach;
+  sim.attract = state.sign; sim.scale = state.scale; sim.singularity = state.singularity;
+  sim.nodeConfig.marks = state.labels;
+  sim.bake(-GW / 2, -GH / 2, GW, GH);
+
+  const b = sim.baked;
+  let hmin = 1e9, hmax = -1e9;
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const h = b.score[j * GW + i] * state.relief
+            + sim.potentialAt(i, j) * state.warp * state.G * state.sign;
+    heights[j * GW + i] = h;
+    if (h < hmin) hmin = h; if (h > hmax) hmax = h;
+  }
+  hRange = [hmin, Math.max(hmax, hmin + 0.001)];
+
+  if (sim.particles.length !== state.pcount) sim.spawn(state.pcount);
+  bakePending = false;
+
+  document.getElementById("h-den").textContent = sim.stats.density.toFixed(2);
+  document.getElementById("h-score").textContent = sim.stats.meanScore.toFixed(2);
+  document.getElementById("h-scale").textContent = state.scale === 1 ? "1 (micro)" : state.scale + "×" + state.scale;
+  document.getElementById("h-n").textContent = world.at(0, 0).n;
+  document.getElementById("h-bodies").textContent =
+    sim.stats.stars + " stars · " + sim.stats.holes + " holes · " + sim.stats.marks + " marks";
+}
+let hRange = [0, 1];
+
+/* ---------------- rendering ---------------- */
+
+const cvs = document.getElementById("c"), ctx = cvs.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const r = cvs.parentElement.getBoundingClientRect();
+  W = r.width; H = r.height;
+  cvs.width = W * DPR; cvs.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener("resize", resize);
+
+let yaw = 0, pitch = 0.30, dist = 62, lx = 0, ly = 0;
+const touches = new Map();
+let pinch = 0, pinchDist = 0;
+const setDist = v => dist = Math.max(26, Math.min(120, v));
+const spread = () => {
+  const [a, b] = [...touches.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
+
+cvs.addEventListener("pointerdown", e => {
+  cvs.setPointerCapture(e.pointerId);
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  lx = e.clientX; ly = e.clientY;
+  if (touches.size === 2) { pinch = spread(); pinchDist = dist; }
+});
+const drop = e => { touches.delete(e.pointerId); pinch = 0; };
+cvs.addEventListener("pointerup", drop);
+cvs.addEventListener("pointercancel", drop);
+
+cvs.addEventListener("pointermove", e => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (touches.size >= 2) {           // two fingers move the camera in and out
+    const s = spread();
+    if (pinch > 8 && s > 8) setDist(pinchDist * (pinch / s));
+    return;
+  }
+  yaw = Math.max(-0.75, Math.min(0.75, yaw + (e.clientX - lx) * 0.004));
+  pitch = Math.max(0.06, Math.min(0.85, pitch + (e.clientY - ly) * 0.003));
+  lx = e.clientX; ly = e.clientY;
+});
+cvs.addEventListener("wheel", e => { e.preventDefault(); setDist(dist + e.deltaY * 0.05); }, { passive:false });
+
+/* curvature: negative bends space into a bowl, compressing distance toward the
+   rim so more world fits at the edge; positive domes it so the edges fall away. */
+function bend(wx, wy, wz) {
+  const K = state.curve;
+  if (!K) return [wx, wy, wz];
+  const r = Math.sqrt(wx * wx + wz * wz);
+  const s = (1 / (1 + Math.max(0, -K) * r * 0.028)) * (1 + Math.max(0, K) * r * 0.012);
+  return [wx * s, wy - K * r * r * 0.0073, wz * s];
+}
+
+function project(wx0, wy0, wz0) {
+  const bent = bend(wx0, wy0, wz0);
+  const wx = bent[0], wy = bent[1], wz = bent[2];
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const x1 = wx * cy - wz * sy, z1 = wx * sy + wz * cy;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const y2 = wy * cp - z1 * sp, z2 = wy * sp + z1 * cp;
+  const d = z2 + dist;
+  if (d < 2) return null;
+  const f = (Math.min(W, H * 1.7) * 0.95) / d;
+  return [W / 2 + x1 * f, H * 0.62 - y2 * f, d];
+}
+
+const STOPS = [[16,20,52],[30,96,150],[46,196,196],[130,214,146],[238,180,92],[240,152,176],[248,242,255]];
+function ramp(t) {
+  t = Math.max(0, Math.min(0.999, t)) * (STOPS.length - 1);
+  const i = t | 0, f = t - i, a = STOPS[i], b = STOPS[i + 1];
+  return "rgb(" + ((a[0] + (b[0]-a[0]) * f)|0) + "," + ((a[1] + (b[1]-a[1]) * f)|0) + "," + ((a[2] + (b[2]-a[2]) * f)|0) + ")";
+}
+
+function draw() {
+  ctx.fillStyle = "#05060a";
+  ctx.fillRect(0, 0, W, H);
+  if (!sim || !sim.baked) return;
+
+  const span = hRange[1] - hRange[0];
+  const rows = [];
+  for (let j = 0; j < GH; j++) {
+    const wz = j - GH / 2;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch);
+    rows.push([j, (0 * sy + wz * cy) * cp]);
+  }
+  rows.sort((a, b) => b[1] - a[1]);   // far rows first
+
+  const SEG = 3;
+  for (const [j] of rows) {
+    const pts = [];
+    for (let i = 0; i < GW; i++) {
+      const p = project(i - GW / 2, heights[j * GW + i], j - GH / 2);
+      pts.push(p);
+    }
+    // opaque skirt so near ridges hide the ones behind them
+    ctx.beginPath();
+    let started = false;
+    for (const p of pts) { if (!p) continue; if (!started) { ctx.moveTo(p[0], p[1]); started = true; } else ctx.lineTo(p[0], p[1]); }
+    if (!started) continue;
+    const last = pts[pts.length - 1], first = pts.find(Boolean);
+    if (last && first) { ctx.lineTo(last[0], H + 40); ctx.lineTo(first[0], H + 40); ctx.closePath(); }
+    ctx.fillStyle = "rgba(5,6,10,0.93)";
+    ctx.fill();
+
+    // the ridge line, coloured by height
+    for (let i = 0; i < GW - 1; i += SEG) {
+      const a = pts[i], b = pts[Math.min(GW - 1, i + SEG)];
+      if (!a || !b) continue;
+      const t = (heights[j * GW + i] - hRange[0]) / span;
+      ctx.strokeStyle = ramp(t);
+      ctx.globalAlpha = 0.35 + 0.65 * t;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // bodies
+  ctx.globalCompositeOperation = "lighter";
+  for (const nd of sim.nodes) {
+    const i = Math.round(nd.i), j = Math.round(nd.j);
+    if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+    const p = project(i - GW / 2, heights[j * GW + i] + 0.5, j - GH / 2);
+    if (!p) continue;
+    const near = Math.max(0.25, Math.min(1, 70 / p[2]));
+
+    if (nd.kind === "star") {
+      const rad = (5 + nd.strength * 4) * near;
+      const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], rad * 2.6);
+      g.addColorStop(0, "rgba(255,246,225,0.95)");
+      g.addColorStop(0.25, "rgba(255,205,140,0.40)");
+      g.addColorStop(1, "rgba(255,170,90,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p[0], p[1], rad * 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,250,240,0.85)"; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(p[0] - rad * 2, p[1]); ctx.lineTo(p[0] + rad * 2, p[1]);
+      ctx.moveTo(p[0], p[1] - rad * 2); ctx.lineTo(p[0], p[1] + rad * 2);
+      ctx.stroke();
+    } else if (nd.kind === "hole") {
+      const rad = (4 + nd.strength * 7) * near;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#000";
+      ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createRadialGradient(p[0], p[1], rad * 0.92, p[0], p[1], rad * 1.9);
+      g.addColorStop(0, "rgba(180,220,255,0.85)");
+      g.addColorStop(0.35, "rgba(120,90,220,0.35)");
+      g.addColorStop(1, "rgba(90,60,180,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p[0], p[1], rad * 1.9, 0, Math.PI * 2); ctx.fill();
+    } else if (state.labels) {
+      ctx.strokeStyle = "rgba(200,180,230,0.75)"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(p[0], p[1], 3.2 * near, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  ctx.globalCompositeOperation = "source-over";
+
+  if (state.labels) {
+    ctx.font = "10px ui-monospace, Menlo, monospace";
+    ctx.textAlign = "left";
+    for (const nd of sim.nodes) {
+      if (nd.kind !== "mark") continue;
+      const i = Math.round(nd.i), j = Math.round(nd.j);
+      if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+      const p = project(i - GW / 2, heights[j * GW + i] + 0.5, j - GH / 2);
+      if (!p || p[2] > 120) continue;
+      ctx.fillStyle = "rgba(196,178,222,0.75)";
+      ctx.fillText(nd.label + " " + nd.n, p[0] + 6, p[1] - 5);
+    }
+  }
+
+  // particles
+  if (sim.particles.length) {
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineWidth = 1;
+    for (const p of sim.particles) {
+      const h = sim.heightAt(p.x, p.y, state.relief, state.warp) + 0.4;
+      const a = project(p.x - GW / 2, h, p.y - GH / 2);
+      const b = project(p.px - GW / 2, h, p.py - GH / 2);
+      if (!a || !b) continue;
+      const sp = Math.min(1, (Math.abs(p.vx) + Math.abs(p.vy)) * 26);
+      ctx.strokeStyle = "rgba(" + (150 + 100 * sp | 0) + "," + (220 - 20 * sp | 0) + ",255," + (0.22 + 0.6 * sp) + ")";
+      ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(a[0], a[1]); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+}
+
+function frame() {
+  if (sim && sim.baked && !bakePending) sim.step(1.0, state.damp);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- controls ---------------- */
+
+const MAX_RULES = 8;   /* every rule is another pass over every cell on each bake */
+
+function buildRuleUI() {
+  const host = document.getElementById("rules");
+  host.textContent = "";
+  state.rules.forEach((rule, idx) => {
+    const row = document.createElement("div");
+    row.className = "row rule";
+
+    const on = document.createElement("input");
+    on.type = "checkbox"; on.checked = rule.on; on.title = "use this rule";
+    on.onchange = () => { rule.on = on.checked; clearWorld(); rebuild(); };
+
+    const sel = document.createElement("select");
+    for (const t of Object.keys(PARAMS)) {
+      const o = document.createElement("option");
+      o.value = t; o.textContent = TYPE_LABEL[t] || t;
+      if (t === rule.type) o.selected = true;
+      sel.appendChild(o);
+    }
+    sel.onchange = () => { rule.type = sel.value; clearWorld(); buildRuleUI(); rebuild(); };
+
+    row.append(on, sel);
+    for (const key of PARAMS[rule.type] || []) {
+      const num = document.createElement("input");
+      num.type = "number"; num.value = rule[key]; num.title = key;
+      num.onchange = () => { rule[key] = parseInt(num.value, 10) || 0; clearWorld(); rebuild(); };
+      row.appendChild(num);
+    }
+
+    const del = document.createElement("button");
+    del.className = "x"; del.textContent = "×"; del.title = "remove";
+    del.onclick = () => { state.rules.splice(idx, 1); clearWorld(); buildRuleUI(); rebuild(); };
+    row.appendChild(del);
+
+    host.appendChild(row);
+  });
+  document.getElementById("rulecount").textContent = state.rules.length + " of " + MAX_RULES;
+  document.getElementById("addrule").disabled = state.rules.length >= MAX_RULES;
+}
+
+document.getElementById("addrule").onclick = () => {
+  if (state.rules.length >= MAX_RULES) return;
+  state.rules.push({ on: true, type: "div", k: 3, r: 0 });
+  clearWorld(); buildRuleUI(); rebuild();
+};
+
+/* sliders read both ways, so loading a world can move them */
+const RANGES = [];
+function bindRange(id, key, div, fmt) {
+  const el = document.getElementById(id), out = document.getElementById("v-" + id);
+  const rec = {
+    label() { out.textContent = fmt ? fmt(state[key]) : state[key]; },
+    pull() { state[key] = div ? el.value / div : parseInt(el.value, 10); rec.label(); },
+    push() { el.value = div ? Math.round(state[key] * div) : state[key]; rec.label(); }
+  };
+  el.oninput = () => { rec.pull(); clearWorld(); queueBake(); };
+  rec.pull();
+  RANGES.push(rec);
+}
+
+function syncControls() {
+  RANGES.forEach(r => r.push());
+  document.getElementById("combine").value = state.combine;
+  document.getElementById("address").value = state.address;
+  document.getElementById("sign").value = String(state.sign);
+  document.getElementById("invert").checked = state.invert;
+  document.getElementById("labels").checked = state.labels;
+}
+
+/* ---------------- worlds ---------------- */
+
+const BASE = { combine:"any", address:"ulam", invert:false, G:1, falloff:2, reach:9, sign:1,
+               scale:1, warp:3.8, relief:1.8, curve:0, pcount:600, damp:0.94, singularity:1.2 };
+const mk = (name, s) => ({ name, s: Object.assign({}, BASE, s) });
+
+const WORLDS = [
+  mk("even weave", { rules:[{on:true,type:"div",k:2,r:0},{on:true,type:"prime",k:1,r:0}] }),
+  mk("ulam primes", { rules:[{on:true,type:"prime",k:1,r:0}],
+                      relief:3.0, warp:1.4, reach:7, G:0.8, pcount:400 }),
+  mk("primes on the six", { rules:[{on:true,type:"prime",k:1,r:0},{on:true,type:"mod",k:6,r:1}],
+                      combine:"all", relief:3.4, warp:2.0, reach:6, pcount:700 }),
+  mk("sevens", { rules:[{on:true,type:"div",k:7,r:0}],
+                      address:"radial", relief:2.4, warp:4.6, reach:11, G:1.4 }),
+  mk("root nine", { rules:[{on:true,type:"root",k:1,r:9}],
+                      address:"cantor", relief:2.0, warp:5.0, pcount:500 }),
+  mk("composite mass", { rules:[{on:true,type:"divct",k:1,r:6}],
+                      address:"rows", relief:1.2, warp:6.0, G:2.0, reach:13, pcount:900 }),
+  mk("collapse", { rules:[{on:true,type:"div",k:3,r:0},{on:true,type:"div",k:5,r:0}],
+                      combine:"all", G:3.0, falloff:1.4, reach:16, singularity:3.6,
+                      warp:6.5, curve:-0.6, damp:0.97, pcount:1100 }),
+  mk("deep field", { rules:[{on:true,type:"prime",k:1,r:0},{on:true,type:"fib",k:1,r:0}],
+                      address:"cantor", scale:12, relief:1.0, warp:3.0, pcount:800 })
+];
+
+let activeWorld = -1;
+
+function buildWorldUI() {
+  const host = document.getElementById("worlds");
+  host.textContent = "";
+  WORLDS.forEach((w, i) => {
+    const b = document.createElement("button");
+    b.textContent = w.name;
+    if (i === activeWorld) b.className = "on";
+    b.onclick = () => loadWorld(i);
+    host.appendChild(b);
+  });
+}
+
+function loadWorld(i) {
+  const s = WORLDS[i].s;
+  Object.assign(state, s, { rules: s.rules.map(r => Object.assign({}, r)) });
+  activeWorld = i;
+  syncControls(); buildRuleUI(); buildWorldUI(); rebuild();
+}
+
+/* any hand edit means you've left the preset behind */
+function clearWorld() {
+  if (activeWorld < 0) return;
+  activeWorld = -1;
+  buildWorldUI();
+}
+
+bindRange("G", "G", 100, v => v.toFixed(1));
+bindRange("fall", "falloff", 100, v => v.toFixed(1));
+bindRange("reach", "reach", 0);
+bindRange("scale", "scale", 0);
+bindRange("warp", "warp", 100, v => v.toFixed(1));
+bindRange("relief", "relief", 100, v => v.toFixed(1));
+bindRange("damp", "damp", 100, v => v.toFixed(2));
+bindRange("pcount", "pcount", 0);
+bindRange("curve", "curve", 100, v => v.toFixed(1));
+bindRange("sing", "singularity", 100, v => v.toFixed(1));
+document.getElementById("labels").onchange = e => { state.labels = e.target.checked; queueBake(); };
+
+document.getElementById("combine").onchange = e => { state.combine = e.target.value; clearWorld(); rebuild(); };
+document.getElementById("address").onchange = e => { state.address = e.target.value; clearWorld(); rebuild(); };
+document.getElementById("invert").onchange = e => { state.invert = e.target.checked; clearWorld(); rebuild(); };
+document.getElementById("sign").onchange = e => { state.sign = parseInt(e.target.value, 10); clearWorld(); queueBake(); };
+
+const SHUFFLE_POOL = ["div","mod","root","prime","square","fib","tri","divct","dsum","semi","happy","coprime","abundant","palin"];
+document.getElementById("shuffle").onclick = () => {
+  if (!state.rules.length) state.rules.push({ on: true, type: "div", k: 2, r: 0 });
+  state.rules.forEach((r, i) => {
+    r.type = SHUFFLE_POOL[(Math.random() * SHUFFLE_POOL.length) | 0];
+    r.k = 2 + ((Math.random() * 11) | 0);
+    r.r = 1 + ((Math.random() * 9) | 0);
+    r.on = i === 0 ? true : Math.random() > 0.35;
+  });
+  clearWorld(); buildRuleUI(); rebuild();
+};
+
+document.getElementById("snap").onclick = () => {
+  const a = document.createElement("a");
+  a.download = "numberfield_" + Date.now() + ".png";
+  a.href = cvs.toDataURL("image/png");
+  a.click();
+};
+
+const panelEl = document.getElementById("panel"), openEl = document.getElementById("open");
+function setPanel(open) {
+  panelEl.classList.toggle("hidden", !open);
+  openEl.style.display = open ? "none" : "block";
+  setTimeout(resize, 30);
+}
+openEl.onclick = () => setPanel(true);
+document.getElementById("close").onclick = () => setPanel(false);
+
+window.addEventListener("keydown", e => {
+  if (e.target.matches("input, select, textarea")) return;
+  if (e.key === "h" || e.key === "H") setPanel(panelEl.classList.contains("hidden"));
+});
+
+setPanel(window.innerWidth > 780);
+resize();
+loadWorld(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

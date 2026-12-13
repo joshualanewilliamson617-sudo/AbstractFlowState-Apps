@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MHD Pump Lab</title>
+<style>
+:root{
+  --paper:#0b2c52;
+  --paper-2:#0e3563;
+  --ink:#e9f2ff;
+  --ink-2:#a9c6ec;
+  --ink-3:#6f93c2;
+  --grid:rgba(160,200,255,.07);
+  --grid-major:rgba(160,200,255,.13);
+  --field:#7fe7ff;
+  --current:#ffb347;
+  --force:#7dff9a;
+  --north:#ff7a7a;
+  --south:#7ab8ff;
+  --metal:#cfd8e2;
+  --warn:#ffcf5a;
+  --bad:#ff7a7a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"IBM Plex Mono","SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
+  background:var(--paper);color:var(--ink);font-size:13px;line-height:1.45;
+  background-image:
+    linear-gradient(var(--grid-major) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px;
+}
+header{padding:18px 16px 12px;border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;max-width:1280px;margin:0 auto}
+h1{font-size:22px;letter-spacing:.18em;font-weight:700}
+.sub{color:var(--ink-2);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.dwgno{font-size:11px;color:var(--ink-2);text-align:right}
+.dwgno b{color:var(--ink);font-weight:600}
+
+/* sticky readout */
+.readout{position:sticky;top:0;z-index:5;background:rgba(9,36,68,.94);backdrop-filter:blur(4px);border-bottom:1px solid var(--ink-3)}
+.readout .inner{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:0}
+.ro{padding:8px 10px;border-right:1px solid rgba(169,198,236,.2)}
+.ro:last-child{border-right:none}
+.ro .k{font-size:10px;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase}
+.ro .v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ro .v small{font-size:11px;color:var(--ink-2);font-weight:400}
+
+main{max-width:1280px;margin:0 auto;padding:16px}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+.controls{position:sticky;top:64px;border:1.5px solid var(--ink);background:var(--paper-2)}
+.sheets{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sheet{border:1.5px solid var(--ink);background:var(--paper-2);display:flex;flex-direction:column;min-width:0}
+.sheet.wide{grid-column:1/-1}
+.sheet-head{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ink);padding:6px 10px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.sheet-head .no{color:var(--ink-2)}
+.sheet svg{display:block;width:100%;height:auto}
+.sheet .cap{border-top:1px dashed var(--ink-3);padding:8px 10px;font-size:11.5px;color:var(--ink-2)}
+.sheet .cap b{color:var(--ink);font-weight:600}
+
+.ctl-head{border-bottom:1px solid var(--ink);padding:6px 10px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;display:flex;justify-content:space-between}
+.ctl-body{padding:10px 12px}
+.grp{font-size:10px;letter-spacing:.14em;color:var(--ink-3);text-transform:uppercase;margin:12px 0 6px;border-bottom:1px dotted var(--ink-3);padding-bottom:2px}
+.grp:first-child{margin-top:0}
+.row{margin-bottom:8px}
+.row label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-2);margin-bottom:2px;gap:8px}
+.row label output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--field);height:22px}
+select{width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--ink-3);font:inherit;padding:5px;border-radius:0}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:11.5px;color:var(--ink-2)}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.checks input{accent-color:var(--field);width:16px;height:16px}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.presets button{background:transparent;border:1px solid var(--ink-3);color:var(--ink);font:inherit;font-size:11px;padding:7px 6px;cursor:pointer;text-align:left;line-height:1.25}
+.presets button small{display:block;color:var(--ink-3);font-size:10px}
+.presets button:hover{border-color:var(--ink);background:rgba(127,231,255,.06)}
+.presets button.on{border-color:var(--field);background:rgba(127,231,255,.12)}
+.presets button.full{grid-column:1/-1}
+
+table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid rgba(169,198,236,.35);padding:5px 7px;text-align:left;vertical-align:top}
+th{color:var(--ink-3);font-weight:500;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+td.n{text-align:right;white-space:nowrap}
+.tbl-wrap{padding:10px;overflow-x:auto}
+.calc{padding:10px 12px;font-size:12px;display:grid;gap:7px}
+.calc .eq{display:grid;grid-template-columns:150px 1fr;gap:10px;border-bottom:1px dotted rgba(169,198,236,.25);padding-bottom:6px}
+.calc .eq .nm{color:var(--ink-3);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding-top:1px}
+.calc .eq .f{color:var(--ink-2)}
+.calc .eq .f b{color:var(--ink);font-weight:600}
+.notes{padding:10px 14px 12px 28px;font-size:11.5px;color:var(--ink-2)}
+.notes li{margin-bottom:5px}
+.notes b{color:var(--ink)}
+.warn{color:var(--warn)}
+.flag{display:inline-block;border:1px solid var(--warn);color:var(--warn);font-size:10px;padding:0 5px;margin-left:4px}
+
+.titleblock{margin-top:16px;border:1.5px solid var(--ink);display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;font-size:11px}
+.titleblock div{border-right:1px solid var(--ink);padding:6px 10px}
+.titleblock div:last-child{border-right:none}
+.titleblock span{display:block;color:var(--ink-3);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase}
+
+svg text{font-family:inherit}
+
+@media (max-width:1020px){
+  .layout{grid-template-columns:1fr}
+  .controls{position:static}
+  .sheets{grid-template-columns:1fr}
+}
+@media (max-width:620px){
+  main{padding:10px}
+  header{padding:14px 12px 10px}
+  h1{font-size:18px}
+  .readout .inner{grid-template-columns:repeat(3,1fr)}
+  .ro{border-bottom:1px solid rgba(169,198,236,.2);padding:6px 8px}
+  .ro:nth-child(3){border-right:none}
+  .ro .v{font-size:14px}
+  .calc .eq{grid-template-columns:1fr;gap:2px}
+  .titleblock{grid-template-columns:1fr 1fr}
+  .titleblock div{border-bottom:1px solid var(--ink)}
+}
+</style>
+</head>
+<body>
+
+<!-- shared drawing defs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="2.2" stroke="#a9c6ec" stroke-width=".35"/>
+    </pattern>
+    <pattern id="hatchX" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="2.2" stroke="#a9c6ec" stroke-width=".35"/>
+      <line x1="0" y1="0" x2="2.2" y2="0" stroke="#a9c6ec" stroke-width=".35"/>
+    </pattern>
+    <pattern id="hatchN" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="2.4" stroke="#ff7a7a" stroke-width=".45"/>
+    </pattern>
+    <pattern id="hatchS" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <line x1="0" y1="0" x2="0" y2="2.4" stroke="#7ab8ff" stroke-width=".45"/>
+    </pattern>
+    <pattern id="dots" width="1.6" height="1.6" patternUnits="userSpaceOnUse">
+      <circle cx=".8" cy=".8" r=".28" fill="#cfd8e2"/>
+    </pattern>
+    <marker id="dimArr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M0,1.5 L10,5 L0,8.5 z" fill="#e9f2ff"/>
+    </marker>
+    <marker id="arrF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7fe7ff"/>
+    </marker>
+    <marker id="arrJ" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7dff9a"/>
+    </marker>
+    <marker id="arrW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#e9f2ff"/>
+    </marker>
+  </defs>
+</svg>
+
+<header>
+  <div>
+    <h1>MHD PUMP LAB</h1>
+    <div class="sub">DC conduction electromagnetic pump · Galinstan working fluid · drawing set + calculator</div>
+  </div>
+  <div class="dwgno">DWG <b>AFS-MHD-001</b> · REV <b>B</b> · UNITS <b>mm</b><br>SHEETS 01–08</div>
+</header>
+
+<div class="readout"><div class="inner">
+  <div class="ro"><div class="k">Field B</div><div class="v" id="r_B">–</div></div>
+  <div class="ro"><div class="k">Pump Δp</div><div class="v" id="r_dp">–</div></div>
+  <div class="ro"><div class="k">Flow Q</div><div class="v" id="r_Q">–</div></div>
+  <div class="ro"><div class="k">Supply</div><div class="v" id="r_V">–</div></div>
+  <div class="ro"><div class="k">Power in</div><div class="v" id="r_P">–</div></div>
+  <div class="ro"><div class="k">Efficiency</div><div class="v" id="r_eta">–</div></div>
+</div></div>
+
+<main>
+<div class="layout">
+
+<!-- ================= CONTROLS ================= -->
+<aside class="controls">
+  <div class="ctl-head"><span>Design inputs</span><span style="color:var(--ink-3)">TBL-0</span></div>
+  <div class="ctl-body">
+    <div class="grp">Presets</div>
+    <div class="presets" id="presets">
+      <button data-p="desk">Desk demo<small>10 A · N42</small></button>
+      <button data-p="bench">Bench loop<small>30 A · N52</small></button>
+      <button data-p="chip">Chip cooler<small>50 A · yoke</small></button>
+      <button data-p="cool">Cooling loop<small>100 A · yoke</small></button>
+      <button data-p="lab" class="full">Lab pump — matches published test scale<small>400 A · 20 × 6 mm channel</small></button>
+    </div>
+
+    <div class="grp">Electrical</div>
+    <div class="row"><label>Current I <output id="o_I"></output></label><input type="range" id="I" min="0" max="400" step="1"></div>
+    <div class="row"><label>Contact resistance per electrode R<sub>c</sub> <output id="o_Rc"></output></label><input type="range" id="Rc" min="0.1" max="2" step="0.05"></div>
+
+    <div class="grp">Magnets</div>
+    <div class="row"><label>Grade (remanence B<sub>r</sub>)</label>
+      <select id="grade"><option value="N35">N35 — Br 1.19 T</option><option value="N42">N42 — Br 1.30 T</option><option value="N52">N52 — Br 1.45 T</option></select></div>
+    <div class="row"><label>Magnet thickness t<sub>m</sub> <output id="o_tm"></output></label><input type="range" id="tm" min="5" max="20" step="1"></div>
+    <div class="checks" style="margin-top:4px">
+      <label><input type="checkbox" id="yoke"> Steel yoke</label>
+      <label><input type="checkbox" id="bars"> Insulation bars</label>
+    </div>
+
+    <div class="grp">Channel</div>
+    <div class="row"><label>Electrode gap w <output id="o_w"></output></label><input type="range" id="w" min="5" max="30" step="1"></div>
+    <div class="row"><label>Channel height h (along B) <output id="o_h"></output></label><input type="range" id="h" min="1" max="10" step="0.5"></div>
+    <div class="row"><label>Active length L <output id="o_L"></output></label><input type="range" id="L" min="10" max="80" step="1"></div>
+    <div class="row"><label>Wall thickness t<sub>w</sub> <output id="o_tw"></output></label><input type="range" id="tw" min="1.5" max="6" step="0.5"></div>
+
+    <div class="grp">Loop</div>
+    <div class="row"><label>Tube inner diameter D <output id="o_D"></output></label><input type="range" id="D" min="2" max="10" step="0.5"></div>
+    <div class="row"><label>Total tube length <output id="o_Lp"></output></label><input type="range" id="Lp" min="0.2" max="3" step="0.1"></div>
+    <div class="row"><label>Fittings + heat block loss K <output id="o_Km"></output></label><input type="range" id="Km" min="0" max="20" step="1"></div>
+
+    <div class="grp">Direction</div>
+    <div class="checks">
+      <label><input type="checkbox" id="revI"> Reverse current</label>
+      <label><input type="checkbox" id="revB"> Flip magnets</label>
+    </div>
+  </div>
+</aside>
+
+<!-- ================= SHEETS ================= -->
+<section class="sheets">
+
+  <div class="sheet">
+    <div class="sheet-head"><span>Plan view (top, magnet removed)</span><span class="no">SHT 01</span></div>
+    <svg id="v_plan" role="img" aria-label="Plan view of the pump"></svg>
+    <div class="cap">Liquid metal enters left, exits right. <b>Electrodes</b> run along the channel walls. The <b>magnet footprint</b> (dashed) sits directly over the electrodes; force only exists where current and field overlap.</div>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-head"><span>Section A–A · across the flow</span><span class="no">SHT 02</span></div>
+    <svg id="v_secA" role="img" aria-label="Cross section across the flow"></svg>
+    <div class="cap">Viewed from the inlet, looking downstream. Current <b style="color:var(--current)">J</b> crosses the metal, field <b style="color:var(--field)">B</b> runs pole to pole, and the force <b style="color:var(--force)">F = J × B</b> points along the channel (⊗ into page = downstream).</div>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-head"><span>Section B–B · along the flow</span><span class="no">SHT 03</span></div>
+    <svg id="v_secB" role="img" aria-label="Lengthwise section with animated flow"></svg>
+    <div class="cap">Current flows out of the page (⊙). The field fringes at both magnet ends, which is why the effective length is shorter than L. The <b>velocity profile</b> is flattened by the field (Hartmann effect). Animation slowed 20×.</div>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-head"><span>Electrical schematic</span><span class="no">SHT 04</span></div>
+    <svg id="v_elec" role="img" aria-label="Electrical schematic"></svg>
+    <div class="cap">A very low voltage, very high current circuit. The metal itself is a fraction of a milliohm, so <b>contact resistance and busbars set the voltage</b>. Back-EMF is the only part of the power that becomes pumping.</div>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-head"><span>Hydraulic loop</span><span class="no">SHT 05</span></div>
+    <svg id="v_loop" role="img" aria-label="Closed cooling loop"></svg>
+    <div class="cap">A closed loop: the pump only circulates metal. It carries heat from the source to the radiator but produces <b>no net thrust</b>.</div>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-head"><span>Pump curve vs system curve</span><span class="no">SHT 06</span></div>
+    <svg id="v_curve" role="img" aria-label="Pressure vs flow chart"></svg>
+    <div class="cap">The pump line falls as flow rises because the field brakes moving metal. The loop's resistance rises with flow. <b>Where they cross is the real operating point.</b></div>
+  </div>
+
+  <div class="sheet wide">
+    <div class="sheet-head"><span>Calculation sheet · your numbers substituted</span><span class="no">SHT 07</span></div>
+    <div class="calc" id="calc"></div>
+  </div>
+
+  <div class="sheet wide">
+    <div class="sheet-head"><span>Bill of materials · rough cost estimate</span><span class="no">SHT 08</span></div>
+    <div class="tbl-wrap"><table id="bom"></table></div>
+    <ol class="notes">
+      <li><b>Never let copper, brass or aluminum touch the metal.</b> Gallium attacks aluminum fast and alloys with copper. Wetted parts: graphite or tungsten electrodes, acrylic / polycarbonate / glass channel, PFA or silicone tubing.</li>
+      <li><b>Galinstan oxidizes</b> in air and the oxide skin sticks to everything. Fill under an inert gas or with a little dilute HCl wash, and keep the loop sealed.</li>
+      <li><b>High current, low voltage.</b> Use a supply rated for the current with real current limiting. A 100 A busbar joint that loosens becomes a heater; check contact temperature.</li>
+      <li><b>Magnets:</b> N52 blocks this size pinch fingers and shatter. Assemble with a non-magnetic jig and keep steel tools away.</li>
+      <li>This is a <b>simplified educational model</b>. It is calibrated against a published 400 A gallium-alloy pump (30.9 kPa, 2.85 L/min) but real pumps lose more to wall currents and edge effects. Verify the field with a gaussmeter before relying on the numbers.</li>
+    </ol>
+  </div>
+
+</section>
+</div>
+
+<div class="titleblock">
+  <div><span>Title</span>DC Conduction MHD Pump — Galinstan Loop</div>
+  <div><span>Drawn</span>AbstractFlowState</div>
+  <div><span>Date</span>2026-10-20</div>
+  <div><span>Scale</span>NTS · dims true</div>
+  <div><span>Status</span>Educational</div>
+</div>
+</main>
+
+<script>
+/* =========================================================
+   CONSTANTS
+   ========================================================= */
+const FL = { sigma:3.46e6, rho:6440, mu:0.0024, cp:296, pricePerMl:36 };
+const GRADES = { N35:1.19, N42:1.30, N52:1.45 };
+
+const PRESETS = {
+  desk:  {grade:'N42', tm:10, I:10,  Rc:1.0, w:10, h:3, L:25, tw:3,   D:4, Lp:0.4, Km:4,  yoke:false, bars:false},
+  bench: {grade:'N52', tm:10, I:30,  Rc:0.8, w:12, h:3, L:30, tw:3,   D:4, Lp:0.6, Km:5,  yoke:false, bars:false},
+  chip:  {grade:'N52', tm:12, I:50,  Rc:0.5, w:15, h:2, L:30, tw:2.5, D:4, Lp:0.8, Km:12, yoke:true,  bars:true},
+  cool:  {grade:'N52', tm:12, I:100, Rc:0.5, w:15, h:4, L:40, tw:3,   D:6, Lp:1.2, Km:8,  yoke:true,  bars:true},
+  lab:   {grade:'N52', tm:15, I:400, Rc:0.3, w:20, h:6, L:60, tw:3,   D:8, Lp:1.8, Km:6,  yoke:true,  bars:true},
+};
+
+const $ = id => document.getElementById(id);
+const NUM = ['I','Rc','tm','w','h','L','tw','D','Lp','Km'];
+
+/* =========================================================
+   PHYSICS
+   ========================================================= */
+function readState(){
+  const s = {};
+  NUM.forEach(k => s[k] = parseFloat($(k).value));
+  s.grade = $('grade').value;
+  s.yoke = $('yoke').checked;
+  s.bars = $('bars').checked;
+  s.revI = $('revI').checked;
+  s.revB = $('revB').checked;
+  return s;
+}
+
+function compute(s){
+  const Br = GRADES[s.grade];
+  const b = s.w + 2*s.tw;            // magnet width (covers channel + walls), mm
+  const g = s.h + 2*s.tw;            // air gap between magnets, mm
+  const z = g/2;                     // distance magnet face -> channel centre
+  // Field on axis of a rectangular block magnet (L x b, thickness tm), two facing blocks
+  const fz = zz => Math.atan(s.L*b / (2*zz*Math.sqrt(4*zz*zz + s.L*s.L + b*b)));
+  const B0 = (2*Br/Math.PI) * (fz(z) - fz(z + s.tm));
+  const yokeGain = s.yoke ? 1.35 : 1;
+  const B = B0 * yokeGain;
+
+  // fraction of current that passes through the magnetized zone (fringing current loss)
+  const cFringe = s.bars ? 0.78 : 1.6;
+  const ks = 1 / (1 + cFringe * s.w / s.L);
+
+  const w = s.w/1e3, h = s.h/1e3, L = s.L/1e3, D = s.D/1e3;
+  const Ieff = ks * s.I;
+  const dpEM = Ieff * B / h;                         // Pa, electromagnetic pressure at zero flow
+
+  // Hartmann channel friction (flow between the two pole walls)
+  const a = h/2;
+  const Ha = B * a * Math.sqrt(FL.sigma/FL.mu);
+  const hk = Ha < 0.05 ? 3*FL.mu/(a*a) : FL.mu*Ha*Ha / (a*a*(Ha/Math.tanh(Ha) - 1)); // Pa·s/m2 per m
+  const At = Math.PI*D*D/4;
+  const dpChan = Q => hk * (Q/(w*h)) * L;
+  const dpLoop = Q => {
+    if (Q <= 0) return 0;
+    const v = Q/At, Re = FL.rho*v*D/FL.mu;
+    const fd = Re < 2300 ? 64/Re : 0.316*Math.pow(Re, -0.25);
+    return (fd*s.Lp/D + s.Km) * FL.rho*v*v/2;
+  };
+  const avail = Q => dpEM - dpChan(Q);
+
+  // operating point: avail(Q) = dpLoop(Q)
+  let Q = 0;
+  if (dpEM > 0){
+    let lo = 0, hi = 1e-7;
+    while (avail(hi) - dpLoop(hi) > 0 && hi < 1) hi *= 2;
+    for (let i=0;i<90;i++){ const m=(lo+hi)/2; if (avail(m)-dpLoop(m) > 0) lo=m; else hi=m; }
+    Q = (lo+hi)/2;
+  }
+  const Qmax = dpEM / (hk*L/(w*h));                   // shut-off flow (no external loop)
+  const dpNet = dpLoop(Q);
+  const U = Q/(w*h);
+  const vTube = Q/At;
+  const ReT = FL.rho*vTube*D/FL.mu;
+  const Eb = U*B*w;
+  const Rf = w/(FL.sigma*h*L);
+  const Rc = s.Rc/1e3;
+  const Rtot = Rf + 2*Rc;
+  const V = s.I*Rtot + Eb;
+  const Pin = V*s.I;
+  const Pheat = s.I*s.I*Rtot;
+  const Pout = Q*dpNet;
+  const eta = Pin > 0 ? Pout/Pin*100 : 0;
+  const dT = Q > 0 ? (s.I*s.I*Rf)/(FL.rho*FL.cp*Q) : 0;   // heating of the metal by its own resistance
+  const volMl = (At*s.Lp + w*h*(L + 0.03))*1e6;
+  const F = Ieff * w * B;
+
+  return {Br,b,g,B0,B,ks,Ieff,dpEM,Ha,hk,Q,Qmax,dpNet,U,vTube,ReT,Eb,Rf,Rc,Rtot,V,Pin,Pheat,Pout,eta,dT,volMl,F,
+          dpChan,dpLoop,avail,w,h,L};
+}
+
+/* =========================================================
+   FORMATTING
+   ========================================================= */
+function n(v,d=2){ if(!isFinite(v)) return '–'; return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function sig(v,p=3){ if(!isFinite(v)||v===0) return '0'; const m=Math.abs(v); if(m>=1e5||m<1e-3) return v.toExponential(2); return Number(v.toPrecision(p)).toLocaleString('en-US',{maximumFractionDigits:6}); }
+function kpa(pa){ return pa>=1000 ? n(pa/1000,2)+' kPa' : n(pa,0)+' Pa'; }
+function lpm(q){ const v=q*6e4; return v>=1 ? n(v,2)+' L/min' : n(v*1000,0)+' mL/min'; }
+function volt(v){ return v>=1 ? n(v,2)+' V' : n(v*1000,1)+' mV'; }
+function watt(p){ return p>=1 ? n(p,1)+' W' : n(p*1000,0)+' mW'; }
+function ohm(r){ return r>=1e-3 ? n(r*1000,3)+' mΩ' : n(r*1e6,1)+' μΩ'; }
+
+/* =========================================================
+   SVG HELPERS (all coordinates in mm)
+   ========================================================= */
+let FS = 3;                   // font size in drawing units, set per view
+const T = (x,y,txt,o={}) => `<text x="${x}" y="${y}" font-size="${o.fs||FS}" fill="${o.c||'#e9f2ff'}" text-anchor="${o.a||'middle'}" ${o.w?`font-weight="${o.w}"`:''} ${o.extra||''}>${txt}</text>`;
+const LN = (x1,y1,x2,y2,o={}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c||'#e9f2ff'}" stroke-width="${o.sw||FS*0.1}" ${o.dash?`stroke-dasharray="${o.dash}"`:''} ${o.m?`marker-end="url(#${o.m})"`:''} ${o.ms?`marker-start="url(#${o.ms})"`:''}/>`;
+const RC = (x,y,w,h,o={}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.f||'none'}" stroke="${o.c||'#e9f2ff'}" stroke-width="${o.sw||FS*0.1}" ${o.dash?`stroke-dasharray="${o.dash}"`:''} ${o.op?`opacity="${o.op}"`:''}/>`;
+
+function dimH(x1,x2,y,label,ext0){        // horizontal dimension at height y, extension lines from ext0
+  const sw = FS*0.07, out = [];
+  if (ext0!==undefined){ out.push(LN(x1,ext0,x1,y+FS*0.4,{sw,c:'#a9c6ec'})); out.push(LN(x2,ext0,x2,y+FS*0.4,{sw,c:'#a9c6ec'})); }
+  out.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#e9f2ff" stroke-width="${sw}" marker-start="url(#dimArr)" marker-end="url(#dimArr)"/>`);
+  out.push(`<rect x="${(x1+x2)/2-label.length*FS*0.31}" y="${y-FS*0.78}" width="${label.length*FS*0.62}" height="${FS*0.95}" fill="#0e3563"/>`);
+  out.push(T((x1+x2)/2, y-FS*0.02, label, {fs:FS*0.85}));
+  return out.join('');
+}
+function dimV(x,y1,y2,label,ext0){
+  const sw = FS*0.07, out = [];
+  if (ext0!==undefined){ out.push(LN(ext0,y1,x+FS*0.4*Math.sign(x-ext0||1),y1,{sw,c:'#a9c6ec'})); out.push(LN(ext0,y2,x+FS*0.4*Math.sign(x-ext0||1),y2,{sw,c:'#a9c6ec'})); }
+  out.push(`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#e9f2ff" stroke-width="${sw}" marker-start="url(#dimArr)" marker-end="url(#dimArr)"/>`);
+  const cy=(y1+y2)/2;
+  out.push(`<g transform="translate(${x},${cy}) rotate(-90)"><rect x="${-label.length*FS*0.31}" y="${-FS*0.78}" width="${label.length*FS*0.62}" height="${FS*0.95}" fill="#0e3563"/>${T(0,-FS*0.02,label,{fs:FS*0.85})}</g>`);
+  return out.join('');
+}
+function leader(x1,y1,x2,y2,label,anchor='start'){
+  return LN(x1,y1,x2,y2,{sw:FS*0.06,c:'#a9c6ec'}) + `<circle cx="${x1}" cy="${y1}" r="${FS*0.15}" fill="#a9c6ec"/>` +
+         T(x2+(anchor==='start'?FS*0.3:anchor==='end'?-FS*0.3:0), y2+FS*0.32, label, {fs:FS*0.8,a:anchor,c:'#a9c6ec'});
+}
+function balloon(x,y,num){ return `<circle cx="${x}" cy="${y}" r="${FS*0.75}" fill="#0e3563" stroke="#e9f2ff" stroke-width="${FS*0.07}"/>`+T(x,y+FS*0.3,num,{fs:FS*0.8}); }
+const dot = (x,y,r,c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${r*0.22}"/><circle cx="${x}" cy="${y}" r="${r*0.28}" fill="${c}"/>`;
+const cross = (x,y,r,c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${r*0.22}"/><line x1="${x-r*.6}" y1="${y-r*.6}" x2="${x+r*.6}" y2="${y+r*.6}" stroke="${c}" stroke-width="${r*0.22}"/><line x1="${x-r*.6}" y1="${y+r*.6}" x2="${x+r*.6}" y2="${y-r*.6}" stroke="${c}" stroke-width="${r*0.22}"/>`;
+
+function setSvg(id, vb, html){ const el=$(id); el.setAttribute('viewBox', vb.join(' ')); el.innerHTML = html; }
+
+/* =========================================================
+   SHEET 01 — PLAN VIEW
+   ========================================================= */
+function drawPlan(s,r){
+  const L=s.L, w=s.w, tw=s.tw, duct=Math.max(12,L*0.35), te=tw;
+  const total = L + 2*duct;
+  const H = w + 2*tw;
+  FS = Math.max(total, H*2.4)*0.036;
+  const pad = FS*5;
+  const x0 = 0, y0 = 0;                          // channel inner top-left at active zone start
+  const out = [];
+  const pol = s.revI ? -1 : 1;
+  const flowDir = (s.revI?-1:1)*(s.revB?-1:1);
+
+  // body outline (walls)
+  out.push(RC(-duct, -tw, total, H, {f:'url(#hatch)', sw:FS*0.12}));
+  // fluid channel
+  out.push(`<rect x="${-duct}" y="0" width="${total}" height="${w}" fill="url(#dots)" stroke="#e9f2ff" stroke-width="${FS*0.1}"/>`);
+  // electrodes (embedded in side walls along active length)
+  out.push(RC(0, -tw, L, tw, {f:'#2a2f36', sw:FS*0.1}));
+  out.push(RC(0, w, L, tw, {f:'#2a2f36', sw:FS*0.1}));
+  // busbar tabs
+  const tabW = Math.min(L*0.5, 14);
+  out.push(RC(L/2-tabW/2, -tw-FS*2.2, tabW, FS*2.2, {f:'#5a3b1e', c:'#ffb347', sw:FS*0.08}));
+  out.push(RC(L/2-tabW/2, w+tw, tabW, FS*2.2, {f:'#5a3b1e', c:'#ffb347', sw:FS*0.08}));
+  out.push(T(L/2, -tw-FS*0.6, pol>0?'+':'−', {fs:FS*1.3, c:'#ffb347', w:700}));
+  out.push(T(L/2, w+tw+FS*1.9, pol>0?'−':'+', {fs:FS*1.3, c:'#ffb347', w:700}));
+  // insulation bars at ends of electrode zone
+  if (s.bars){
+    [0, L].forEach(xx => out.push(RC(xx-FS*0.35, -tw, FS*0.7, tw, {f:'#ffcf5a', c:'#ffcf5a', sw:FS*0.05})));
+    [0, L].forEach(xx => out.push(RC(xx-FS*0.35, w, FS*0.7, tw, {f:'#ffcf5a', c:'#ffcf5a', sw:FS*0.05})));
+  }
+  // magnet footprint (hidden line, sits above)
+  out.push(RC(0, -tw, L, H, {dash:`${FS*0.6} ${FS*0.35}`, c:s.revB?'#7ab8ff':'#ff7a7a', sw:FS*0.12}));
+  if (s.yoke) out.push(RC(-FS*1.2, -tw-FS*1.2, L+FS*2.4, H+FS*2.4, {dash:`${FS*0.25} ${FS*0.25}`, c:'#a9c6ec', sw:FS*0.08}));
+  // current arrows (between electrodes, page-down when + on top)
+  const nJ = 4;
+  for (let i=0;i<nJ;i++){
+    const xx = L*(i+0.5)/nJ;
+    const ya = pol>0 ? w*0.12 : w*0.88, yb = pol>0 ? w*0.88 : w*0.12;
+    out.push(LN(xx, ya, xx, yb, {c:'#ffb347', sw:FS*0.12, m:'arrJ'}));
+  }
+  out.push(T(L*0.5/nJ+FS*0.6, w*0.5, 'J', {fs:FS*0.9, c:'#ffb347', a:'start'}));
+  // flow arrows in ducts
+  const fy = w/2;
+  if (flowDir>0){
+    out.push(LN(-duct+FS*0.6, fy, -FS*1.2, fy, {c:'#7dff9a', sw:FS*0.22, m:'arrG'}));
+    out.push(LN(L+FS*1.2, fy, L+duct-FS*0.6, fy, {c:'#7dff9a', sw:FS*0.22, m:'arrG'}));
+  } else {
+    out.push(LN(-FS*1.2, fy, -duct+FS*0.6, fy, {c:'#7dff9a', sw:FS*0.22, m:'arrG'}));
+    out.push(LN(L+duct-FS*0.6, fy, L+FS*1.2, fy, {c:'#7dff9a', sw:FS*0.22, m:'arrG'}));
+  }
+  out.push(T(-duct/2, fy-FS*0.9, flowDir>0?'IN':'OUT', {fs:FS*0.8, c:'#7dff9a'}));
+  out.push(T(L+duct/2, fy-FS*0.9, flowDir>0?'OUT':'IN', {fs:FS*0.8, c:'#7dff9a'}));
+  // field symbol (into page when N on top)
+  const fsym = s.revB ? dot : cross;
+  out.push(fsym(L*0.82, w*0.5, FS*0.55, '#7fe7ff'));
+  out.push(T(L*0.82+FS*0.9, w*0.5+FS*0.3, 'B', {fs:FS*0.85, c:'#7fe7ff', a:'start'}));
+
+  // section cut lines
+  const cutA = L/2, ext = FS*3.4;
+  out.push(LN(cutA, -tw-ext, cutA, w+tw+ext, {c:'#e9f2ff', sw:FS*0.08, dash:`${FS*1.2} ${FS*0.3} ${FS*0.25} ${FS*0.3}`}));
+  out.push(T(cutA-FS*0.9, -tw-ext+FS*0.2, 'A', {fs:FS*1, w:700}));
+  out.push(T(cutA-FS*0.9, w+tw+ext+FS*0.4, 'A', {fs:FS*1, w:700}));
+  out.push(LN(-duct-FS*1.5, fy, L+duct+FS*1.5, fy, {c:'#e9f2ff', sw:FS*0.06, dash:`${FS*1.2} ${FS*0.3} ${FS*0.25} ${FS*0.3}`}));
+  out.push(T(-duct-FS*2.2, fy+FS*0.35, 'B', {fs:FS*1, w:700}));
+  out.push(T(L+duct+FS*2.2, fy+FS*0.35, 'B', {fs:FS*1, w:700}));
+
+  // dimensions
+  out.push(dimH(0, L, w+tw+FS*4.3, `L ${s.L}`, w+tw+FS*0.2));
+  out.push(dimV(-duct-FS*3.8, 0, w, `w ${s.w}`, -duct));
+  out.push(dimH(-duct, L+duct, -tw-FS*4.6, `${n(total,0)} overall`, -tw-FS*0.2));
+
+  // balloons
+  out.push(leader(L*0.15, -tw*0.5, -duct*0.55, -tw-FS*2.6, '1 ELECTRODE', 'end'));
+  out.push(leader(L+duct*0.4, w+tw*0.5, L+duct*0.6, w+tw+FS*2.4, '2 WALL', 'start'));
+
+  const vb = [-duct-pad, -tw-pad-FS*1.2, total+2*pad, H+2*pad+FS*2.4];
+  setSvg('v_plan', vb, out.join(''));
+}
+
+/* =========================================================
+   SHEET 02 — SECTION A–A (across flow)
+   ========================================================= */
+function drawSecA(s,r){
+  const w=s.w, h=s.h, tw=s.tw, tm=s.tm, b=r.b, g=r.g;
+  const yokeT = s.yoke ? Math.max(4, tm*0.5) : 0;
+  const busL = Math.max(8, w*0.5);
+  const totalW = b + 2*busL + (s.yoke?2*yokeT+6:0);
+  const totalH = g + 2*tm + 2*yokeT;
+  FS = Math.max(totalW, totalH)*0.042;
+  const pol = s.revI ? -1 : 1;
+  const nTop = !s.revB;
+  const flowDir = pol*(s.revB?-1:1);
+  const out = [];
+  // coordinates: channel fluid centred at (0,0)
+  const fx0=-w/2, fy0=-h/2;
+
+  // magnets
+  const mTopY = -g/2 - tm, mBotY = g/2;
+  out.push(RC(-b/2, mTopY, b, tm, {f: nTop?'url(#hatchN)':'url(#hatchS)', c: nTop?'#ff7a7a':'#7ab8ff', sw:FS*0.12}));
+  out.push(RC(-b/2, mBotY, b, tm, {f: nTop?'url(#hatchS)':'url(#hatchN)', c: nTop?'#7ab8ff':'#ff7a7a', sw:FS*0.12}));
+  out.push(T(0, mTopY+tm/2+FS*0.35, nTop?'N':'S', {fs:FS*1.2, w:700, c:nTop?'#ff7a7a':'#7ab8ff'}));
+  out.push(T(0, mBotY+tm/2+FS*0.35, nTop?'S':'N', {fs:FS*1.2, w:700, c:nTop?'#7ab8ff':'#ff7a7a'}));
+
+  // yoke C-frame (O-frame around both magnets, legs outside busbars)
+  if (s.yoke){
+    const yx = b/2 + busL + 3;
+    const top = mTopY - yokeT, bot = mBotY + tm + yokeT;
+    out.push(`<path d="M${-yx-yokeT},${top} H${yx+yokeT} V${bot} H${-yx-yokeT} Z M${-yx},${mTopY} V${mBotY+tm} H${yx} V${mTopY} Z" fill="url(#hatchX)" fill-rule="evenodd" stroke="#a9c6ec" stroke-width="${FS*0.1}"/>`);
+    // pole plates bridging yoke to magnets
+    out.push(RC(-yx, mTopY - 0.001, yx*2, 0.001, {}));
+    out.push(RC(-yx, mTopY, (yx-b/2), FS*0.001, {}));
+    out.push(leader(yx+yokeT/2, top+yokeT/2, yx+yokeT+FS*1.2, top-FS*1.2, '5 STEEL YOKE', 'start'));
+  }
+
+  // channel walls (acrylic)
+  out.push(`<path d="M${-w/2-tw},${-h/2-tw} H${w/2+tw} V${h/2+tw} H${-w/2-tw} Z M${-w/2},${-h/2} V${h/2} H${w/2} V${-h/2} Z" fill="url(#hatch)" fill-rule="evenodd" stroke="#e9f2ff" stroke-width="${FS*0.1}"/>`);
+  // electrodes replace side walls over fluid height
+  out.push(RC(-w/2-tw, -h/2, tw, h, {f:'#2a2f36', sw:FS*0.1}));
+  out.push(RC(w/2, -h/2, tw, h, {f:'#2a2f36', sw:FS*0.1}));
+  // busbars
+  const bbH = Math.min(h, 4);
+  out.push(RC(-w/2-tw-busL, -bbH/2, busL, bbH, {f:'#5a3b1e', c:'#ffb347', sw:FS*0.08}));
+  out.push(RC(w/2+tw, -bbH/2, busL, bbH, {f:'#5a3b1e', c:'#ffb347', sw:FS*0.08}));
+  out.push(T(-w/2-tw-busL*0.5, -bbH/2-FS*0.5, pol>0?'+':'−', {fs:FS*1.3, c:'#ffb347', w:700}));
+  out.push(T(w/2+tw+busL*0.5, -bbH/2-FS*0.5, pol>0?'−':'+', {fs:FS*1.3, c:'#ffb347', w:700}));
+  // fluid
+  out.push(`<rect x="${fx0}" y="${fy0}" width="${w}" height="${h}" fill="#1b4777"/>`);
+  out.push(`<rect x="${fx0}" y="${fy0}" width="${w}" height="${h}" fill="url(#dots)" stroke="#cfd8e2" stroke-width="${FS*0.06}"/>`);
+
+  // field arrows (from N to S), drawn in the gap beside the channel and through it
+  const bDown = nTop;
+  const nB = 3;
+  for (let i=0;i<nB;i++){
+    const xx = -w/2 + w*(i+0.5)/nB;
+    const ya = bDown ? -g/2+FS*0.15 : g/2-FS*0.15, yb = bDown ? -h/2-FS*0.1 : h/2+FS*0.1;
+    out.push(LN(xx, ya, xx, yb, {c:'#7fe7ff', sw:FS*0.09, m:'arrF'}));
+  }
+  out.push(T(w/2*0.62+FS*0.55, (bDown? -g/2 : g/2-FS*0.5)+FS*0.9, 'B', {fs:FS*0.9, c:'#7fe7ff', a:'start'}));
+  // current arrow across fluid
+  const jy = h > 3 ? -h*0.22 : 0;
+  const ja = pol>0 ? -w/2+FS*0.3 : w/2-FS*0.3, jb = pol>0 ? w/2-FS*0.3 : -w/2+FS*0.3;
+  out.push(LN(ja, jy, jb, jy, {c:'#ffb347', sw:FS*0.13, m:'arrJ'}));
+  out.push(T((ja+jb)/2 - FS*1.8*(pol), jy - FS*0.35, 'J', {fs:FS*0.85, c:'#ffb347'}));
+  // force symbol
+  const fSym = flowDir>0 ? cross : dot;
+  const fy = h > 3 ? h*0.18 : 0, fxx = h > 3 ? 0 : w*0.3;
+  out.push(fSym(fxx, fy, Math.min(FS*0.75, h*0.33), '#7dff9a'));
+  out.push(T(fxx + Math.min(FS*0.75,h*0.33) + FS*0.4, fy+FS*0.3, 'F', {fs:FS*0.9, c:'#7dff9a', a:'start', w:700}));
+
+  // dimensions
+  out.push(dimH(-w/2, w/2, -g/2 - tm - yokeT - FS*2.2, `w ${s.w}`, -h/2 - tw - FS*0.2));
+  out.push(dimV(-b/2 - busL - (s.yoke?yokeT+3:0) - FS*2.2, -h/2, h/2, `h ${s.h}`, -w/2-tw-busL));
+  out.push(dimV(b/2 + busL + (s.yoke?yokeT+3:0) + FS*2.2, mTopY, mTopY+tm, `tm ${s.tm}`, b/2));
+  out.push(dimV(b/2 + busL + (s.yoke?yokeT+3:0) + FS*2.2, -g/2, g/2, `gap ${n(g,1)}`, b/2));
+  out.push(dimH(-b/2, b/2, mBotY + tm + yokeT + FS*2.2, `magnet ${n(b,1)}`, mBotY+tm));
+
+  // leaders
+  out.push(leader(-w/2-tw/2, h/2*0.6, -b/2-busL*0.4, h/2+tw+FS*1.6, '1 GRAPHITE ELECTRODE', 'end'));
+  out.push(leader(w*0.3, -h/2-tw/2, w/2+busL*0.2, -g/2-FS*0.4, '2 ACRYLIC WALL', 'start'));
+  out.push(leader(-w*0.25, h*0.3, -w/2-busL*0.2, g/2+FS*0.6, '3 GALINSTAN', 'end'));
+  out.push(leader(-b*0.35, mTopY+tm*0.5, -b/2-FS*1.2, mTopY-FS*0.8, '4 NdFeB '+s.grade, 'end'));
+
+  const extX = b/2 + busL + (s.yoke?yokeT+3:0) + FS*9;
+  const extY = g/2 + tm + yokeT + FS*4;
+  setSvg('v_secA', [-extX, -extY, extX*2, extY*2], out.join(''));
+}
+
+/* =========================================================
+   SHEET 03 — SECTION B–B (along flow, animated)
+   ========================================================= */
+let bbParticles = [];
+function drawSecB(s,r){
+  const L=s.L, h=s.h, tw=s.tw, tm=s.tm, g=r.g;
+  const duct = Math.max(12, L*0.35);
+  const total = L + 2*duct;
+  FS = Math.max(total, (g+2*tm)*2.2)*0.036;
+  const flowDir = (s.revI?-1:1)*(s.revB?-1:1);
+  const nTop = !s.revB;
+  const out = [];
+  // magnets
+  const mTopY = -g/2 - tm, mBotY = g/2;
+  out.push(RC(0, mTopY, L, tm, {f:nTop?'url(#hatchN)':'url(#hatchS)', c:nTop?'#ff7a7a':'#7ab8ff', sw:FS*0.12}));
+  out.push(RC(0, mBotY, L, tm, {f:nTop?'url(#hatchS)':'url(#hatchN)', c:nTop?'#7ab8ff':'#ff7a7a', sw:FS*0.12}));
+  out.push(T(L/2, mTopY+tm/2+FS*0.35, nTop?'N':'S', {fs:FS*1.1, w:700, c:nTop?'#ff7a7a':'#7ab8ff'}));
+  out.push(T(L/2, mBotY+tm/2+FS*0.35, nTop?'S':'N', {fs:FS*1.1, w:700, c:nTop?'#7ab8ff':'#ff7a7a'}));
+  // fringe field arcs at both ends
+  [0, L].forEach((xx,i) => {
+    const d = i===0 ? -1 : 1;
+    for (let k=1;k<=2;k++){
+      const rr = k*FS*0.9;
+      out.push(`<path d="M${xx},${-g/2} C${xx+d*rr*1.6},${-g/2+rr*0.2} ${xx+d*rr*1.6},${g/2-rr*0.2} ${xx},${g/2}" fill="none" stroke="#7fe7ff" stroke-width="${FS*0.06}" stroke-dasharray="${FS*0.3} ${FS*0.25}" opacity=".7"/>`);
+    }
+  });
+  // walls
+  out.push(RC(-duct, -h/2-tw, total, tw, {f:'url(#hatch)', sw:FS*0.1}));
+  out.push(RC(-duct, h/2, total, tw, {f:'url(#hatch)', sw:FS*0.1}));
+  // fluid
+  out.push(`<rect x="${-duct}" y="${-h/2}" width="${total}" height="${h}" fill="#1b4777" stroke="#cfd8e2" stroke-width="${FS*0.05}"/>`);
+  // field lines through active zone
+  for (let i=0;i<5;i++){
+    const xx = L*(i+0.5)/5;
+    const ya = nTop ? -g/2+FS*0.1 : g/2-FS*0.1, yb = nTop ? g/2-FS*0.1 : -g/2+FS*0.1;
+    out.push(LN(xx, ya, xx, yb, {c:'#7fe7ff', sw:FS*0.06, m:'arrF', dash:`${FS*0.5} ${FS*0.2}`}));
+  }
+  // current symbols (out of page when + on far side)
+  const jOut = !s.revI;
+  for (let i=0;i<4;i++){
+    const xx = L*(i+0.5)/4 + L/10;
+    out.push((jOut?dot:cross)(xx, 0, Math.min(FS*0.45, h*0.28), '#ffb347'));
+  }
+  // insulation bars markers
+  if (s.bars) [0,L].forEach(xx => out.push(LN(xx, -h/2-tw, xx, h/2+tw, {c:'#ffcf5a', sw:FS*0.18})));
+  // velocity profile (Hartmann: flat core, thin layers) at inlet duct
+  const px = flowDir>0 ? -duct*0.55 : L+duct*0.55;
+  const Ha = Math.max(r.Ha, 0.1), umax = duct*0.35;
+  let prof = `M${px},${-h/2}`;
+  for (let i=0;i<=24;i++){
+    const yy = -h/2 + h*i/24, eta = (yy)/(h/2);
+    const u = (Math.cosh(Ha) - Math.cosh(Ha*eta))/(Math.cosh(Ha)-1);
+    prof += ` L${px + flowDir*umax*(isFinite(u)?u:1)},${yy}`;
+  }
+  prof += ` L${px},${h/2}`;
+  out.push(`<path d="${prof}" fill="rgba(125,255,154,.12)" stroke="#7dff9a" stroke-width="${FS*0.08}"/>`);
+  out.push(LN(px, -h/2-tw-FS*0.4, px, h/2+tw+FS*0.4, {c:'#7dff9a', sw:FS*0.05}));
+  out.push(T(px, h/2+tw+FS*1.4, `Ha ${n(r.Ha,0)}`, {fs:FS*0.75, c:'#7dff9a'}));
+  // particles group
+  out.push(`<g id="bbp"></g>`);
+  // flow arrow
+  const fy = -h/2 - tw - FS*1.3;
+  out.push(flowDir>0 ? LN(L+duct*0.2, fy, L+duct*0.85, fy, {c:'#7dff9a', sw:FS*0.18, m:'arrG'}) : LN(-duct*0.2, fy, -duct*0.85, fy, {c:'#7dff9a', sw:FS*0.18, m:'arrG'}));
+  out.push(T(flowDir>0 ? L+duct*0.52 : -duct*0.52, fy-FS*0.5, `${n(r.U*100,1)} cm/s`, {fs:FS*0.75, c:'#7dff9a'}));
+  // dims
+  out.push(dimH(0, L, mBotY+tm+FS*2.4, `L ${s.L}`, mBotY+tm));
+  out.push(dimV(-duct-FS*2, -h/2, h/2, `h ${s.h}`, -duct));
+  out.push(T(L/2, mTopY-FS*0.8, 'FRINGE FIELD EXTENDS ≈ 1⁄2 GAP BEYOND EACH END', {fs:FS*0.65, c:'#a9c6ec'}));
+
+  const top = mTopY - FS*2.6, bot = mBotY+tm+FS*4;
+  setSvg('v_secB', [-duct-FS*4, top, total+FS*8, bot-top], out.join(''));
+
+  // build particles
+  const gp = $('bbp'); let ph='';
+  bbParticles = [];
+  const cnt = 46;
+  for (let i=0;i<cnt;i++){
+    const yy = (Math.random()*2-1)*(h/2)*0.92;
+    const eta = yy/(h/2);
+    const u = (Math.cosh(Ha) - Math.cosh(Ha*eta))/(Math.cosh(Ha)-1);
+    bbParticles.push({x:-duct + Math.random()*total, y:yy, u:isFinite(u)?u:1, el:null});
+    ph += `<circle r="${Math.min(FS*0.16, h*0.06)}" fill="#cfd8e2"/>`;
+  }
+  gp.innerHTML = ph;
+  [...gp.children].forEach((c,i)=>{ bbParticles[i].el=c; c.setAttribute('cy', bbParticles[i].y); });
+  bbGeom = {x0:-duct, x1:L+duct, speed: flowDir * r.U*1000/20 * 1.5};  // mm/s on drawing, 20× slow (×1.5 mean→core)
+}
+let bbGeom = {x0:0,x1:1,speed:0};
+
+/* =========================================================
+   SHEET 04 — ELECTRICAL SCHEMATIC
+   ========================================================= */
+function drawElec(s,r){
+  FS = 4.2;
+  const out=[];
+  const W=200, H=110;
+  const yT=22, yB=88;
+  const sw=FS*0.12;
+  // loop wiring
+  out.push(`<path d="M20,${yT} H180 V${yB} H20 Z" fill="none" stroke="#e9f2ff" stroke-width="${sw}"/>`);
+  // supply (left side, vertical)
+  out.push(RC(14, 46, 12, 20, {f:'#0e3563', sw}));
+  out.push(LN(14,52,26,52,{sw:sw*1.4})); out.push(LN(17,57,23,57,{sw:sw*2}));
+  out.push(LN(14,61,26,61,{sw:sw*1.4}));
+  out.push(T(9, 50, '+', {fs:FS, c:'#ffb347', w:700}));
+  out.push(T(9, 66, '−', {fs:FS, c:'#ffb347', w:700}));
+  out.push(T(30, 51, 'DC SUPPLY', {fs:FS*0.7, a:'start', c:'#a9c6ec'}));
+  out.push(T(30, 57, `${volt(r.V)} @ ${n(s.I,0)} A`, {fs:FS*0.8, a:'start'}));
+  out.push(T(30, 63, 'CC mode, current limited', {fs:FS*0.62, a:'start', c:'#a9c6ec'}));
+  // ammeter / shunt
+  out.push(`<circle cx="45" cy="${yT}" r="5" fill="#0e3563" stroke="#e9f2ff" stroke-width="${sw}"/>`);
+  out.push(T(45, yT+1.6, 'A', {fs:FS*0.9}));
+  out.push(T(45, yT-7, 'SHUNT', {fs:FS*0.6, c:'#a9c6ec'}));
+  // resistor helper
+  const res = (x,y,label,val,c='#e9f2ff') => {
+    let d=`M${x-9},${y} h2`; for(let i=0;i<6;i++) d+=` l1.15,${i%2?3:-3} l1.15,${i%2?-3:3}`; d+=` h2`;
+    return `<rect x="${x-9}" y="${y-4}" width="18" height="8" fill="#0e3563"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}"/>`+
+      T(x, y-6, label, {fs:FS*0.7, c:'#a9c6ec'}) + T(x, y+9, val, {fs:FS*0.72, c});
+  };
+  out.push(res(75, yT, 'R_c (+)', ohm(r.Rc)));
+  out.push(res(150, yT, 'R_c (−)', ohm(r.Rc)));
+  // pump box on right side vertical: R_fluid + back EMF
+  out.push(`<rect x="160" y="34" width="38" height="46" fill="none" stroke="#7dff9a" stroke-width="${sw*0.8}" stroke-dasharray="2 1.2"/>`);
+  out.push(T(179, 39, 'PUMP DUCT', {fs:FS*0.62, c:'#7dff9a'}));
+  // vertical resistor at x=180
+  let d=`M180,44 v2`; for(let i=0;i<6;i++) d+=` l${i%2?3:-3},1.15 l${i%2?-3:3},1.15`; d+=' v2';
+  out.push(`<rect x="176" y="44" width="8" height="18" fill="#0e3563"/><path d="${d}" fill="none" stroke="#e9f2ff" stroke-width="${sw}"/>`);
+  out.push(T(186, 52, 'R_metal', {fs:FS*0.62, a:'start', c:'#a9c6ec'}));
+  out.push(T(186, 57.5, ohm(r.Rf), {fs:FS*0.68, a:'start'}));
+  // back EMF source
+  out.push(`<circle cx="180" cy="70" r="4.5" fill="#0e3563" stroke="#7dff9a" stroke-width="${sw}"/>`);
+  out.push(T(180, 71.5, '~', {fs:FS*0.8, c:'#7dff9a'}));
+  out.push(T(186, 69, 'E_back', {fs:FS*0.62, a:'start', c:'#a9c6ec'}));
+  out.push(T(186, 74.5, volt(r.Eb), {fs:FS*0.68, a:'start', c:'#7dff9a'}));
+  // current arrow
+  out.push(LN(100, yT-3.5, 118, yT-3.5, {c:'#ffb347', sw:sw, m:'arrJ'}));
+  out.push(T(109, yT-6, `I = ${n(s.I,0)} A`, {fs:FS*0.7, c:'#ffb347'}));
+  // busbars label bottom
+  out.push(T(100, yB-3, 'COPPER BUSBAR — DRY SIDE ONLY, CLAMPED TO GRAPHITE', {fs:FS*0.6, c:'#a9c6ec'}));
+  // power split bar
+  const bx=20, by=97, bw=160, bh=5;
+  const fC = (2*r.Rc*s.I*s.I)/r.Pin, fM = (r.Rf*s.I*s.I)/r.Pin, fE = (r.Eb*s.I)/r.Pin;
+  let xx=bx;
+  [[fC,'#ffb347','contacts'],[fM,'#a9c6ec','metal'],[fE,'#7dff9a','pumping']].forEach(([f,c])=>{ const ww=Math.max(0,f*bw); out.push(`<rect x="${xx}" y="${by}" width="${ww}" height="${bh}" fill="${c}"/>`); xx+=ww; });
+  out.push(RC(bx, by, bw, bh, {sw:sw*0.6}));
+  out.push(T(bx, by+bh+5, `contacts ${n(fC*100,0)}%`, {fs:FS*0.65, a:'start', c:'#ffb347'}));
+  out.push(T(bx+bw/2, by+bh+5, `metal ${n(fM*100,1)}%`, {fs:FS*0.65, c:'#a9c6ec'}));
+  out.push(T(bx+bw, by+bh+5, `back-EMF ${n(fE*100,1)}%`, {fs:FS*0.65, a:'end', c:'#7dff9a'}));
+  setSvg('v_elec', [0, 0, W, H+12], out.join(''));
+}
+
+/* =========================================================
+   SHEET 05 — HYDRAULIC LOOP (animated)
+   ========================================================= */
+let loopParts = [], loopPath = null, loopLen = 1, loopSpeed = 0;
+function drawLoop(s,r){
+  FS = 4.2;
+  const out=[];
+  const flowDir = (s.revI?-1:1)*(s.revB?-1:1);
+  const pathD = 'M40,92 H160 Q172,92 172,80 V34 Q172,22 160,22 H40 Q28,22 28,34 V80 Q28,92 40,92 Z';
+  out.push(`<path id="lp" d="${pathD}" fill="none" stroke="#cfd8e2" stroke-width="${Math.max(1.2, s.D*0.45)}" opacity=".35"/>`);
+  out.push(`<path d="${pathD}" fill="none" stroke="#e9f2ff" stroke-width=".35"/>`);
+  // pump (bottom middle)
+  out.push(`<rect x="78" y="84" width="44" height="16" fill="#0e3563" stroke="#7dff9a" stroke-width=".5"/>`);
+  out.push(RC(84, 84, 32, 3.2, {f:'url(#hatchN)', c:'#ff7a7a', sw:.3}));
+  out.push(RC(84, 96.8, 32, 3.2, {f:'url(#hatchS)', c:'#7ab8ff', sw:.3}));
+  out.push(T(100, 94, 'MHD PUMP', {fs:FS*0.7, c:'#7dff9a'}));
+  out.push(T(100, 106, `Δp ${kpa(r.dpNet)}`, {fs:FS*0.68}));
+  // heat source (top middle)
+  out.push(`<rect x="82" y="13" width="36" height="18" fill="#3a1f1f" stroke="#ff7a7a" stroke-width=".5"/>`);
+  out.push(T(100, 21, 'HEAT SOURCE', {fs:FS*0.62, c:'#ff7a7a'}));
+  out.push(T(100, 27, 'cold plate', {fs:FS*0.58, c:'#a9c6ec'}));
+  // radiator (right)
+  out.push(`<rect x="164" y="40" width="16" height="34" fill="#0e3563" stroke="#7fe7ff" stroke-width=".5"/>`);
+  for(let i=0;i<7;i++) out.push(LN(164, 43+i*4.4, 180, 43+i*4.4, {c:'#7fe7ff', sw:.3}));
+  out.push(T(186, 52, 'RADIATOR', {fs:FS*0.62, a:'start', c:'#7fe7ff'}));
+  out.push(T(186, 58, '+ fan', {fs:FS*0.58, a:'start', c:'#a9c6ec'}));
+  // reservoir / fill (left)
+  out.push(`<rect x="20" y="44" width="16" height="24" fill="#0e3563" stroke="#e9f2ff" stroke-width=".5"/>`);
+  out.push(`<rect x="20.5" y="54" width="15" height="13.5" fill="url(#dots)"/>`);
+  out.push(T(14, 52, 'FILL /', {fs:FS*0.58, a:'end', c:'#a9c6ec'}));
+  out.push(T(14, 57.5, 'EXPANSION', {fs:FS*0.58, a:'end', c:'#a9c6ec'}));
+  out.push(T(14, 63, 'Ar blanket', {fs:FS*0.55, a:'end', c:'#a9c6ec'}));
+  // labels
+  out.push(T(100, 50, `Q = ${lpm(r.Q)}`, {fs:FS*0.95, w:600}));
+  out.push(T(100, 57, `tube Ø${n(s.D,1)} mm · ${n(s.Lp,1)} m · v ${n(r.vTube*100,1)} cm/s`, {fs:FS*0.62, c:'#a9c6ec'}));
+  out.push(T(100, 63, `Re ${n(r.ReT,0)} · ${r.ReT<2300?'laminar':'turbulent'}`, {fs:FS*0.62, c:'#a9c6ec'}));
+  out.push(T(100, 69, `fill volume ≈ ${n(r.volMl,0)} mL`, {fs:FS*0.62, c:'#a9c6ec'}));
+  out.push(T(100, 75, `metal self-heating ΔT ${n(r.dT,2)} °C`, {fs:FS*0.62, c:'#a9c6ec'}));
+  out.push(`<g id="lpp"></g>`);
+  // direction chevrons
+  const chev = flowDir>0 ? '›' : '‹';
+  out.push(T(56, 93.3, chev, {fs:FS*1.2, c:'#7dff9a', w:700}));
+  out.push(T(144, 93.3, chev, {fs:FS*1.2, c:'#7dff9a', w:700}));
+  setSvg('v_loop', [0, 4, 210, 108], out.join(''));
+
+  loopPath = $('lp'); loopLen = loopPath.getTotalLength();
+  const g = $('lpp'); let hh='';
+  loopParts = [];
+  for (let i=0;i<34;i++){ hh += `<circle r="${Math.max(.5, s.D*0.13)}" fill="#cfd8e2"/>`; loopParts.push({t: i/34}); }
+  g.innerHTML = hh;
+  [...g.children].forEach((c,i)=>loopParts[i].el=c);
+  // drawing scale: path ≈ loopLen units represents s.Lp metres; animation slowed 20×
+  loopSpeed = flowDir * (r.vTube / s.Lp) / 20 * 6;     // laps per second (×6 so slow flows still read)
+}
+
+/* =========================================================
+   SHEET 06 — PUMP CURVE
+   ========================================================= */
+function drawCurve(s,r){
+  FS = 4.2;
+  const out=[];
+  const X0=26, Y0=88, W=162, H=72;
+  const qMax = Math.max(Math.min(r.Qmax*1.02, r.Q*2.5), 1e-9);
+  const pMax = Math.max(r.dpEM*1.12, 1);
+  const qx = q => X0 + q/qMax*W;
+  const py = p => Y0 - p/pMax*H;
+  // grid
+  for (let i=0;i<=4;i++){
+    const yy = Y0 - H*i/4, xx = X0 + W*i/4;
+    out.push(LN(X0, yy, X0+W, yy, {c:'rgba(169,198,236,.18)', sw:.25}));
+    out.push(LN(xx, Y0, xx, Y0-H, {c:'rgba(169,198,236,.18)', sw:.25}));
+    out.push(T(X0-2, yy+1.4, n(pMax*i/4/1000, pMax>20000?0:1), {fs:FS*0.62, a:'end', c:'#a9c6ec'}));
+    out.push(T(xx, Y0+5, n(qMax*i/4*6e4, qMax*6e4>5?1:2), {fs:FS*0.62, c:'#a9c6ec'}));
+  }
+  out.push(LN(X0, Y0, X0+W, Y0, {sw:.4})); out.push(LN(X0, Y0, X0, Y0-H, {sw:.4}));
+  out.push(T(X0+W/2, Y0+11, 'FLOW Q  (L/min)', {fs:FS*0.68, c:'#a9c6ec'}));
+  out.push(`<g transform="translate(9,${Y0-H/2}) rotate(-90)">${T(0,0,'PRESSURE  (kPa)',{fs:FS*0.68,c:'#a9c6ec'})}</g>`);
+  // ideal line (no braking)
+  out.push(LN(X0, py(r.dpEM), X0+W, py(r.dpEM), {c:'#a9c6ec', sw:.35, dash:'2 1.5'}));
+  out.push(T(X0+W-1, py(r.dpEM)-2, 'ideal  I·B/h', {fs:FS*0.6, a:'end', c:'#a9c6ec'}));
+  // pump curve
+  let d=''; const N=60;
+  for(let i=0;i<=N;i++){ const q=qMax*i/N; const p=Math.max(0,r.avail(q)); d+=(i?'L':'M')+qx(q).toFixed(2)+','+py(p).toFixed(2); }
+  out.push(`<path d="${d}" fill="none" stroke="#7dff9a" stroke-width=".9"/>`);
+  // system curve
+  d='';
+  for(let i=0;i<=N;i++){ const q=qMax*i/N; const p=Math.min(pMax*1.05, r.dpLoop(q)); d+=(i?'L':'M')+qx(q).toFixed(2)+','+py(p).toFixed(2); }
+  out.push(`<path d="${d}" fill="none" stroke="#ffb347" stroke-width=".9"/>`);
+  // operating point
+  const ox=qx(r.Q), oy=py(r.dpNet);
+  out.push(LN(ox, oy, ox, Y0, {c:'#e9f2ff', sw:.3, dash:'1.2 1'}));
+  out.push(LN(X0, oy, ox, oy, {c:'#e9f2ff', sw:.3, dash:'1.2 1'}));
+  out.push(`<circle cx="${ox}" cy="${oy}" r="2" fill="#0e3563" stroke="#e9f2ff" stroke-width=".6"/>`);
+  const lx = ox > X0+W*0.6 ? ox-3 : ox+3, la = ox > X0+W*0.6 ? 'end':'start';
+  out.push(T(lx, oy-6.5, 'OPERATING POINT', {fs:FS*0.6, a:la, c:'#a9c6ec'}));
+  out.push(T(lx, oy-2.3, `${lpm(r.Q)} @ ${kpa(r.dpNet)}`, {fs:FS*0.72, a:la, w:600}));
+  // legend
+  out.push(LN(X0+4, 11, X0+12, 11, {c:'#7dff9a', sw:.9})); out.push(T(X0+14, 12.4, 'pump (minus field braking)', {fs:FS*0.62, a:'start'}));
+  out.push(LN(X0+92, 11, X0+100, 11, {c:'#ffb347', sw:.9})); out.push(T(X0+102, 12.4, 'loop resistance', {fs:FS*0.62, a:'start'}));
+  setSvg('v_curve', [0, 4, 200, 100], out.join(''));
+}
+
+/* =========================================================
+   SHEET 07 — CALCULATIONS
+   ========================================================= */
+function drawCalc(s,r){
+  const rows = [
+    ['Gap', `g = h + 2·t<sub>w</sub> = ${s.h} + 2·${s.tw} = <b>${n(r.g,1)} mm</b>`],
+    ['Field at centre', `B0 = (2·B<sub>r</sub>/π)·[atan(Lb / 2z√(4z²+L²+b²))]<sub>z=g/2</sub><sup>z=g/2+t<sub>m</sub></sup> = <b>${n(r.B0,3)} T</b>`],
+    ['Yoke', s.yoke ? `steel return path ×1.35 → B = <b>${n(r.B,3)} T</b>` : `none → B = <b>${n(r.B,3)} T</b>`],
+    ['Current in field', `k = 1 / (1 + c·w/L) = 1 / (1 + ${s.bars?'0.78':'1.60'}·${s.w}/${s.L}) = <b>${n(r.ks,3)}</b>  →  I<sub>eff</sub> = <b>${n(r.Ieff,1)} A</b>`],
+    ['Lorentz force', `F = I<sub>eff</sub>·w·B = ${n(r.Ieff,1)} · ${n(r.w,3)} · ${n(r.B,3)} = <b>${n(r.F,3)} N</b>`],
+    ['Pump pressure', `Δp<sub>EM</sub> = I<sub>eff</sub>·B / h = ${n(r.Ieff,1)} · ${n(r.B,3)} / ${n(r.h,4)} = <b>${kpa(r.dpEM)}</b>`],
+    ['Hartmann number', `Ha = B·(h/2)·√(σ/μ) = ${n(r.B,3)} · ${n(r.h/2,4)} · √(${sig(FL.sigma)}/${FL.mu}) = <b>${n(r.Ha,1)}</b>  (field flattens flow, adds drag)`],
+    ['Channel braking', `Δp<sub>ch</sub> = μHa²/(a²(Ha·coth Ha − 1)) · U · L`],
+    ['Loop loss', `Δp<sub>loop</sub> = (f·l/D + K)·ρv²/2,  f = 64/Re (laminar) or 0.316·Re<sup>−1⁄4</sup>`],
+    ['Operating point', `Δp<sub>EM</sub> − Δp<sub>ch</sub>(Q) = Δp<sub>loop</sub>(Q)  →  Q = <b>${lpm(r.Q)}</b>,  Δp = <b>${kpa(r.dpNet)}</b>`],
+    ['Velocity in duct', `U = Q / (w·h) = <b>${n(r.U*100,1)} cm/s</b>`],
+    ['Back-EMF', `E = U·B·w = ${n(r.U,3)} · ${n(r.B,3)} · ${n(r.w,3)} = <b>${volt(r.Eb)}</b>`],
+    ['Metal resistance', `R<sub>m</sub> = w / (σ·h·L) = ${n(r.w,3)} / (${sig(FL.sigma)}·${n(r.h,4)}·${n(r.L,3)}) = <b>${ohm(r.Rf)}</b>`],
+    ['Supply voltage', `V = I·(R<sub>m</sub> + 2R<sub>c</sub>) + E = ${n(s.I,0)}·${ohm(r.Rtot)} + ${volt(r.Eb)} = <b>${volt(r.V)}</b>`],
+    ['Power', `P<sub>in</sub> = V·I = <b>${watt(r.Pin)}</b>  ·  heat I²R = <b>${watt(r.Pheat)}</b>  ·  hydraulic Q·Δp = <b>${watt(r.Pout)}</b>`],
+    ['Efficiency', `η = Q·Δp / (V·I) = <b>${n(r.eta,2)} %</b>${r.eta<5?' <span class="flag">TYPICAL FOR SMALL DC PUMPS</span>':''}`],
+  ];
+  $('calc').innerHTML = rows.map(([a,b]) => `<div class="eq"><div class="nm">${a}</div><div class="f">${b}</div></div>`).join('');
+}
+
+/* =========================================================
+   SHEET 08 — BOM
+   ========================================================= */
+function drawBom(s,r){
+  const magCost = {N35:0.06, N42:0.08, N52:0.11}[s.grade];           // $/cm3 rough retail
+  const magVol = s.L*r.b*s.tm/1000;
+  const supply = s.I<=15 ? [40,'Bench supply 0–30 V / 0–20 A'] : s.I<=60 ? [130,'Bench supply 0–15 V / 60 A, CC mode'] : s.I<=120 ? [260,'Low-voltage DC supply 5 V / 120 A (server/plating PSU)'] : [900,'Plating rectifier 6 V / 400 A, CC mode'];
+  const galDIY = r.volMl * 6.44 * 0.75;                               // rough DIY alloy $/g
+  const rows = [
+    ['1','Electrode ×2', `Graphite (or tungsten) bar ${s.L} × ${s.h} × ${s.tw} mm`, 2, 15],
+    ['2','Channel body', `Acrylic / polycarbonate, ${n(s.L+30,0)} × ${n(r.b,0)} × ${n(r.g,1)} mm, bonded`, 1, 12],
+    ['3','Working fluid', `Galinstan ≈ ${n(r.volMl,0)} mL (${n(r.volMl*6.44,0)} g)`, 1, r.volMl*FL.pricePerMl],
+    ['4',`Magnet ×2`, `NdFeB ${s.grade} block ${s.L} × ${n(r.b,0)} × ${s.tm} mm, magnetized through ${s.tm}`, 2, Math.max(8, magVol*magCost*20)],
+    ['5','Yoke', s.yoke ? `Mild steel O-frame, ${Math.max(4,s.tm*0.5)} mm plate` : '— not fitted —', s.yoke?1:0, 25],
+    ['6','Insulation bars', s.bars ? 'PTFE or ceramic inserts at electrode ends ×4' : '— not fitted —', s.bars?4:0, 2],
+    ['7','Busbars + clamps', `Copper ${s.I>100?'10 × 3':'6 × 2'} mm, ${s.I>100?'4 AWG':'10 AWG'} leads, dry side only`, 2, s.I>100?18:8],
+    ['8','Tubing', `PFA or silicone Ø${n(s.D,1)} mm ID × ${n(s.Lp,1)} m + fittings`, 1, 10+s.Lp*6],
+    ['9','DC supply', supply[1], 1, supply[0]],
+  ];
+  let total = 0;
+  let html = `<tr><th>#</th><th>Part</th><th>Specification</th><th>Qty</th><th class="n">Est. cost</th></tr>`;
+  rows.forEach(([no,part,spec,qty,unit])=>{
+    const c = qty ? unit*(no==='3'?1:qty) : 0;
+    total += c;
+    html += `<tr><td>${no}</td><td>${part}</td><td>${spec}${no==='3'?`<br><span style="color:var(--ink-3)">DIY alloy from Ga/In/Sn ≈ $${n(galDIY,0)}</span>`:''}</td><td>${qty||'–'}</td><td class="n">${qty?'$'+n(c,0):'–'}</td></tr>`;
+  });
+  html += `<tr><td></td><td colspan="3"><b>Total (commercial Galinstan)</b></td><td class="n"><b>$${n(total,0)}</b></td></tr>`;
+  html += `<tr><td></td><td colspan="3" style="color:var(--ink-3)">Total with DIY alloy</td><td class="n" style="color:var(--ink-3)">$${n(total - r.volMl*FL.pricePerMl + galDIY,0)}</td></tr>`;
+  $('bom').innerHTML = html;
+}
+
+/* =========================================================
+   UPDATE LOOP
+   ========================================================= */
+function syncOutputs(s){
+  $('o_I').textContent = `${s.I} A`;
+  $('o_Rc').textContent = `${n(s.Rc,2)} mΩ`;
+  $('o_tm').textContent = `${s.tm} mm`;
+  $('o_w').textContent = `${s.w} mm`;
+  $('o_h').textContent = `${n(s.h,1)} mm`;
+  $('o_L').textContent = `${s.L} mm`;
+  $('o_tw').textContent = `${n(s.tw,1)} mm`;
+  $('o_D').textContent = `${n(s.D,1)} mm`;
+  $('o_Lp').textContent = `${n(s.Lp,1)} m`;
+  $('o_Km').textContent = `${s.Km}`;
+}
+function readout(r){
+  $('r_B').innerHTML = `${n(r.B,2)} <small>T</small>`;
+  $('r_dp').innerHTML = r.dpNet>=1000 ? `${n(r.dpNet/1000,2)} <small>kPa</small>` : `${n(r.dpNet,0)} <small>Pa</small>`;
+  $('r_Q').innerHTML = r.Q*6e4>=1 ? `${n(r.Q*6e4,2)} <small>L/min</small>` : `${n(r.Q*6e7,0)} <small>mL/min</small>`;
+  $('r_V').innerHTML = r.V>=1 ? `${n(r.V,2)} <small>V</small>` : `${n(r.V*1000,0)} <small>mV</small>`;
+  $('r_P').innerHTML = r.Pin>=1 ? `${n(r.Pin,1)} <small>W</small>` : `${n(r.Pin*1000,0)} <small>mW</small>`;
+  $('r_eta').innerHTML = `${n(r.eta,2)} <small>%</small>`;
+}
+
+function update(){
+  const s = readState();
+  syncOutputs(s);
+  const r = compute(s);
+  readout(r);
+  drawPlan(s,r); drawSecA(s,r); drawSecB(s,r); drawElec(s,r); drawLoop(s,r); drawCurve(s,r); drawCalc(s,r); drawBom(s,r);
+}
+
+function applyPreset(k){
+  const p = PRESETS[k];
+  NUM.forEach(key => $(key).value = p[key]);
+  $('grade').value = p.grade; $('yoke').checked = p.yoke; $('bars').checked = p.bars;
+  $('revI').checked = false; $('revB').checked = false;
+  document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on', b.dataset.p===k));
+  update();
+}
+
+document.querySelectorAll('#presets button').forEach(b => b.addEventListener('click', ()=>applyPreset(b.dataset.p)));
+document.querySelectorAll('.controls input, .controls select').forEach(el => el.addEventListener('input', ()=>{
+  document.querySelectorAll('#presets button').forEach(b=>b.classList.remove('on'));
+  update();
+}));
+
+/* animation */
+let last = performance.now();
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  if (!reduce){
+    const span = bbGeom.x1 - bbGeom.x0;
+    bbParticles.forEach(p=>{
+      p.x += bbGeom.speed * p.u * dt;
+      if (p.x > bbGeom.x1) p.x -= span; if (p.x < bbGeom.x0) p.x += span;
+      p.el.setAttribute('cx', p.x.toFixed(2));
+    });
+    if (loopPath){
+      loopParts.forEach(p=>{
+        p.t = (p.t + loopSpeed*dt + 1) % 1;
+        const pt = loopPath.getPointAtLength(p.t*loopLen);
+        p.el.setAttribute('cx', pt.x.toFixed(2)); p.el.setAttribute('cy', pt.y.toFixed(2));
+      });
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+applyPreset('cool');
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
