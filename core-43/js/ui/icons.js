@@ -46,6 +46,12 @@ const P = {
   layers: 'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5M2 17l10 5 10-5',
   sign: 'M3 17c3-1 4-8 6-8s0 8 2 8 3-4 4-4 1 3 3 3 2-1 3-1M3 21h18',
   box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
+  target: 'M12 2v5M12 17v5M2 12h5M17 12h5M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01',
+  calendar: 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M8 14h3v3H8z',
+  filter: 'M3 5h18l-7 8v6l-4 2v-8z',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 3',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
 };
 
 /** Return an inline SVG icon string. Decorative unless a label is given. */

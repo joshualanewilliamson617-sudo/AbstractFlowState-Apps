@@ -5,6 +5,7 @@ import { FONTS } from '../kits/fonts.js';
 import { normHex } from '../kits/color.js';
 import { normalizeProject } from './models.js';
 import { BLOCKS } from '../templates/blocks.js';
+import { normalizeLead, isStatus, PUBLIC_FIELDS } from '../leads/lead-model.js';
 
 const str = (v, max = 2000) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
 const pick = (v, allowed, dflt) => (allowed.includes(v) ? v : dflt);
@@ -90,6 +91,35 @@ export function sanitizeProject(p) {
   }
   out.site.customCss = '';
   delete out.site.formsEndpoint;
+  out.leadId = safeId(out.leadId, '') || null;
+  out.leadInfo = cleanLeadInfo(out.leadInfo);
+  return out;
+}
+
+/** The lead summary a project keeps (gaps, source) for decks and proposals. Strings only. */
+export function cleanLeadInfo(li) {
+  if (!li || typeof li !== 'object') return null;
+  return { leadId: safeId(li.leadId, '') || null, sourceUrl: str(li.sourceUrl, 500), gaps: (Array.isArray(li.gaps) ? li.gaps : []).slice(0, 12).map(g => str(g, 60)).filter(Boolean),
+    score: li.score == null ? null : int(li.score, 0, 10, 0), scoreReason: str(li.scoreReason, 600), hasWebsite: str(li.hasWebsite, 300), ratingText: str(li.ratingText, 300), capturedAt: str(li.capturedAt, 40) };
+}
+
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/;
+const iso = (v) => (typeof v === 'string' && ISO_RE.test(v) ? v : null);
+/** Clean an imported lead (backup file). Text stays text; ids, dates and statuses must be valid. */
+export function sanitizeLead(l) {
+  if (!l || typeof l !== 'object' || !safeId(l.id)) return null;
+  const out = normalizeLead(JSON.parse(JSON.stringify(l)));
+  out.projectId = safeId(out.projectId, '') || null;
+  out.createdAt = iso(out.createdAt) || new Date().toISOString(); out.updatedAt = iso(out.updatedAt) || out.createdAt;
+  out.deletedAt = out.deletedAt ? iso(out.deletedAt) || new Date().toISOString() : null;
+  out.rev = int(out.rev, 0, 1e9, 0); out.source = str(out.source, 60) || 'manual';
+  out.history = out.history.filter(h => h && typeof h === 'object').map(h => ({ at: iso(h.at) || out.updatedAt, type: str(h.type, 20) || 'note',
+    from: isStatus(h.from) ? h.from : undefined, to: isStatus(h.to) ? h.to : undefined, note: str(h.note, 300) }));
+  out.extra = Object.fromEntries(Object.entries(out.extra).slice(0, 20).map(([k, v]) => [str(k, 60), str(v, 500)]));
+  const allowed = new Set(['id', 'createdAt', 'updatedAt', 'rev', 'deletedAt', 'source', ...PUBLIC_FIELDS, 'categoryId', 'status', 'notes', 'followUpAt', 'followUpNote',
+    'outreach', 'history', 'importKey', 'inLatestImport', 'projectId', 'extra', 'lastImportAt']);
+  for (const k of Object.keys(out)) if (!allowed.has(k)) delete out[k];
+  if (out.lastImportAt) out.lastImportAt = iso(out.lastImportAt);
   return out;
 }
 

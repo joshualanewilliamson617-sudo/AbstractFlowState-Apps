@@ -1,5 +1,5 @@
 // Core 43 end-to-end test in a real browser (Chromium via Playwright). All data is clearly SAMPLE data.
-// Checks: the full Phase 1 workflow, every screen at desktop/tablet/phone sizes, zero console errors,
+// Checks: the full Phase 1 and Phase 2 (leads) workflows, every screen at desktop/tablet/phone sizes, zero console errors,
 // no sideways scrolling, and exports sample client sites to tests/out/ for Lighthouse.
 // Usage: npm run e2e   (screenshots go to tests/out/shots/)
 import { createRequire } from 'node:module';
@@ -157,6 +157,108 @@ await check('settings: backup download, snapshot, AI key stays out of backups', 
   const txt = (await import('node:fs')).readFileSync(path, 'utf8'); if (txt.includes('sk-ant-SAMPLE')) throw new Error('AI key leaked into backup');
   await p.click('[data-snap]'); await p.waitForSelector('[data-restore]');
 });
+
+// ---------- Phase 2: leads ----------
+const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+await check('leads: empty state, load 90 research leads with preview', async () => {
+  await p.goto(base + '#/leads'); await p.waitForSelector('[data-research2]');
+  await p.click('[data-research2]'); await p.waitForSelector('dialog .cards.stats');
+  const nNew = await p.textContent('dialog .cards.stats .card:first-child .v'); if (nNew.trim() !== '90') throw new Error('preview says ' + nNew);
+  await p.click('dialog .silver'); await p.waitForSelector('.lead-row');
+  const count = await p.textContent('[data-count]'); if (!/of 90/.test(count)) throw new Error('count: ' + count);
+  const first = await p.textContent('.lead-row .score'); if (!first.startsWith('9')) throw new Error('not sorted by score: ' + first);
+});
+await check('leads: filters combine and the count updates', async () => {
+  await p.selectOption('#lcat', 'lawn'); await p.waitForTimeout(100);
+  const lawn = await p.$$eval('.lead-row', r => r.length);
+  await p.click('[data-gap="facebookOnly"]'); await p.waitForTimeout(100);
+  const both = await p.$$eval('.lead-row', r => r.length);
+  if (!(lawn > 0 && both > 0 && both < lawn)) throw new Error(`lawn ${lawn}, lawn+fb ${both}`);
+  await p.fill('#lq', 'zzzz-nothing'); await p.waitForTimeout(300);
+  if (!/Showing 0 of 0/.test(await p.textContent('[data-count]'))) throw new Error('search did not filter');
+  await p.click('[data-clear]'); await p.waitForSelector('.lead-row');
+  if (!/of 90/.test(await p.textContent('[data-count]'))) throw new Error('clear did not reset');
+  await p.selectOption('#ltown', 'Inman'); await p.waitForTimeout(100);
+  const towns = await p.$$eval('.lead-row .lead-sub', r => r.map(x => x.textContent));
+  if (!towns.length || towns.some(t => !/Inman/i.test(t))) throw new Error('area filter wrong');
+  await p.selectOption('#lmin', '8'); await p.waitForTimeout(100);
+  const scores = await p.$$eval('.lead-row .score', r => r.map(x => parseInt(x.textContent)));
+  if (scores.some(n => n < 8)) throw new Error('score filter wrong');
+  await p.click('[data-clear]'); await p.waitForSelector('.lead-row');
+});
+let leadId = '';
+await check('lead page: status history, notes autosave, follow-up + badge + calendar', async () => {
+  await p.click('.lead-row .lead-name'); await p.waitForURL(/#\/leads\/[A-Z0-9]+$/); await p.waitForSelector('#ls');
+  leadId = p.url().split('/').pop();
+  await p.selectOption('#ls', 'contacted'); await p.waitForTimeout(150);
+  if (!/Not contacted → Contacted/.test(await p.textContent('[data-hist]'))) throw new Error('status not logged');
+  await p.fill('#ln', 'SAMPLE note: spoke with the front desk'); await p.waitForTimeout(1200);
+  await p.click('[data-in="0"]'); await p.fill('#fn', 'SAMPLE call back'); await p.waitForTimeout(1200);
+  await p.waitForSelector('[data-fu-acts] .fu.today');
+  const badge = await p.textContent('#rail [data-badge="leads"]'); if (badge.trim() !== '1') throw new Error('badge ' + badge);
+  const g = await p.getAttribute('[data-fu-acts] a[href*="calendar.google.com"]', 'href'); if (!/action=TEMPLATE/.test(g)) throw new Error('google link');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-ics]')]); const path = OUT + 'follow-up.ics'; await d.saveAs(path);
+  const ics = (await import('node:fs')).readFileSync(path, 'utf8'); if (!/BEGIN:VEVENT[\s\S]*BEGIN:VALARM/.test(ics)) throw new Error('bad ics');
+  await p.reload(); await p.waitForSelector('#ln');
+  if (!(await p.inputValue('#ln')).includes('SAMPLE note')) throw new Error('notes not saved');
+  if ((await p.inputValue('#fd')) !== todayLocal()) throw new Error('follow-up not saved');
+});
+await check('dashboard shows today\'s follow-up; reminders open the lead', async () => {
+  await p.goto(base + '#/'); await p.waitForSelector('.reminders .rem-today li a');
+  await p.click('.reminders .rem-today li a'); await p.waitForURL(new RegExp(leadId));
+  await p.click('[data-done]'); await p.waitForTimeout(400);
+  if ((await p.textContent('#rail [data-badge="leads"]')).trim() !== '' && await p.isVisible('#rail [data-badge="leads"]')) throw new Error('badge not cleared');
+  if (!/Follow-up done/.test(await p.textContent('[data-hist]'))) throw new Error('done not logged');
+});
+await check('outreach draft from gaps, then copy', async () => {
+  await p.click('[data-draft]'); const t = await p.inputValue('#od');
+  if (!/TEXT OR FACEBOOK MESSAGE/.test(t) || !/EMAIL/.test(t)) throw new Error('draft missing parts');
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']); await p.click('[data-copy]');
+});
+await check('start project from lead: prefilled, linked both ways, status unchanged', async () => {
+  await p.click('[data-start]'); await p.waitForSelector('dialog [data-path=name]'); await p.click('dialog .silver');
+  await p.waitForURL(/\/projects\/.+\/info$/); await p.waitForSelector('[data-path="business.phone"]');
+  if (!(await p.inputValue('[data-path="business.name"]'))) throw new Error('name not prefilled');
+  await p.click('.page-head a[href^="#/leads/"]'); await p.waitForSelector('#ls');
+  if ((await p.inputValue('#ls')) !== 'contacted') throw new Error('status changed without asking');
+  if (!await p.$('a[href^="#/projects/"].silver')) throw new Error('lead does not link to project');
+  if (!/Project started/.test(await p.textContent('[data-hist]'))) throw new Error('project not logged');
+});
+await check('add a lead by hand, edit it, delete with undo', async () => {
+  await p.goto(base + '#/leads'); await p.click('[data-add]'); await p.waitForSelector('dialog [data-path=businessName]');
+  await p.click('dialog .silver'); if (!await p.$('dialog [data-path=businessName][aria-invalid=true]')) throw new Error('empty name accepted');
+  await p.fill('dialog [data-path=businessName]', 'SAMPLE Hand Added Plumbing'); await p.selectOption('dialog [data-path=categoryId]', 'plumbing');
+  await p.fill('dialog [data-path=area]', 'Moore'); await p.fill('dialog [data-path=hasWebsite]', 'no'); await p.fill('dialog [data-path=score]', '7');
+  await p.click('dialog .silver'); await p.waitForURL(/#\/leads\/[A-Z0-9]+$/); await p.waitForSelector('[data-gaps]');
+  if (!/No website/.test(await p.textContent('[data-gaps]'))) throw new Error('gap not shown');
+  await p.click('[data-edit]'); await p.fill('dialog [data-path=publicPhoneOrContact]', '(864) 555-0177'); await p.click('dialog .silver');
+  await p.waitForSelector('a[href="tel:+18645550177"]');
+  await p.click('[data-del]'); await p.waitForURL(/#\/leads$/); await p.click('.toast:last-child .btn:not(.icon)');
+  await p.waitForURL(/#\/leads\/[A-Z0-9]+$/); await p.waitForSelector('#ls');
+});
+await check('re-import a newer CSV: statuses, notes kept; new row added; missing flagged', async () => {
+  const fs = await import('node:fs');
+  const csv = fs.readFileSync(new URL('../../data/spartanburg-leads.csv', import.meta.url), 'utf8').split('\n');
+  const lines = [csv[0], ...csv.slice(2).filter(Boolean), 'SAMPLE Brand New Detailing,Auto detailing,Duncan,(864) 555-0188,no,no site,no,no,no,not found,not found,8,sample row,'];
+  const path = OUT + 'leads-newer.csv'; fs.writeFileSync(path, lines.join('\n'));
+  await p.goto(base + '#/leads'); await p.waitForSelector('[data-import]');
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-import]')]); await fc.setFiles(path);
+  await p.waitForSelector('dialog .cards.stats');
+  const vals = await p.$$eval('dialog .cards.stats .v', x => x.map(e => e.textContent.trim()));
+  if (vals[0] !== '1' || vals[3] !== '1') throw new Error('preview: ' + vals.join(','));
+  await p.click('dialog .silver'); await p.waitForTimeout(400);
+  await p.click('[data-show="missing"]'); await p.waitForTimeout(100);
+  if (await p.$$eval('.lead-row', r => r.length) !== 1) throw new Error('missing not flagged');
+  await p.click('[data-show="active"]');
+  await p.goto(base + '#/leads/' + leadId); await p.waitForSelector('#ln');
+  if ((await p.inputValue('#ls')) !== 'contacted' || !(await p.inputValue('#ln')).includes('SAMPLE note')) throw new Error('re-import lost Lane\'s fields');
+});
+await check('export leads CSV with status and notes columns', async () => {
+  await p.goto(base + '#/leads'); await p.waitForSelector('[data-export]');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-export]')]); const path = OUT + 'leads-export.csv'; await d.saveAs(path);
+  const txt = (await import('node:fs')).readFileSync(path, 'utf8');
+  if (!/business_name,category/.test(txt) || !/,status,follow_up,/.test(txt) || !/SAMPLE note/.test(txt)) throw new Error('export missing columns');
+});
 await check('reload keeps data (IndexedDB)', async () => {
   await p.goto(base + '#/projects'); await p.reload(); await p.waitForSelector('.card');
   if ((await p.$$('.card[data-pid]')).length < 4) throw new Error('projects missing after reload');
@@ -164,14 +266,14 @@ await check('reload keeps data (IndexedDB)', async () => {
 
 // ---------- 2. Every screen at every size ----------
 const pid = await p.$eval('.card[data-pid]', a => a.dataset.pid);
-const SCREENS = { home: '#/', projects: '#/projects', info: `#/projects/${pid}/info`, style: `#/projects/${pid}/style`, sections: `#/projects/${pid}/sections`, export: `#/projects/${pid}/export`, kits: '#/kits', kit: '#/kits/k-clean', profile: '#/profile/packages', settings: '#/settings/services' };
+const SCREENS = { home: '#/', leads: '#/leads', lead: `#/leads/${leadId}`, projects: '#/projects', info: `#/projects/${pid}/info`, style: `#/projects/${pid}/style`, sections: `#/projects/${pid}/sections`, export: `#/projects/${pid}/export`, kits: '#/kits', kit: '#/kits/k-clean', profile: '#/profile/packages', settings: '#/settings/services' };
 const SIZES = [['desktop-1440', 1440, 900], ['tablet-1024-portrait', 1024, 1366], ['tablet-1024-landscape', 1366, 1024], ['tablet-768-portrait', 768, 1024], ['tablet-768-landscape', 1024, 768], ['phone-390', 390, 844]];
 for (const [label, w, h] of SIZES) {
   await p.setViewportSize({ width: w, height: h });
   for (const mode of ['dark', 'light']) {
     await p.evaluate(m => { localStorage.setItem('core43-theme', m); document.documentElement.dataset.mode = m; }, mode);
     for (const [name, r] of Object.entries(SCREENS)) {
-      if (mode === 'light' && !['home', 'info', 'kit'].includes(name)) continue;
+      if (mode === 'light' && !['home', 'info', 'kit', 'leads', 'lead'].includes(name)) continue;
       await check(`${label} ${mode} ${name}`, async () => {
         await p.goto(base + r); await p.waitForSelector('h1'); await p.waitForTimeout(700);
         const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

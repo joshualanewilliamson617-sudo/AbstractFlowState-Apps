@@ -18,9 +18,14 @@ const MIGRATIONS = [
     const s = db.createObjectStore('snapshots', { keyPath: 'id' });
     s.createIndex('at', 'at');
   },
+  // v2: Phase 2 leads
+  (db) => {
+    const l = db.createObjectStore('leads', { keyPath: 'id' });
+    l.createIndex('updatedAt', 'updatedAt');
+  },
 ];
 export const DB_VERSION = MIGRATIONS.length;
-export const STORES = ['kv', 'packages', 'projects', 'kits', 'assets', 'snapshots'];
+export const STORES = ['kv', 'packages', 'projects', 'kits', 'assets', 'snapshots', 'leads'];
 
 let dbp = null;
 let factory = globalThis.indexedDB;

@@ -10,11 +10,16 @@ import { CATEGORIES, catById } from '../core/models.js';
 import { listProjects, createProject, duplicate, setArchived, trashProject, restoreProject, purgeProject, listKits, listPackages } from '../core/repo.js';
 import { state } from '../core/store.js';
 import { getAsset, thumbUrl } from '../core/assets.js';
+import { listLeads } from '../leads/leads-repo.js';
+import { reminders } from '../leads/lead-model.js';
+import { remindersHtml, downloadIcs } from '../leads/lead-ui.js';
 
 // ---------- Dashboard ----------
 export async function dashboardView(_, { dir }) {
   setActive('/', 'Home');
-  const [projects, kits, pkgs] = await Promise.all([listProjects(), listKits(), listPackages()]);
+  const [projects, kits, pkgs, leads] = await Promise.all([listProjects(), listKits(), listPackages(), listLeads()]);
+  const rem = reminders(leads), remHtml = remindersHtml(rem, { compact: true });
+  const open = leads.filter(l => !['client', 'lost'].includes(l.status));
   const recent = projects.slice(0, 4);
   const name = state.profile?.name?.split(' ')[0];
   const profileDone = !!(state.profile?.name && state.profile?.phone && state.profile?.email);
@@ -23,10 +28,15 @@ export async function dashboardView(_, { dir }) {
       <p>Put a business's information in, pick a style, and Core 43 lays out a finished website.</p></div>
       <div class="actions"><button class="btn silver" type="button" data-new>${icon('plus')}New project</button></div></div>
     <div class="grid">
+      <section class="panel s12 layer" aria-labelledby="dfu"><span class="br"></span><header><h2 id="dfu">Follow-ups</h2><div class="actions">
+        ${remHtml ? `<button class="btn sm" type="button" data-ics-all>Add all to calendar</button>` : ''}<a class="btn sm" href="#/leads">All leads</a></div></header>
+        ${remHtml || (leads.length ? '<p class="dim">Nothing due this week. Set a follow-up date on a lead and it shows here.</p>'
+          : `<div class="row"><p style="margin:0;flex:1;min-width:220px">Load the 90 businesses from your Spartanburg research to start finding clients.</p><a class="btn" href="#/leads">${icon('target')}Open leads</a></div>`)}</section>
       <section class="panel s8 layer"><span class="br"></span><header><h2>Recent projects</h2><div class="actions"><a class="btn sm" href="#/projects">All projects</a></div></header>
         ${recent.length ? `<div class="cards">${recent.map(cardHtml).join('')}</div>` : emptyHtml()}</section>
       <section class="panel s4 layer"><span class="br"></span><h2>At a glance</h2>
         <div class="stack">
+          <div class="card"><div class="k">Open leads</div><div class="v num">${open.length}</div><div class="rule"></div><p>${leads.filter(l => l.status === 'new').length} not contacted · ${leads.filter(l => ['demo', 'meeting', 'proposal'].includes(l.status)).length} in talks</p></div>
           <div class="card"><div class="k">Projects</div><div class="v num">${projects.length}</div><div class="rule"></div><p>${projects.filter(p => p.status === 'live').length} live · ${projects.filter(p => p.status !== 'live').length} in progress</p></div>
           <div class="card"><div class="k">Style kits</div><div class="v num">${kits.length}</div><div class="rule"></div><p>${kits.filter(k => !k.builtIn).length} of your own</p></div>
           <div class="card"><div class="k">Packages</div><div class="v num">${pkgs.length}</div><div class="rule"></div><p>From your research pricing. <a href="#/profile/packages">Edit</a></p></div>
@@ -34,6 +44,7 @@ export async function dashboardView(_, { dir }) {
       ${!profileDone ? `<section class="panel s12 layer"><span class="br"></span><h2>Finish setting up</h2><div class="row"><p style="margin:0;flex:1;min-width:220px">Add your name, phone and email so they appear on proposals, invoices and decks.</p><a class="btn" href="#/profile">${icon('user')}Open my profile</a></div></section>` : ''}
     </div>`, { dir });
   v.querySelector('[data-new]').addEventListener('click', newProjectDialog);
+  v.querySelector('[data-ics-all]')?.addEventListener('click', () => downloadIcs([...rem.overdue, ...rem.today, ...rem.week], 'core43-follow-ups-this-week.ics'));
   v.querySelector('[data-empty-new]')?.addEventListener('click', newProjectDialog);
   paintThumbs(v, recent);
 }

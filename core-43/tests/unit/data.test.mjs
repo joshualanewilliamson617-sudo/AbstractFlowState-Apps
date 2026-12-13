@@ -136,3 +136,44 @@ test('backup import cleans every record (no code can ride along)', async () => {
   assert.equal(await db.get('assets', 'a-evil'), undefined);
   assert.ok(!(await db.kvGet('weird'))); assert.ok(!(await db.kvGet('secrets')));
 });
+
+// ---------- Phase 2: leads storage ----------
+import { readFileSync as _rf } from 'node:fs';
+import { listLeads, getLead, saveLead, applyLeadImport, createLead, deleteLead, clearLeadCache } from '../../js/leads/leads-repo.js';
+import { planImport, setStatus } from '../../js/leads/lead-model.js';
+const LEADS_CSV = _rf(new URL('../../data/spartanburg-leads.csv', import.meta.url), 'utf8');
+
+test('lead import saves 90 leads; re-import keeps status, notes and follow-ups', async () => {
+  clearLeadCache();
+  const c = await applyLeadImport(planImport(LEADS_CSV, []), { source: 'research', fileName: 'research' });
+  assert.equal(c.added, 90);
+  let leads = await listLeads(); assert.equal(leads.length, 90);
+  const l = leads.find(x => x.businessName === 'E.M. Auto');
+  setStatus(l, 'meeting'); l.notes = 'SAMPLE note'; l.followUpAt = '2026-12-20'; saveLead(l); await flush();
+  clearLeadCache();
+  const changed = LEADS_CSV.replace('(864) 384-4188', '(864) 555-0142');
+  const c2 = await applyLeadImport(planImport(changed, await listLeads()), { source: 'research' });
+  assert.equal(c2.added, 0); assert.equal(c2.updated, 1);
+  const again = await getLead(l.id);
+  assert.equal(again.publicPhoneOrContact, '(864) 555-0142');
+  assert.equal(again.status, 'meeting'); assert.equal(again.notes, 'SAMPLE note'); assert.equal(again.followUpAt, '2026-12-20');
+  assert.ok(again.history.some(h => h.type === 'import' && /Public phone/.test(h.note)));
+  assert.ok((await listSnapshots()).some(s => s.reason === 'before lead import'), 'snapshot taken before import');
+});
+
+test('leads are in backups, cleaned on import, and an older backup without leads does not wipe them', async () => {
+  clearLeadCache();
+  const l = await createLead({ businessName: 'SAMPLE Backup Lead', area: 'Inman' });
+  const dump = await exportAll();
+  assert.equal(dump.stores.leads.length, 1);
+  // Crafted values are cleaned: bad status, script in a field, bad id on project link.
+  dump.stores.leads[0].status = 'hacked'; dump.stores.leads[0].projectId = '"><script>'; dump.stores.leads[0].evil = 'x';
+  dump.stores.leads[0].updatedAt = '2099-01-01T00:00:00.000Z';
+  await applyImport(dump, 'merge'); clearLeadCache();
+  const back = await getLead(l.id);
+  assert.equal(back.status, 'new'); assert.equal(back.projectId, null); assert.ok(!('evil' in back));
+  const old = await exportAll(); delete old.stores.leads;
+  await applyImport(old, 'replace'); clearLeadCache();
+  assert.equal((await listLeads()).length, 1, 'replace with a pre-leads backup keeps leads');
+  await deleteLead(await getLead(l.id)); assert.equal((await listLeads()).length, 0); assert.equal((await listLeads({ includeDeleted: true })).length, 1);
+});

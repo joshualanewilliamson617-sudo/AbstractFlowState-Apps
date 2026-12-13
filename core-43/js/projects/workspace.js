@@ -36,7 +36,7 @@ export async function workspaceView({ id, tab = 'info' }, { dir }) {
     teardown();
     const v = mount(`
       <div class="page-head layer"><div><p class="label slash">${esc(catById(project.category).label)}</p><h1 data-title>${esc(project.business.name || project.name)}</h1></div>
-        <div class="actions"><button class="btn sm" type="button" data-rename>${icon('edit')}Rename</button><a class="btn sm" href="#/projects">${icon('arrowL')}All projects</a></div></div>
+        <div class="actions">${project.leadId ? `<a class="btn sm" href="#/leads/${esc(project.leadId)}">${icon('target')}Lead</a>` : ''}<button class="btn sm" type="button" data-rename>${icon('edit')}Rename</button><a class="btn sm" href="#/projects">${icon('arrowL')}All projects</a></div></div>
       <div class="seg ws-toggle layer" role="group" aria-label="Show" style="margin-bottom:14px"><button type="button" data-show="edit" aria-pressed="true">${icon('edit')}Edit</button><button type="button" data-show="preview" aria-pressed="false">${icon('eye')}Preview</button></div>
       <div class="ws layer" data-show="edit">
         <div class="ws-side"><nav class="tabs" aria-label="Project sections">${TABS.map(x => `<a href="#/projects/${id}/${x.id}" data-tab="${x.id}">${icon(x.icon)}${x.label}</a>`).join('')}</nav><div data-tabbody></div></div>

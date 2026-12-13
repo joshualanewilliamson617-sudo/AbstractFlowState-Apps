@@ -98,7 +98,7 @@ export function normalizeProject(p) {
   if (!p.pages.length) p.pages.push({ id: uid(), name: 'Home', slug: 'index', inNav: true, seo: { title: '', description: '' }, sections: defaultSections(p.category) });
   for (const pg of p.pages) { pg.seo ||= { title: '', description: '' }; pg.sections ||= []; for (const s of pg.sections) { s.data ||= {}; s.style ||= {}; s.variant ||= 'a'; } }
   p.site = deepFill(p.site || {}, { showCredit: true, customCss: '', chat: { mode: 'rules', greeting: '' }, darkMode: false, domain: '' });
-  p.archived ??= false; p.deletedAt ??= null; p.notes ??= '';
+  p.archived ??= false; p.deletedAt ??= null; p.notes ??= ''; p.leadId ??= null; p.leadInfo ??= null;
   return p;
 }
 function deepFill(target, defaults) {

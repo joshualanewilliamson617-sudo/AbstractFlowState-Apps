@@ -1,9 +1,9 @@
 // Core 43 offline support. The app shell is cached on install; everything else from this folder
 // (modules, fonts, the AI library) is cached the first time it loads. Pages are served from the
 // cache instantly and refreshed in the background, so Core 43 opens offline and stays current.
-const VERSION = 'core43-v1-phase1';
+const VERSION = 'core43-v2-phase2';
 const SHELL = ['./', './index.html', './frame.html', './manifest.webmanifest', './assets/emblem.svg', './assets/icons/icon-192.png',
-  './css/tokens.css', './css/base.css', './css/components.css', './css/motion.css', './js/theme-boot.js', './js/app.js',
+  './css/tokens.css', './css/base.css', './css/components.css', './css/leads.css', './css/motion.css', './data/spartanburg-leads.csv', './js/theme-boot.js', './js/app.js',
   './assets/fonts/unbounded-latin-wght-normal.woff2', './assets/fonts/manrope-latin-wght-normal.woff2',
   './assets/fonts/space-mono-latin-400-normal.woff2', './assets/fonts/space-mono-latin-700-normal.woff2'];
 

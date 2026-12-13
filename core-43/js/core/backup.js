@@ -3,10 +3,10 @@
 import * as db from './db.js';
 import { uid, now, blobToDataURL, dataURLToBlob } from './util.js';
 import { gcAssets } from './assets.js';
-import { sanitizeProject, sanitizeKit, sanitizeAsset, isSafeImageDataUrl, safeId } from './sanitize.js';
+import { sanitizeProject, sanitizeKit, sanitizeAsset, isSafeImageDataUrl, safeId, sanitizeLead } from './sanitize.js';
 
 export const FORMAT = 1;
-const DATA_STORES = ['kv', 'packages', 'projects', 'kits'];   // small records, kept in snapshots
+const DATA_STORES = ['kv', 'packages', 'projects', 'kits', 'leads'];   // small records, kept in snapshots
 const SECRET_KV = new Set(['secrets']);                         // kv keys never exported
 
 function scrubKv(rows) {
@@ -40,7 +40,8 @@ export async function restoreSnapshot(id) {
   const secrets = await db.get('kv', 'secrets');
   const curSettings = await db.kvGet('settings');
   const ops = [];
-  for (const s of DATA_STORES) { ops.push({ store: s, type: 'clear' }); for (const r of snap.data[s] || []) ops.push({ store: s, value: r }); }
+  // Stores the snapshot doesn't have (it is older than that feature) are left as they are.
+  for (const s of DATA_STORES) { if (!Array.isArray(snap.data[s])) continue; ops.push({ store: s, type: 'clear' }); for (const r of snap.data[s]) ops.push({ store: s, value: r }); }
   await db.bulk(ops);
   // Keep this device's AI key across restores.
   if (secrets) await db.putRaw('kv', secrets);
@@ -99,7 +100,8 @@ export async function applyImport(json, mode = 'merge') {
     const keyName = s === 'kv' ? 'key' : 'id';
     // Every record is cleaned before it is stored, so a crafted backup can't plant code (core/sanitize.js).
     const rows = await cleanRows(s, Array.isArray(json.stores[s]) ? json.stores[s] : []);
-    if (mode === 'replace') { ops.push({ store: s, type: 'clear' }); rows.forEach(r => ops.push({ store: s, value: r })); continue; }
+    // Replace only the kinds of records the file has: a backup made before leads existed must not wipe your leads.
+    if (mode === 'replace') { if (!Array.isArray(json.stores[s])) continue; ops.push({ store: s, type: 'clear' }); rows.forEach(r => ops.push({ store: s, value: r })); continue; }
     const cur = new Map((await db.all(s)).map(r => [r[keyName], r]));
     for (const r of rows) { const c = cur.get(r[keyName]); if (!c || (r.updatedAt || '') > (c.updatedAt || '')) ops.push({ store: s, value: r }); }
   }
@@ -120,6 +122,7 @@ async function cleanRows(store, rows) {
     return out;
   }
   if (store === 'kv') return rows.filter(r => r && KV_KEYS.has(r.key) && !SECRET_KV.has(r.key));
+  if (store === 'leads') return rows.map(r => { try { return sanitizeLead(r); } catch { return null; } }).filter(Boolean);
   if (store === 'packages') return rows.filter(r => r && safeId(r.id)).map(r => JSON.parse(JSON.stringify(r)));
   return rows;
 }

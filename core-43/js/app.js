@@ -5,8 +5,9 @@ import { loadSettings, loadProfile, purgeOldTrash } from './core/repo.js';
 import { gcAssets } from './core/assets.js';
 import { maybeAutoSnapshot } from './core/backup.js';
 import { state, on, flush } from './core/store.js';
-import { renderShell, setTheme } from './ui/shell.js';
+import { renderShell, setTheme, setNavBadge } from './ui/shell.js';
 import { toast } from './ui/dom.js';
+import { debounce } from './core/util.js';
 import { emblem } from './ui/emblem.js';
 import { setFontBase } from './kits/fonts.js';
 import { dashboardView, projectsView } from './projects/projects.js';
@@ -14,6 +15,8 @@ import { workspaceView } from './projects/workspace.js';
 import { kitsView, kitEditorView } from './kits/kits.js';
 import { profileView } from './profile/profile.js';
 import { settingsView } from './profile/settings.js';
+import { leadsView, leadView, leadBadgeCount } from './leads/leads.js';
+import { purgeOldLeads } from './leads/leads-repo.js';
 
 async function boot() {
   const bootEl = document.getElementById('boot');
@@ -33,6 +36,8 @@ async function boot() {
   db.persist();
 
   route('/', dashboardView);
+  route('/leads', leadsView);
+  route('/leads/:id', leadView);
   route('/projects', projectsView);
   route('/projects/:id/:tab?', workspaceView);
   route('/kits', kitsView);
@@ -41,10 +46,16 @@ async function boot() {
   route('/settings/:tab?', settingsView);
   await start();
 
+  // Follow-ups due (overdue + today) show as a count on the Leads nav item.
+  const badge = debounce(async () => { try { setNavBadge('leads', await leadBadgeCount()); } catch { } }, 250);
+  on('leads', badge); badge();
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') badge(); }); // the day may have changed
+  setInterval(badge, 15 * 60e3);
+
   on('save-error', (e) => toast('Could not save: ' + (e?.message || 'storage error') + '. Export a backup from Settings.', { ms: 9000 }));
   // Background housekeeping: automatic snapshot and 30-day trash cleanup.
   setTimeout(async () => {
-    try { await maybeAutoSnapshot(state.settings.backupFrequency); await purgeOldTrash(); await gcAssets(); } catch (e) { console.warn('Housekeeping:', e); }
+    try { await maybeAutoSnapshot(state.settings.backupFrequency); await purgeOldTrash(); await purgeOldLeads(); await gcAssets(); } catch (e) { console.warn('Housekeeping:', e); }
   }, 3000);
   setInterval(() => maybeAutoSnapshot(state.settings.backupFrequency).catch(() => { }), 10 * 60e3);
   on('saved', () => { if (state.settings.backupFrequency === 'change') maybeAutoSnapshot('change').catch(() => { }); });
