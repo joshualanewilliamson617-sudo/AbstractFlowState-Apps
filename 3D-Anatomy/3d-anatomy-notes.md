@@ -29,6 +29,7 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - 2026-12-11: Round 4 (body switch in Systems menu, Evolution quick access to every stop, real pictures, skeleton for ancestor shapes, Gut immune fix, menu history, button table). See "Round 4" below.
 - 2026-12-12: Round 5 (system cycle on the home screen, every name label a button, Vocabulary with real pictures on every part card, Study lab, picture credits). See "Round 5" below; the plan for what comes next is under "Next on the roadmap".
 - 2026-12-12: Evolution rebuilt around your own body (Part 1). 2026-12-12/13: Sight (Part 2): "How you see" lesson and the Vision lab. See "Part 2 (done): Sight".
+- 2026-12-13: new 3-round request (progress and levels; "Remember it" memory hooks for lessons and tours; a scripted study path per system). Round 1 done. See "2026-12-13 Round 1".
 
 ## Unfinished / ideas
 - The body files have no inner ear; since Round 3 of 2026-11-23 the hearing lesson uses a built ear model (`buildEar`).
@@ -858,6 +859,18 @@ Tested (headless Edge): male phone 390×844 (lesson stops, lab from the lesson's
 Unfinished / ideas
 - On a phone the lesson card covers much of the stage, so the 3D pathway is small; the drawn figure under the stage carries the explanation.
 - The pathway curves are hand-shaped between measured anchors (not traced vessels or tracts), so they are a guide, not exact anatomy.
+
+## 2026-12-13 New request, 3 rounds: progress, memory hooks, study path
+Owner's words: colour-coded bullets running down and across for what you've completed, a track record, an unlock system for new sections; the whole app should walk you through with study tips and interesting ways to remember; the same for tours; the study info exists but isn't scripted or organised yet.
+Plan agreed: Round 1 progress map + levels (owner chose "levels with Open anyway"); Round 2 "Remember it" hooks on every lesson and tour stop, a say-it-back moment and review tips; Round 3 a scripted study path per system built from the vocabulary and Study lab cards.
+
+### Round 1 (done): progress dots, track record, levels
+- Saved on the device in `ca-progress` (`PG`): `les[name] = {s: stops seen, d: {part index: [days it was finished]}}`, `tour["id|mode"] = {st, d: [days finished]}`, `days` studied (last 400), `skip[level]`. Read and written only when a lesson moves on, a tour starts or finishes, or the Learn menu opens; nothing runs per frame.
+- Dots (`pgDot`): ○ not started, ◐ started (amber), ● finished (green), ★ reviewed (finished on two different days). A stop counts as seen when you move on from it (Next, Auto-play or Finish, `pgStop`); a part is finished when every stop in it has been seen and you leave its last stop. The lesson card's own dots show seen stops in green (`.dots i.seen`).
+- Guided lessons list (`renderLessons`): a record box (lessons finished, stops seen, days in a row `pgStreak`, levels open), "▶ Next up" (first unfinished part in an open level, `pgNext`), the key; then Level 1 Basics (Tour of the skeleton, How a muscle moves, One heartbeat, The path of a breath), Level 2 Systems at work (Journey of a meal, Blood's round trip, Path of a nerve signal, Hearing a sound, How you see), Level 3 The body under stress (Fight or flight, How bones heal), each with "n of m finished" and a bar; then Labs (Vision lab, vital signs monitor), always open. A lesson missing from `LEVELS` goes in the last level.
+- Unlocking (`lvOpenTo`): a level opens when every lesson in the level before is finished, or with "Open anyway" (`PG.skip`). Locked lessons are faded with 🔒; tapping one keeps the menu open and says how to open it. Finishing a level shows "Level N finished: Level N+1 is open."
+- Tours (`renderTourList`): a record line (tours finished, days in a row) and the key; every Short / Long / Deep dive button has its dot (`pgTour`; `pgTourStart` in `startSysTour`, `pgTourDone` in `finishTour`). Tours are never locked. Progress is shared by both bodies.
+- Tested (phone 390×844): fresh start (Level 1 open, 31 locked buttons, Next up = Tour of the skeleton), playing One heartbeat part 1 turns it green and the lesson amber, locked tap message with the menu still open, finishing Level 1 opens Level 2, ★ for a part finished on two days, Open anyway opens the rest, tour dot after finishing, everything kept after a reload. No script errors.
 
 ## Next on the roadmap
 1. **Home and Back buttons** next to the three-dot menu. They use the Round 4 menu history (`nav.back()`, `nav.home()`, `HIST`): Back steps back one place (menu, tab, Evolution stop, Gut item, zoom level, monitor); Home goes to the plain body view.
