@@ -1,0 +1,27 @@
+# Core 43 — Progress
+
+A new session must be able to continue from this file.
+
+## Where things are
+- Repo: `joshualanewilliamson617-sudo/AbstractFlowState-Apps`, branch `main`. Only `core-43/` and `spartanburg-ai-sites-research/` are ours. Never touch other apps (Core 83 etc.).
+- Live link (GitHub Pages, once on): `https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/core-43/`
+- Full request and rules: see SPEC.md (features) and PLAN.md (architecture, data model, phase checklists).
+
+## Status
+- **Phase 0 — in review with Lane.** Done: research read, SPEC.md, PLAN.md, look preview at `preview/looks.html` (3 looks, tested 1440/1024/768/390, dark + light, zero console errors, all contrast checks pass).
+- Waiting on: Lane's OK on the plan, and which look (A Precision Graphite, B Brushed Steel, C Chrome Blueprint). Lane's logo file will be requested so the emblem can match it.
+
+## Decisions made by Lane
+- Repo: AbstractFlowState-Apps (public repo, so the bundled leads file is public business info only).
+- Core 43 is standalone. Do not read, change or link Core 83 or other apps.
+
+## Decisions made in planning (Lane can override)
+- Backend: Cloudflare Workers + D1 + R2 (one account with Pages, DNS, Turnstile; free tier; deployable from a tablet via Workers Builds).
+- Libraries vendored (JSZip, mammoth, PptxGenJS, pdf-lib); own SVG charts.
+- Chat widget model default `claude-haiku-5-5` (cheap); Lane's AI assist default `claude-opus-5-5`. Both switchable.
+
+## Known issues
+- GitHub Pages status could not be checked from the build environment (network blocks github.io and the Pages API). Lane checks the link; steps to turn Pages on are in the Phase 0 message.
+
+## Next
+- Phase 1 per PLAN.md checklist, after the look is picked.
