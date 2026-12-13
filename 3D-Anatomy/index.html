@@ -298,6 +298,13 @@ body.tourside .sndchip{left:calc(50% - (clamp(280px,30vw,380px) + 30px) / 2)}
 /* progress (Dec 2026): ○ not started · ◐ started · ● finished · ★ reviewed on another day */
 .memo{margin:6px 0 0;padding:7px 10px;border-radius:8px;border-left:3px solid #ffc83d;background:color-mix(in srgb,#ffc83d 10%,transparent);font-size:.94em;line-height:1.45}.memo b{color:#ffc83d;font-weight:600;margin-right:4px}
 .lrecap{margin:6px 0 0;padding-left:20px}
+.swcard .swbody{display:grid;gap:4px}.swcard h4{margin:0;font-family:var(--display);font-weight:500;font-size:21px}.swcard .pron{font-family:var(--mono);font-size:13.5px;color:var(--sys)}.swcard .pron:empty{display:none}
+.swcard p{margin:0;font-size:13.5px;line-height:1.45}.swcard .acts{flex-wrap:wrap}.swcard .acts .btn{flex:1 1 120px}.swcard .dots:empty{display:none}
+.slist .swrow{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;text-align:left}.slist .swrow b{font-weight:600}.slist .swrow small{grid-column:2;color:var(--mute);font-size:11.5px}
+.slist .pgrec button{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;text-align:left}.slist .pgrec button b,.slist .pgrec button span{white-space:normal;overflow:visible}
+.slist .pglock button{display:inline-block;width:auto;min-height:36px;padding:4px 12px}
+.slist .swrow.due{border-color:#ffc83d}.slist .swrow.locked{opacity:.55}.swhead{font-size:12px;font-weight:600;color:var(--mute);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.06em}
+
 .pgd{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;border:2px solid #6b7a83;margin-right:6px;vertical-align:-1px;box-sizing:border-box;font-style:normal}
 .pgd.s1{border-color:#f2b84b;background:linear-gradient(90deg,#f2b84b 50%,transparent 50%)}.pgd.s2{border-color:#3fcf86;background:#3fcf86}
 .pgd.s3{border:0;width:auto;height:auto;color:#ffc83d;font-size:13px;line-height:1;vertical-align:0}
@@ -703,8 +710,8 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
       <div id="lessonBox" class="lessons" hidden><div class="lessons" id="lessonList"></div>
         <div class="ctl" id="condBox" hidden><span class="label">Body conditions · from add-on packs</span><div class="lessons" id="condList"></div></div></div>
       <div id="studyBox" class="study" hidden>
-        <p class="note">For studying on your own: no scores and no tests. Pick a system and an area to list its parts head to toe, or search by name, root word or term.</p>
-        <div class="seg" id="slMode"><button data-v="list" aria-pressed="true">Parts</button><button data-v="mine" aria-pressed="false">My list ★</button></div>
+        <p class="note" id="slIntro"></p>
+        <div class="seg" id="slMode"><button data-v="path" aria-pressed="true">Study path</button><button data-v="list" aria-pressed="false">Parts</button><button data-v="mine" aria-pressed="false">My list ★</button></div>
         <div class="row" id="slPick"><label class="sl">System<select id="slSys"></select></label><label class="sl">Area<select id="slReg"></select></label></div>
         <input type="search" id="slQ" placeholder="Search: femur, Latin for thigh, carpal" autocomplete="off" aria-label="Search the Study lab">
         <div class="row"><button class="btn primary" id="slCards">Study cards</button><div class="seg" id="slFront" aria-label="Front of the card"><button data-v="pic" aria-pressed="true">Picture</button><button data-v="body" aria-pressed="false">On the body</button></div></div>
@@ -773,6 +780,12 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
   <main id="stage">
     <svg id="lblSvg" aria-hidden="true"></svg><div id="lbls" aria-label="Structure labels"></div>
     <div class="sexhome" id="sexHome" role="group" aria-label="Body"><button data-v="male" aria-pressed="true">Male</button><button data-v="female" aria-pressed="false">Female</button></div>
+    <div class="scard swcard" id="swCard" hidden role="region" aria-label="Study session" aria-live="polite">
+      <div class="top"><span id="swTag"></span><button class="closex" id="swX" aria-label="Stop the study session">×</button></div>
+      <div class="swbody"><h4 id="swTitle"></h4><span class="pron" id="swPron"></span><p id="swText"></p><p class="memo" id="swMem" hidden></p><ol class="lrecap" id="swList" hidden></ol></div>
+      <div class="dots" id="swDots"></div>
+      <div class="acts" id="swActs"></div>
+    </div>
     <div class="scard" id="sCard" hidden role="region" aria-label="Study card">
       <div class="top"><span id="scPos"></span><button class="closex" id="scX" aria-label="Stop studying">×</button></div>
       <button class="face" id="scFace"></button>
@@ -2428,7 +2441,7 @@ let tween=null;const tmpBox=new THREE.Box3(),tmpB2=new THREE.Box3();
    frames it to that space. The shift eases in and out when a card opens, shrinks or closes. */
 const VOFF={c:0,t:0,x:0,xt:0,u:0,ut:0,l:0,lt:0};   // c/t: height covered at the bottom; x/xt: width taken by the tour panel at the right; u/ut: the monitor at the top (phone: the body shrinks into the space below it); l/lt: the monitor at the left (wide screen: the body moves right)
 function coverNow(){const sr=stage.getBoundingClientRect();if(!sr.height)return 0;let c=0;
-  for(const id of ['stour','lesson','sCard','vlab']){const el=$(id);if(!el||el.hidden||el.classList.contains('side')||el.classList.contains('below'))continue;const r=el.getBoundingClientRect();if(r.height)c=Math.max(c,sr.bottom-r.top+10);}
+  for(const id of ['stour','lesson','sCard','vlab','swCard']){const el=$(id);if(!el||el.hidden||el.classList.contains('side')||el.classList.contains('below'))continue;const r=el.getBoundingClientRect();if(r.height)c=Math.max(c,sr.bottom-r.top+10);}
   return Math.min(c,sr.height*.62);}
 function sideNow(){const el=$('stour');if(el.hidden||!el.classList.contains('side')||el.classList.contains('collapsed'))return 0;const sr=stage.getBoundingClientRect(),r=el.getBoundingClientRect();
   return r.width?Math.min(sr.width*.5,sr.right-r.left+12):0;}
@@ -3395,7 +3408,7 @@ $('lessonList').addEventListener('click',e=>{const b=e.target.closest('button');
   if(b.dataset.skip){PG.skip[b.dataset.skip]=1;pgSave();renderLessons();toast('Level '+(+b.dataset.skip+1)+' is open.');return;}
   if(b.dataset.lock){toast(`Level ${+b.dataset.lock+1} is locked. Finish Level ${b.dataset.lock} first, or tap "Open anyway".`);return;}
   if(b&&b.id==='vmLesson'){vmWalkStart();return;}if(b&&b.id==='vlLesson'){vlOpen();return;}if(b)startLesson(+b.dataset.i,b.dataset.s!==undefined?+b.dataset.s:0);});
-function startLesson(i,sec=0){evoFx(null);spReset();saveView();closeSysTour('keep');fxEnd();mixOff();st.skin=0;st.skinOwn=1;setPeel(0,false,true);skinSlider();const les=LESSONS[i];Object.assign(L,{on:true,i,step:secsOf(les)[sec].start,autoT:0,speaking:false});
+function startLesson(i,sec=0){if(SW.on)swEnd('keep');evoFx(null);spReset();saveView();closeSysTour('keep');fxEnd();mixOff();st.skin=0;st.skinOwn=1;setPeel(0,false,true);skinSlider();const les=LESSONS[i];Object.assign(L,{on:true,i,step:secsOf(les)[sec].start,autoT:0,speaking:false});
   st.mode='isolate';syncView();apply();unlockVoice();syncLessonVoice();fxStart(les);
   if(les.scn){setScn(les.scn);if(!VM.open){vmOpen();VM.byLesson=true;}}if(VM.open)vmCompact(true);   // watch the numbers change; the monitor stays small beside the lesson card
   $('lesson').hidden=false;showStep();}
@@ -4016,7 +4029,7 @@ FX.sight={start(){sgBegin();},
    Four hands-on tools: the blind-spot test (on a white page), the pupil reflex, eyes that follow you (with the six muscles
    named) and "What if it's cut here?". It runs as its own moving lesson (fx 'vlab'), so opening a lesson or a tour ends it. */
 const VL={on:false,mode:null,pr:{L:3.5,R:3.5},room:.5,flash:null,cutL:false,gaze:null,auto:true,autoT:0,cut:'none'};
-function vlOpen(mode){endLesson('keep');closeSysTour('keep');evoFx(null);spReset();closeMenus();if(tabOpen)closeTab();if(!VL.on)saveView();
+function vlOpen(mode){if(SW.on)swEnd('keep');endLesson('keep');closeSysTour('keep');evoFx(null);spReset();closeMenus();if(tabOpen)closeTab();if(!VL.on)saveView();
   VL.on=true;$('vlab').hidden=false;sgFigPlace();mixOff();fxStart({fx:'vlab'});vlMode(mode||VL.mode||'pupil');stage.scrollIntoView({behavior:'smooth',block:'start'});}
 function vlClose(){if(!VL.on)return;VL.on=false;fxEnd();$('vlab').hidden=true;$('sgPad').hidden=true;restoreView();}
 async function vlSys(id){if(SYSTEMS[st.sys].id!==id){st.sys=SYS[id].i;st.mode='isolate';syncView();clearSel();await refresh(false);}for(let n=0;!st.ready&&n<200;n++)await new Promise(r=>setTimeout(r,150));}
@@ -4481,7 +4494,7 @@ function labelPass(){
   LBL.items=items;}
 const lblSvg=document.getElementById('lblSvg'),lblBox=document.getElementById('lbls');
 function labelLayout(){
-  const T=LBL.tour,show=(LBL.on||T)&&!SCARD.on&&st.ready&&LBL.items.length;lblBox.hidden=lblSvg.style.display=show?'':'none';lblBox.classList.toggle('tour',!!T);lblSvg.classList.toggle('tour',!!T);
+  const T=LBL.tour,show=(LBL.on||T)&&!SCARD.on&&!LBL.hideAll&&st.ready&&LBL.items.length;lblBox.hidden=lblSvg.style.display=show?'':'none';lblBox.classList.toggle('tour',!!T);lblSvg.classList.toggle('tour',!!T);
   if(!show){lblBox.innerHTML='';lblSvg.innerHTML='';lblBox._sig='';return;}lblBox.hidden=false;
   const W=stage.clientWidth,H=stage.clientHeight,v=new THREE.Vector3(),Wf=W-Math.round(VOFF.x);   // Wf: the width left free beside the tour panel
   const pts=LBL.items.map(it=>{v.copy(it.w).project(camera);return {it,x:(v.x+1)/2*W,y:(1-v.y)/2*H,z:v.z};}).filter(q=>!EV.noLbl&&(!T||T.has(q.it.p))&&q.z<1&&q.x>-20&&q.x<Wf+20&&q.y>-20&&q.y<H+20);   // a stop with its own labels (the fish) turns the name labels off
@@ -5392,7 +5405,7 @@ async function tourCheck(){const out={};
   return out;}
 
 async function switchSex(sex){if(st.sex===sex)return;TR.switching=true;$('sexSeg').querySelector(`[data-v="${sex}"]`).click();TR.switching=false;await waitReady();}
-function tourPrep(){evoFx(null);spReset();endLesson('keep');closeMenus();closeTab();mixOff();
+function tourPrep(){if(SW.on)swEnd('keep');evoFx(null);spReset();endLesson('keep');closeMenus();closeTab();mixOff();
   st.mode='isolate';syncView();st.skin=0;st.skinOwn=1;setPeel(0,false,true);
   if(st.slice!=='off'){$('slice').value='off';$('slice').dispatchEvent(new Event('change'));}skinSlider();apply();}   // redraw now: the tour's system may already be the main one
 async function stepsNow(){if(TR.pack)return buildPackSteps();const sys=TR.seq[TR.si];
@@ -5680,7 +5693,7 @@ $('cardStar').onclick=()=>{const p=$('cardVocab')._p;if(!p)return;const k=vNorm(
   $('cardStar').setAttribute('aria-pressed',String(i<0));$('cardStar').textContent=i<0?'★':'☆';if(!$('studyBox').hidden&&SL.mode==='mine')slRender();};
 
 /* ---- Study lab */
-const SL={sys:null,reg:'all',mode:'list',front:'pic',items:[],q:''};
+const SL={sys:null,reg:'all',mode:'path',front:'pic',items:[],q:''};
 function slOpen(){const ss=$('slSys');if(!ss.options.length){ss.innerHTML=SYSTEMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
     $('slReg').innerHTML='<option value="all">Whole body</option>'+REGIONS.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join('');}
   if(!SL.sys)SL.sys=SYSTEMS[st.sys].id;ss.value=SL.sys;$('slReg').value=SL.reg;slRender();}
@@ -5703,7 +5716,7 @@ async function slItemsNow(){const sex=st.sex,rows=await allRows(sex),c=new V3(),
     return [...seen.values()];}
   for(const x of rows){if(x.r[2]!==SL.sys)continue;if(SL.reg!=='all'){c.set(x.r[10][0],x.r[10][1],x.r[10][2]);if(bodyRegion(sex,c)!==SL.reg)continue;}add(x,'');}
   return [...seen.values()].sort((a,b)=>b.y-a.y);}   // head to toe
-async function slRender(){const tok=(slRender.t=(slRender.t||0)+1),box=$('slList');$('slPick').hidden=SL.mode==='mine'&&!SL.q;
+async function slRender(){swVis();if(SL.mode==='path')return swRender();const tok=(slRender.t=(slRender.t||0)+1),box=$('slList');$('slPick').hidden=SL.mode==='mine'&&!SL.q;
   const items=await slItemsNow();if(tok!==slRender.t)return;SL.items=items;
   const withImg=items.filter(it=>{const e=vocFor(it.x?it.x.r[0]:it.k);return e&&e.i;}).length;
   $('slNote').textContent=!items.length?(SL.q?'Nothing found. Try a name ("femur"), a root ("Latin for thigh") or a term ("carpal").':SL.mode==='mine'?'My list is empty. Tap the ☆ on any part\'s card to add it.':'No parts here on this body. Try another area.')
@@ -5714,7 +5727,7 @@ async function slRender(){const tok=(slRender.t=(slRender.t||0)+1),box=$('slList
     const sn=it.x&&SYS[it.x.r[2]]?SYS[it.x.r[2]].name:'',sub=!it.x?'Not in this body model':e?(e.k===it.k?e.p:'see “'+e.k+'”')+' · '+sn:sn+' · basic entry';
     return `<button data-i="${i}"${it.x?'':' disabled'}>${th}<span><b>${esc(nm)}</b><small>${esc(sub)}</small></span>${star?'<i aria-label="On My list">★</i>':'<span></span>'}</button>`;}).join('')+
     (items.length>N?`<button class="more" data-more>Show ${Math.min(80,items.length-N)} more of ${items.length-N}</button>`:'');}
-$('slList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more!=null){SL.lim=(SL.lim||80)+80;slRender();return;}
+$('slList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sw!=null||b.dataset.swall!=null){swClick(b);return;}if(b.dataset.more!=null){SL.lim=(SL.lim||80)+80;slRender();return;}
   const it=SL.items[+b.dataset.i];if(!it||!it.x)return;closeMenus();VOC.force=true;const p=await goRow(it.x,true);if(p)cardIntoView();});
 // reset the "show more" count when the list changes
 ['slSys','slReg','slQ'].forEach(id=>$(id).addEventListener('change',()=>{SL.lim=0;}));
@@ -5725,7 +5738,7 @@ const SCARD={on:false,deck:[],flip:false,cur:null,key:''};
 function scBoxes(){try{return JSON.parse(localStorage.getItem('ca-study')||'{}');}catch(e){return {};}}
 function scSave(b){try{localStorage.setItem('ca-study',JSON.stringify(b));}catch(e){}}
 function scKey(it){return st.sex+'|'+(it.x?it.x.r[2]:'')+'|'+it.k;}
-$('slCards').onclick=()=>{if(learnBusy()){toast('Stop the tour or lesson first.');return;}const items=SL.items.filter(it=>it.x);if(!items.length){toast('Pick a system and area with some parts first.');return;}
+$('slCards').onclick=()=>{if(SW.on)swEnd();if(learnBusy()){toast('Stop the tour or lesson first.');return;}const items=SL.items.filter(it=>it.x);if(!items.length){toast('Pick a system and area with some parts first.');return;}
   const B=scBoxes(),deck=items.map((it,i)=>({it,b:B[scKey(it)]||0,i})).sort((a,b)=>a.b-b.b||a.i-b.i).slice(0,40);
   SCARD.deck=deck;SCARD.on=true;SCARD.done=0;SCARD.total=deck.length;closeMenus();if(ZM.lv)zmReset();$('sCard').hidden=false;LBL.dirty=true;
   if(stage.getBoundingClientRect().top<0)stage.scrollIntoView({block:'start'});scShow();};   // the whole body view in sight
@@ -5748,6 +5761,101 @@ function scEnd(msg){if(!SCARD.on)return;SCARD.on=false;SCARD.cur=null;$('sCard')
 $('scFace').onclick=scFlip;$('scKnow').onclick=()=>scMark(true);$('scLearn').onclick=()=>scMark(false);$('scX').onclick=()=>scEnd('');
 addEventListener('keydown',e=>{if(!SCARD.on||openMenu||e.target.closest&&e.target.closest('input,select,textarea'))return;
   if(e.key==='Escape'){e.stopImmediatePropagation();scEnd('');}else if(e.key===' '&&e.target===document.body){e.preventDefault();scFlip();}},true);
+
+/* ================================================================ Study path (Dec 2026, round 3 of the progress / memory / study request)
+   Each system's parts on the chosen body, head to toe, in sessions of 5 (parts with a full vocabulary entry first, then
+   "Extra: small parts"). A session walks you through: Learn (the body flies to each part; its name, how to say it, where the
+   word comes from, where it lies, and a memory hook, spoken) → Test yourself (the part glows with every name hidden: say it,
+   then Show the name, Still learning / Know it, which also moves its Study card box) → Say it back (all five, then Show me) →
+   a study tip. Finished = green; finished again on another day = ★. A finished session is due for review the next day, and
+   again a week after its last review. Sessions open one after another; "Open all sessions" skips ahead.
+   Saved in ca-progress (PG.path["sex|sys"] = {d: {session: [days]}, s: {session: 1}, all}). */
+const SW={on:false,cache:{},sys:null,i:0,items:[],ph:'',k:0,deck:[],rev:false,gen:0,used:new Set()};
+async function swSessions(sys){const key=st.sex+'|'+sys;if(SW.cache[key])return SW.cache[key];const rows=await allRows(st.sex),seen=new Map();
+  for(const x of rows){if(x.r[2]!==sys)continue;const k=vNorm(x.r[0]);if(seen.has(k))continue;const e=vocFor(x.r[0]);
+    seen.set(k,{x,k,n:cap1(k),y:x.r[10][1],full:!!(e&&e.r&&!/coming soon/i.test(e.r))});}
+  const all=[...seen.values()].sort((a,b)=>(b.full-a.full)||(b.y-a.y)),out=[];
+  for(const full of [true,false]){const l=all.filter(it=>it.full===full);for(let i=0;i<l.length;i+=5)out.push({items:l.slice(i,i+5),full});}
+  return SW.cache[key]=out;}
+const swRec=sys=>{PG.path=PG.path||{};const k=st.sex+'|'+sys;return PG.path[k]||(PG.path[k]={d:{},s:{},all:0});};
+const swPeek=sys=>PG.path&&PG.path[st.sex+'|'+sys]||null;
+function swState(sys,i){const r=swPeek(sys);if(!r)return 0;const d=r.d[i]||[];return d.length>=2?3:d.length?2:r.s[i]?1:0;}
+function swOpen(sys,i){const r=swPeek(sys);return i===0||!!(r&&r.all)||swState(sys,i-1)>=2;}
+const swAgo=d=>Math.round((new Date(pgDay())-new Date(d))/864e5);
+function swDue(sys,i){const r=swPeek(sys),d=r&&r.d[i];if(!d||!d.length)return false;const last=d[d.length-1];return d.length===1?swAgo(last)>=1:swAgo(last)>=7;}
+function swVis(){const p=SL.mode==='path';$('slQ').hidden=p;$('slCards').parentNode.hidden=p;$('slReg').parentNode.hidden=p;if(p)$('slPick').hidden=false;
+  $('slIntro').textContent=p?'Study path walks you through each system 5 parts at a time: learn them, test yourself, say them back, and come back the next day to review. Parts and My list are for browsing on your own.':'For browsing on your own: pick a system and an area to list its parts head to toe, or search by name, root word or term.';}
+async function swRender(){const tok=(slRender.t=(slRender.t||0)+1),sys=SL.sys||SYSTEMS[st.sys].id,S=await swSessions(sys);if(tok!==slRender.t)return;
+  const box=$('slList'),n=S.length,done=S.filter((_,i)=>swState(sys,i)>=2).length,due=S.map((_,i)=>i).filter(i=>swDue(sys,i));
+  const nx=due.length?due[0]:S.findIndex((_,i)=>swState(sys,i)<2&&swOpen(sys,i)),nm=SYSTEMS[SYS[sys].i].name;
+  $('slNote').textContent=n?`${nm} · ${st.sex} body · ${n} session${n>1?'s':''} of up to 5 parts, head to toe`:`No ${nm.toLowerCase()} parts on this body.`;
+  let firstLock=true,extra=false;
+  box.innerHTML=!n?'':`<div class="pgrec"><div class="pgst"><span>Sessions finished <b>${done} of ${n}</b></span><span>Reviews due <b>${due.length}</b></span><span>Days in a row <b>${pgStreak()}</b></span></div>`
+    +(nx>=0?`<button class="lstart pgnext" data-sw="${nx}"><b>▶ ${due.includes(nx)?'Review':'Next up'}: session ${nx+1}</b><span>${pgE(S[nx].items.map(it=>it.n).join(', '))}</span></button>`:`<p class="pgkey">Every session is finished. Reviews come back a week after each one.</p>`)
+    +PG_KEYLINE+'</div>'
+    +S.map((se,i)=>{const v=swState(sys,i),open=swOpen(sys,i),d=swDue(sys,i);let h='';
+      if(!se.full&&!extra){extra=true;h=`<p class="swhead">Extra: small parts (basic entries)</p>`;}
+      if(!open&&firstLock){firstLock=false;h+=`<div class="pglock">🔒 Each session opens when the one before is finished. <button class="btn" data-swall="1">Open all sessions</button></div>`;}
+      return h+`<button class="swrow${d?' due':''}${open?'':' locked'}" data-sw="${i}"${open?'':' data-swlock="1"'} aria-label="Session ${i+1}, ${PG_WORD[v]}${d?', review due':''}${open?'':', locked'}">${pgDot(v)}<b>${open?'':'🔒 '}Session ${i+1}${d?' · review due':''}</b><small>${pgE(se.items.map(it=>it.n).join(', '))}</small></button>`;}).join('');}
+function swClick(b){const sys=SL.sys||SYSTEMS[st.sys].id;
+  if(b.dataset.swall!=null){swRec(sys).all=1;pgSave();swRender();toast('All sessions are open.');return;}
+  if(b.dataset.swlock){toast('Finish the session before it first, or tap "Open all sessions".');return;}
+  const i=+b.dataset.sw;swStart(sys,i,swDue(sys,i));}
+async function swStart(sys,i,rev){endLesson('keep');closeSysTour('keep');scEnd('');if(VL.on)vlClose();closeMenus();if(tabOpen)closeTab();evoFx(null);spReset();if(ZM.lv)zmReset();
+  const S=await swSessions(sys),se=S[i];if(!se)return;if(!SW.on)saveView();
+  Object.assign(SW,{on:true,sys,i,items:se.items,ph:rev?'rev':'intro',k:0,rev:!!rev,deck:[],used:new Set()});
+  const r=swRec(sys);r.s[i]=1;pgStudied();pgSave();
+  mixOff();st.mode='isolate';if(SYSTEMS[st.sys].id!==sys){st.sys=SYS[sys].i;clearSel();await refresh(false);}syncView();apply();unlockVoice();
+  $('swCard').hidden=false;LBL.dirty=true;if(stage.getBoundingClientRect().top<0)stage.scrollIntoView({block:'start'});swShow();}
+function swEnd(how){if(!SW.on)return;SW.on=false;SW.gen++;LBL.hideAll=false;LBL.dirty=true;$('swCard').hidden=true;TR.tok++;hush();clearSel();renderCard();if(how!=='keep')restoreView();}
+function swSay(t){TR.tok++;say(t,()=>{});}
+const swActs=list=>{$('swActs').innerHTML=list.map(([a,t,pr])=>`<button class="btn${pr?' primary':''}" data-a="${a}">${t}</button>`).join('');};
+function swRoot(it){const e=vocFor(it.x.r[0]);if(!e||!e.r||/coming soon/i.test(e.r))return {pron:e&&e.k===it.k?e.p:'',root:'Its word history is coming soon.'};
+  const fam=e.k!==it.k?`Part of the ${e.k} family. `:'';return {pron:e.k===it.k?e.p:'',root:fam+cap1((/^(Latin|Greek|Old|Arabic|Middle)\b/.test(e.r)?'from ':'')+e.r)+'.'};}
+const swWhere=it=>{const c=new V3(it.x.r[10][0],it.x.r[10][1],it.x.r[10][2]),r=REGIONS.find(r=>r[0]===bodyRegion(st.sex,c));return r?r[1]:'';};
+function swDotsNow(cur){$('swDots').innerHTML=SW.items.map((_,j)=>`<i class="${j===cur?'on':j<cur?'seen':''}"></i>`).join('');}
+async function swShow(){const my=++SW.gen,n=SW.items.length,S=SW.cache[st.sex+'|'+SW.sys]||[],names=SW.items.map(it=>it.n);
+  $('swTag').textContent=`${SYSTEMS[SYS[SW.sys].i].name} · session ${SW.i+1} of ${S.length}`;$('swList').hidden=true;$('swPron').textContent='';memShow('swMem','');LBL.hideAll=false;LBL.dirty=true;
+  if(SW.ph==='intro'||SW.ph==='rev'){swDotsNow(-1);const r=swPeek(SW.sys),d=r&&r.d[SW.i];
+    $('swTitle').textContent=SW.ph==='rev'?'Review':`Learn ${n} part${n>1?'s':''}`;
+    $('swText').textContent=SW.ph==='rev'?`You learned ${listText(names)}${d&&d.length?' on '+d[d.length-1]:''}. Test yourself first, before looking: trying to remember is what makes it stick.`:`${listText(names)}. For each one, look at where it is, say the name out loud and hear where the word comes from. Then test yourself.`;
+    memShow('swMem',SW.ph==='rev'?'':SW_TIP);swActs(SW.ph==='rev'?[['test','Start the test',1],['learn','Learn them again first']]:[['learn','Start',1]]);
+    swSay($('swTitle').textContent+'. '+$('swText').textContent+memSay(SW.ph==='rev'?'':SW_TIP));return;}
+  if(SW.ph==='learn'){const it=SW.items[SW.k],R=swRoot(it);swDotsNow(SW.k);
+    $('swTitle').textContent=it.n;$('swPron').textContent=R.pron;const where=swWhere(it);$('swText').textContent=R.root+(where?' Where: '+where.toLowerCase()+'.':'');
+    swActs([['back','Back'],['again','🔊 Again'],['next',SW.k<n-1?'Next':'Test yourself',1]]);$('swActs').querySelector('[data-a=back]').disabled=SW.k===0;
+    const p=await goRow(it.x,true);if(my!==SW.gen||!SW.on)return;let hk='';
+    if(p){const g=labOf(p,SW.sys),key=SW.sys+'|'+g;if(MEM.G[key]&&!SW.used.has(key)&&HOOKS.on){hk=MEM.G[key];SW.used.add(key);}}it.hk=it.hk||hk;memShow('swMem',HOOKS.on?it.hk:'');
+    swSay(`${it.n}. Say it with me: ${it.n}. ${R.root}`+memSay(HOOKS.on?it.hk:''));return;}
+  if(SW.ph==='test'){const c=SW.deck[0];if(!c){SW.ph='wrap';return swShow();}swDotsNow(-1);LBL.hideAll=true;LBL.dirty=true;
+    $('swDots').innerHTML=SW.items.map(it=>`<i class="${SW.deck.includes(it)?'':'seen'}"></i>`).join('');
+    $('swTitle').textContent='What is the glowing part?';$('swText').textContent='Say the name out loud, then tap Show the name.';swActs([['show','Show the name',1]]);
+    const p=await goRow(c.x,false);if(my!==SW.gen||!SW.on)return;
+    if(p){selectSet([p],{quiet:true,title:'',tag:'',desc:'',src:''});const c0=partCentre(p),ctx=bodyParts.filter(q=>q.mesh.visible&&!q.skin&&partCentre(q).distanceTo(c0)<.08);fit(ctx.length>2?ctx:[p]);}
+    swSay('What is the glowing part?');return;}
+  if(SW.ph==='wrap'){swDotsNow(n);const r=swRec(SW.sys),d=r.d[SW.i]||(r.d[SW.i]=[]);if(!d.includes(pgDay()))d.push(pgDay());pgStudied();pgSave();clearSel();
+    $('swTitle').textContent='Say it back';$('swText').textContent=`Without looking, name all ${n}, head to toe. Then tap Show me.`;
+    $('swList').innerHTML=names.map(t=>`<li>${pgE(t)}</li>`).join('');memShow('swMem',SW_TIP2);
+    const nextOk=SW.i+1<S.length;swActs([['showall','Show me',1],...(nextOk?[['nexts','Next session ▶']]:[]),['finish','Finish']]);
+    swSay('Say it back. '+$('swText').textContent+memSay(SW_TIP2));}}
+const SW_TIP='Saying a name out loud, not just reading it, makes it much easier to remember.';
+const SW_TIP2='Come back tomorrow and review this session to earn its star: test yourself first, then look. After that, one review a week keeps it.';
+async function swAct(a){const n=SW.items.length;
+  if(a==='learn'){SW.ph='learn';SW.k=0;return swShow();}
+  if(a==='test'){SW.ph='test';SW.deck=SW.items.slice().sort(()=>Math.random()-.5);return swShow();}
+  if(a==='back'&&SW.k>0){SW.k--;return swShow();}
+  if(a==='again'){const it=SW.items[SW.k],R=swRoot(it);return swSay(`${it.n}. ${R.root}`);}
+  if(a==='next'){if(SW.k<n-1){SW.k++;return swShow();}return swAct('test');}
+  if(a==='show'){const c=SW.deck[0];if(!c)return;const R=swRoot(c);$('swTitle').textContent=c.n;$('swPron').textContent=R.pron;$('swText').textContent=R.root;
+    swActs([['still','Still learning'],['know','Know it',1]]);return swSay(c.n);}
+  if(a==='know'||a==='still'){const c=SW.deck.shift();if(!c)return;const B=scBoxes(),k=st.sex+'|'+SW.sys+'|'+c.k;
+    if(a==='know')B[k]=Math.min(5,(B[k]||0)+1);else{B[k]=0;SW.deck.splice(Math.min(2,SW.deck.length),0,c);}scSave(B);return swShow();}
+  if(a==='showall'){$('swList').hidden=false;$('swActs').querySelector('[data-a=showall]').remove();return;}
+  if(a==='nexts'){const sys=SW.sys,i=SW.i+1;return swStart(sys,i,swDue(sys,i));}
+  if(a==='finish'){swEnd();toast('Session finished: its dot is green.');}}
+$('swActs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)swAct(b.dataset.a);});
+$('swX').onclick=()=>swEnd();
+addEventListener('keydown',e=>{if(!SW.on||openMenu||e.key!=='Escape'||e.target.closest&&e.target.closest('input,select,textarea'))return;e.stopImmediatePropagation();swEnd();},true);
 
 /* ---- Settings › About: the picture credits, built when opened */
 $('picCred').addEventListener('toggle',()=>{if(!$('picCred').open||$('picCredList').childElementCount)return;const D=vocData(),seen=new Set(),rows=[];
