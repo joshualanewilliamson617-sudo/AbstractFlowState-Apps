@@ -34,8 +34,8 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - 2026-12-14: build-out on branch `claude-terminal/3d-anatomy-buildout` (Lane's 8-item list). Round 1: My health merged in from the claude.ai artifact, keeping every tour-place feature. See "2026-12-14 Build-out".
 
 ## Unfinished / ideas
-- The body files have no inner ear; since Round 3 of 2026-11-23 the hearing lesson uses a built ear model (`buildEar`).
-- An earlier request (2026-11-22, second list) was replaced by the 2026-11-23 one: layered-view lag, bigger tap areas, starting builds, Evolution reshaping per era with side-by-side models, a gut tab with coronal cut. Not done; ask the owner before picking these up.
+- The body files have no inner ear; since 2026-12-14 (round 4) it is modelled in both bodies (`ieGeo`, `innerEars`) and the hearing lesson uses those shapes.
+- An earlier request (2026-11-22, second list) was replaced by the 2026-11-23 one: layered-view lag, bigger tap areas, starting builds, Evolution reshaping per era with side-by-side models, a gut tab with coronal cut. Done 2026-12-14 (rounds 2 and 6), except starting builds (not asked for).
 
 ## 2026-11-23 Round 1 (done, commit "3D-Anatomy: eyes, solid skin peel, mouse controls, menu layout")
 - Layout: sticky top bar with Section (Body/Evolution/Gut + Male/Female), Systems (Single/Mixed/All, faint-behind = old Layered, cycler, colour chips, structure groups, search), Learn (Tours/Guided lessons/Quizzes), three-dot (Profile scores, Settings: theme, labels, flow, body state, time, add-on packs, about and credits). Sliders band under the body; only info cards below.
@@ -73,10 +73,10 @@ Notes for whoever works on this app next (mostly Claude). Read this first, then 
 - Corrected while checking: motor nerve speed (was 80 m/s, now ~60 m/s like the sensory nerve); femur healing time (now 3–6 months).
 
 ## Ideas for later
-- Ask the owner whether moving lessons should also keep the body state (Fight or flight leaves the vitals on Exercise, as it did before).
-- Breathing arrows could split into smaller bronchi; the blood drop could take a second lap through the arm or brain.
-- The ear model is built from simple shapes; a more detailed pinna would look better from close up.
-- Labels don't follow bent limbs while a moving lesson plays (they use the resting pose).
+- Done 2026-12-14: lessons keep the body state.
+- Done 2026-12-14: smaller airways and a second blood lap through the brain.
+- Done 2026-12-14: a more detailed outer ear.
+- Done 2026-12-14: labels follow bent limbs.
 
 ## 2026-11-23 Second request, 3 rounds (commits fae8885, e8a8547, f5bb449)
 Owner said keep exactly as is: the respiratory system, How a Muscle Moves, the stomach cut, the leg motion in the run, the top menus.
@@ -108,7 +108,7 @@ Unfinished / ideas
 - The body has no separate voice-box cartilages; era 11 draws one on top of the windpipe.
 - The skin block's layers are drawn thicker than true scale (said in the narration).
 - Evolution effects could get a short spoken line of their own; the fish fin could swing into the arm shape.
-- Labels still don't follow bent limbs during moving lessons.
+- Labels follow bent limbs since 2026-12-14 (round 5).
 
 ## 2026-11-23 Third request: menus, Gut cards, vitals, tour card, real Evolution shapes (one commit)
 Owner was away and said: don't ask, choose, list choices at the end. Phone smoothness first.
@@ -1007,6 +1007,13 @@ derivative work: Malyszkz | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:
 - **Coloured iris in the inside eye:** in the nervous system's eye the iris is now this body's eye colour (blue-grey male, brown female) and the cornea, aqueous humour, anterior chamber and conjunctiva are clear (`p.clear`, 16 %), so the iris and dark pupil show. The skin view's modelled eyeballs already had a coloured iris.
 - Tested at 1280×800: knee lesson labels on the moving shin, 40 branch arrows in the breath lesson, lap 2 caption at the jugular vein, Fight or flight leaves Exercise on through the next lesson, iris on both bodies; no errors.
 
+### Round 6 (done): the older on-hold list
+- **Layered view ("Show the other systems faintly behind") no longer lags:** each faint system is merged once into a few ghost pieces (`GHOST`, `ghostMesh`, `ghostChunk`, `ghostSync` before `apply`), each at most 65,535 points, in each part's own colour at 7.5 %, under `bodyRoot` (height and weight still stretch it), cut with the body when a cross-section is on. Parts under 1.5 cm are left out of the ghost. Draw calls went from about 2,390 to about 330, and the headless frame rate from 9 to 34–40 a second (single view: 37). While a system is still loading, or while a lesson bends the body or Evolution reshapes it, the faint parts are drawn one by one as before (so they follow the shape).
+- **Bigger tap areas** were done in round 2.
+- **Evolution side by side:** Section menu → "Side by side: a modern human skeleton stands next to the ancestor or relative" (`#spSide`, `SIDE`, `sideSync`). While an ancestor's or relative's shape shows, today's skeleton of the same body stands 70 cm to its left with a "You today" tag; the camera frames both. It is the skeleton merged into a few pieces with a plain bone material, so the reshaping doesn't touch it.
+- **Gut tab with a cut-through view:** "See it on the body" (and the card's button) now cuts the body front to back through the middle of what it points at (stomach, small or large intestine), so you look inside; the cut goes again when something else is shown (`NAV.gutCut`).
+- Tested at 1280×800 and 390×844: layered view frame rate and look, a coronal cut with the ghosts, Lucy and Homo erectus side by side, the large intestine cut open; no errors.
+
 ### My health (built 2026-12-13 in the claude.ai artifact, merged 2026-12-14): a private symptom log on the body, and a care guide
 Owner's ask (voice, Dec 13): a place to document your own physical health, and basic care for what you don't need a doctor for, unless it gets worse.
 - **Button:** a clipboard in the stage bar (`#hBtn`, beside the heart and the lock). It opens **My health** (`#hlth`): a drawer on the right at 760 px and wider (the body stays in view), a full screen below that. Always at its top: 911, 988 and Poison Help (1-800-222-1222), as `tel:` links. Esc closes a form or the list, then the panel.
@@ -1019,7 +1026,6 @@ Owner's ask (voice, Dec 13): a place to document your own physical health, and b
 - Tested: the log, form, history, doctor list, care guide search, delete and Esc in a scripted test. Not yet tested in a real browser on a phone (no browser in that build session): check marking a spot by touch, the dots following the body, the drawer beside the body on a wide screen, and Print.
 
 ## Next on the roadmap
-1. **Home and Back buttons** next to the three-dot menu. They use the Round 4 menu history (`nav.back()`, `nav.home()`, `HIST`): Back steps back one place (menu, tab, Evolution stop, Gut item, zoom level, monitor); Home goes to the plain body view.
-2. **A naming system for every button**, using the Round 4 button table above (plus the Round 5 additions: the cycle row ‹ › and its name, the card's ☆ and ×, Vocabulary, 🔊, the Study lab tab, Parts / My list ★, System / Area, Study cards, Picture / On the body, Still learning / Know it).
-3. **Multiple-choice tests** built on the Study lab (same system/area lists, the vocabulary for wrong answers that look alike, the pictures as questions). Later, **touch-to-pick** as its own test (the app names a part, you tap it on the body).
-4. **Anatomy additions**: more full vocabulary entries (vessels, female brain areas), more pictures, the drawn nerves in the Study lab list, an inner ear model in the bodies.
+Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).
+1. **Multiple languages** (left for another day by the owner).
+2. Owner to check on a real phone: the inner ear parts, side by side, the layered view's speed, the gut cut, the quizzes.

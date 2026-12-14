@@ -803,7 +803,8 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
         <div class="evlist" id="evList" role="group" aria-label="Evolution stops"></div></div>
       <div class="ctl"><span class="label">Relatives and ancestors · open their stop</span>
         <div class="splist" id="spList" role="group" aria-label="Relatives and ancestors"></div>
-        <p class="note" id="spNote"></p></div>
+        <p class="note" id="spNote"></p>
+        <label class="check"><input type="checkbox" id="spSide"> Side by side: a modern human skeleton stands next to the ancestor or relative</label></div>
     </div>
 
     <div class="menu" id="mSystems" hidden role="dialog" aria-label="Systems">
@@ -2412,6 +2413,7 @@ function syncView(){const v=isAll()?'all':st.mixOn?'mixed':'single';
   $('mixBar').hidden=v!=='mixed';if(v==='mixed')$('mixCount').textContent=(st.mix.size+1)+(st.mix.size?' systems on':' system on');
   $('viewNote').textContent=v==='single'?'Tap a system to show it.':v==='mixed'?'Tap systems to add or remove them, then tap Done. The last one added is the main system for the info card.':'Every system is ticked. With the skin fully on you see the skin: slide Skin peel to look inside. Tap a system to choose which one the info card describes.';}
 function mixOff(){if(!st.mixOn)return;st.mixOn=false;st.mix.clear();syncView();renderInfo();}
+$('spSide').addEventListener('change',e=>{SIDE.on=e.target.checked;sideSync();if(MO.on)moFitWhole();});
 $('viewSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
   if(v==='all'){st.mixOn=true;st.mix=new Set(SYSTEMS.map(x=>x.id).filter(id=>id!==SYSTEMS[st.sys].id));st.mode='isolate';}
   else if(v==='mixed'){if(isAll())st.mix.clear();st.mixOn=true;st.mode=$('faint').checked?'layered':'isolate';}
@@ -2550,7 +2552,33 @@ async function refresh(fly){
   }catch(e){console.error(e);$('err').hidden=false;$('err').textContent='The anatomy files did not load ('+e.message+'). Check your connection, then choose the system again.';}
 }
 const visibleIn=(p,cur)=>p.sys===cur||p.also.includes(cur);
-function apply(){const A=actv();let tris=0;if(st.peel&&A.has('musc'))muscleLayers();
+/* "Faintly behind" (the old Layered view) used to draw every part of every other system on its own, see-through:
+   about 2,400 draws and 2.4 M triangles, which made the view lag (9 frames a second against 37 headless). Now each
+   faint system is merged once into a single ghost mesh (body space, under bodyRoot, so height and weight still
+   stretch it) with one plain see-through material in each part's own colour, and parts under 1.5 cm are left out of the ghost (at 7 % they
+   could not be seen). While a system is still loading, or while a moving lesson bends or reshapes the body, its
+   parts are drawn faint one by one as before. */
+const GHOST=new Map();
+function ghostChunk(keep){let nv=0,ni=0;for(const p of keep){const g=p.mesh.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
+  const P=new Float32Array(nv*3),C=new Uint8Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),v=new V3();let ov=0,oi=0;
+  for(const p of keep){const g=p.mesh.geometry,pa=g.attributes.position,M=p.mesh.userData.base||p.mesh.matrix,n=pa.count,pc=p.mat.color.clone().convertLinearToSRGB(),cr=pc.r*255|0,cg=pc.g*255|0,cb=pc.b*255|0;
+    for(let i=0;i<n;i++){v.set(pa.getX(i),pa.getY(i),pa.getZ(i)).applyMatrix4(M);const k=(ov+i)*3;P[k]=v.x;P[k+1]=v.y;P[k+2]=v.z;C[k]=cr;C[k+1]=cg;C[k+2]=cb;}
+    if(g.index){const ix=g.index.array;for(let k=0;k<ix.length;k++)I[oi+k]=ix[k]+ov;oi+=ix.length;}else{for(let k=0;k<n;k++)I[oi+k]=ov+k;oi+=n;}
+    ov+=n;}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('color',new THREE.BufferAttribute(C,3,true));geo.setIndex(new THREE.BufferAttribute(I,1));
+  geo.computeBoundingSphere();return {geo,tris:ni/3};}
+function ghostMesh(sys,parts){const key=st.sex+'|'+parts.length,old=GHOST.get(sys);if(old&&old.key===key)return old.mesh;
+  if(old){bodyRoot.remove(old.mesh);old.mesh.children.forEach(m=>m.geometry.dispose());old.mat.dispose();GHOST.delete(sys);}
+  const keep=parts.filter(p=>{const s=boxL([p]).getSize(new V3());return Math.max(s.x,s.y,s.z)>=.015;});
+  // chunks of at most 65,535 points each (small 16-bit indices; some graphics chips cut one very large draw short)
+  const mat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.075,depthWrite:false,clippingPlanes:st.slice!=='off'?CLIP:null,side:THREE.DoubleSide});
+  const grp=new THREE.Group();grp.userData.ghost=true;let tris=0,cur=[],cnt=0;
+  const flush=()=>{if(!cur.length)return;const c=ghostChunk(cur);const m=new THREE.Mesh(c.geo,mat);m.renderOrder=-1;grp.add(m);tris+=c.tris;cur=[];cnt=0;};
+  for(const p of keep){const n=p.mesh.geometry.attributes.position.count;if(cnt+n>65535)flush();cur.push(p);cnt+=n;}flush();
+  bodyRoot.add(grp);GHOST.set(sys,{key,mesh:grp,mat,tris});return grp;}
+function ghostSync(want){for(const [s,e] of GHOST)e.mesh.visible=false;let tris=0;
+  for(const [s,list] of want){const m=ghostMesh(s,list);m.visible=true;tris+=GHOST.get(s).tris;}return tris;}
+function apply(){const A=actv();let tris=0;const ghostOK=st.mode==='layered'&&st.ready&&!queue.active.size&&U.uMorph.value<.5&&U.uPoseOn.value<.5,ghost=new Map();if(st.peel&&A.has('musc'))muscleLayers();
   U.uPeel.value=99;   // the skin no longer cuts away from the top: it fades (below)
   const inA=p=>A.has(p.sys)||p.also.some(x=>A.has(x)),peeled=A.has('integ')&&st.skinOwn<1,skinFull=A.has('integ')&&!peeled&&!st.fxOnly&&!BONES.on;   // (a moving lesson that borrows only the eyes from the skin system does not hide the body)
   const fades=p=>p.sys==='integ'&&p.mat.userData.tissue&&p.mat.userData.tissue.peel;   // skin, hair, lips, breast fat
@@ -2560,7 +2588,7 @@ function apply(){const A=actv();let tris=0;if(st.peel&&A.has('musc'))muscleLayer
       if(peeled&&fades(p)){o=st.skinOwn;pick=false;}}   // skin system: Skin peel fades the skin out as the muscles underneath come in
     else if(peeled&&p.sys==='musc'){o=1;pick=true;}            // ...every muscle is there under the fading skin
     else if(p.skin)o=(p.shell||st.skin>.25)?st.skin:0;
-    else if(st.mode==='layered')o=.07;
+    else if(st.mode==='layered'){o=.07;if(ghostOK&&!p.shell&&!p.eye&&!p.skin){if(!ghost.has(p.sys))ghost.set(p.sys,[]);ghost.get(p.sys).push(p);o=0;}}   // drawn in its system's ghost mesh
     if(skinFull&&!(p.sys==='integ'&&(p.shell||p.eye))){o=0;pick=false;}   // the skin is fully on: nothing under it is drawn at all
     if(st.fxOnly&&o>0&&inA(p)&&!st.fxOnly(p)){o=0;pick=false;}   // a moving lesson can show just the pieces it needs
     if(p.eye&&st.eyeOn&&o<1){o=1;pick=true;}   // Sight lesson and Vision lab: solid eyes in a faint face
@@ -2571,6 +2599,7 @@ function apply(){const A=actv();let tris=0;if(st.peel&&A.has('musc'))muscleLayer
     const m=p.mat,tr=o<.999;if(m.transparent!==tr)m.transparent=tr;m.opacity=o;m.depthWrite=!tr;   // (see-through is not part of the shader, so no rebuild: a fading layer of muscles never stalls)
     p.mesh.visible=o>.004;p.mesh.userData.pick=pick;if(p.mesh.visible)tris+=p.tris;if((p.shell||p.eye)&&p.mesh.visible)shellOn=true;
     if(p.pre)p.pre.visible=tr&&p.mesh.visible;if(p.shell)m.userData.rim.value=tr?.5:0;useMat(p);}
+  tris+=ghostSync(ghost);
   skinLayerOn=shellOn;U.uDetail.value=A.size>=4?0:1;   // many systems at once: plain surfaces, no fine fibre and grain detail
   $('tris').textContent=(tris/1e6).toFixed(2)+' M triangles shown';LBL.dirty=true;
   updateFillNote();updateAnimTargets();}
@@ -2740,6 +2769,8 @@ function focusSystem(){const A=actv();const list=bodyParts.filter(p=>A.has(p.sys
 /* slicing */
 const plane=new THREE.Plane(),CLIP=[plane];
 function updateSlice(){const v=st.slicePos,on=st.slice!=='off';
+  if(SIDE.g)SIDE.g.children.forEach(m=>{if(m.isMesh){const cp=on?CLIP:null;if(m.material.clippingPlanes!==cp){m.material.clippingPlanes=cp;m.material.needsUpdate=true;}}});
+  for(const [s,e] of GHOST){const cp=on?CLIP:null;if(e.mat.clippingPlanes!==cp){e.mat.clippingPlanes=cp;e.mat.needsUpdate=true;}}   // the faint ghosts are cut with the body
   {
     if(st.slice==='sag')plane.set(new THREE.Vector3(-1,0,0),v*.32);
     else if(st.slice==='cor')plane.set(new THREE.Vector3(0,0,-1),v*.2-.03);
@@ -4974,15 +5005,33 @@ function moSet(P){const sex=st.sex,J=POSE[sex],M=LMK[sex];moDrop(P,sex);
   for(const p of bodyParts)if(p.eye&&p.mesh){const b=p.mesh.userData.base;   // the eyeballs are drawn apart from the rest, so they are moved here
     if(on){const m=morphPt(new V3().setFromMatrixPosition(b),P,sex);p.mesh.matrix.makeTranslation(m.x,m.y,m.z).multiply(new THREE.Matrix4().makeScale(P.sc,P.sc,P.sc));}else p.mesh.matrix.copy(b);p.mesh.matrixWorldNeedsUpdate=true;}
   if(EV.root&&!EV.noFollow)for(const m of EV.root.children){if(m.userData.keep)continue;if(!m.userData.p0)m.userData.p0=m.position.clone();m.position.copy(on?morphPt(m.userData.p0,P,sex):m.userData.p0);}}
+/* Side by side (Evolution): while the body shows an ancestor's or relative's shape, today's human skeleton of the same
+   body stands 70 cm to its left, unchanged, with a "You today" tag, so the two can be compared directly. It is the
+   skeleton parts merged into a few pieces (ghostChunk) with a plain bone material, so the reshaping (done on the
+   graphics chip for the body's own materials) does not touch it. */
+const SIDE={on:false,g:null,key:null,dx:.7};
+function sideSync(){const want=SIDE.on&&MO.on&&st.ready;
+  if(!want){if(SIDE.g)SIDE.g.visible=false;return;}
+  const bones=bodyParts.filter(p=>p.sys==='skel'&&inScene.has(p)),key=st.sex+'|'+bones.length;
+  if(!SIDE.g||SIDE.key!==key){if(SIDE.g){bodyRoot.remove(SIDE.g);SIDE.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose();}});}
+    if(!bones.length)return;const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0,clippingPlanes:st.slice!=='off'?CLIP:null});
+    let cur=[],cnt=0;const flush=()=>{if(!cur.length)return;const c=ghostChunk(cur);c.geo.computeVertexNormals();g.add(new THREE.Mesh(c.geo,mat));cur=[];cnt=0;};
+    for(const p of bones){const n=p.mesh.geometry.attributes.position.count;if(cnt+n>65535)flush();cur.push(p);cnt+=n;}flush();
+    const cv=document.createElement('canvas');cv.width=256;cv.height=64;const x=cv.getContext('2d');x.fillStyle='rgba(8,13,15,.8)';x.fillRect(0,0,256,64);x.fillStyle='#f2efe8';x.font='600 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('You today',128,33);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));sp.scale.set(.24,.06,1);sp.position.set(0,LMK[st.sex].top+.05,0);sp.renderOrder=30;g.add(sp);
+    g.position.x=SIDE.dx;bodyRoot.add(g);SIDE.g=g;SIDE.key=key;}
+  SIDE.g.visible=true;}
 function moTo(P,dur=2.2){MO.from=Object.assign({},MO.cur);MO.to=Object.assign({},MO_ID,P);MO.t=0;MO.dur=Math.max(.01,dur);}
 function moTick(dt){if(MO.on&&MO.nParts!==bodyParts.length)moCull();if(MO.t>=1&&MO.sex===st.sex)return;if(MO.sex!==st.sex&&MO.t>=1){const id=EV.shape||st.species;MO.to=moResolve(id);MO.from=Object.assign({},MO.to);}
   MO.t=Math.min(1,MO.t+dt/MO.dur);const u=MO.t,e=u<.5?2*u*u:1-Math.pow(2-2*u,2)/2;
-  for(const k in MO_ID)MO.cur[k]=THREE.MathUtils.lerp(MO.from[k],MO.to[k],e);MO.sex=st.sex;moSet(MO.cur);}
+  for(const k in MO_ID)MO.cur[k]=THREE.MathUtils.lerp(MO.from[k],MO.to[k],e);MO.sex=st.sex;moSet(MO.cur);sideSync();}
 // body-space points of the reshaped body, for framing the whole of it
 function moBodyPts(P=MO.to,sex=st.sex){const J=POSE[sex],M=LMK[sex],pts=[];
   for(const s of [1,-1]){for(const k of ['sh','el','tip','hip','knee','ank'])pts.push(new V3(J[k][0]*s,J[k][1],J[k][2]));pts.push(new V3(J.ank[0]*s,0,J.ank[2]+.1));}
   pts.push(new V3(0,M.top,M.HC[2]),new V3(...M.EY).add(new V3(0,0,.04)),new V3(0,M.EY[1]-.12,M.EY[2]+.03));return pts.map(p=>morphPt(p,P,sex));}
-function moFitWhole(P=MO.to){const pts=moBodyPts(P);const b=new THREE.Box3();pts.forEach(p=>b.expandByPoint(p));b.expandByScalar(.06*P.sc);fit([fakePart([b.min,b.max])],.62);}
+function moFitWhole(P=MO.to){const pts=moBodyPts(P);const b=new THREE.Box3();pts.forEach(p=>b.expandByPoint(p));
+  if(SIDE.on&&!moIsId(P))moBodyPts(MO_ID).forEach(p=>b.expandByPoint(p.add(new V3(SIDE.dx,0,0))));   // both figures in view
+  b.expandByScalar(.06*P.sc);fit([fakePart([b.min,b.max])],.62);}
 /* the body-shape picker (Section menu) and the species stops share the same numbers. Tours and lessons use the
    ordinary human body, so they put the picker back to Modern human. */
 function setSpecies(id,o={}){if(!SPECIES[id])id='human';st.species=id;MO.sex=st.sex;if(!EV.shape)moTo(moResolve(id),o.dur!==undefined?o.dur:2.2);
@@ -5421,6 +5470,7 @@ const PACKS=new Map(),CONDS=[];let tabOpen=null;
 const packApi={
   // jump to the body and highlight a structure group (or parts whose names match a RegExp) in a system
   show:async(sys,match,info={})=>{evoFx(null);closeTab();mixOff();endLesson();
+    if(NAV.gutCut){NAV.gutCut=false;st.slice='off';$('slice').value='off';$('slicePos').disabled=true;updateSlice();}   // the gut's cut-through view ends when something else is shown
     if(!SYS[sys])return;if(SYSTEMS[st.sys].id!==sys){st.sys=SYS[sys].i;clearSel();await refresh(false);}
     for(let n=0;!st.ready&&n<200;n++)await new Promise(r=>setTimeout(r,150));
     const lab=p=>{const g=(p.grp&&p.grp.sys===sys)?p.grp:groupOf(sys,p.name);return g?g.label:'';};
@@ -5428,7 +5478,10 @@ const packApi={
     selectSet(list,{title:info.title||String(match),tag:info.tag||SYSTEMS[st.sys].name,desc:info.text||'',src:list.length?sourceLine(list):'',img:info.img||null,evo:info.evo!=null?info.evo:null});
     // which section this came from: an Evolution stop or a Gut microbiome item (one never changes the other's picks)
     NAV.evo=info.evo!=null?info.evo:null;NAV.gut=info.gut?{n:info.gut,sel:st.sel,args:{sys,match:typeof match==='string'?match:null,info:Object.assign({},info)}}:null;
-    if(list.length)fit(list);evoFx(info.efx||null);stage.scrollIntoView({behavior:'smooth',block:'center'});navMark();},
+    if(list.length)fit(list);evoFx(info.efx||null);
+    // the Gut tab shows the gut cut open: a front-to-back cut through the middle of what it points at, so you look inside the stomach or intestine
+    if(info.gut&&sys==='dig'&&list.length){fxCut(list);NAV.gutCut=true;}
+    stage.scrollIntoView({behavior:'smooth',block:'center'});navMark();},
   img:(im,w)=>wmUrl(im,w),credit:im=>imgCredit(im),
   addLesson:les=>{if(les&&les.name&&Array.isArray(les.steps)){LESSONS.push({tag:'Add-on',...les,steps:les.steps.map(s=>({...s}))});renderLessons();}},
   addCondition:c=>{if(!c||!c.name||!c.sys)return;CONDS.push(c);renderConds();},
