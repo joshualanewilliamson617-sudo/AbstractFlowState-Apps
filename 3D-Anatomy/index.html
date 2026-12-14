@@ -2105,6 +2105,7 @@ function makePart(row,buf,m,sex,opts){
   if(sys==='musc'){const h={};col.getHSL(h);col.setHSL(h.h,Math.min(1,h.s*1.08),h.l*(.8+((name.length*37)%20)/100));if(/tendon|aponeurosis|tract/.test(ln))col=new THREE.Color('#dcd3c2');}
   if(/pupil/.test(ln))col=new THREE.Color('#111111');
   if(sys==='integ'&&/^iris/.test(ln))col=new THREE.Color('#5b3d24');
+  if(sys==='nerv'&&/(^|\s)iris$|^iris\b/.test(ln))col=new THREE.Color(EYES[sex].iris).multiplyScalar(1.25);   // the inside eye's iris in this body's eye colour (blue-grey, brown), seen through a clear cornea
   const eyeSurf=sys==='integ'&&/sclera|^iris|^pupil/.test(ln);
   if(sys==='dig'&&/ segment\d?$/.test(ln)){const h={};col.getHSL(h);col.setHSL(h.h,h.s,h.l*(.88+((name.length*53)%24)/100));}
   const skin=sys==='integ';
@@ -2137,7 +2138,7 @@ function makePart(row,buf,m,sex,opts){
   const s=m.range[0]/65535;
   const q=new THREE.Matrix4().makeTranslation(m.lo[0],m.lo[1],m.lo[2]).multiply(new THREE.Matrix4().makeScale(s,s,s));
   mesh.userData.base=W?new THREE.Matrix4():opts.fill?opts.fill.clone().multiply(q):q;mesh.matrix.copy(mesh.userData.base);
-  const p={name,concept,sys,also:alsoL,grp,mesh,mat,pool,fill:!!opts.fill,src:opts.src,tris:ic/3,skin,glass:sys==='resp'&&grp&&grp.label==='Lungs',faceInfo:face,posArr,norArr:new Int8Array(buf,no,vc*4),idx,q:m,faceArr};
+  const p={name,concept,sys,also:alsoL,grp,mesh,mat,pool,fill:!!opts.fill,src:opts.src,tris:ic/3,skin,glass:sys==='resp'&&grp&&grp.label==='Lungs',clear:sys==='nerv'&&/cornea$|anterior chamber|aqueous humor|conjunctiva/.test(ln),faceInfo:face,posArr,norArr:new Int8Array(buf,no,vc*4),idx,q:m,faceArr};
   mesh.userData.part=p;if(skin)skinShell(p);
   return p;
 }
@@ -2555,7 +2556,7 @@ function apply(){const A=actv();let tris=0;if(st.peel&&A.has('musc'))muscleLayer
   const fades=p=>p.sys==='integ'&&p.mat.userData.tissue&&p.mat.userData.tissue.peel;   // skin, hair, lips, breast fat
   let shellOn=false;
   for(const p of bodyParts){let o=0,pick=false;
-    if(inA(p)){o=p.glass&&!isAll()?.42:1;pick=true;if(st.peel&&A.has('musc')&&p.sys==='musc'&&p.layer!==undefined){const k=peelO(p.layer,st.peel);if(k<1){o*=k;pick=k>.5;}}
+    if(inA(p)){o=p.clear?.16:p.glass&&!isAll()?.42:1;pick=true;if(st.peel&&A.has('musc')&&p.sys==='musc'&&p.layer!==undefined){const k=peelO(p.layer,st.peel);if(k<1){o*=k;pick=k>.5;}}
       if(peeled&&fades(p)){o=st.skinOwn;pick=false;}}   // skin system: Skin peel fades the skin out as the muscles underneath come in
     else if(peeled&&p.sys==='musc'){o=1;pick=true;}            // ...every muscle is there under the fading skin
     else if(p.skin)o=(p.shell||st.skin>.25)?st.skin:0;
@@ -3296,7 +3297,7 @@ const LESSONS=[
   S_('musc','Shoulder','The deltoid lifts the arm out to the side; the rotator cuff muscles hold the ball of the humerus in its shallow socket.','Shoulder and chest'),
   S_('card','Blood supply','Working muscle needs oxygen and glucose. Its blood flow can rise about tenfold during hard exercise.','Arm vessels')]},
  {name:'Blood\'s round trip',tag:'Cardiovascular · a timed path through the body',fx:'blood',steps:[
-  S_('card','Left ventricle','Follow the glowing drop: red while it carries oxygen, blue after it has given it up. A full lap takes about a minute at rest; here it takes 24 seconds.',/left ventricle/i,{sec:'Out to the body'}),
+  S_('card','Left ventricle','Follow the glowing drop: red while it carries oxygen, blue after it has given it up. A full lap takes about a minute at rest; here the first lap, down to the foot, takes 24 seconds, then a second lap goes up to the brain and back.',/left ventricle/i,{sec:'Out to the body'}),
   S_('card','Aorta','The aorta arches over the heart and runs down beside the spine, branching to every organ.','Aorta and great arteries'),
   S_('card','Down to the leg','Arteries divide into ever smaller vessels, down to capillaries one cell wide, where oxygen and nutrients pass into the tissues. The drop turns blue in the foot.','Leg vessels'),
   S_('card','Back up the veins','Veins carry blood back at low pressure. One-way valves and squeezing leg muscles push it upward against gravity.','Leg vessels',{sec:'Back to the heart'}),
@@ -3646,7 +3647,8 @@ function startLesson(i,sec=0){if(SW.on)swEnd('keep');evoFx(null);spReset();saveV
   st.mode='isolate';syncView();apply();unlockVoice();syncLessonVoice();fxStart(les);
   if(les.scn){setScn(les.scn);if(!VM.open){vmOpen();VM.byLesson=true;}}if(VM.open)vmCompact(true);   // watch the numbers change; the monitor stays small beside the lesson card
   $('lesson').hidden=false;showStep();}
-function endLesson(how){if(!L.on)return;if(VM.byLesson)vmClose();else if(VM.open)vmCompact(false);L.on=false;L.auto=false;L.speaking=false;TR.tok++;hush();fxEnd();$('lesson').hidden=true;$('lAuto').setAttribute('aria-pressed','false');clearSel();renderCard();
+function endLesson(how){if(!L.on)return;if(VIEW.s&&LESSONS[L.i]&&LESSONS[L.i].scn)VIEW.s.scn=phys.scn;   // the body state a lesson set (Fight or flight: Exercise) stays when you leave it or move to the next lesson
+  if(VM.byLesson)vmClose();else if(VM.open)vmCompact(false);L.on=false;L.auto=false;L.speaking=false;TR.tok++;hush();fxEnd();$('lesson').hidden=true;$('lAuto').setAttribute('aria-pressed','false');clearSel();renderCard();
   if(how==='drop')VIEW.s=null;else if(how!=='keep')restoreView();}
 async function showStep(){const les=LESSONS[L.i],stp=les.steps[L.step];const my=++L.gen||(L.gen=1);
   const S=secsOf(les),k=secOf(les,L.step),sec=S[k];
@@ -3697,6 +3699,9 @@ const PATHS={
    [-.045,.93,.02,'Leg arteries'],[-.052,.73,.014],[-.076,.46,-.026],[-.086,.25,0],[-.08,.075,.035,'Capillaries in the foot'],[-.064,.06,.0,'Leg veins'],[-.06,.25,-.012],[-.066,.46,-.022],
    [-.053,.72,.019],[-.04,.93,.02],[-.014,1.03,.016,'Inferior vena cava'],[-.014,1.15,.016],[-.014,1.265,.025],[-.015,1.309,.027,'Right atrium'],[.017,1.298,.044,'Right ventricle'],
    [.027,1.353,.038,'Pulmonary artery'],[-.02,1.35,.0],[-.065,1.32,-.012,'Lung capillaries'],[-.026,1.326,-.003,'Pulmonary veins'],[.02,1.314,.0,'Left atrium'],[.041,1.291,.022]],
+  blood2:[[.041,1.291,.022,'Left ventricle'],[.012,1.335,.03,'Aorta'],[.014,1.378,-.006,'Arch of the aorta'],[-.015,1.429,.011,'Carotid artery'],[-.022,1.50,.008],[-.024,1.564,.004],
+   [-.02,1.615,-.012,'Capillaries in the brain'],[-.03,1.56,.0,'Jugular vein'],[-.026,1.439,.018],[-.021,1.402,.02],[-.015,1.37,.015,'Superior vena cava'],[-.015,1.309,.027,'Right atrium'],
+   [.017,1.298,.044,'Right ventricle'],[.027,1.353,.038,'Pulmonary artery'],[-.02,1.35,.0],[-.065,1.32,-.012,'Lung capillaries'],[-.026,1.326,-.003,'Pulmonary veins'],[.02,1.314,.0,'Left atrium'],[.041,1.291,.022]],
   nerveUp:[[-.306,.747,.078,'Fingertip'],[-.29,.80,.05],[-.255,.89,.02,'Median nerve'],[-.24,1.0,.008],[-.212,1.115,0],[-.19,1.25,-.01],[-.14,1.36,-.02],[-.07,1.43,-.04],[0,1.46,-.05,'Spinal cord'],
    [0,1.53,-.045],[0,1.56,-.03,'Brainstem'],[0,1.595,-.02],[.012,1.632,-.02,'Thalamus'],[.034,1.672,-.044,'Sensory cortex']],
   nerveDown:[[.032,1.672,-.028,'Motor cortex'],[.015,1.63,-.015],[0,1.595,-.02,'Brainstem'],[0,1.56,-.03],[0,1.45,-.05,'Spinal cord'],[-.07,1.42,-.04],[-.14,1.355,-.02,'Motor nerve'],
@@ -3709,6 +3714,9 @@ const PATHS={
    [-.055,.89,-.05,'Leg arteries'],[-.096,.70,-.023],[-.143,.44,-.067],[-.17,.22,-.04],[-.18,.06,-.015,'Capillaries in the foot'],[-.165,.05,-.06,'Leg veins'],[-.155,.22,-.07],[-.138,.44,-.07],
    [-.105,.70,-.035],[-.06,.90,-.055],[-.02,.96,-.075,'Inferior vena cava'],[-.012,1.09,-.065],[-.01,1.20,-.055],[-.0065,1.235,-.044,'Right atrium'],[.041,1.24,-.027,'Right ventricle'],
    [.017,1.285,-.044,'Pulmonary artery'],[-.025,1.28,-.07],[-.062,1.277,-.063,'Lung capillaries'],[-.03,1.265,-.078,'Pulmonary veins'],[.0076,1.257,-.062,'Left atrium'],[.061,1.232,-.048]],
+  blood2:[[.061,1.232,-.048,'Left ventricle'],[.03,1.275,-.04,'Aorta'],[.007,1.323,-.077,'Arch of the aorta'],[-.015,1.38,-.06,'Carotid artery'],[-.022,1.45,-.048],[-.024,1.51,-.048],
+   [-.02,1.565,-.058,'Capillaries in the brain'],[-.03,1.50,-.042,'Jugular vein'],[-.03,1.40,-.05],[-.032,1.299,-.062,'Superior vena cava'],[-.0065,1.235,-.044,'Right atrium'],
+   [.041,1.24,-.027,'Right ventricle'],[.017,1.285,-.044,'Pulmonary artery'],[-.025,1.28,-.07],[-.062,1.277,-.063,'Lung capillaries'],[-.03,1.265,-.078,'Pulmonary veins'],[.0076,1.257,-.062,'Left atrium'],[.061,1.232,-.048]],
   nerveUp:[[-.448,.8135,.071,'Fingertip'],[-.425,.86,.04],[-.38,.93,0,'Median nerve'],[-.34,1.02,-.04],[-.30,1.11,-.075],[-.24,1.22,-.09],[-.17,1.31,-.085],[-.07,1.40,-.08],[-.008,1.44,-.075,'Spinal cord'],
    [-.004,1.49,-.07],[-.002,1.519,-.061,'Brainstem'],[0,1.55,-.06],[-.0015,1.581,-.059,'Thalamus'],[.0325,1.613,-.077,'Sensory cortex']],
   nerveDown:[[.0325,1.613,-.066,'Motor cortex'],[.012,1.58,-.055],[-.002,1.55,-.06,'Brainstem'],[-.002,1.519,-.061],[-.008,1.43,-.077,'Spinal cord'],[-.07,1.395,-.08],[-.17,1.30,-.085,'Motor nerve'],
@@ -3731,6 +3739,20 @@ function fxDot(col,r,halo){const m=new THREE.Mesh(dotGeo(),fxMat(col));m.scale.s
 function fxCap(txt){const c=$('fxCap');if(!txt){c.hidden=true;return;}if(c.textContent!==txt)c.textContent=txt;c.hidden=false;}
 const fakePart=pts=>{const b=new THREE.Box3();pts.forEach(p=>b.expandByPoint(p.isVector3?p:new V3(p[0],p[1],p[2])));return {mesh:{geometry:{boundingBox:b},userData:{base:new THREE.Matrix4()}}};};
 const partsLike=re=>bodyParts.filter(p=>inScene.has(p)&&p.mesh.visible&&re.test(p.name));
+/* posePt: the shader's bend (tqPose) worked out on the main chip for one body-space point, so name labels stay on a
+   bent knee, hip, shoulder or elbow during a moving lesson. Uses the smooth weights (no bone pieces). */
+function posePt(p){const q=p.clone();if(U.uPoseOn.value<.5)return q;
+  const cl=x=>Math.min(1,Math.max(0,x)),sm=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k);},lerp=(a,b,u)=>a+(b-a)*u;
+  const R=p.x<0,r=new V3(R?p.x:-p.x,p.y,p.z),La=U.uAngL.value,Aa=U.uAngA.value,Tk=U.uTuck.value,T0=U.uTuck0.value,[H,K,A,S,E,T]=U.uJ.value;
+  const aH=R?La.x:La.z,aK=R?La.y:La.w,aS=R?Aa.x:Aa.z,aE=R?Aa.y:Aa.w,tU=T0.x*(R?Tk.x:Tk.z),tF=T0.y*(R?Tk.y:Tk.w);
+  const ab=T.clone().sub(S),l=ab.length(),t=cl(r.clone().sub(S).dot(ab)/(l*l)),d=r.distanceTo(S.clone().addScaledVector(ab,t));
+  const rad=lerp(.05,.088,sm(.55,.95,t)),arm=1-sm(rad,rad+.024,d),al=t*l,el=E.clone().sub(S).dot(ab)/l;
+  const wS=arm*sm(.015,.09,al),wE=arm*sm(el-.02,el+.02,al);
+  const lx=r.y>K.y?lerp(K.x,H.x,cl((r.y-K.y)/(H.y-K.y))):lerp(A.x,K.x,cl((r.y-A.y)/(K.y-A.y)));
+  const leg=(1-sm(.10,.13,Math.abs(r.x-lx)))*sm(0,.025,-r.x)*(1-arm),wH=leg*sm(0,.07,H.y-r.y),wK=leg*sm(-.02,.03,K.y-r.y);
+  const yz=(C,a)=>{if(!a)return;const c=Math.cos(a),s=Math.sin(a),y=q.y-C.y,z=q.z-C.z;q.y=C.y+c*y-s*z;q.z=C.z+s*y+c*z;};
+  const mx=R?1:-1,xy=(C,a)=>{if(!a)return;const c=Math.cos(a),s=Math.sin(a),x=mx*q.x-C.x,y=q.y-C.y;q.x=mx*(C.x+c*x-s*y);q.y=C.y+s*x+c*y;};
+  yz(K,aK*wK);yz(H,aH*wH);xy(E,tF*wE);yz(E,aE*wE);xy(S,tU*wS);yz(S,aS*wS);return q;}
 function setPose(hR=0,kR=0,hL=0,kL=0,sR=0,eR=0,sL=0,eL=0){U.uAngL.value.set(hR,kR,hL,kL);U.uAngA.value.set(sR,eR,sL,eL);
   // a bent elbow is brought in to the side of the body (the arm hangs a little out from it at rest, which would make the elbows stick out like wings)
   const k=e=>Math.min(1,Math.abs(e)/.9);U.uTuck.value.set(k(eR),k(eR),k(eL),k(eL));}
@@ -3824,7 +3846,8 @@ function nerveUpPts(){const P=PATHS[st.sex].nerveUp,N=NPATH[st.sex];if(!N||!N.in
 const FX={
  breath:{start(){const P=PATHS[st.sex],o=FXS.objs,cg=new THREE.ConeGeometry(.0062,.017,10);cg.rotateX(Math.PI/2);o.cg=cg;
     o.paths=[mkPath(P.airR),mkPath(P.airL)];o.arrows=[];o.u=0;
-    for(let k=0;k<2;k++)for(let i=0;i<9;i++){const m=new THREE.Mesh(cg,fxMat('#8fdcff',{opacity:.95}));m.renderOrder=20;FXS.root.add(m);o.arrows.push({m,k,i});}},
+    for(let k=0;k<2;k++)for(let i=0;i<9;i++){const m=new THREE.Mesh(cg,fxMat('#8fdcff',{opacity:.95}));m.renderOrder=20;FXS.root.add(m);o.arrows.push({m,k,i});}
+    o.hil=[P.airR[P.airR.length-2],P.airL[P.airL.length-2]];o.br=null;o.brT=0;},
   step(s,list){fxCut(list);},
   tick(dt){const o=FXS.objs,sp=Math.sin(phys.breath*Math.PI*2),inh=sp>0;o.u+=dt*phys.speed*.55*sp*(V.rr/15);
     const a=new V3(),b=new V3(),dir=inh?1:-1;
@@ -3832,6 +3855,18 @@ const FX={
       if(u+.01*dir>1||u+.01*dir<0){path.at(u-.01*dir,b);b.sub(a).negate().add(a);}else path.at(u+.01*dir,b);
       A.m.position.copy(a);A.m.lookAt(b.applyMatrix4(FXS.root.matrixWorld));A.m.material.color.set(inh?'#8fdcff':'#d3a8ff').convertSRGBToLinear();
       A.m.material.opacity=(.25+.75*Math.min(1,Math.abs(sp)*3))*THREE.MathUtils.smoothstep(u,0,.06)*(1-THREE.MathUtils.smoothstep(u,.94,1));}
+    // the smaller airways: from where each main bronchus enters its lung, a smaller arrow runs out along every segmental
+    // bronchus of this body (the parts' own centres), so the air is seen spreading through the whole bronchial tree
+    if(!o.br&&(o.brT-=dt)<=0){o.brT=1;const G=new Map();
+      for(const p of bodyParts){if(!inScene.has(p)||!/(segmental|lingular) bronchial tree/i.test(p.name))continue;const c=boxL([p]).getCenter(new V3());
+        const g=G.get(p.name)||{n:0,c:new V3()};g.n++;g.c.add(c);G.set(p.name,g);}
+      if(G.size>=6){o.br=[];const cg2=o.cg.clone();cg2.scale(.62,.62,.62);o.cg2=cg2;
+        for(const [nm,g] of G){g.c.divideScalar(g.n);const k=g.c.x<0?0:1,h=new V3(...o.hil[k]),mid=h.clone().lerp(g.c,.5).add(new V3(0,(g.c.y-h.y)*.1,0));
+          const path=mkPath([[h.x,h.y,h.z],[mid.x,mid.y,mid.z],[g.c.x,g.c.y,g.c.z]]);
+          for(let i=0;i<2;i++){const m=new THREE.Mesh(cg2,fxMat('#8fdcff',{opacity:.9}));m.renderOrder=20;FXS.root.add(m);o.br.push({m,path,i,ph:Math.random()});}}}}
+    if(o.br)for(const B of o.br){const u=(((B.i/2+B.ph*.3)+o.u*1.6)%1+1)%1;B.path.at(u,a);B.path.at(Math.min(1,Math.max(0,u+.02*dir)),b);if(a.distanceToSquared(b)<1e-10){B.m.visible=false;continue;}B.m.visible=true;
+      B.m.position.copy(a);B.m.lookAt(b.applyMatrix4(FXS.root.matrixWorld));B.m.material.color.set(inh?'#8fdcff':'#d3a8ff').convertSRGBToLinear();
+      B.m.material.opacity=(.2+.7*Math.min(1,Math.abs(sp)*3))*THREE.MathUtils.smoothstep(u,0,.1)*(1-THREE.MathUtils.smoothstep(u,.85,1));}
     fxCap(inh?'Breathing in: air flows down to the lungs':'Breathing out: the lungs spring back and push air out');}},
  meal:{start(){},step(s,list){fxCut(list);fxCap(null);},tick(){}},
  heart:{start(){FXS.prev.speed=phys.speed;phys.speed=.2;
@@ -3888,14 +3923,16 @@ const FX={
     {const u=(t%1.4)/1.4;o.ring.lookAt(camera.position);o.ring.scale.setScalar(.004+.012*u);o.ring.material.opacity=(1-u)*(t<o.tUp?1:.35);o.tip.material.opacity=1;}
     const spd=t<o.tUp?'sensory nerve about 60 m/s':t<o.tUp+o.tBr?'thinking':t<o.tUp+o.tBr+o.tDn?'motor nerve about 60 m/s':'done';
     fxCap(`${lab} · real time ${ms.toFixed(ms<20?1:0)} ms · ${spd} · travel slowed 120×`);}},
- blood:{start(){const o=FXS.objs;o.path=mkPath(PATHS[st.sex].blood);o.dot=fxDot('#ff3b3b',.017,true);o.trail=[];o.hist=[];
-    for(let i=0;i<8;i++){const d=fxDot('#ff3b3b',.014-i*.0014);d.material.opacity=.7-i*.08;o.trail.push(d);}o.t=0;o.T=24;},
-  step(){const o=FXS.objs;FXS.view=fakePart(o.path.P);fit([FXS.view],-.55);},
-  tick(dt){const o=FXS.objs;o.t=(o.t+dt)%o.T;const p=new V3(),i=o.path.at(o.t/o.T,p),lab=o.path.label(i);
-    const blue=/foot|Leg veins|vena|Right atrium|Right ventricle|Pulmonary artery/.test(lab),col=blue?'#4d8dff':'#ff3b3b';
+ blood:{start(){const o=FXS.objs;o.path=mkPath(PATHS[st.sex].blood);o.path2=mkPath(PATHS[st.sex].blood2);o.T1=24;o.T2=16;o.dot=fxDot('#ff3b3b',.017,true);o.trail=[];o.hist=[];
+    for(let i=0;i<8;i++){const d=fxDot('#ff3b3b',.014-i*.0014);d.material.opacity=.7-i*.08;o.trail.push(d);}o.t=0;o.T=o.T1+o.T2;},
+  step(){const o=FXS.objs;FXS.view=fakePart([...o.path.P,...o.path2.P]);fit([FXS.view],-.55);},
+  // two laps in turn: down to the foot and back (24 s), then up to the brain and back (16 s), each through the lungs
+  tick(dt){const o=FXS.objs;o.t=(o.t+dt)%o.T;const lap2=o.t>=o.T1,P=lap2?o.path2:o.path,p=new V3(),i=P.at(lap2?(o.t-o.T1)/o.T2:o.t/o.T1,p),lab=P.label(i);
+    if(o.lap2!==lap2){o.lap2=lap2;o.hist.length=0;}   // the trail starts again at the heart
+    const blue=/foot|Leg veins|brain|Jugular|vena|Right atrium|Right ventricle|Pulmonary artery/.test(lab),col=blue?'#4d8dff':'#ff3b3b';
     o.dot.position.copy(p);o.dot.material.color.set(col).convertSRGBToLinear();o.hist.unshift(p.clone());if(o.hist.length>40)o.hist.length=40;
     o.trail.forEach((d,k)=>{const h=o.hist[Math.min(o.hist.length-1,(k+1)*4)];if(h)d.position.copy(h);d.material.color.set(col).convertSRGBToLinear();});
-    const s=Math.floor(o.t);fxCap(`${lab} · ${blue?'oxygen-poor':'oxygen-rich'} · 0:${String(s).padStart(2,'0')} of 0:24 (a real lap takes about a minute)`);}},
+    const s=Math.floor(o.t);fxCap(`Lap ${lap2?'2, to the brain':'1, to the foot'} · ${lab} · ${blue?'oxygen-poor':'oxygen-rich'} · 0:${String(s).padStart(2,'0')} of 0:${o.T} (a real lap takes about a minute)`);}},
  ear:{start(){buildEar();st.skin=.25;apply();const o=FXS.objs,hid=bodyParts.filter(p=>p.modelled&&/^right /i.test(p.name)&&p.mesh.visible);hid.forEach(p=>p.mesh.visible=false);(o.undo=o.undo||[]).push(()=>hid.forEach(p=>p.mesh.visible=true));},step(s,list){const o=FXS.objs;o.focus=s.fxk;
     // stop 1: the ear at its real size, in place on the side of the head by the brain; then it moves out, enlarged, and its layers pull apart
     const k=['outer','canal','drum','bones','cochlea','hair'].indexOf(s.fxk);o.place1=k===0?0:1;o.expl1=k>0?1:0;if(st.skin!==.25){st.skin=.25;apply();}
@@ -4728,14 +4765,15 @@ function labelPass(){
   const items=[];
   for(const id of cand){const b=best.get(id),p=list[id-1];
     mouse.set((b.x+.5)/W*2-1,(b.y+.5)/H*2-1);ray.setFromCamera(mouse,camera);const lm=ray.layers.mask;ray.layers.mask=p.mesh.layers.mask;const h=ray.intersectObject(p.mesh,false)[0];ray.layers.mask=lm;if(!h)continue;   // the skin and eyes draw on layer 1
-    items.push({p,w:h.point.clone(),area:cnt[id],text:labelText(p)});}
+    items.push({p,w:h.point.clone(),b:bodyRoot.worldToLocal(h.point.clone()),area:cnt[id],text:labelText(p)});}
   LBL.items=items;}
 const lblSvg=document.getElementById('lblSvg'),lblBox=document.getElementById('lbls');
 function labelLayout(){
   const T=LBL.tour,show=(LBL.on||T)&&!SCARD.on&&!QZ.on&&!LBL.hideAll&&st.ready&&LBL.items.length;lblBox.hidden=lblSvg.style.display=show?'':'none';lblBox.classList.toggle('tour',!!T);lblSvg.classList.toggle('tour',!!T);
   if(!show){lblBox.innerHTML='';lblSvg.innerHTML='';lblBox._sig='';return;}lblBox.hidden=false;
   const W=stage.clientWidth,H=stage.clientHeight,v=new THREE.Vector3(),Wf=W-Math.round(VOFF.x);   // Wf: the width left free beside the tour panel
-  const pts=LBL.items.map(it=>{v.copy(it.w).project(camera);return {it,x:(v.x+1)/2*W,y:(1-v.y)/2*H,z:v.z};}).filter(q=>!EV.noLbl&&(!T||T.has(q.it.p))&&q.z<1&&q.x>-20&&q.x<Wf+20&&q.y>-20&&q.y<H+20);   // a stop with its own labels (the fish) turns the name labels off
+  const bent=U.uPoseOn.value>.5;   // a moving lesson bends the body: each anchor follows its own point of the body
+  const pts=LBL.items.map(it=>{if(bent&&it.b)v.copy(bodyRoot.localToWorld(posePt(it.b)));else v.copy(it.w);v.project(camera);return {it,x:(v.x+1)/2*W,y:(1-v.y)/2*H,z:v.z};}).filter(q=>!EV.noLbl&&(!T||T.has(q.it.p))&&q.z<1&&q.x>-20&&q.x<Wf+20&&q.y>-20&&q.y<H+20);   // a stop with its own labels (the fish) turns the name labels off
   if(!pts.length){lblBox.innerHTML='';lblSvg.innerHTML='';return;}
   let x0=1e9,x1=-1e9;pts.forEach(q=>{x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);});const cx=(x0+x1)/2;
   const vr=vPanel.getBoundingClientRect(),br=$('stageBar').getBoundingClientRect(),sr=stage.getBoundingClientRect(),vBot=Math.max(vr.height?vr.bottom:0,br.bottom)-sr.top+10,vRight=Math.max(vr.right,br.right)-sr.left;

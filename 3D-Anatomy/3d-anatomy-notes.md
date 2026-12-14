@@ -998,6 +998,15 @@ derivative work: Malyszkz | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:
 | Gray919.webp | auditory ossicles | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray919.png |
 | Blausen_0329_EarAnatomy_InternalEar.webp | tympanic membrane | BruceBlaus | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0329_EarAnatomy_InternalEar.png |
 
+### Round 5 (done): the smaller items and a coloured iris
+- **Labels follow bent limbs** in moving lessons (knee, run): `posePt()` works out the shader's bend (`tqPose`) on the main chip for one point; `labelPass` keeps each label's point in body space (`it.b`) and `labelLayout` moves it with the bend every frame while `U.uPoseOn` is on.
+- **Breathing arrows reach the smaller airways:** after the windpipe and main bronchi, smaller arrows run out from each lung's root along every segmental (and lingular) bronchial tree of the body showing, found from the parts' own centres (20 on the male body). They turn round when you breathe out.
+- **The blood drop's second lap:** after the 24 s lap to the foot, a 16 s lap goes up the carotid artery to the brain, turns blue in the brain's capillaries and comes back down the jugular vein and superior vena cava, then through the lungs (`PATHS[sex].blood2`). The caption says which lap; the first stop's text mentions it.
+- **More detailed outer ear** in the hearing lesson (built in round 4).
+- **Body state kept:** a lesson that changes the body state (Fight or flight → Exercise) leaves it as it is when you end it or go on to the next lesson (`endLesson` keeps `phys.scn`); the monitor still closes if the lesson opened it.
+- **Coloured iris in the inside eye:** in the nervous system's eye the iris is now this body's eye colour (blue-grey male, brown female) and the cornea, aqueous humour, anterior chamber and conjunctiva are clear (`p.clear`, 16 %), so the iris and dark pupil show. The skin view's modelled eyeballs already had a coloured iris.
+- Tested at 1280×800: knee lesson labels on the moving shin, 40 branch arrows in the breath lesson, lap 2 caption at the jugular vein, Fight or flight leaves Exercise on through the next lesson, iris on both bodies; no errors.
+
 ### My health (built 2026-12-13 in the claude.ai artifact, merged 2026-12-14): a private symptom log on the body, and a care guide
 Owner's ask (voice, Dec 13): a place to document your own physical health, and basic care for what you don't need a doctor for, unless it gets worse.
 - **Button:** a clipboard in the stage bar (`#hBtn`, beside the heart and the lock). It opens **My health** (`#hlth`): a drawer on the right at 760 px and wider (the body stays in view), a full screen below that. Always at its top: 911, 988 and Poison Help (1-800-222-1222), as `tel:` links. Esc closes a form or the list, then the panel.
