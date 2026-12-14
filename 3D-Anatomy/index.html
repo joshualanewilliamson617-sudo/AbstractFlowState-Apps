@@ -556,7 +556,10 @@ body.tabbed{overflow:hidden}
 .mbtn b span{overflow:hidden;text-overflow:ellipsis}
 .mbtn .sysdot{width:9px;height:9px;border-radius:50%;background:var(--sys);flex:none}
 .mbtn[aria-expanded="true"]{border-color:var(--sys);box-shadow:inset 0 0 0 1px var(--sys)}
-.mbtn.more{margin-left:auto;flex:none;width:44px;padding:0;display:grid;place-items:center}
+.mbtn.more,.mbtn.navb{flex:none;width:44px;padding:0;display:grid;place-items:center}
+#mbBack{margin-left:auto}
+.mbtn.navb svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mbtn.navb:disabled{opacity:.38;cursor:default}
 .mbtn.more svg{fill:currentColor}
 .menu{position:absolute;top:calc(100% + 6px);left:var(--ml,12px);width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 90px);max-height:calc(100svh - 90px);overflow-y:auto;overscroll-behavior:contain;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:14px;display:grid;gap:14px;align-content:start;box-sizing:border-box}
@@ -632,7 +635,9 @@ body.tabbed{overflow:hidden}
   .menus{gap:4px}
   .mbtn{padding:4px 8px;flex:1 1 0}
   .mbtn b{font-size:12.5px}
-  .mbtn.more{flex:none;width:40px}
+  .mbtn.more{flex:none;width:38px}
+  .mbtn.navb{flex:none;width:34px}
+  #mbSection{flex-grow:.85}#mbSystems{flex-grow:1.35}#mbLearn{flex-grow:1.05}
   .menu{left:8px!important;right:8px;width:auto}
   #layers{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -642,6 +647,11 @@ body.tabbed{overflow:hidden}
   .seg button::after,.plist button::after,.closex::after,.linkbtn::after,.btn::after,.turnbtn::after,.tv-see::after{content:"";position:absolute;inset:-6px}
   .chip::after{content:"";position:absolute;inset:-3px}
   input[type=range]{min-height:32px}
+  /* Dec 2026: bigger tap areas for the rest of the small buttons */
+  .vx,.cact button,.hlchips button,.hlseg button,.stlist .stsys button,.tlist button,.sbtn{position:relative}
+  .vx::after,.cact button::after,.hlchips button::after,.hlseg button::after,.stlist .stsys button::after,.sbtn::after{content:"";position:absolute;inset:-6px}
+  .stlist>button{min-height:44px}
+  .hlpin::before{inset:-14px}
 }
 /* spoken tours */
 .stour{display:grid;gap:8px}
@@ -765,6 +775,8 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
       <button class="mbtn" id="mbSection" aria-expanded="false" aria-controls="mSection"><span class="mlab">Section</span><b id="mbSectionTxt">Body</b></button>
       <button class="mbtn" id="mbSystems" aria-expanded="false" aria-controls="mSystems"><span class="mlab">Systems</span><b><i class="sysdot"></i><span id="mbSysTxt">Skeletal</span></b></button>
       <button class="mbtn" id="mbLearn" aria-expanded="false" aria-controls="mLearn"><span class="mlab">Learn</span><b id="mbLearnTxt">Tours</b></button>
+      <button class="mbtn navb" id="mbBack" aria-label="Back: go to where you were before" title="Back: go to where you were before (Backspace)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="mbtn navb" id="mbHome" aria-label="Home: go to the plain body view" title="Home: go to the plain body view (Home key)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></button>
       <button class="mbtn more" id="mbMore" aria-expanded="false" aria-controls="mMore" aria-label="Profile and settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
     </nav>
 
@@ -840,7 +852,7 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
           <p class="note" id="pwvNote">The arterial pulse wave travels at its real speed, about 5 m/s.</p></div>
         <div class="ctl"><span class="label">Add-on packs</span>
           <ul class="packs" id="packList"></ul>
-          <form id="packForm" class="rowc"><input id="packUrl" type="url" inputmode="url" placeholder="Web address of a pack (.js)" aria-label="Web address of an add-on pack"><button type="submit">Add</button></form>
+          <form id="packForm" class="rowc"><input id="packUrl" type="url" inputmode="url" placeholder="Web address of a pack (.js)" aria-label="Web address of an add-on pack"><button type="submit" aria-label="Add the add-on pack at this web address" title="Add the add-on pack at this web address">Add</button></form>
           <details class="packhelp"><summary>How to make a pack</summary>
             <p>A pack is a small .js file. It can add a tab, tours and body conditions. Only add packs you trust: a pack runs as part of this page.</p>
 <pre>AnatomyPacks.register({
@@ -2344,7 +2356,7 @@ function closeMenus(){if(openMenu)setMenu(null);}
 /* Each menu button shows what you are on now ("Evolution: Chimpanzee", "Tour: Skeletal"), and inside every menu the
    current choice is highlighted with a tick. The small top line names the menu or the kind of thing; the bold line is the pick. */
 function setBtn(id,lab,val){const b=$(id),m=b.querySelector('.mlab'),v=b.querySelector('b span')||b.querySelector('b');
-  if(m.textContent!==lab)m.textContent=lab;if(v.textContent!==val)v.textContent=val;const al=lab.replace(/:$/,'')+': '+val;if(b.getAttribute('aria-label')!==al&&id!=='mbMore')b.setAttribute('aria-label',al);}
+  if(m.textContent!==lab)m.textContent=lab;if(v.textContent!==val)v.textContent=val;const mn={mbSection:'Section',mbLearn:'Learn'}[id],now=lab.replace(/:$/,''),al=mn?`Open the ${mn} menu (now: ${now===mn?val:now+' '+val})`:now+': '+val;if(b.getAttribute('aria-label')!==al&&id!=='mbMore'){b.setAttribute('aria-label',al);b.title=al;}}
 function sectionBtn(){const sp=EV.shape||st.species,ev=evoNow(),g=gutNow(),EP=PACKS.get('evolution');
   if(tabOpen){const pk=PACKS.get(tabOpen);setBtn('mbSection','Section',pk&&pk.tab&&pk.tab.title||'Body');}
   else if(ev!==null&&EP&&EP.eras&&EP.eras[ev])setBtn('mbSection','Evolution:',EP.eras[ev].h);
@@ -2360,7 +2372,7 @@ function learnBtn(){let lab='Learn',val;
   $('sysTours').querySelectorAll('button[data-t]').forEach(b=>{const on=TR.on&&TR.id===b.dataset.t&&TR.mode===b.dataset.l;if((b.getAttribute('aria-current')==='true')!==on)b.setAttribute('aria-current',String(on));});
   $('lessonList').querySelectorAll('button[data-i]').forEach(b=>{const on=L.on&&L.i===+b.dataset.i&&(b.classList.contains('lstart')||(b.dataset.s!==undefined&&secsOf(LESSONS[L.i])[+b.dataset.s]&&secsOf(LESSONS[L.i])[+b.dataset.s].start<=L.step&&secsOf(LESSONS[L.i])[+b.dataset.s].end>=L.step));
     if((b.getAttribute('aria-current')==='true')!==on)b.setAttribute('aria-current',String(on));});}
-let menuT=0;function menuTick(now){if(now-menuT<400)return;menuT=now;try{sectionBtn();navMark();learnBtn();hcSync();vitTick();zmTick();if(st.ready&&!HINT.tried&&!TR.on&&!L.on){HINT.tried=true;tutAuto();}}catch(e){}}
+let menuT=0;function menuTick(now){if(now-menuT<400)return;menuT=now;try{sectionBtn();navMark();navSync();learnBtn();hcSync();vitTick();zmTick();if(st.ready&&!HINT.tried&&!TR.on&&!L.on){HINT.tried=true;tutAuto();}}catch(e){}}
 for(const [b,m] of Object.entries(MENUS))$(b).onclick=()=>nav.go({menu:openMenu===m?null:m});
 document.addEventListener('pointerdown',e=>{if(openMenu&&!e.target.closest('#topbar'))closeMenus();},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openMenu){e.stopImmediatePropagation();closeMenus();}},true);
@@ -2481,7 +2493,7 @@ function updateFillNote(){const cur=SYSTEMS[st.sys].id,n=$('fillnote');
 const NARROW=matchMedia('(max-width:600px)');
 function sysBtn(){const s=SYSTEMS[st.sys],n=isAll()?'All systems':st.mixOn&&st.mix.size?(st.mix.size+1)+' systems':s.name,sx=st.sex==='male'?'Male':'Female',b=$('mbSystems');
   const lab=NARROW.matches?'Systems · '+sx:'Systems',val=NARROW.matches?n:n+' · '+sx,m=b.querySelector('.mlab');
-  if(m.textContent!==lab)m.textContent=lab;if($('mbSysTxt').textContent!==val)$('mbSysTxt').textContent=val;b.setAttribute('aria-label','Systems: '+n+', '+sx+' body');}
+  if(m.textContent!==lab)m.textContent=lab;if($('mbSysTxt').textContent!==val)$('mbSysTxt').textContent=val;const al='Open the Systems menu (now: '+n+', '+sx+' body)';if(b.getAttribute('aria-label')!==al){b.setAttribute('aria-label',al);b.title=al;}}
 NARROW.addEventListener('change',()=>sysBtn());
 function renderInfo(){const s=SYSTEMS[st.sys];document.documentElement.style.setProperty('--sys',s.color);
   $('sysIdx').textContent=isAll()?'All 11 systems · main':st.mixOn&&st.mix.size?(st.mix.size+1)+' systems mixed · main':String(st.sys+1).padStart(2,'0')+' / 11';$('sysTitle').textContent=s.name;$('sysJob').textContent=s.job;
@@ -2644,7 +2656,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!downAt)return;const mov
   if(moved>5||e.pointerType!=='mouse'||e.button!==0)return;bodyTap(e.clientX,e.clientY);});
 function bodyTap(x,y){if(HL.pick){hlTap(x,y);return;}const lh=labelAt(x,y);if(lh){labelTap(lh);return;}if(zoomTap(x,y))return;zmLblOff();selectPart(pickNear(x,y),false);}
 // a fingertip is wide: a tap just beside a thin bone or vessel still finds it (the nearest hit within about 20 px)
-function pickNear(x,y){let p=pickAt(x,y);for(let r=8;!p&&r<=20;r+=12)for(let k=0;k<8&&!p;k++)p=pickAt(x+r*Math.cos(k*Math.PI/4),y+r*Math.sin(k*Math.PI/4));return p;}
+function pickNear(x,y){let p=pickAt(x,y);for(let r=8;!p&&r<=(PHONE?32:20);r+=12)for(let k=0;k<8&&!p;k++)p=pickAt(x+r*Math.cos(k*Math.PI/4),y+r*Math.sin(k*Math.PI/4));return p;}
 /* Touch gestures on the body (see the lock above). Why the body used to let go mid-drag: the canvas allowed the browser
    to pan (touch-action pan-x pan-y), so Chrome could take a one-finger drag for a page scroll and cancel it, and the
    double-tap spin mode flipped that setting on and off, even mid-gesture. Now, while locked, the canvas takes every
@@ -2759,8 +2771,8 @@ $('tutReplay').addEventListener('click',()=>{closeMenus();scrollTo(0,0);setTimeo
 controls.addEventListener('start',()=>{tween=null;});
 /* The lock (top left of the body). On at every start and never remembered, so dragging the body moves it straight away. */
 function setLock(on){st.lock=on;stage.classList.toggle('unlocked',!on);if(!on)GX.inert=false;const b=$('lockBtn');b.setAttribute('aria-pressed',String(on));
-  b.setAttribute('aria-label',on?'Body locked: fingers on the body move it. Press to unlock and scroll the page':'Body unlocked: one finger scrolls the page. Press to lock');
-  b.title=on?'Locked: dragging moves the body (L)':'Unlocked: one finger scrolls the page (L)';}
+  b.setAttribute('aria-label',on?'Unlock the body (now locked: dragging turns the body)':'Lock the body (now unlocked: one finger scrolls the page)');
+  b.title=on?'Unlock the body (L). Now locked: dragging turns the body':'Lock the body (L). Now unlocked: one finger scrolls the page';}
 $('lockBtn').onclick=e=>{e.stopPropagation();setLock(!st.lock);};setLock(true);
 function doHover(now){if(!hoverPending||now-lastHover<80)return;lastHover=now;const [x,y]=hoverPending;hoverPending=null;const p=pickAt(x,y),tip=$('tip');
   if(p){const r=stage.getBoundingClientRect();tip.hidden=false;tip.textContent=p.name;tip.style.left=(x-r.left)+'px';tip.style.top=(y-r.top)+'px';renderer.domElement.style.cursor='pointer';}
@@ -4877,7 +4889,7 @@ const HIST={list:[],max:40,busy:false};
 function navState(){return {menu:openMenu,tab:tabOpen,vitals:VM.open,evo:evoNow(),gut:gutNow()?NAV.gut.args:null,zoom:ZM.lv,sex:st.sex,sys:st.sys,
   view:isAll()?'all':st.mixOn?'mixed':'single'};}
 function navMark(){if(HIST.busy)return;const s=navState(),k=JSON.stringify(s),l=HIST.list;
-  if(l.length&&l[l.length-1].k===k)return;l.push({k,s});if(l.length>HIST.max)l.shift();}
+  if(l.length&&l[l.length-1].k===k)return;l.push({k,s});if(l.length>HIST.max)l.shift();if(typeof navSync==='function')navSync();}
 const nav={
   go(to){if('menu' in to)setMenu(to.menu);
     if('tab' in to){if(to.tab)openTab(to.tab);else closeTab();}
@@ -4898,6 +4910,80 @@ const nav={
     finally{HIST.busy=false;}l[l.length-1]={k:JSON.stringify(navState()),s:navState()};return true;},
   home(){HIST.busy=true;try{closeMenus();closeTab();vmClose();evoFx(null);spReset();if(ZM.lv)zmReset();clearSel();renderCard();}finally{HIST.busy=false;}navMark();},
   history:()=>HIST.list.map(e=>e.s)};
+/* Home and Back buttons (Dec 2026), beside the ⋮ menu.
+   Back closes the thing on top first (a big picture, My health, the blind spot test, study cards, the tutorial), then
+   steps back through the menu history (menus, tabs, the monitor, Evolution stops, Gut items, zoom), then lets go of a
+   picked part. A running tour is left alone: it has its own Back. Home closes everything, ends a lesson or tour (a
+   tour keeps its place for Resume) and turns the body to face you. */
+function backTop(){if(!$('imgBox').hidden)return ()=>imgBoxClose();if(HL.pick)return ()=>hlPickEnd(true);if(HL.open)return ()=>hlClose();
+  if(!$('sgBS').hidden)return ()=>bsClose();if(SCARD.on)return ()=>scEnd('');if(SW.on)return ()=>swEnd();if(GUIDE.on)return ()=>tutEnd();return null;}
+const backMore=()=>HIST.list.length>1;
+const backSel=()=>!!st.sel&&!TR.on&&!L.on;
+function backCan(){return !!backTop()||backMore()||backSel();}
+async function goBack(){const f=backTop();if(f){f();navSync();return;}
+  if(backMore()&&await nav.back()){navSync();return;}
+  if(backSel()){clearSel();renderCard();}navSync();}
+function goHome(){if(!$('imgBox').hidden)imgBoxClose();if(HL.pick)hlPickEnd(false);hlClose();if(!$('sgBS').hidden)bsClose();if(SCARD.on)scEnd('');if(SW.on)swEnd();if(GUIDE.on)tutEnd();
+  if(L.on)endLesson();if(TR.on)closeSysTour();if(VL.on)vlClose();nav.home();focusSystem();HIST.list.length=0;navMark();navSync();}
+function navSync(){const b=$('mbBack');if(b)try{b.disabled=!backCan();}catch(e){}}
+/* ================================================================ button names (Dec 2026)
+   One naming system for every control, so a button says the same thing to the eye, to a screen reader and in the hover
+   tip on a computer:
+   1. A button's name starts with what it does: Open, Close, Show, Hide, Start, Stop, Play, Pause, Go to, Add, Remove,
+      Lock, Unlock, Shrink, Zoom. Then the thing, with "the": "Close the tour card", "Go to the next stop".
+   2. A choice (one of a set, like Light / Dim / Dark) is named "Setting: choice", for example "Look: Dim".
+   3. A button that shows only a sign (× ‹ › ▾ ☆) always carries its full name, and that name is also its hover tip.
+   4. A keyboard key goes in brackets at the end of the hover tip only: "Close the tour card (Esc)".
+   5. A list item (a tour, a stop, a part, a session) is named by what it is, plus where you are with it
+      ("Stop 3: Chest and upper back", "Session 2, not started"): tapping it always opens or plays it.
+   BTN_NAMES holds the fixed buttons; nameButtons() applies the rules to everything else, also to buttons drawn later. */
+const BTN_NAMES={
+  mbMore:['Open Profile and settings'],
+  prev:['Go to the previous system','←'],next:['Go to the next system','→'],hcPrev:['Go to the previous system','['],hcNext:['Go to the next system',']'],
+  hBtn:[()=>HL.open?'Close My health':'Open My health: your symptom log and care guide'],
+  vClose:['Close the vital signs monitor','Esc'],vBack:['Go back to the readout'],
+  vWalkBtn:[b=>/Stop/i.test(b.textContent)?'Stop the walkthrough':'Start the walkthrough: each reading read aloud'],
+  lMin:[b=>b.getAttribute('aria-expanded')==='false'?'Open the lesson card out again':'Shrink the lesson card'],lClose:['Close the lesson card','Esc'],
+  vlMin:[b=>b.getAttribute('aria-expanded')==='false'?'Open the Vision lab out again':'Shrink the Vision lab'],vlX:['Close the Vision lab','Esc'],
+  stMin:[b=>b.getAttribute('aria-expanded')==='false'?'Open the tour card out again':'Shrink the tour card'],stClose:['Close the tour card; it keeps your place','Esc'],
+  stPrev:['Go to the previous stop','←'],stNext:['Go to the next stop','→'],stPlay:[()=>TR.paused?'Play the tour':'Pause the tour'],
+  stStops:[b=>b.getAttribute('aria-expanded')==='true'?'Hide the list of stops':'Show every stop in this tour'],
+  stMute:[()=>VO.muted?'Turn the voice back on':'Mute the voice'],stLoop:[b=>b.getAttribute('aria-pressed')==='true'?'Stop repeating the tour':'Repeat the tour when it ends'],
+  stPick:[b=>b.textContent.trim()?'Go to '+b.textContent.trim().replace(/^Pick up at/i,'where you stopped,'):'Go to where you stopped'],
+  lPrev:['Go to the previous step'],lNext:['Go to the next step'],lAuto:[b=>b.getAttribute('aria-pressed')==='true'?'Stop playing on by itself':'Play the lesson on by itself'],
+  lMute:[()=>VO.muted?'Turn the voice back on':'Mute the voice'],
+  tutorBtn:['Open the anatomy tutor'],tutorClose:['Close the anatomy tutor'],tutorSend:['Send your question to the tutor','Enter'],
+  zoomOut:['Zoom out one level','Esc'],cardX:['Close this card','Esc'],cardImgB:['Show this picture bigger'],imgBoxX:['Close the picture','Esc'],
+  cardStar:[b=>b.getAttribute('aria-pressed')==='true'?'Remove this part from My list':'Add this part to My list (Study lab)'],
+  swX:['Stop the study session','Esc'],scX:['Stop the study cards','Esc'],scKnow:['Know it: show this card less often'],scLearn:['Still learning: show this card again soon'],
+  scFace:['Turn the card over','Space'],hlX:['Close My health','Esc'],bsClose:['Close the blind spot test','Esc'],
+  bsEye:[b=>'Switch the eye you test ('+(b.textContent.trim()||'now: right')+')'],bsFill:[b=>'Show or hide the filled-in spot ('+(b.textContent.trim()||'off')+')'],
+  mixDone:['Close the menu and show the chosen systems'],
+};
+const BTN_SIGN={'×':'Close','‹':'Go to the previous','›':'Go to the next','▾':'Shrink','☆':'Add to My list','★':'Remove from My list','⤺':'Zoom out'};
+function btnGroup(b){const g=b.closest('.seg,[role="group"],[role="radiogroup"]');if(!g)return '';
+  if(g.getAttribute('aria-label'))return g.getAttribute('aria-label');const c=g.closest('.ctl,.row,label');let l=c&&c.querySelector(':scope > .label,:scope > .sl');
+  if(!l){let p=g.previousElementSibling;while(p&&!p.classList.contains('label'))p=p.previousElementSibling;l=p;}
+  return l?l.textContent.replace(/\s*·.*$/,'').replace(/\s+/g,' ').trim():'';}
+function nameOne(b){const def=b.id&&BTN_NAMES[b.id];let n=null,key=def&&def[1];
+  if(def)n=typeof def[0]==='function'?def[0](b):def[0];
+  else{const txt=b.textContent.replace(/\s+/g,' ').trim();
+    if(b.hasAttribute('aria-pressed')&&!b.getAttribute('aria-label')&&txt&&!b.dataset.nmAuto){const g=btnGroup(b);if(g&&!/^(Tours|Guided lessons|Study lab)$/.test(txt))n=g+': '+txt;}
+    else if((!b.getAttribute('aria-label')||b.dataset.nmAuto)&&BTN_SIGN[txt]){const d=b.closest('[role="dialog"],[aria-label]:not(button)'),w=d&&d!==b?(d.getAttribute('aria-label')||'').toLowerCase():'';
+      n=BTN_SIGN[txt]+(w&&txt==='×'?' the '+w.replace(/^the /,''):'');}
+    if(n)b.dataset.nmAuto='1';}
+  if(n&&b.getAttribute('aria-label')!==n)b.setAttribute('aria-label',n);
+  const al=b.getAttribute('aria-label'),txt2=b.textContent.replace(/\s+/g,' ').trim();
+  if(al&&(def||!txt2||txt2.length<=3||b.dataset.nmAuto||b.closest('.mbtn,.sbtn,.closex,.cmin'))){const tip=al+(key?' ('+key+')':'');if(b.title!==tip&&!(b.id==='lockBtn'))b.title=tip;}}
+let nmQ=0;function nameButtons(){nmQ=0;for(const b of document.querySelectorAll('button'))nameOne(b);}
+function nameSoon(){if(!nmQ)nmQ=requestAnimationFrame(nameButtons);}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList'&&(m.addedNodes.length||m.target.closest&&m.target.closest('button'))){nameSoon();return;}
+  if(m.type==='attributes'&&m.target.tagName==='BUTTON'){nameSoon();return;}}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-expanded','aria-pressed']});
+nameSoon();   // first pass once the whole script has run (My health and the tours are set up further down)
+setInterval(navSync,500);   // also while a tab is open (the drawing loop rests then)
+$('mbBack').addEventListener('click',()=>goBack());$('mbHome').addEventListener('click',()=>goHome());
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))return;
+  if(e.key==='Backspace'){e.preventDefault();goBack();}else if(e.key==='Home'&&!(e.target.closest&&e.target.closest('[role="slider"]'))){e.preventDefault();goHome();}});
 /* an Evolution stop reshapes the body into that era's species: the whole body first, then the camera goes to the part
    the stop is about. Undone (back to the picker's choice) when the stop closes. */
 function evShape(id,o={}){if(!SPECIES[id])return;EV.shape=id;moTo(Object.assign(moResolve(id),o.p||{}),o.dur||2.2);EV.whole=o.whole!==false;
@@ -5239,7 +5325,7 @@ const savePacks=a=>{try{localStorage.setItem(PK_KEY,JSON.stringify(a));}catch(e)
 function loadPackUrl(url){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=url;s.async=true;s.onload=ok;s.onerror=()=>no(new Error('not found'));document.head.append(s);});}
 function renderPackList(){const urls=savedPacks();
   $('packList').innerHTML=[...[...PACKS.values()].map(p=>`<li><b>${esc(String(p.name||p.id))}</b><span>${p.builtin?'built in'+(p.loaded?'':' · loads when opened'):'added'}</span></li>`),
-    ...urls.map((u,i)=>`<li><b>${esc(u.split('/').pop())}</b><span>${esc(u)}</span><button class="linkbtn" data-rm="${i}">Remove</button></li>`)].join('');}
+    ...urls.map((u,i)=>`<li><b>${esc(u.split('/').pop())}</b><span>${esc(u)}</span><button class="linkbtn" data-rm="${i}" aria-label="Remove the add-on pack ${esc(u.split('/').pop())}">Remove</button></li>`)].join('');}
 $('packList').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const a=savedPacks();a.splice(+b.dataset.rm,1);savePacks(a);renderPackList();toast('Removed. Reload the page to unload it.');});
 $('packForm').onsubmit=async e=>{e.preventDefault();const url=$('packUrl').value.trim();if(!/^https?:\/\/|^\.{0,2}\//.test(url)){toast('Enter the web address of a pack (.js).');return;}
   try{await loadPackUrl(url);const a=savedPacks();if(!a.includes(url)){a.push(url);savePacks(a);}$('packUrl').value='';renderPackList();toast('Pack added.');}
@@ -5720,7 +5806,7 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,sele
 /* ---- labels: find the one under a tap. A label's tap area is at least 32 px tall; where two overlap, the nearer centre wins. */
 function labelAt(x,y){if(lblBox.hidden||lblBox.style.display==='none'||!lblBox._placed)return null;const bs=lblBox.children;let best=-1,bd=1e9;
   for(let i=0;i<bs.length;i++){const r=bs[i].getBoundingClientRect();if(!r.width)continue;const cy=(r.top+r.bottom)/2,hh=Math.max(16,r.height/2);
-    if(x<r.left-6||x>r.right+6||Math.abs(y-cy)>hh)continue;const d=Math.abs(y-cy);if(d<bd){bd=d;best=i;}}
+    if(x<r.left-(PHONE?10:6)||x>r.right+(PHONE?10:6)||Math.abs(y-cy)>hh+(PHONE?4:0))continue;const d=Math.abs(y-cy);if(d<bd){bd=d;best=i;}}
   return best<0||!lblBox._placed[best]?null:{q:lblBox._placed[best],b:bs[best]};}
 // phone: scroll just enough that the card's name and first lines show under the body (most of the body stays in view)
 function cardIntoView(){if(innerWidth>=760)return;setTimeout(()=>{const c=$('card');if(c.hidden)return;const r=c.getBoundingClientRect(),want=Math.min(r.height,190);
