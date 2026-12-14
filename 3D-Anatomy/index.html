@@ -553,7 +553,17 @@ body.tabbed{overflow:hidden}
 }
 /* spoken tours */
 .stour{display:grid;gap:8px}
-.stprog{height:3px;background:var(--line);border-radius:2px;overflow:hidden}.stprog b{display:block;height:100%;width:0;background:var(--sys);transition:width .3s}
+.stprog{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.stseek{padding:9px 0;margin:-9px 0;cursor:pointer;touch-action:manipulation}.stseek:hover .stprog{height:5px}
+.stlist{max-height:min(40vh,320px);overflow-y:auto;position:relative;border:1px solid var(--line);border-radius:10px;padding:4px}
+.stlist>button{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:7px 8px;min-height:36px;border-radius:6px;cursor:pointer}
+.stlist>button:hover{background:color-mix(in srgb,var(--sys) 12%,transparent)}
+.stlist>button[aria-current]{outline:2px solid var(--sys);outline-offset:-2px}
+.stlist .n{min-width:2.2em;opacity:.6;font-variant-numeric:tabular-nums}.stlist .t{flex:1}.stlist .t small{opacity:.65}
+.stlist .ok{min-width:1.2em;color:#3ecf6e;text-align:right}
+.stlist .stsys{display:flex;flex-wrap:wrap;gap:4px;padding:4px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.stlist .stsys button{background:none;border:1px solid var(--line);color:inherit;font:inherit;font-size:.9em;border-radius:999px;padding:5px 10px;min-height:32px;cursor:pointer}
+.stlist .stsys button[aria-current]{border-color:var(--sys);background:color-mix(in srgb,var(--sys) 18%,transparent)}.stprog b{display:block;height:100%;width:0;background:var(--sys);transition:width .3s}
 .stctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .stopts{display:flex;gap:6px;margin-left:auto;align-items:center}
 .lopts{margin-left:0;flex-wrap:wrap}.lopts .lrate{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.lopts select{font:inherit;font-size:13px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(10,15,18,.7);color:var(--ink);padding:0 6px}
@@ -704,7 +714,7 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
       <div class="seg" id="learnSeg"><button data-v="tours" aria-pressed="true">Tours</button><button data-v="lessons" aria-pressed="false">Guided lessons</button><button data-v="study" aria-pressed="false">Study lab</button></div>
       <div id="tourBox" class="ctl">
         <div class="ctl"><span class="label">Spoken tours · on the body you have chosen</span>
-          <p class="note">Each tour is read aloud by this device's built-in voice and plays on the body picked with the Male / Female switch on the main view. It goes from head to toe, region by region, and the names of the parts being talked about light up. Short names the groups of parts in each region; Long names every part, group by group; Deep dive stops at every part, one at a time, and remembers where you stopped so you can resume. Mute, speed and Loop are on the tour card.</p>
+          <p class="note">Each tour is read aloud by this device's built-in voice and plays on the body picked with the Male / Female switch on the main view. It goes from head to toe, region by region, and the names of the parts being talked about light up. Short names the groups of parts in each region; Long names every part, group by group; Deep dive stops at every part, one at a time. Every tour remembers where you stopped, for each body, so you can pick it up again with Resume. Stops on the tour card lists every stop (a tick marks the ones you have heard) and jumps to any of them; tapping the progress line jumps too, and on a computer the left and right arrow keys go back and on. Opening a menu pauses the tour instead of ending it, and Play carries on from the sentence you paused on. Mute, speed and Loop are on the tour card.</p>
           <div class="tlist" id="sysTours"></div></div>
       </div>
       <div id="lessonBox" class="lessons" hidden><div class="lessons" id="lessonList"></div>
@@ -847,12 +857,13 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
       <div class="lname"><span id="stTag"></span><span class="lbtns"><button class="closex cmin" id="stMin" aria-label="Shrink the tour card" aria-expanded="true" title="Shrink">▾</button><button class="closex" id="stClose" aria-label="Close tour">×</button></span></div>
       <h3 id="stTitle"></h3>
       <p id="stText"></p><p class="memo" id="stMem" hidden></p>
-      <div class="stprog" aria-hidden="true"><b id="stBar"></b></div>
+      <div class="stseek" id="stSeek" role="slider" aria-label="Where you are in the tour. Tap to jump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="stprog" aria-hidden="true"><b id="stBar"></b></div></div>
       <div class="stctl" id="stCtl">
-        <button class="btn" id="stPrev">Back</button><button class="btn primary" id="stPlay">Pause</button><button class="btn" id="stNext">Next</button>
+        <button class="btn" id="stPrev">Back</button><button class="btn primary" id="stPlay">Pause</button><button class="btn" id="stNext">Next</button><button class="btn" id="stStops" aria-expanded="false" aria-controls="stList">Stops</button><button class="btn" id="stPick" hidden></button>
         <span class="stopts"><button class="btn" id="stMute" aria-pressed="false">Mute</button>
         <select id="stRate" aria-label="Speaking speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
         <button class="btn" id="stLoop" aria-pressed="false">Loop</button></span></div>
+      <div class="stlist" id="stList" hidden role="list" aria-label="Every stop in this tour"></div>
       <div class="qbtns stans" id="stAns" hidden></div>
     </div>
     <button class="tutorbtn" id="tutorBtn" hidden><i></i>Ask the tutor</button>
@@ -2217,13 +2228,14 @@ function setSex(sex){if(sex!==st.sex&&(sex==='male'||sex==='female'))$('sexSeg')
 function syncSexHome(){$('sexHome').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st.sex)));}
 $('sexHome').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.v===st.sex)return;setSex(b.dataset.v);});
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+  if(TR.on&&$('stAns').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();(e.key==='ArrowRight'?$('stNext'):$('stPrev')).onclick();return;}   // during a tour the arrows are Next and Back
   if(e.key==='ArrowRight'){setSys((st.sys+1)%11);}else if(e.key==='ArrowLeft'){setSys((st.sys+10)%11);}
   else if(e.key==='+'||e.key==='='){zoomBy(.8);}else if(e.key==='-'||e.key==='_'){zoomBy(1.25);}
   else if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){setLock(!st.lock);}
   else if(e.key==='Escape'){if(L.on)endLesson();else if(!zoomOut()){clearSel();renderCard();}}});
 /* Top-bar menus: one panel open at a time; tapping outside the bar or Esc closes it. */
 const MENUS={mbSection:'mSection',mbSystems:'mSystems',mbLearn:'mLearn',mbMore:'mMore'};let openMenu=null;
-function setMenu(id){if(id){if(TR.on)closeSysTour();if(L.on)endLesson();vmClose();}   // opening any menu stops a running tour or lesson and its voice
+function setMenu(id){if(id){if(TR.on)pauseTour();if(L.on)endLesson();vmClose();}   // opening any menu pauses a running tour (Play carries on) and stops a lesson
   openMenu=id;for(const [b,m] of Object.entries(MENUS)){const on=m===id;$(m).hidden=!on;$(b).setAttribute('aria-expanded',String(on));
   if(on&&innerWidth>600){const bl=$(b).offsetLeft;$(m).style.setProperty('--ml',Math.max(12,Math.min(bl,innerWidth-452))+'px');}}
   if(id==='mSection')renderEvList();navMark();}
@@ -5167,12 +5179,12 @@ function chunksOf(text){const out=[];
     if(cur.length)out.push(cur.join(', '));}
   return out;}
 /* say: read a stop aloud, then call done. done never comes before the speech has finished, nor before TOUR_MIN. */
-function say(text,done){const tok=TR.tok,t0=performance.now();hush();
+function say(text,done,from=0){const tok=TR.tok,t0=performance.now();hush();
   const fin=()=>{if(tok!==TR.tok)return;const w=TOUR_MIN*1000-(performance.now()-t0);if(w>20)TR.timers.push(setTimeout(()=>{if(tok===TR.tok)done();},w));else done();};
-  if(VO.muted||!HAS_TTS||VC.failed){TR.timers.push(setTimeout(fin,secsFor(text)/VO.rate*1000+250));return;}
-  const parts=chunksOf(text);let k=0;
+  const parts=chunksOf(text);let k=Math.max(0,Math.min(parts.length-1,from|0));TR.chunk=k;TR.chunkTok=tok;
+  if(VO.muted||!HAS_TTS||VC.failed){TR.timers.push(setTimeout(fin,secsFor(parts.slice(k).join(' ')||text)/VO.rate*1000+250));return;}
   const next=()=>{if(tok!==TR.tok)return;if(k>=parts.length){fin();return;}
-    const u=utter(parts[k++]);let ended=false,started=false,quiet=0,iv=0;const end=()=>{if(ended)return;ended=true;clearInterval(iv);next();};
+    TR.chunk=k;TR.chunkTok=tok;const u=utter(parts[k++]);let ended=false,started=false,quiet=0,iv=0;const end=()=>{if(ended)return;ended=true;clearInterval(iv);next();};
     const fail=()=>{if(ended)return;ended=true;clearInterval(iv);voiceFail(parts.slice(k-1).join(' '),tok,fin);};
     u.onstart=()=>{started=true;soundChip(false);};u.onend=end;
     u.onerror=e=>{if(!started&&e&&/not-allowed|synthesis|audio|network|voice/i.test(e.error||''))fail();else end();};
@@ -5416,32 +5428,66 @@ function prefetchNext(){const run=TR.run;if(!TR.seq||TR.si+1>=TR.seq.length)retu
 /* Tours play on the body that is chosen (the Male / Female switch) and never change it themselves. */
 async function startSysTour(id,mode,opt={}){TR.busy=false;pgTourStart(id,mode);saveView();tourPrep();const sysTour=id==='full'||!!SYS[id],pk=sysTour?null:ensurePack(id);if(!sysTour&&!(pk&&pk.tour))return;
   if(pk&&mode==='deep')mode='long';const run=++TR.run;
-  Object.assign(TR,{on:true,memSeen:new Set(),id,mode,pack:pk,seq:pk?null:id==='full'?FULL_ORDER.slice():[id],si:0,i:0,paused:false,steps:[]});TR.tok++;
+  const r=opt.resume;
+  Object.assign(TR,{on:true,memSeen:new Set(),id,mode,pack:pk,seq:pk?null:id==='full'?FULL_ORDER.slice():[id],si:0,i:0,paused:false,pausedAt:null,steps:[],seen:new Set(r&&r.seen||[]),pick:r?null:getResume(id,mode,st.sex)});TR.tok++;stopsOpen(false);
   LBL.tour=new Set();LBL.dirty=true;soundChip(false);
   $('stour').hidden=false;tourLayout();$('stCtl').hidden=false;$('stAns').hidden=true;$('stTitle').textContent='Getting the body ready…';$('stText').textContent='';syncTourCtl();
-  const r=opt.resume;if(r&&TR.seq)TR.si=Math.max(0,Math.min(TR.seq.length-1,r.si|0));
+  if(r&&TR.seq)TR.si=Math.max(0,Math.min(TR.seq.length-1,r.si|0));
   await waitReady();if(!TR.on||TR.run!==run)return;TR.steps=await stepsNow();if(!TR.on||TR.run!==run)return;
   if(r){const k=TR.steps.findIndex(s=>s.title===r.title&&(s.sub||'')===(r.sub||''));TR.i=k>=0?k:Math.max(0,Math.min(TR.steps.length-1,r.i|0));}
   showTourStep();prefetchNext();}
-// Deep dive remembers its last stop for each tour and body, so it can be resumed from Learn › Tours
-const resKey=(id,sex)=>`ca-deep-${id}-${sex}`;
-function getResume(id,sex){try{return JSON.parse(localStorage.getItem(resKey(id,sex))||'null');}catch(e){return null;}}
-function saveResume(){if(TR.mode!=='deep'||TR.pack)return;const s=TR.steps[TR.i];if(!s)return;
-  try{localStorage.setItem(resKey(TR.id,st.sex),JSON.stringify({si:TR.si,i:TR.i,n:TR.steps.length,title:s.title,sub:s.sub||'',sys:s.sys}));}catch(e){}}
-function clearResume(){try{localStorage.removeItem(resKey(TR.id,st.sex));}catch(e){}}
-async function showTourStep(){const tok=++TR.tok,s=TR.steps[TR.i];if(!s||!TR.on)return;hush();
+/* Every tour (Short, Long, Deep dive, Evolution, Gut) remembers its last stop for each body, so it can be picked up again
+   from Learn › Tours (Resume) or from the "Pick up at" button on the tour's first stop. Saved in ca-tour-<id>-<mode>-<sex>;
+   Deep dive places saved before Dec 2026 under ca-deep-<id>-<sex> are still read. The opening stop is never saved, so
+   starting a tour again does not wipe the old place until you move on from the start. */
+const resKey=(id,mode,sex)=>`ca-tour-${id}-${mode}-${sex}`,oldResKey=(id,sex)=>`ca-deep-${id}-${sex}`;
+function getResume(id,mode,sex){try{let r=JSON.parse(localStorage.getItem(resKey(id,mode,sex))||'null');
+  if(!r&&mode==='deep')r=JSON.parse(localStorage.getItem(oldResKey(id,sex))||'null');return r&&(r.si>0||r.i>0)?r:null;}catch(e){return null;}}
+function saveResume(){if(!TR.on)return;const s=TR.steps[TR.i];if(!s||(TR.si===0&&TR.i===0))return;
+  try{localStorage.setItem(resKey(TR.id,TR.mode,st.sex),JSON.stringify({si:TR.si,i:TR.i,n:TR.steps.length,title:s.title,sub:s.sub||'',sys:s.sys,t:Date.now(),seen:[...TR.seen].slice(-4000)}));
+    if(TR.mode==='deep')localStorage.removeItem(oldResKey(TR.id,st.sex));}catch(e){}}
+function clearResume(){try{localStorage.removeItem(resKey(TR.id,TR.mode,st.sex));if(TR.mode==='deep')localStorage.removeItem(oldResKey(TR.id,st.sex));}catch(e){}}
+// the newest saved place among a tour's modes, for the Resume button in Learn › Tours
+function lastResume(id,modes,sex){let best=null;for(const m of modes){const r=getResume(id,m,sex);if(r&&(!best||(r.t||0)>(best.r.t||0)))best={m,r};}return best;}
+/* Pause and Play. Pausing notes the sentence being read; Play on the same stop carries on from that sentence. */
+function pauseTour(){if(!TR.on||TR.paused||!$('stAns').hidden)return;
+  TR.pausedAt={si:TR.si,i:TR.i,k:TR.chunkTok===TR.tok?TR.chunk|0:0};TR.paused=true;TR.tok++;hush();syncTourCtl();}
+function playTour(){if(!TR.on)return;TR.paused=false;syncTourCtl();kickVoice(' ');const p=TR.pausedAt;TR.pausedAt=null;
+  showTourStep(p&&p.si===TR.si&&p.i===TR.i?p.k:0);}
+/* Jump to any stop: from the Stops list, the progress line, or "Pick up at". si is the system in the Full body tour;
+   i is the stop, or {f} a fraction of the way through that system's stops. */
+async function tourJump(si,i){if(!TR.on||TR.busy||!$('stAns').hidden)return;TR.pick=null;
+  if(TR.seq&&si!==TR.si){TR.busy=true;const tok=++TR.tok;hush();tourSpotOff();$('stTitle').textContent='Getting the next system ready…';
+    try{TR.si=Math.max(0,Math.min(TR.seq.length-1,si));TR.steps=await stepsNow();}finally{TR.busy=false;}if(tok!==TR.tok||!TR.on)return;prefetchNext();}
+  const n=TR.steps.length;if(!n)return;if(i&&typeof i==='object')i=Math.floor(i.f*n);TR.i=Math.max(0,Math.min(n-1,i|0));showTourStep();}
+function renderStops(){const box=$('stList');if(!box||box.hidden||!TR.on)return;
+  // the same list as last time (a Deep dive can have hundreds of stops): only the old and new current rows change
+  const key=TR.si+'|'+TR.steps.length+'|'+(TR.steps[0]&&TR.steps[0].title);
+  if(box.dataset.key===key){const old=box.querySelector('[aria-current="step"]'),cur=box.querySelector(`[data-i="${TR.i}"]`);
+    if(old&&old!==cur){old.removeAttribute('aria-current');const k=+old.dataset.i,ok=TR.seen.has(TR.si+':'+k);old.querySelector('.ok').textContent=ok?'✓':'';old.setAttribute('aria-label',old.getAttribute('aria-label').replace(/, (playing now|heard)$/,'')+(ok?', heard':''));}
+    if(cur&&old!==cur){cur.setAttribute('aria-current','step');cur.querySelector('.ok').textContent='▶';cur.setAttribute('aria-label',cur.getAttribute('aria-label').replace(/, (playing now|heard)$/,'')+', playing now');
+      box.scrollTop=Math.max(0,cur.offsetTop-box.clientHeight/2+cur.offsetHeight/2);}
+    return;}
+  box.dataset.key=key;let h='';
+  if(TR.seq&&TR.seq.length>1)h+='<div class="stsys">'+TR.seq.map((id,k)=>`<button data-si="${k}"${k===TR.si?' aria-current="true"':''}>${esc(SYSTEMS[SYS[id].i].name)}</button>`).join('')+'</div>';
+  h+=TR.steps.map((s,k)=>{const now=k===TR.i,ok=TR.seen.has(TR.si+':'+k);
+    return `<button role="listitem" data-i="${k}"${now?' aria-current="step"':''} aria-label="Stop ${k+1}: ${esc(s.title)}${now?', playing now':ok?', heard':''}"><span class="n">${k+1}</span><span class="t">${esc(s.title)}${s.sub&&s.sub!==s.title?` <small>${esc(s.sub)}</small>`:''}</span><span class="ok">${now?'▶':ok?'✓':''}</span></button>`;}).join('');
+  box.innerHTML=h;const c=box.querySelector('[aria-current="step"]');if(c)box.scrollTop=Math.max(0,c.offsetTop-box.clientHeight/2+c.offsetHeight/2);}
+function stopsOpen(on){const box=$('stList');box.hidden=!on;box.dataset.key='';$('stStops').setAttribute('aria-expanded',String(on));if(on)renderStops();VOFF.t=coverNow();VOFF.xt=sideNow();}
+async function showTourStep(from){from=typeof from==='number'?from:0;const tok=++TR.tok,s=TR.steps[TR.i];if(!s||!TR.on)return;hush();
   if(SYSTEMS[st.sys].id!==s.sys){st.sys=SYS[s.sys].i;clearSel();refresh(false);}await waitReady();if(tok!==TR.tok||!TR.on)return;
   let list=s.parts?s.parts.filter(p=>inScene.has(p)):bodyParts.filter(p=>visibleIn(p,s.sys)&&(s.re?s.re.test(p.name):labOf(p,s.sys)===s.group));
   if(s.re&&!list.length)list=bodyParts.filter(p=>visibleIn(p,s.sys)&&labOf(p,s.sys)===s.group);   // a pack stop can name just the parts it talks about (re), with its group as the fallback
   const n=TR.steps.length,many=TR.seq&&TR.seq.length>1;
   $('stTag').textContent=`${tourName()} · ${MODE_NAME[TR.mode]} · ${st.sex} body · `+(many?`${SYSTEMS[SYS[s.sys].i].name} (${TR.si+1} of ${TR.seq.length}) · `:'')+`${TR.i+1} of ${n}`;
-  const hk=memTour(s);memShow('stMem',hk);$('stTitle').textContent=s.title;$('stText').textContent=s.show||s.text;$('stBar').style.width=((many?(TR.si+(TR.i+1)/n)/TR.seq.length:(TR.i+1)/n)*100)+'%';
+  const hk=memTour(s);memShow('stMem',hk);$('stTitle').textContent=s.title;$('stText').textContent=s.show||s.text;const pc=(many?(TR.si+(TR.i+1)/n)/TR.seq.length:(TR.i+1)/n)*100;$('stBar').style.width=pc+'%';$('stSeek').setAttribute('aria-valuenow',String(Math.round(pc)));$('stSeek').setAttribute('aria-valuetext',`Stop ${TR.i+1} of ${n}`);
+  TR.seen.add(TR.si+':'+TR.i);const pk=TR.pick&&TR.si===0&&TR.i===0?TR.pick:null;$('stPick').hidden=!pk;if(pk)$('stPick').textContent=`Pick up at stop ${pk.i+1}: ${pk.title}`;if(!pk)TR.pick=null;renderStops();
   tourSpot(list);tourLabels(s,list);selectSet(list,{title:s.title,tag:`Tour · ${s.sub||tourName()}`,desc:s.text,src:list.length?sourceLine(list):''});
   if(s.reg)focusOn(s.part&&s.sys!=='integ'?list:(s.frame||list).filter(p=>inScene.has(p)),false,regionBox(st.sex,s.reg,s.sys),!!s.part);
   else if(list.length)focusOn(list,s.whole);
   skinBlock(s.blk||null);evoFx(TR.pack&&s.efx||null);saveResume();
   $('stPrev').disabled=TR.i===0&&!(TR.seq&&TR.si>0);if(TR.paused)return;
-  say(s.text+memSay(hk),()=>TR.timers.push(setTimeout(()=>{if(tok===TR.tok)nextTourStep();},s.part?250:700)));}
+  say(s.text+memSay(hk),()=>TR.timers.push(setTimeout(()=>{if(tok===TR.tok)nextTourStep();},s.part?250:700)),from);}
 function nextTourStep(){if(TR.i<TR.steps.length-1){TR.i++;showTourStep();}else endPhase();}
 async function endPhase(){if(TR.busy)return;TR.busy=true;try{await endPhase2();}finally{TR.busy=false;}}
 async function endPhase2(){const tok=++TR.tok;hush();tourSpotOff();
@@ -5451,7 +5497,7 @@ async function endPhase2(){const tok=++TR.tok;hush();tourSpotOff();
   $('stTitle').textContent=TR.seq&&TR.seq.length>1?`Next: the ${SYSTEMS[SYS[TR.seq[TR.si]].i].name.toLowerCase()} system…`:'Starting again…';$('stText').textContent='';
   TR.steps=await stepsNow();if(tok!==TR.tok||!TR.on)return;TR.i=0;showTourStep();prefetchNext();}
 function finishTour(){TR.tok++;pgTourDone(TR.id,TR.mode);setCollapsed('stour',false);hush();tourSpotOff();tourLabelsOff();skinBlock(null);evoFx(null);$('stCtl').hidden=true;$('stAns').hidden=false;$('stBar').style.width='100%';
-  if(TR.mode==='deep')clearResume();
+  clearResume();stopsOpen(false);$('stPick').hidden=true;
   const nm=tourName();$('stTag').textContent=`${nm} · ${MODE_NAME[TR.mode]} · tour finished`;$('stTitle').textContent='Tour finished';
   $('stText').textContent=`That was the ${nm.toLowerCase()} tour on the ${st.sex} body. To hear it on the other body, pick it with the Male / Female switch and play the tour again.`;
   $('stAns').innerHTML='<button class="btn primary" data-act="again">Replay the tour</button><button class="btn" data-act="close">Close</button>';
@@ -5474,7 +5520,7 @@ function tourSpotOff(){if(!st.spot)return;st.spot=null;st.spotEye=false;apply();
    about the whole body (the intro and the end) shows none. */
 function tourLabels(s,list){LBL.tour=new Set(s.whole?[]:list.filter(p=>!NOLBL(p)));LBL.dirty=true;}
 function tourLabelsOff(){if(!LBL.tour)return;LBL.tour=null;LBL.dirty=true;}
-function closeSysTour(how){if(!TR.on)return;TR.on=false;TR.tok++;TR.run++;hush();soundChip(false);tourSpotOff();tourLabelsOff();skinBlock(null);evoFx(null);$('stour').hidden=true;tourLayout();if(how==='drop')VIEW.s=null;else if(how!=='keep')restoreView();}
+function closeSysTour(how){if(!TR.on)return;stopsOpen(false);TR.on=false;TR.tok++;TR.run++;hush();soundChip(false);tourSpotOff();tourLabelsOff();skinBlock(null);evoFx(null);$('stour').hidden=true;tourLayout();if(how==='drop')VIEW.s=null;else if(how!=='keep')restoreView();}
 function syncTourCtl(){$('stMute').setAttribute('aria-pressed',String(VO.muted));$('stMute').textContent=VO.muted?'Unmute':'Mute';
   $('stLoop').setAttribute('aria-pressed',String(VO.loop));$('stRate').value=String(VO.rate);$('stPlay').textContent=TR.paused?'Play':'Pause';}
 // Back from the first stop of a system in the Full body tour goes to the last stop of the system before it
@@ -5482,7 +5528,13 @@ $('stPrev').onclick=async()=>{if(TR.busy||!TR.on)return;if(TR.i>0){TR.i--;showTo
   if(!(TR.seq&&TR.si>0))return;TR.busy=true;const tok=++TR.tok;hush();tourSpotOff();
   try{TR.si--;TR.steps=await stepsNow();}finally{TR.busy=false;}if(tok!==TR.tok||!TR.on)return;TR.i=TR.steps.length-1;showTourStep();};
 $('stNext').onclick=()=>{if(!TR.busy)nextTourStep();};
-$('stPlay').onclick=()=>{TR.paused=!TR.paused;syncTourCtl();if(TR.paused){TR.tok++;hush();}else{kickVoice(' ');showTourStep();}};
+$('stPlay').onclick=()=>{if(TR.paused)playTour();else pauseTour();};
+$('stStops').onclick=()=>stopsOpen($('stList').hidden);
+$('stList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.si!=null)tourJump(+b.dataset.si,0);else if(b.dataset.i!=null)tourJump(TR.si,+b.dataset.i);});
+$('stPick').onclick=()=>{const r=TR.pick;if(!r)return;(r.seen||[]).forEach(k=>TR.seen.add(k));tourJump(TR.seq?r.si|0:0,r.i|0);};
+// the progress line: tap (or click) a point to jump there; in the Full body tour each system has an equal share of the line
+$('stSeek').addEventListener('click',e=>{if(!TR.on||!TR.steps.length)return;const b=$('stSeek').getBoundingClientRect();const f=Math.max(0,Math.min(.9999,(e.clientX-b.left)/b.width));
+  if(TR.seq&&TR.seq.length>1){const x=f*TR.seq.length,si=Math.floor(x);tourJump(si,{f:x-si});}else tourJump(TR.si,{f});});
 $('stMute').onclick=()=>{VO.muted=!VO.muted;saveVO();syncTourCtl();if(!VO.muted){VC.failed=false;soundChip(false);}if(!TR.paused&&TR.on&&$('stAns').hidden){if(!VO.muted)kickVoice(' ');showTourStep();}};
 $('stRate').onchange=e=>{VO.rate=+e.target.value||1;saveVO();};
 $('stLoop').onclick=()=>{VO.loop=!VO.loop;saveVO();syncTourCtl();};
@@ -5519,12 +5571,12 @@ async function renderTourList(){const box=$('sysTours'),sex=st.sex,E=await tourE
     rows.push({id,name:pk.tab&&pk.tab.title||pk.name,c:'var(--sys)',e:{short:len(t.short),long:len(t.long)},deep:false});}
   const B=(r,m,lab)=>{const len=r.e?fmtLen(r.e[m]/r0):'',pv=pgTour(r.id,m);return `<button data-t="${r.id}" data-l="${m}" aria-label="${esc(r.name)}, ${lab}${len?', '+len:''}, ${PG_WORD[pv]}">${pgDot(pv)}${lab} <small>${len}</small></button>`;};
   const tf=Object.values(PG.tour).filter(t=>t.d&&t.d.length).length;
-  box.innerHTML=`<div class="pgrec"><div class="pgst"><span>Tours finished <b>${tf}</b></span><span>Days in a row <b>${pgStreak()}</b></span></div>${PG_KEYLINE}</div>`+rows.map(r=>{const res=r.deep&&getResume(r.id,sex);
+  box.innerHTML=`<div class="pgrec"><div class="pgst"><span>Tours finished <b>${tf}</b></span><span>Days in a row <b>${pgStreak()}</b></span></div>${PG_KEYLINE}</div>`+rows.map(r=>{const lr=lastResume(r.id,r.deep?['short','long','deep']:['short','long'],sex),res=lr&&lr.r;
     return `<div class="trow${r.id==='full'?' tfull':''}"><span><i style="--c:${r.c}"></i>${esc(r.name)}</span><span class="tbtns">`+B(r,'short','Short')+B(r,'long','Long')+(r.deep?B(r,'deep','Deep dive'):'')+
-      (res?`<button data-t="${r.id}" data-l="resume" aria-label="Resume the ${esc(r.name)} deep dive at stop ${res.i+1}: ${esc(res.title)}">Resume <small>${esc(res.title)}</small></button>`:'')+'</span></div>';}).join('');}
+      (res?`<button data-t="${r.id}" data-l="resume" data-m="${lr.m}" aria-label="Resume the ${esc(r.name)} ${MODE_NAME[lr.m]} tour at stop ${res.i+1}: ${esc(res.title)}">Resume <small>${MODE_NAME[lr.m][0].toUpperCase()+MODE_NAME[lr.m].slice(1)} · ${esc(res.title)}</small></button>`:'')+'</span></div>';}).join('');}
 $('sysTours').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.t,m=b.dataset.l;
   kickVoice('Starting the tour.');closeMenus();
-  if(m==='resume')startSysTour(id,'deep',{resume:getResume(id,st.sex)});else startSysTour(id,m);
+  if(m==='resume'){const md=b.dataset.m||'deep';startSysTour(id,md,{resume:getResume(id,md,st.sex)});}else startSysTour(id,m);
   const r=stage.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)stage.scrollIntoView({behavior:'smooth',block:'start'});});
 $('mbLearn').addEventListener('click',()=>{if(!$('mLearn').hidden){renderTourList();renderLessons();}});
 /* boot */
