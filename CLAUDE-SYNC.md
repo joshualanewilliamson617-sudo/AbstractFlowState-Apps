@@ -5,7 +5,7 @@ Every Claude session working on this repo reads this file first and adds a line 
 ## Active sessions
 
 - 2026-12-13 14:39 EST · Claude Terminal · Adding the session sync rules (this file and a new section at the top of CLAUDE.md). Files: CLAUDE-SYNC.md, CLAUDE.md. Done 14:50: added this file and the rules section at the top of CLAUDE.md (pushed in "Add Claude session sync rules").
-- 2026-12-13 23:24 EST · Claude Terminal · 3D Anatomy: tours remember their place (Resume for every tour), menus pause instead of ending a tour, a Stops list to jump to any stop, Play carries on from the paused sentence. Branch claude-terminal/3d-anatomy. Files: 3D-Anatomy/index.html, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md.
+- 2026-12-13 23:24 EST · Claude Terminal · 3D Anatomy: tours remember their place (Resume for every tour), menus pause instead of ending a tour, a Stops list to jump to any stop, Play carries on from the paused sentence. Branch claude-terminal/3d-anatomy. Files: 3D-Anatomy/index.html, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md. pushing
 
 ## Lessons
 
