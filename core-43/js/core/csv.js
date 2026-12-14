@@ -21,16 +21,19 @@ export function parseCsv(text) {
     }
     cell += c; i++;
   }
+  if (quoted) throw new Error(`This CSV has a quote mark that is never closed (row ${rows.length + 1}). Fix it in a spreadsheet app and try again.`);
   row.push(cell);
   if (row.length > 1 || row[0] !== '') rows.push(row);
   return rows;
 }
+/** Remove the apostrophe that toCsv() adds before cells starting with = + - @ (so export, then import, round-trips). */
+export const unguard = v => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
 
 /** Parse CSV with a header row into objects keyed by header name. Returns { headers, rows }. */
 export function parseCsvObjects(text) {
   const [head = [], ...body] = parseCsv(text);
   const headers = head.map(h => h.trim());
-  const rows = body.map(r => Object.fromEntries(headers.map((h, i) => [h, (r[i] ?? '').trim()])));
+  const rows = body.map(r => Object.fromEntries(headers.map((h, i) => [h, unguard((r[i] ?? '').trim())])));
   return { headers, rows };
 }
 

@@ -3,7 +3,7 @@
 // guards its own output (defense in depth); this module makes stored data well-formed.
 import { FONTS } from '../kits/fonts.js';
 import { normHex } from '../kits/color.js';
-import { normalizeProject } from './models.js';
+import { normalizeProject, fixSlugs } from './models.js';
 import { BLOCKS } from '../templates/blocks.js';
 import { normalizeLead, isStatus, PUBLIC_FIELDS } from '../leads/lead-model.js';
 
@@ -87,13 +87,38 @@ export function sanitizeProject(p) {
   if (Array.isArray(out.business?.hours)) out.business.hours = out.business.hours.filter(Boolean).map((h, i) => ({ day: int(h.day, 0, 6, i % 7), open: cleanTime(h.open, '09:00'), close: cleanTime(h.close, '17:00'), closed: !!h.closed }));
   for (const pg of out.pages || []) {
     pg.id = safeId(pg.id, '') || `pg${Math.random().toString(36).slice(2, 10)}`;
-    pg.sections = (Array.isArray(pg.sections) ? pg.sections : []).filter(s => s && typeof s.type === 'string' && Object.hasOwn(BLOCKS, s.type)).map(s => ({ ...s, id: safeId(s.id, '') || `s${Math.random().toString(36).slice(2, 10)}`, variant: str(s.variant, 20), hidden: !!s.hidden }));
+    pg.name = str(pg.name, 60) || 'Page'; pg.navLabel = str(pg.navLabel, 30); pg.inNav = pg.inNav !== false;
+    pg.kind = pick(pg.kind, ['', 'privacy'], ''); pg.noindex = !!pg.noindex;
+    pg.sections = (Array.isArray(pg.sections) ? pg.sections : []).filter(s => s && typeof s.type === 'string' && Object.hasOwn(BLOCKS, s.type)).map(s => cleanSection({ ...s, id: safeId(s.id, '') || `s${Math.random().toString(36).slice(2, 10)}`, variant: str(s.variant, 20), hidden: !!s.hidden }));
   }
-  out.site.customCss = '';
+  fixSlugs(out.pages);
+  // Custom CSS from a file is kept but defanged, and switched off until Lane looks at it (Pages tab).
+  const css = str(out.site.customCss, 20000).replace(/<\/?(style|script)/gi, '/* blocked */').replace(/<!--|-->/g, '');
+  out.site.customCss = css; out.site.customCssReview = !!css.trim();
+  out.site.footerNote = str(out.site.footerNote, 300);
+  out.site.header = { sticky: out.site.header?.sticky !== false, showCall: out.site.header?.showCall !== false };
   delete out.site.formsEndpoint;
   out.leadId = safeId(out.leadId, '') || null;
   out.leadInfo = cleanLeadInfo(out.leadInfo);
   return out;
+}
+
+/** Section settings from a file: plain strings and known values only. Custom HTML waits for Lane's OK. */
+function cleanSection(s) {
+  const st = s.style && typeof s.style === 'object' ? s.style : {};
+  s.style = { bg: pick(st.bg, ['', 'base', 'surface', 'tint', 'primary', 'secondary'], ''), pad: pick(st.pad, ['', 's', 'l'], ''), align: pick(st.align, ['', 'center'], ''),
+    hidePhone: !!st.hidePhone, hideDesktop: !!st.hideDesktop, navLabel: str(st.navLabel, 30), inNav: st.inNav !== false, anchor: str(st.anchor, 40) };
+  const d = s.data && typeof s.data === 'object' && !Array.isArray(s.data) ? s.data : {}, out = {};
+  for (const [k, v] of Object.entries(d)) {
+    if (k === 'items' && Array.isArray(v)) out.items = v.slice(0, 40).map(x => typeof x === 'string' ? str(x, 300) : { title: str(x?.title, 120), text: str(x?.text, 600), date: str(x?.date, 10), time: str(x?.time, 5), place: str(x?.place, 120) });
+    else if (k === 'fields' && Array.isArray(v)) out.fields = v.slice(0, 12).map(f => ({ label: str(f?.label, 80), type: str(f?.type, 12), options: str(f?.options, 600), required: !!f?.required }));
+    else if (k === 'photoAssetId') out.photoAssetId = safeId(v, '') || null;
+    else if (k === 'code') { out.code = str(v, 50000); if (out.code.trim()) out.review = true; }
+    else if (typeof v === 'string' && /^[a-zA-Z]{1,20}$/.test(k)) out[k] = str(v, 4000);
+    else if (typeof v === 'boolean' && /^[a-zA-Z]{1,20}$/.test(k) && k !== 'review') out[k] = v;
+  }
+  s.data = out;
+  return s;
 }
 
 /** The lead summary a project keeps (gaps, source) for decks and proposals. Strings only. */
@@ -110,6 +135,7 @@ export function sanitizeLead(l) {
   if (!l || typeof l !== 'object' || !safeId(l.id)) return null;
   const out = normalizeLead(JSON.parse(JSON.stringify(l)));
   out.projectId = safeId(out.projectId, '') || null;
+  out.projectIds = out.projectIds.map(x => safeId(x, '')).filter(Boolean);
   out.createdAt = iso(out.createdAt) || new Date().toISOString(); out.updatedAt = iso(out.updatedAt) || out.createdAt;
   out.deletedAt = out.deletedAt ? iso(out.deletedAt) || new Date().toISOString() : null;
   out.rev = int(out.rev, 0, 1e9, 0); out.source = str(out.source, 60) || 'manual';
@@ -117,7 +143,7 @@ export function sanitizeLead(l) {
     from: isStatus(h.from) ? h.from : undefined, to: isStatus(h.to) ? h.to : undefined, note: str(h.note, 300) }));
   out.extra = Object.fromEntries(Object.entries(out.extra).slice(0, 20).map(([k, v]) => [str(k, 60), str(v, 500)]));
   const allowed = new Set(['id', 'createdAt', 'updatedAt', 'rev', 'deletedAt', 'source', ...PUBLIC_FIELDS, 'categoryId', 'status', 'notes', 'followUpAt', 'followUpNote',
-    'outreach', 'history', 'importKey', 'inLatestImport', 'projectId', 'extra', 'lastImportAt']);
+    'outreach', 'history', 'importKey', 'inLatestImport', 'projectId', 'projectIds', 'extra', 'lastImportAt']);
   for (const k of Object.keys(out)) if (!allowed.has(k)) delete out[k];
   if (out.lastImportAt) out.lastImportAt = iso(out.lastImportAt);
   return out;

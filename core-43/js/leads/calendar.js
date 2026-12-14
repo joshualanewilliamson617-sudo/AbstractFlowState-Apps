@@ -52,8 +52,10 @@ export function leadEvent(l, { appUrl = '', stamp = new Date() } = {}) {
   const s = followStart(l.followUpAt); if (!s) return '';
   const e = new Date(s.getTime() + EVENT_MINUTES * 60e3);
   return ['BEGIN:VEVENT',
-    // Same lead + same day = same UID, so adding it again updates the event instead of duplicating it.
-    `UID:core43-${l.id}-${l.followUpAt.slice(0, 10)}@abstractflowstate`,
+    // Same lead + same day = same UID. SEQUENCE goes up with every save, so calendars that support
+    // updates (Apple, Outlook) replace the old event. Google Calendar ignores updates from files:
+    // the app tells Lane to delete the old event by hand when a follow-up moves or is done.
+    `UID:core43-${l.id}-${l.followUpAt.slice(0, 10)}@abstractflowstate`, `SEQUENCE:${Math.max(0, Math.floor(Number(l.rev) || 0))}`,
     `DTSTAMP:${utcStamp(stamp)}`, `DTSTART:${utcStamp(s)}`, `DTEND:${utcStamp(e)}`,
     `SUMMARY:${icsText(eventTitle(l))}`, `DESCRIPTION:${icsText(details(l, appUrl))}`,
     appUrl && `URL:${appUrl}`,

@@ -3,7 +3,7 @@
 import { $, $$, bind, refill, textField, areaField, selectField, checkField, switchField, toast, dialog, pickFiles } from '../ui/dom.js';
 import { repeaterHtml, handleRepeater, imageSlotHtml, wireImageSlots, reviewText } from '../ui/widgets.js';
 import { icon } from '../ui/icons.js';
-import { esc, uid, DAYS, setPath, getPath, bytes } from '../core/util.js';
+import { esc, uid, DAYS, setPath, getPath, bytes, safeHref } from '../core/util.js';
 import { CATEGORIES, catById } from '../core/models.js';
 import { busy } from '../core/store.js';
 import { addImage, getAsset, thumbUrl, updateAsset } from '../core/assets.js';
@@ -150,6 +150,18 @@ export const STEPS = [
   },
 ];
 
+/** What the project was started from (a lead): its gaps, source and score reason, for the pitch. Read-only. */
+function leadInfoHtml(p) {
+  const li = p.leadInfo; if (!li) return '';
+  const src = li.sourceUrl ? safeHref(li.sourceUrl) : '';
+  return `<details class="panel flat lead-info" style="padding:12px 16px;margin-bottom:12px"><summary><span class="label">From lead</span> ${li.gaps.length ? esc(li.gaps.join(' · ')) : 'No gaps recorded'}</summary>
+    <dl class="kv" style="margin-top:10px">${li.score != null ? `<dt>Score</dt><dd>${esc(li.score)}/10${li.scoreReason ? ` · ${esc(li.scoreReason)}` : ''}</dd>` : ''}
+      ${li.hasWebsite ? `<dt>Website?</dt><dd>${esc(li.hasWebsite)}</dd>` : ''}
+      ${li.sourceUrl ? `<dt>Source</dt><dd>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener noreferrer">${esc(li.sourceUrl.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60))}</a>` : esc(li.sourceUrl)}</dd>` : ''}
+      ${li.ratingText ? `<dt>Public rating</dt><dd>${esc(li.ratingText)} <small class="dim">(not shown on the site unless the business approves it)</small></dd>` : ''}</dl>
+    ${li.leadId ? `<p style="margin:10px 0 0"><a class="btn sm" href="#/leads/${esc(li.leadId)}">Open the lead</a></p>` : ''}</details>`;
+}
+
 export async function intakeTab(root, ctx) {
   const p = ctx.project;
   let idx = lastStep.get(p.id) ?? 0;
@@ -159,6 +171,7 @@ export async function intakeTab(root, ctx) {
       <button class="btn sm" type="button" data-import>${icon('file')}Import file</button>
       <span class="spacer"></span><span class="label">${aiAvailable() ? 'AI: on' : 'AI: off (templates)'}</span>
     </div>
+    ${leadInfoHtml(p)}
     <div class="progress" aria-hidden="true"><i></i></div>
     <nav class="stepper-nav" aria-label="Intake steps"><ol class="stepper" data-stepper></ol></nav>
     <section class="panel flat" style="padding:16px"><h2 data-step-title style="font:400 12px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)"></h2><div data-step></div></section>

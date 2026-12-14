@@ -96,10 +96,25 @@ export function normalizeProject(p) {
   p.business = deepFill(p.business || {}, base);
   p.services ||= []; p.menu ||= []; p.gallery ||= []; p.pages ||= [];
   if (!p.pages.length) p.pages.push({ id: uid(), name: 'Home', slug: 'index', inNav: true, seo: { title: '', description: '' }, sections: defaultSections(p.category) });
-  for (const pg of p.pages) { pg.seo ||= { title: '', description: '' }; pg.sections ||= []; for (const s of pg.sections) { s.data ||= {}; s.style ||= {}; s.variant ||= 'a'; } }
-  p.site = deepFill(p.site || {}, { showCredit: true, customCss: '', chat: { mode: 'rules', greeting: '' }, darkMode: false, domain: '' });
+  for (const pg of p.pages) { pg.seo ||= { title: '', description: '' }; pg.sections ||= []; pg.inNav ??= true; pg.name ||= 'Page'; for (const s of pg.sections) { s.data ||= {}; s.style ||= {}; s.variant ||= 'a'; } }
+  fixSlugs(p.pages);
+  p.site = deepFill(p.site || {}, { showCredit: true, customCss: '', chat: { mode: 'rules', greeting: '' }, darkMode: false, domain: '', header: { sticky: true, showCall: true }, footerNote: '' });
   p.archived ??= false; p.deletedAt ??= null; p.notes ??= ''; p.leadId ??= null; p.leadInfo ??= null;
   return p;
+}
+/** Home is always index.html; every other page gets a unique, web-safe file name. */
+export const RESERVED_SLUGS = ['index', '404', 'sitemap', 'robots'];
+export function fixSlugs(pages) {
+  const seen = new Set();
+  pages.forEach((pg, i) => {
+    if (i === 0) { pg.slug = 'index'; seen.add('index'); return; }
+    let base = String(pg.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
+      || String(pg.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'page';
+    if (RESERVED_SLUGS.includes(base)) base += '-page';
+    let slug = base, n = 2; while (seen.has(slug)) slug = `${base}-${n++}`;
+    seen.add(slug); pg.slug = slug;
+  });
+  return pages;
 }
 function deepFill(target, defaults) {
   for (const k of Object.keys(defaults)) {

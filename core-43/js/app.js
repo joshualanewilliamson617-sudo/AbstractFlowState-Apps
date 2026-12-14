@@ -17,8 +17,10 @@ import { profileView } from './profile/profile.js';
 import { settingsView } from './profile/settings.js';
 import { leadsView, leadView, leadBadgeCount } from './leads/leads.js';
 import { purgeOldLeads } from './leads/leads-repo.js';
+import { initHost, isArtifact } from './core/host.js';
 
 async function boot() {
+  initHost(); // claude.ai page: downloads + Claude light up when the host answers
   const bootEl = document.getElementById('boot');
   bootEl.insertAdjacentHTML('afterbegin', emblem({ cls: 'loading' }));
   setFontBase(new URL('./', location.href).href);
@@ -62,9 +64,10 @@ async function boot() {
 
   // Offline support. Registered after first render so it never slows startup.
   const secure = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
-  if ('serviceWorker' in navigator && secure) {
-    navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline mode unavailable:', e.message));
-  }
+  // Inside a claude.ai page the host handles loading, so no service worker is registered there.
+  try {
+    if (!isArtifact() && 'serviceWorker' in navigator && secure) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline mode unavailable:', e.message));
+  } catch (e) { console.warn('Offline mode unavailable:', e.message); }
   // Leaving the page finishes any autosave in progress. With autosave off, nothing is written
   // without the Save button (the browser's "leave site?" warning covers unsaved changes).
   addEventListener('pagehide', () => { if (state.settings.autosave !== false) flush(); });

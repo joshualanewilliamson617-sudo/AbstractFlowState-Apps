@@ -3,6 +3,7 @@
 import * as db from './db.js';
 import { uid, now, blobToDataURL, dataURLToBlob } from './util.js';
 import { gcAssets } from './assets.js';
+import { emit } from './store.js';
 import { sanitizeProject, sanitizeKit, sanitizeAsset, isSafeImageDataUrl, safeId, sanitizeLead } from './sanitize.js';
 
 export const FORMAT = 1;
@@ -46,6 +47,7 @@ export async function restoreSnapshot(id) {
   // Keep this device's AI key across restores.
   if (secrets) await db.putRaw('kv', secrets);
   if (curSettings?.deviceAiKey) { const st = await db.kvGet('settings'); if (st) await db.kvSet('settings', { ...st, deviceAiKey: curSettings.deviceAiKey }); }
+  emit('data-replaced');
 }
 
 /** Should an automatic snapshot run now, given the chosen frequency? */
@@ -109,6 +111,7 @@ export async function applyImport(json, mode = 'merge') {
   // Never let an import wipe this device's AI key.
   const st = await db.kvGet('settings');
   if (st && settingsNow?.deviceAiKey && !st.deviceAiKey) await db.kvSet('settings', { ...st, deviceAiKey: settingsNow.deviceAiKey });
+  emit('data-replaced');   // in-memory copies are now stale
   return ops.length;
 }
 

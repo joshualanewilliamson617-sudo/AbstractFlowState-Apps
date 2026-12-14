@@ -14,12 +14,13 @@ export const DEVICES = {
  * Mount a preview into `host`. getHtml() returns the full site HTML (async ok).
  * Returns { update(), destroy(), setDevice(name) }.
  */
-export function createPreview(host, getHtml, { device = 'desktop' } = {}) {
-  let dev = device, landscape = false, ready = false, pending = null, destroyed = false;
+export function createPreview(host, getHtml, { device = 'desktop', onEdit = null, onLink = null, edit = true } = {}) {
+  let dev = device, landscape = false, ready = false, pending = null, destroyed = false, editMode = !!onEdit && edit, focused = false, deferred = false;
   host.innerHTML = `
     <div class="preview-bar">
       <div class="seg" role="group" aria-label="Preview device">${Object.entries(DEVICES).map(([k, d]) => `<button type="button" data-dev="${k}" aria-pressed="${k === dev}">${icon(d.icon)}<span>${d.label}</span></button>`).join('')}</div>
       <button class="btn sm" type="button" data-rotate aria-label="Rotate device">${icon('rotate')}<span>Rotate</span></button>
+      ${onEdit ? `<button class="btn sm" type="button" data-editmode aria-pressed="${editMode}" title="Tap text in the preview to change it">${icon('edit')}<span>Tap to edit</span></button>` : ''}
       <span class="label" data-size aria-live="polite"></span>
     </div>
     <div class="stage" data-stage><div data-sizer style="position:relative"><div class="device" data-device>
@@ -43,30 +44,42 @@ export function createPreview(host, getHtml, { device = 'desktop' } = {}) {
     dev = b.dataset.dev; landscape = false; host.querySelectorAll('[data-dev]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); layout();
   }));
   host.querySelector('[data-rotate]').addEventListener('click', () => { landscape = !landscape; layout(); });
+  const editBtn = host.querySelector('[data-editmode]');
+  editBtn?.addEventListener('click', () => { editMode = !editMode; editBtn.setAttribute('aria-pressed', String(editMode)); sendMode(); });
+  function sendMode() { if (ready) frame.contentWindow?.postMessage({ type: 'editMode', on: editMode }, '*'); }
   const ro = new ResizeObserver(() => layout()); ro.observe(stage);
   addEventListener('resize', layout);
 
   function onMsg(e) {
     if (e.source !== frame.contentWindow) return;
-    if (e.data?.type === 'ready') { ready = true; if (pending) post(pending, false); }
+    if (e.data?.type === 'ready') { ready = true; sendMode(); if (pending) post(pending, false); }
+    if (e.data?.type === 'focus') { focused = !!e.data.on; if (!focused && deferred) { deferred = false; update(); } }
+    if (e.data?.type === 'edit' && onEdit && typeof e.data.key === 'string' && typeof e.data.text === 'string') onEdit(e.data.key, e.data.text.slice(0, 5000));
+    if (e.data?.type === 'link' && typeof e.data.href === 'string' && onLink?.(e.data.href)) return;
     if (e.data?.type === 'link') toast(/^tel:/.test(e.data.href) ? `Call button works on the live site (${e.data.href.slice(4)})` : 'Links open on the live site, not in the preview.', { ms: 2500 });
   }
   addEventListener('message', onMsg);
   let first = true;
-  function post(html, keep) { frame.contentWindow.postMessage({ type: 'render', html, keepScroll: keep }, '*'); }
+  function post(html, keep, top = false) { frame.contentWindow.postMessage({ type: 'render', html, keepScroll: keep && !top }, '*'); }
+  let toTop = false;
   async function render() {
     if (destroyed) return;
+    // Never redraw under Lane's cursor: wait until the text he's editing loses focus.
+    if (focused) { deferred = true; return; }
     host.closest('.ws-main')?.classList.add('rendering');
     const html = await getHtml();
     if (destroyed) return;
     pending = html;
-    if (ready) post(html, !first);
-    first = false;
+    if (ready) post(html, !first, toTop);
+    first = false; toTop = false;
   }
   const update = debounce(render, 250);
   layout(); render();
   return {
     update, renderNow: render,
+    /** Show another page of the site, from the top. */
+    showPage() { toTop = true; update.cancel?.(); render(); },
+    setEdit(on) { editMode = !!on; editBtn?.setAttribute('aria-pressed', String(editMode)); sendMode(); },
     scrollTo(selector) { frame.contentWindow?.postMessage({ type: 'scrollTo', selector }, '*'); },
     destroy() { destroyed = true; ro.disconnect(); removeEventListener('message', onMsg); removeEventListener('resize', layout); update.cancel(); },
   };

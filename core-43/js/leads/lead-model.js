@@ -53,6 +53,8 @@ const ALIASES = {
   status: ['status'], followUpAt: ['follow_up', 'follow up', 'followup'], followUpNote: ['follow_up_note'], notes: ['notes', 'note'],
 };
 const normHead = h => String(h || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Columns Core 43 writes on export that are worked out again on import (never copied back in).
+const OWN_EXPORT = new Set(['project category', 'in latest import', 'project id', 'last status change'].map(normHead));
 
 /** Work out which CSV column feeds which lead field. Returns { map: {field: header}, unknown: [headers] }. */
 export function mapHeaders(headers) {
@@ -62,11 +64,13 @@ export function mapHeaders(headers) {
     const h = headers.find(x => !used.has(x) && want.includes(normHead(x)));
     if (h) { map[field] = h; used.add(h); }
   }
-  return { map, unknown: headers.filter(h => !used.has(h)) };
+  return { map, unknown: headers.filter(h => !used.has(h) && !OWN_EXPORT.has(normHead(h)) && h.trim()) };
 }
 
 const MAX = { notes: 20000, scoreReason: 600, followUpNote: 300 };
 const clip = (v, n = 300) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, n);
+/** Longest text kept for each public field (the same limit on import and on save, so nothing looks "changed" forever). */
+export const fieldMax = f => f === 'scoreReason' ? MAX.scoreReason : f === 'sourceUrl' || f === 'website' ? 500 : 300;
 
 /** A new, empty lead. */
 export function newLead(fields = {}) {
@@ -76,7 +80,7 @@ export function newLead(fields = {}) {
 
 /** Fill in missing fields and coerce types (forward compatible, safe on imported data). */
 export function normalizeLead(l) {
-  for (const f of PUBLIC_FIELDS) if (f !== 'score') l[f] = clip(l[f], f === 'scoreReason' ? MAX.scoreReason : f === 'sourceUrl' || f === 'website' ? 500 : 300);
+  for (const f of PUBLIC_FIELDS) if (f !== 'score') l[f] = clip(l[f], fieldMax(f));
   l.score = toScore(l.score);
   l.categoryId = l.categoryId && catById(l.categoryId).id === l.categoryId ? l.categoryId : categoryFromText(l.category);
   l.status = isStatus(l.status) ? l.status : 'new';
@@ -85,9 +89,11 @@ export function normalizeLead(l) {
   l.followUpNote = clip(l.followUpNote, MAX.followUpNote);
   l.outreach = clip(l.outreach, 5000);   // last saved outreach draft
   l.history = Array.isArray(l.history) ? l.history.slice(-200) : [];
-  l.importKey = l.businessName ? leadKey(l.businessName, l.area) : (l.importKey || '');
+  // Imported leads keep the key they were imported with, so fixing a name by hand still matches the next import.
+  if (!l.importKey || l.source === 'manual') l.importKey = l.businessName ? leadKey(l.businessName, l.area) : (l.importKey || '');
   l.inLatestImport = l.inLatestImport !== false;
   l.projectId ??= null; l.deletedAt ??= null; l.source ||= 'manual';
+  l.projectIds = Array.isArray(l.projectIds) ? l.projectIds.filter(x => typeof x === 'string').slice(-50) : (l.projectId ? [l.projectId] : []);
   l.extra = l.extra && typeof l.extra === 'object' && !Array.isArray(l.extra) ? l.extra : {};
   return l;
 }
@@ -164,7 +170,8 @@ export function planImport(csvText, existing) {
   const live = existing.filter(l => !l.deletedAt), dead = existing.filter(l => l.deletedAt);
   const byKey = new Map(live.map(l => [l.importKey, l])), deadKeys = new Map(dead.map(l => [l.importKey, l]));
   const plan = { add: [], update: [], same: [], missing: [], skipped: [], deleted: [], headers: hm, total: rows.length };
-  const seen = new Set(), matched = new Set();
+  const seen = new Set(), matched = new Set(), entries = [];
+  // Pass 1: read rows, skip bad ones, and claim exact name + town matches first.
   rows.forEach((row, i) => {
     const f = rowToFields(row, hm.map, hm.unknown);
     const line = i + 2; // spreadsheet row number (header is row 1)
@@ -172,23 +179,30 @@ export function planImport(csvText, existing) {
     const key = leadKey(f.businessName, f.area);
     if (seen.has(key)) return plan.skipped.push({ line, name: f.businessName, reason: 'Listed twice in this file (first one kept)' });
     seen.add(key);
-    let cur = byKey.get(key);
-    // A town spelled differently: fall back to the name alone when exactly one saved lead has it.
-    if (!cur) { const same = live.filter(l => !matched.has(l.id) && normName(l.businessName) === normName(f.businessName)); if (same.length === 1) cur = same[0]; }
-    if (!cur && deadKeys.has(key)) return plan.deleted.push(deadKeys.get(key));
-    if (!cur) return plan.add.push(f);
-    matched.add(cur.id);
+    const cur = byKey.get(key);
+    if (cur && !matched.has(cur.id)) matched.add(cur.id);
+    entries.push({ f, key, cur: cur || null });
+  });
+  // Pass 2: a town spelled differently falls back to the name alone, only when exactly one unclaimed lead has it.
+  for (const e of entries) {
+    if (e.cur) continue;
+    const same = live.filter(l => !matched.has(l.id) && normName(l.businessName) === normName(e.f.businessName));
+    if (same.length === 1) { e.cur = same[0]; matched.add(same[0].id); }
+  }
+  for (const { f, key, cur } of entries) {
+    if (!cur && deadKeys.has(key)) { plan.deleted.push(deadKeys.get(key)); continue; }
+    if (!cur) { plan.add.push(f); continue; }
     const changes = [];
     for (const field of PUBLIC_FIELDS) {
       if (!(field in f)) continue;
-      const to = field === 'score' ? f.score : clip(f[field], field === 'scoreReason' ? MAX.scoreReason : 500);
+      const to = field === 'score' ? f.score : clip(f[field], fieldMax(field));
       const from = cur[field] ?? (field === 'score' ? null : '');
       // An empty cell never wipes a value that is already saved.
       if ((to === '' || to == null) && from !== '' && from != null) continue;
       if (String(to ?? '') !== String(from ?? '')) changes.push({ field, from, to });
     }
     if (changes.length || cur.inLatestImport === false) plan.update.push({ lead: cur, changes }); else plan.same.push(cur);
-  });
+  }
   plan.missing = live.filter(l => !matched.has(l.id) && l.source !== 'manual');
   return plan;
 }
@@ -258,23 +272,25 @@ export function addDays(dateStr, n) { const [y, m, d] = dateStr.split('-').map(N
 const dayOf = v => String(v || '').slice(0, 10);
 
 /** "overdue" | "today" | "week" (next 6 days) | "later" | "" (none). Not-interested leads have no reminders. */
-export function followBucket(l, today = todayStr()) {
+const nowHM = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+export function followBucket(l, today = todayStr(), timeNow = today === todayStr() ? nowHM() : '') {
   if (!l.followUpAt || l.deletedAt || l.status === 'lost') return '';
-  const d = dayOf(l.followUpAt);
+  const d = dayOf(l.followUpAt), t = l.followUpAt.slice(11);
   if (d < today) return 'overdue';
+  if (d === today && t && timeNow && t < timeNow) return 'overdue';  // a set time that has already passed
   if (d === today) return 'today';
   if (d <= addDays(today, 6)) return 'week';
   return 'later';
 }
 /** Reminder lists for the dashboard and the Leads page. */
-export function reminders(leads, today = todayStr()) {
+export function reminders(leads, today = todayStr(), timeNow = today === todayStr() ? nowHM() : '') {
   const out = { overdue: [], today: [], week: [] };
-  for (const l of leads) { const b = followBucket(l, today); if (out[b]) out[b].push(l); }
+  for (const l of leads) { const b = followBucket(l, today, timeNow); if (out[b]) out[b].push(l); }
   for (const k of Object.keys(out)) out[k].sort((a, b) => a.followUpAt.localeCompare(b.followUpAt) || (b.score ?? 0) - (a.score ?? 0));
   return out;
 }
 /** Count for the nav badge: overdue plus due today. */
-export const dueCount = (leads, today = todayStr()) => leads.filter(l => ['overdue', 'today'].includes(followBucket(l, today))).length;
+export const dueCount = (leads, today = todayStr(), timeNow = today === todayStr() ? nowHM() : '') => leads.filter(l => ['overdue', 'today'].includes(followBucket(l, today, timeNow))).length;
 
 /** "Today", "Tomorrow", "Mon, Dec 14", with the time when one is set. */
 export function followLabel(v, today = todayStr()) {
@@ -312,7 +328,7 @@ export function leadContactUrl(l) {
 }
 /** Where the source link points: facebook | instagram | booksy | site. */
 export function sourceKind(url) {
-  const h = (() => { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } })();
+  const h = (() => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u.hostname.toLowerCase() : ''; } catch { return ''; } })();
   if (!h) return '';
   if (/(^|\.)facebook\.com$|(^|\.)fb\.com$/.test(h)) return 'facebook';
   if (/(^|\.)instagram\.com$/.test(h)) return 'instagram';

@@ -1,7 +1,7 @@
 // Section blocks for client sites. Each block renders from the project's own content and returns ''
 // when there is nothing real to show (so empty sections never appear on a site).
 // Text a section shows can be overridden per section in section.data (used by inline editing).
-import { esc, money, formatPhone, telHref, fmtTime, DAYS, safeHref, isEmail, midSentence } from '../core/util.js';
+import { esc, money, formatPhone, telHref, fmtTime, DAYS, safeHref, isEmail, midSentence, slugify } from '../core/util.js';
 import { catById } from '../core/models.js';
 
 // ---------- Small inline icons for client sites (original, 24px line) ----------
@@ -19,6 +19,46 @@ const t = (sec, key, fallback) => (sec.data && sec.data[key] != null && sec.data
 const editable = (sec, key) => ` data-edit="${esc(sec.id)}:${key}"`;
 const hasHours = b => b.open247 || b.byAppointment || b.hours.some(h => !h.closed) || b.hoursNote;
 const city = b => [b.address.city, b.address.state].filter(Boolean).join(', ');
+
+
+// ---------- Helpers for Lane's own-content blocks ----------
+/** One text spot. Empty: nothing on the live site, a tap-to-add placeholder in the editor preview. */
+function field(ctx, sec, key, tag, cls, fallback = '', placeholder = '', multi = false) {
+  const v = t(sec, key, fallback);
+  const c = cls ? ` class="${cls}"` : '';
+  if (!v) return ctx.mode === 'preview' && placeholder ? `<${tag} class="${cls ? cls + ' ' : ''}c43-ph"${editable(sec, key)}>${esc(placeholder)}</${tag}>` : '';
+  if (multi) return `<${tag}${c}${editable(sec, key)}>${String(v).split(/\n{2,}/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('')}</${tag}>`;
+  return `<${tag}${c}${editable(sec, key)}>${esc(v)}</${tag}>`;
+}
+/** An optional jump-link name Lane gives a section (#name). */
+const anchorAttr = (sec) => { const a = slugify(sec.style?.anchor || ''); return a ? ` id="${esc(a)}"` : ''; };
+/** Links Lane can put on buttons: a section (#name), another page (about.html), phone, email or https. */
+export function siteLink(u) {
+  const s = String(u || '').trim(); if (!s) return '';
+  if (/^#[a-z0-9_-]{1,60}$/i.test(s)) return s;
+  if (/^[a-z0-9-]{1,60}\.html(#[a-z0-9_-]{1,60})?$/i.test(s)) return s;
+  if (/^(tel:\+?[\d\s().-]{3,20}|mailto:[^\s<>"]+@[^\s<>"]+)$/i.test(s)) return s;
+  if (/^https:\/\//i.test(s) || /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(s)) { const h = safeHref(s); return /^https?:\/\//i.test(h) ? h : ''; }
+  return '';
+}
+/** "Title :: description" lines (or {title,text} objects) into highlight items. */
+export function featureItems(v) {
+  const arr = Array.isArray(v) ? v : String(v || '').split('\n');
+  return arr.map(x => typeof x === 'string' ? (([a, ...b]) => ({ title: a.trim(), text: b.join('::').trim() }))(x.split('::')) : { title: String(x?.title || '').trim(), text: String(x?.text || '').trim() }).filter(x => x.title).slice(0, 12);
+}
+/** A YouTube or Vimeo link into a privacy-friendly embed address, or '' for anything else. */
+export function videoEmbed(url) {
+  const s = String(url || '').trim();
+  let m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i.exec(s);
+  if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
+  m = /vimeo\.com\/(?:video\/)?(\d{5,12})/i.exec(s);
+  if (m) return `https://player.vimeo.com/video/${m[1]}?dnt=1`;
+  return '';
+}
+const isDate = (d) => typeof d === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d);
+const isTimeStr = (x) => typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+export const todayIso = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
+const fmtIsoDate = (d) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); };
 
 /** The main thing a visitor should do on this site, by business needs. */
 export function mainAction(ctx) {
@@ -46,7 +86,7 @@ function proofItems(b) {
 // ---------- Blocks ----------
 export const BLOCKS = {
   callbar: {
-    label: 'Click-to-call bar (phones)', variants: { a: 'Call + main action' }, chrome: true,
+    label: 'Click-to-call bar (phones)', variants: { a: 'Call + main action' }, chrome: true, styleable: false,
     render(ctx) {
       const b = ctx.biz, a = mainAction(ctx), call = callBtn(b, 'btn-primary', 'Call');
       if (!call && a.kind === 'contact') return '';
@@ -54,14 +94,15 @@ export const BLOCKS = {
     },
   },
   emergency: {
-    label: 'Emergency call-now banner', variants: { a: 'Full-width bar' },
+    label: 'Emergency call-now banner', variants: { a: 'Full-width bar' }, styleable: false, texts: [['text', 'Banner words']],
     render(ctx, sec) {
       const b = ctx.biz; if (!b.needs.emergency || !telHref(b.phone)) return '';
       return `<div class="emer"${editable(sec, 'text')}>${esc(t(sec, 'text', '24/7 emergency service'))} · <a href="tel:${telHref(b.phone)}">Call ${esc(formatPhone(b.phone))}</a></div>`;
     },
   },
   hero: {
-    label: 'Hero', variants: { a: 'Split: words + photo', b: 'Full photo background' }, nav: null,
+    label: 'Hero', variants: { a: 'Split: words + photo', b: 'Full photo background', c: 'Centered words, photo below' }, nav: null, styleable: false,
+    texts: [['eyebrow', 'Small label above'], ['title', 'Big headline'], ['subtitle', 'Line under the headline']],
     render(ctx, sec) {
       const b = ctx.biz, cat = catById(ctx.project.category), a = mainAction(ctx);
       const eyebrow = t(sec, 'eyebrow', [cat.label.replace(/\s*\(.*\)/, ''), city(b)].filter(Boolean).join(' · '));
@@ -75,18 +116,20 @@ export const BLOCKS = {
         ${sub ? `<p class="lead"${editable(sec, 'subtitle')}>${esc(sub)}</p>` : ''}
         <div class="btns">${actBtn(a)}${second}</div>${proof ? `<div class="hero-proof">${proof}</div>` : ''}`;
       if (sec.variant === 'b') return `<section class="hero b${img ? '' : ' noimg'}" id="top">${img ? `<div class="bg">${img}</div>` : ''}<div class="wrap">${words}</div></section>`;
+      if (sec.variant === 'c') return `<section class="hero c" id="top"><div class="wrap"><div class="hero-c">${words}</div>${img ? `<div class="hero-img wide">${img}</div>` : ''}</div></section>`;
       return `<section class="hero a" id="top"><div class="wrap grid${img ? ' g2' : ''}"><div>${words}</div>${img ? `<div class="hero-img">${img}</div>` : ''}</div></section>`;
     },
   },
   proof: {
-    label: 'Trust strip (years, license, rating)', variants: { a: 'Icon strip' },
+    label: 'Trust strip (years, license, rating)', variants: { a: 'Icon strip' }, styleable: false,
     render(ctx) {
       const items = proofItems(ctx.biz); if (!items.length) return '';
       return `<section class="proof" aria-label="Why customers choose us"><div class="wrap"><ul>${items.map(p => `<li>${svg(p.icon)}<span>${p.main}${p.sub ? `<small>${p.sub}</small>` : ''}</span></li>`).join('')}</ul></div></section>`;
     },
   },
   services: {
-    label: 'Services', variants: { a: 'Cards with "starting at" prices', b: 'Price list' }, nav: 'Services',
+    label: 'Services', variants: { a: 'Cards with "starting at" prices', b: 'Price list' }, nav: 'Services', anchor: 'services',
+    texts: [['eyebrow', 'Small label above'], ['title', 'Heading'], ['intro', 'Intro line']],
     render(ctx, sec) {
       const list = ctx.project.services.filter(s => s.name); if (!list.length) return '';
       const b = ctx.biz;
@@ -98,7 +141,8 @@ export const BLOCKS = {
     },
   },
   menu: {
-    label: 'Menu', variants: { a: 'Two-column menu' }, nav: 'Menu',
+    label: 'Menu', variants: { a: 'Two-column menu' }, nav: 'Menu', anchor: 'menu',
+    texts: [['eyebrow', 'Small label above'], ['title', 'Heading']],
     render(ctx, sec) {
       const cats = ctx.project.menu.filter(c => c.items?.some(i => i.name)); if (!cats.length) return '';
       const a = mainAction(ctx);
@@ -108,30 +152,31 @@ export const BLOCKS = {
     },
   },
   about: {
-    label: 'About', variants: { a: 'Story + photo' }, nav: 'About',
+    label: 'About', variants: { a: 'Story + photo', b: 'Photo first' }, nav: 'About', anchor: 'about',
+    texts: [['eyebrow', 'Small label above'], ['title', 'Heading'], ['text', 'Story (blank line = new paragraph)']],
     render(ctx, sec) {
       const b = ctx.biz, text = t(sec, 'text', b.about); if (!text) return '';
       const img = ctx.img(sec.data.photoAssetId || ctx.project.gallery[0], { sizes: '(min-width:960px) 50vw, 100vw', alt: '' });
       const paras = String(text).split(/\n{2,}|\n/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('');
-      return `<section id="about" class="about"><div class="wrap grid${img ? ' g2' : ''}"><div class="body"><p class="eyebrow"${editable(sec, 'eyebrow')}>${esc(t(sec, 'eyebrow', b.yearFounded ? `Since ${b.yearFounded}` : 'About us'))}</p><h2${editable(sec, 'title')}>${esc(t(sec, 'title', b.name ? `About ${b.name}` : 'About us'))}</h2><div${editable(sec, 'text')}>${paras}</div></div>${img ? `<div>${img}</div>` : ''}</div></section>`;
+      return `<section id="about" class="about${sec.variant === 'b' ? ' b' : ''}"><div class="wrap grid${img ? ' g2' : ''}">${sec.variant === 'b' && img ? `<div>${img}</div>` : ''}<div class="body"><p class="eyebrow"${editable(sec, 'eyebrow')}>${esc(t(sec, 'eyebrow', b.yearFounded ? `Since ${b.yearFounded}` : 'About us'))}</p><h2${editable(sec, 'title')}>${esc(t(sec, 'title', b.name ? `About ${b.name}` : 'About us'))}</h2><div${editable(sec, 'text')}>${paras}</div></div>${sec.variant !== 'b' && img ? `<div>${img}</div>` : ''}</div></section>`;
     },
   },
   team: {
-    label: 'Team', variants: { a: 'Photo grid' }, nav: 'Team',
+    label: 'Team', variants: { a: 'Photo grid' }, nav: 'Team', anchor: 'team', texts: [['title', 'Heading']],
     render(ctx, sec) {
       const team = ctx.biz.team.filter(m => m.name); if (!team.length) return '';
       return `<section id="team"><div class="wrap"><div class="sec-head"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', 'Meet the team'))}</h2></div><div class="grid g4 team">${team.map(m => `<div>${m.photoAssetId ? ctx.img(m.photoAssetId, { sizes: '(min-width:960px) 25vw, 50vw', alt: m.name }) : ''}<h3>${esc(m.name)}</h3>${m.role ? `<p class="role">${esc(m.role)}</p>` : ''}${m.bio ? `<p class="muted">${esc(m.bio)}</p>` : ''}</div>`).join('')}</div></div></section>`;
     },
   },
   gallery: {
-    label: 'Photo gallery', variants: { a: 'Square grid' }, nav: 'Photos',
+    label: 'Photo gallery', variants: { a: 'Square grid', b: 'Sideways strip' }, nav: 'Photos', anchor: 'photos', texts: [['title', 'Heading']],
     render(ctx, sec) {
       const ids = ctx.project.gallery.filter(id => ctx.hasAsset(id)); if (!ids.length) return '';
-      return `<section id="photos"><div class="wrap"><div class="sec-head"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', ctx.catGroup === 'food' ? 'From our kitchen' : 'Our work'))}</h2></div><div class="gal">${ids.map(id => { const a = ctx.asset(id); return `<figure>${ctx.img(id, { sizes: '(min-width:760px) 33vw, 50vw' })}${a?.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : ''}</figure>`; }).join('')}</div></div></section>`;
+      return `<section id="photos"><div class="wrap"><div class="sec-head"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', ctx.catGroup === 'food' ? 'From our kitchen' : 'Our work'))}</h2></div><div class="gal${sec.variant === 'b' ? ' strip' : ''}"${sec.variant === 'b' ? ' tabindex="0" role="region" aria-label="Photos, scroll sideways"' : ''}>${ids.map(id => { const a = ctx.asset(id); return `<figure>${ctx.img(id, { sizes: '(min-width:760px) 33vw, 50vw' })}${a?.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : ''}</figure>`; }).join('')}</div></div></section>`;
     },
   },
   testimonials: {
-    label: 'Testimonials (approved only)', variants: { a: 'Quote cards' }, nav: 'Reviews',
+    label: 'Testimonials (approved only)', variants: { a: 'Quote cards' }, nav: 'Reviews', anchor: 'reviews', texts: [['title', 'Heading']],
     render(ctx, sec) {
       // Only testimonials the client gave or approved are ever shown. Nothing is invented.
       const list = ctx.biz.testimonials.filter(x => x.approved && x.text && x.author); if (!list.length) return '';
@@ -139,21 +184,21 @@ export const BLOCKS = {
     },
   },
   area: {
-    label: 'Service area', variants: { a: 'Town chips' }, nav: 'Service area',
+    label: 'Service area', variants: { a: 'Town chips' }, nav: 'Service area', anchor: 'area', texts: [['title', 'Heading'], ['intro', 'Intro line']],
     render(ctx, sec) {
       const towns = ctx.biz.serviceArea.filter(Boolean); if (!towns.length) return '';
       return `<section id="area"><div class="wrap"><div class="sec-head"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', 'Areas we serve'))}</h2><p class="lead"${editable(sec, 'intro')}>${esc(t(sec, 'intro', `Proudly serving ${towns.slice(0, 3).join(', ')}${towns.length > 3 ? ' and nearby' : ''}.`))}</p></div><ul class="towns">${towns.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></section>`;
     },
   },
   faq: {
-    label: 'FAQ accordion', variants: { a: 'Accordion' }, nav: 'FAQ',
+    label: 'FAQ accordion', variants: { a: 'Accordion' }, nav: 'FAQ', anchor: 'faq', texts: [['title', 'Heading']],
     render(ctx, sec) {
       const list = ctx.biz.faqs.filter(f => f.q && f.a); if (!list.length) return '';
       return `<section id="faq" class="alt"><div class="wrap"><div class="sec-head"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', 'Questions, answered'))}</h2></div><div class="faq">${list.map(f => `<details><summary>${esc(f.q)}</summary><div><p>${esc(f.a)}</p></div></details>`).join('')}</div></div></section>`;
     },
   },
   hours: {
-    label: 'Hours + location', variants: { a: 'Hours table + map' }, nav: 'Hours',
+    label: 'Hours + location', variants: { a: 'Hours table + map' }, nav: 'Hours', anchor: 'hours', texts: [['title', 'Heading']],
     render(ctx, sec) {
       const b = ctx.biz, addr = [b.address.street, b.address.city, [b.address.state, b.address.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
       const showAddr = b.showAddress && b.address.street;
@@ -170,7 +215,8 @@ export const BLOCKS = {
     },
   },
   contact: {
-    label: 'Contact / lead form', variants: { quote: 'Quote request', booking: 'Booking request', catering: 'Catering request', contact: 'Simple contact' }, nav: 'Contact',
+    label: 'Contact / lead form', variants: { quote: 'Quote request', booking: 'Booking request', catering: 'Catering request', contact: 'Simple contact' }, nav: 'Contact', anchor: 'contact',
+    texts: [['eyebrow', 'Small label above'], ['title', 'Heading'], ['intro', 'Intro line'], ['button', 'Send button words']],
     render(ctx, sec) {
       const b = ctx.biz, tel = telHref(b.phone), mail = isEmail(b.email) ? b.email.trim() : '';
       const v = sec.variant in this.variants ? sec.variant : 'contact';
@@ -184,6 +230,7 @@ export const BLOCKS = {
       if (v === 'booking') fields.push(f('date', 'Preferred date', 'date'), f('time', 'Preferred time', 'time'));
       if (v === 'catering') fields.push(f('date', 'Event date', 'date'), f('guests', 'Number of guests', 'number', 'min="1" inputmode="numeric"'));
       if ((v === 'quote' || v === 'booking') && svcOpts) fields.push(`<div class="full"><label for="${sec.id}-service">Service</label><select id="${sec.id}-service" name="service"><option value="">Choose one</option>${svcOpts}<option>Something else</option></select></div>`);
+      fields.push(...customFields(sec));
       fields.push(`<div class="full"><label for="${sec.id}-msg">${v === 'quote' ? 'What do you need done?' : v === 'catering' ? 'Tell us about your event' : 'Message'}</label><textarea id="${sec.id}-msg" name="message" rows="4"></textarea></div>`);
       const bizName = b.name || 'this business';
       // SMS consent: optional, unchecked, specific (TCPA). Stored with the lead once the backend exists.
@@ -200,21 +247,125 @@ export const BLOCKS = {
     },
   },
   social: {
-    label: 'Social links', variants: { a: 'Buttons' },
+    label: 'Social links', variants: { a: 'Buttons' }, anchor: 'social', texts: [['title', 'Heading']],
     render(ctx, sec) {
       const links = socialLinks(ctx.biz); if (!links.length) return '';
       return `<section id="social"><div class="wrap"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', 'Follow along'))}</h2><ul class="social">${links.map(l => `<li><a href="${esc(l.url)}" rel="noopener" target="_blank">${svg('link')}${esc(l.label)}</a></li>`).join('')}</ul></div></section>`;
     },
   },
   band: {
-    label: 'Call-to-action band', variants: { a: 'Bold band' },
+    label: 'Call-to-action band', variants: { a: 'Bold band', b: 'Light band' }, styleable: false, texts: [['title', 'Heading'], ['text', 'Line under it']],
     render(ctx, sec) {
       const a = mainAction(ctx), b = ctx.biz;
-      return `<section class="band"><div class="wrap"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', 'Ready when you are'))}</h2><p${editable(sec, 'text')}>${esc(t(sec, 'text', b.name ? `${b.name} is one tap away.` : 'We\'re one tap away.'))}</p><div class="btns">${actBtn(a)}${a.kind !== 'call' ? callBtn(b) : ''}</div></div></section>`;
+      return `<section class="band${sec.variant === 'b' ? ' light' : ''}"><div class="wrap"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', 'Ready when you are'))}</h2><p${editable(sec, 'text')}>${esc(t(sec, 'text', b.name ? `${b.name} is one tap away.` : 'We\'re one tap away.'))}</p><div class="btns">${actBtn(a)}${a.kind !== 'call' ? callBtn(b) : ''}</div></div></section>`;
     },
   },
+  // ---------- Phase 3 blocks: Lane's own content (text, photos, video, offers, events, custom HTML) ----------
+  pagehead: {
+    label: 'Page title banner', variants: { a: 'Plain', b: 'Colored band' }, styleable: false, own: true,
+    texts: [['eyebrow', 'Small label above'], ['title', 'Page heading'], ['intro', 'Intro line']],
+    render(ctx, sec) {
+      const title = t(sec, 'title', ctx.page?.name || ctx.biz.name || 'Page');
+      return `<section class="phead ${sec.variant === 'b' ? 'b' : 'a'}" id="top"><div class="wrap">${field(ctx, sec, 'eyebrow', 'p', 'eyebrow', ctx.biz.name || '')}<h1${editable(sec, 'title')}>${esc(title)}</h1>${field(ctx, sec, 'intro', 'p', 'lead', '', 'Add a short intro (optional)')}</div></section>`;
+    },
+  },
+  text: {
+    label: 'Text', variants: { a: 'One column', b: 'Centered', c: 'Two columns' }, own: true,
+    texts: [['eyebrow', 'Small label above'], ['title', 'Heading'], ['text', 'Text (blank line = new paragraph)']],
+    render(ctx, sec) {
+      const empty = !t(sec, 'title', '') && !t(sec, 'text', '');
+      if (empty && ctx.mode !== 'preview') return '';
+      const cls = { b: ' center', c: ' cols' }[sec.variant] || '';
+      return `<section class="txt${cls}${empty ? ' c43-empty' : ''}"${anchorAttr(sec)}><div class="wrap"><div class="txt-body">${field(ctx, sec, 'eyebrow', 'p', 'eyebrow', '', 'Small label (optional)')}${field(ctx, sec, 'title', 'h2', '', '', 'Add a heading')}${field(ctx, sec, 'text', 'div', 'prose', '', 'Tap here and write. Leave a blank line between paragraphs.', true)}</div></div></section>`;
+    },
+  },
+  imagetext: {
+    label: 'Photo + text', variants: { a: 'Photo left', b: 'Photo right' }, own: true,
+    texts: [['eyebrow', 'Small label above'], ['title', 'Heading'], ['text', 'Text'], ['button', 'Button words']],
+    render(ctx, sec) {
+      const d = sec.data || {}, img = ctx.img(d.photoAssetId, { sizes: '(min-width:960px) 50vw, 100vw' });
+      const empty = !img && !t(sec, 'title', '') && !t(sec, 'text', '');
+      if (empty && ctx.mode !== 'preview') return '';
+      const href = siteLink(d.link), btn = t(sec, 'button', '');
+      const pic = img ? `<div class="it-img">${img}</div>` : (ctx.mode === 'preview' ? '<div class="it-img c43-ph c43-ph-img">Add a photo in the section settings</div>' : '');
+      return `<section class="it ${sec.variant === 'b' ? 'b' : 'a'}${empty ? ' c43-empty' : ''}"${anchorAttr(sec)}><div class="wrap grid${pic ? ' g2' : ''}">${pic}<div class="it-body">${field(ctx, sec, 'eyebrow', 'p', 'eyebrow', '', 'Small label (optional)')}${field(ctx, sec, 'title', 'h2', '', '', 'Add a heading')}${field(ctx, sec, 'text', 'div', 'prose', '', 'Tap here and write about this photo.', true)}${btn && href ? `<div class="btns"><a class="btn btn-cta" href="${esc(href)}"${/^https?:/i.test(href) ? ' rel="noopener" target="_blank"' : ''}${editable(sec, 'button')}>${esc(btn)}</a></div>` : ''}</div></div></section>`;
+    },
+  },
+  features: {
+    label: 'Why choose us (highlights)', variants: { a: 'Icon cards', b: 'Checklist' }, nav: 'Why us', anchor: 'why', own: true,
+    texts: [['eyebrow', 'Small label above'], ['title', 'Heading'], ['intro', 'Intro line']],
+    render(ctx, sec) {
+      const items = featureItems(sec.data?.items);
+      if (!items.length && ctx.mode !== 'preview') return '';
+      const head = `<div class="sec-head">${field(ctx, sec, 'eyebrow', 'p', 'eyebrow', 'Why choose us')}<h2${editable(sec, 'title')}>${esc(t(sec, 'title', ctx.biz.name ? `Why ${ctx.biz.name}` : 'Why choose us'))}</h2>${field(ctx, sec, 'intro', 'p', 'lead', '', 'Add a short intro (optional)')}</div>`;
+      if (!items.length) return `<section id="why" class="feat c43-empty"><div class="wrap">${head}<p class="c43-ph">Add highlights in this section's settings (one per line).</p></div></section>`;
+      const icons = ['check', 'shield', 'clock', 'star', 'award', 'pin'];
+      const body = sec.variant === 'b'
+        ? `<ul class="checks">${items.map(it => `<li>${svg('check')}<span><b>${esc(it.title)}</b>${it.text ? ` ${esc(it.text)}` : ''}</span></li>`).join('')}</ul>`
+        : `<div class="grid g3">${items.map((it, i) => `<div class="card feat-card">${svg(icons[i % icons.length])}<h3>${esc(it.title)}</h3>${it.text ? `<p>${esc(it.text)}</p>` : ''}</div>`).join('')}</div>`;
+      return `<section id="why" class="feat"><div class="wrap">${head}${body}</div></section>`;
+    },
+  },
+  video: {
+    label: 'Video (YouTube or Vimeo)', variants: { a: 'Wide', b: 'Narrow, centered' }, own: true,
+    texts: [['title', 'Heading'], ['text', 'Caption']],
+    render(ctx, sec) {
+      const src = videoEmbed(sec.data?.url);
+      if (!src) return ctx.mode === 'preview' ? `<section class="vidsec c43-empty"><div class="wrap"><p class="c43-ph">Paste a YouTube or Vimeo link in this section's settings.</p></div></section>` : '';
+      const title = t(sec, 'title', '');
+      return `<section class="vidsec ${sec.variant === 'b' ? 'b' : 'a'}"${anchorAttr(sec)}><div class="wrap">${field(ctx, sec, 'title', 'h2', '', '', 'Add a heading (optional)')}<div class="vid"><iframe src="${esc(src)}" title="${esc(title || 'Video')}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${field(ctx, sec, 'text', 'p', 'muted vcap', '', 'Add a caption (optional)')}</div></section>`;
+    },
+  },
+  coupon: {
+    label: 'Special offer / coupon', variants: { a: 'Coupon card' }, nav: 'Specials', anchor: 'offers', own: true,
+    texts: [['title', 'Offer headline'], ['text', 'Offer details'], ['fine', 'Fine print']],
+    render(ctx, sec) {
+      const d = sec.data || {}, title = t(sec, 'title', '');
+      if (!title && ctx.mode !== 'preview') return '';
+      const exp = isDate(d.expires) ? d.expires : '';
+      const expired = exp && exp < todayIso();
+      const code = String(d.code || '').slice(0, 40);
+      return `<section id="offers" class="offers${title ? '' : ' c43-empty'}"><div class="wrap"><div class="coupon"${exp ? ` data-expires="${exp}"` : ''}>${expired && ctx.mode === 'preview' ? '<p class="c43-ph c43-show">This offer has ended. Visitors won\'t see it.</p>' : ''}<p class="eyebrow">Special offer</p>${field(ctx, sec, 'title', 'h2', '', '', 'Add the offer, like $25 off your first visit')}${field(ctx, sec, 'text', 'p', 'lead', '', 'Add how to use it (optional)')}${code ? `<p class="code">Use code <b>${esc(code)}</b></p>` : ''}${exp ? `<p class="muted">Good through ${esc(fmtIsoDate(exp))}.</p>` : ''}${field(ctx, sec, 'fine', 'p', 'fine', '', 'Add fine print (optional)')}<div class="btns">${actBtn(mainAction(ctx))}</div></div></div></section>`;
+    },
+  },
+  events: {
+    label: 'Upcoming events', variants: { a: 'Date list' }, nav: 'Events', anchor: 'events', own: true,
+    texts: [['title', 'Heading'], ['intro', 'Intro line']],
+    render(ctx, sec) {
+      const list = (Array.isArray(sec.data?.items) ? sec.data.items : []).filter(e => e && e.title && isDate(e.date)).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+      if (!list.length && ctx.mode !== 'preview') return '';
+      const today = todayIso();
+      const head = `<div class="sec-head"><h2${editable(sec, 'title')}>${esc(t(sec, 'title', 'Upcoming events'))}</h2>${field(ctx, sec, 'intro', 'p', 'lead', '', 'Add a short intro (optional)')}</div>`;
+      if (!list.length) return `<section id="events" class="c43-empty"><div class="wrap">${head}<p class="c43-ph">Add events in this section's settings.</p></div></section>`;
+      const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `<section id="events"><div class="wrap">${head}<ul class="evs" data-events>${list.map(e => { const [y, m, d] = e.date.split('-'); const past = e.date < today; return `<li data-expires="${e.date}"${past && ctx.mode === 'preview' ? ' class="past"' : ''}><time datetime="${e.date}${isTimeStr(e.time) ? 'T' + e.time : ''}"><span>${M[+m - 1]}</span><b>${+d}</b><small>${y}</small></time><div><h3>${esc(e.title)}</h3><p class="muted">${[isTimeStr(e.time) ? fmtTime(e.time) : '', e.place].filter(Boolean).map(esc).join(' · ')}</p>${e.text ? `<p>${esc(e.text)}</p>` : ''}${past && ctx.mode === 'preview' ? '<p class="c43-ph c43-show">Past event. Visitors won\'t see it.</p>' : ''}</div></li>`; }).join('')}</ul><p class="muted" data-none hidden>No upcoming events right now. Check back soon.</p></div></section>`;
+    },
+  },
+  notice: {
+    label: 'Announcement bar', variants: { a: 'Thin bar' }, styleable: false, own: true,
+    texts: [['text', 'Announcement']],
+    render(ctx, sec) {
+      const d = sec.data || {}, text = t(sec, 'text', '');
+      if (!text && ctx.mode !== 'preview') return '';
+      const href = siteLink(d.link), exp = isDate(d.until) ? d.until : '';
+      return `<div class="notice${text ? '' : ' c43-empty'}"${exp ? ` data-expires="${exp}"` : ''}><div class="wrap">${field(ctx, sec, 'text', 'span', '', '', 'Add an announcement, like holiday hours')}${text && href ? ` <a href="${esc(href)}"${/^https?:/i.test(href) ? ' rel="noopener" target="_blank"' : ''}>${esc(d.linkLabel || 'Learn more')}</a>` : ''}</div></div>`;
+    },
+  },
+  html: {
+    label: 'Custom HTML', variants: { a: 'Inside the page margins', b: 'Full width' }, own: true,
+    render(ctx, sec) {
+      const d = sec.data || {}, code = String(d.code || '');
+      if (d.review) return ctx.mode === 'preview' ? `<section class="c43-empty"><div class="wrap"><p class="c43-ph c43-show">This custom HTML came from an imported file. Open its settings and approve it before it shows.</p></div></section>` : '';
+      if (!code.trim()) return ctx.mode === 'preview' ? `<section class="c43-empty"><div class="wrap"><p class="c43-ph">Paste HTML in this section's settings.</p></div></section>` : '';
+      return `<section class="chtml"${anchorAttr(sec)}>${sec.variant === 'b' ? code : `<div class="wrap">${code}</div>`}</section>`;
+    },
+  },
+  divider: {
+    label: 'Divider or space', variants: { a: 'Thin line', b: 'Empty space' }, styleable: false, own: true,
+    render(ctx, sec) { return sec.variant === 'b' ? '<div class="spacer" aria-hidden="true"></div>' : '<div class="divider"><div class="wrap"><hr></div></div>'; },
+  },
   footer: {
-    label: 'Footer', variants: { a: 'Three columns' }, chrome: true,
+    label: 'Footer', variants: { a: 'Three columns' }, chrome: true, styleable: false,
     render(ctx) {
       const b = ctx.biz, tel = telHref(b.phone), mail = isEmail(b.email) ? b.email.trim() : '';
       const links = socialLinks(b), yr = new Date().getFullYear();
@@ -223,11 +374,31 @@ export const BLOCKS = {
       return `<footer class="ftr"><div class="wrap"><div class="grid"><div><h2>${esc(b.name || 'Business name')}</h2>${b.tagline ? `<p>${esc(b.tagline)}</p>` : ''}${links.length ? `<ul class="social">${links.map(l => `<li><a href="${esc(l.url)}" rel="noopener" target="_blank">${esc(l.label)}</a></li>`).join('')}</ul>` : ''}</div>
         <div><h3>Contact</h3><ul>${tel ? `<li><a href="tel:${tel}">${esc(formatPhone(b.phone))}</a></li>` : ''}${mail ? `<li><a href="mailto:${esc(mail)}">${esc(mail)}</a></li>` : ''}${b.showAddress && b.address.street ? `<li>${esc(b.address.street)}<br>${esc([b.address.city, b.address.state, b.address.zip].filter(Boolean).join(', '))}</li>` : (city(b) ? `<li>${esc(city(b))}</li>` : '')}</ul></div>
         <div><h3>Hours</h3>${hoursShort ? `<ul>${hoursShort.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '<p>Call for hours</p>'}</div></div>
-        <div class="legal"><span>© ${yr} ${esc(b.name || '')}</span>${credit}</div></div></footer>`;
+        ${ctx.project.site.footerNote ? `<p class="fnote">${esc(ctx.project.site.footerNote)}</p>` : ''}<div class="legal"><span>© ${yr} ${esc(b.name || '')}</span>${legalLinks(ctx)}${credit}</div></div></footer>`;
     },
   },
 };
 export const BLOCK_TYPES = Object.keys(BLOCKS);
+
+/** Extra form questions Lane adds to a contact form (form builder). */
+export const FIELD_TYPES = { text: 'Short answer', textarea: 'Long answer', select: 'Pick one', date: 'Date', number: 'Number', checkbox: 'Checkbox (yes)' };
+export function customFields(sec) {
+  const list = Array.isArray(sec.data?.fields) ? sec.data.fields : [], used = new Set(['name', 'phone', 'email', 'address', 'date', 'time', 'guests', 'service', 'message', 'website', 'sms_consent', 'page', 'type']);
+  return list.filter(f => f && String(f.label || '').trim()).slice(0, 12).map((f, i) => {
+    const label = String(f.label).trim().slice(0, 80), type = Object.hasOwn(FIELD_TYPES, f.type) ? f.type : 'text';
+    let name = slugify(label).replace(/-/g, '_').slice(0, 30) || `q${i + 1}`; while (used.has(name)) name += '_' + (i + 1); used.add(name);
+    const id = `${sec.id}-x${i}`, req = f.required ? ' required data-req' : '', star = f.required ? ' <span aria-hidden="true">*</span>' : '';
+    if (type === 'checkbox') return `<div class="consent full"><input id="${id}" name="${name}" type="checkbox" value="yes"${req}><label for="${id}">${esc(label)}${star}</label></div>`;
+    if (type === 'textarea') return `<div class="full"><label for="${id}">${esc(label)}${star}</label><textarea id="${id}" name="${name}" rows="3"${req}></textarea></div>`;
+    if (type === 'select') { const opts = String(f.options || '').split(/[,\n]/).map(o => o.trim()).filter(Boolean).slice(0, 20); return `<div class="full"><label for="${id}">${esc(label)}${star}</label><select id="${id}" name="${name}"${req}><option value="">Choose one</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select></div>`; }
+    return `<div><label for="${id}">${esc(label)}${star}</label><input id="${id}" name="${name}" type="${type}"${type === 'number' ? ' inputmode="numeric"' : ''}${req}></div>`;
+  });
+}
+/** Footer links to legal pages (privacy) when the site has them. */
+function legalLinks(ctx) {
+  const pages = (ctx.project.pages || []).filter(p => p.kind === 'privacy' && p !== ctx.project.pages[0]);
+  return pages.map(p => `<a href="${esc(p.slug)}.html">${esc(p.name || 'Privacy')}</a>`).join('');
+}
 
 function defaultSub(ctx) {
   const b = ctx.biz, svc = ctx.project.services.filter(s => s.name).slice(0, 3).map(s => midSentence(s.name));

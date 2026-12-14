@@ -1,7 +1,7 @@
 // Data access for app records: projects, kits, packages, profile, settings.
 // Views call these; these call db.js. Writes go through the save queue (autosave).
 import * as db from './db.js';
-import { state, queueSave, emit } from './store.js';
+import { state, queueSave, emit, on } from './store.js';
 import { newProject, normalizeProject, duplicateProject, defaultProfile, defaultSettings } from './models.js';
 import { STARTER_KITS } from '../kits/starter-kits.js';
 import { PACKAGE_DEFAULTS } from '../profile/package-defaults.js';
@@ -61,6 +61,7 @@ export async function trashProject(p) { p.deletedAt = now(); await db.put('proje
 export async function restoreProject(p) { p.deletedAt = null; await db.put('projects', p); emit('projects'); }
 /** Forget cached projects (after a restore or import replaced them in the database). */
 export function clearProjectCache() { cache.clear(); }
+on('data-replaced', clearProjectCache);
 export async function purgeProject(p) {
   await db.del('projects', p.id); cache.delete(p.id); emit('projects');
   await gcAssets(); // its images go too, unless a snapshot still needs them

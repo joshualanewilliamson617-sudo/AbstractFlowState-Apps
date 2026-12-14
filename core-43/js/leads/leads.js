@@ -15,11 +15,12 @@ import {
   STATUSES, GAPS, SORTS, defaultFilters, filterLeads, sortLeads, townOptions, reminders, planImport, statusLabel, gapsOf, gapById,
   followLabel, followBucket, setStatus, logHistory, todayStr, addDays, isFollowUp, CSV_FIELDS, LANE_CSV, dueCount,
 } from './lead-model.js';
-import { listLeads, getLead, saveLead, deleteLead, restoreLead, purgeLead, researchCsv } from './leads-repo.js';
+import { listLeads, getLead, saveLead, deleteLead, restoreLead, purgeLead, researchCsv, dueNow } from './leads-repo.js';
 import {
   leadRowHtml, remindersHtml, editLeadDialog, importPreviewDialog, startProjectDialog, downloadIcs, googleUrl, scoreBox, contactHtml,
 } from './lead-ui.js';
 import { outreachTemplate, outreachPrompt, OUTREACH_SYSTEM } from './outreach.js';
+import { reviewText } from '../ui/widgets.js';
 
 const PAGE = 50;
 // Filters survive moving between the list and a lead (and a reload, for this tab).
@@ -121,9 +122,10 @@ export async function leadsView(_, { dir, query: q = {} }) {
   list.addEventListener('click', async (e) => {
     const rb = e.target.closest('[data-restore]'), pb = e.target.closest('[data-purge]');
     const l = (rb || pb) && all.find(x => x.id === (rb || pb).dataset[rb ? 'restore' : 'purge']); if (!l) return;
-    if (rb) { await restoreLead(l); toast(`"${l.businessName}" restored`); paint(); }
+    // Redraw the whole page after either, so the status counts and follow-ups stay right.
+    if (rb) { await restoreLead(l); toast(`"${l.businessName}" restored`); leadsView({}, { dir: 'fwd' }); }
     if (pb && await confirmDlg('Delete forever?', `"${l.businessName}" and its notes and history will be removed from this device. A future import could add it back as a new lead.`, 'Delete forever', true)) {
-      await purgeLead(l); all.splice(all.indexOf(l), 1); paint();
+      await purgeLead(l); leadsView({}, { dir: 'fwd' });
     }
   });
   paint();
@@ -131,11 +133,14 @@ export async function leadsView(_, { dir, query: q = {} }) {
 
 /** CSV with the research columns first, then Lane's own columns. */
 export function leadsCsv(leads) {
-  const head = [...CSV_FIELDS.map(([h]) => h), 'project_category', ...LANE_CSV.map(([h]) => h), 'last_status_change'];
+  // Extra columns from your own CSVs go back out too, so nothing you imported is lost.
+  const extras = [...new Set(leads.flatMap(l => Object.keys(l.extra || {})))];
+  const head = [...CSV_FIELDS.map(([h]) => h), 'project_category', ...LANE_CSV.map(([h]) => h), 'last_status_change', ...extras];
   const rows = leads.map(l => {
     const last = [...l.history].reverse().find(h => h.type === 'status');
     return [...CSV_FIELDS.map(([, f]) => l[f] ?? ''), catById(l.categoryId).label,
-      ...LANE_CSV.map(([, f]) => f === 'status' ? statusLabel(l.status) : f === 'inLatestImport' ? (l.inLatestImport === false ? 'no' : 'yes') : l[f] ?? ''), last ? last.at : ''];
+      ...LANE_CSV.map(([, f]) => f === 'status' ? statusLabel(l.status) : f === 'inLatestImport' ? (l.inLatestImport === false ? 'no' : 'yes') : l[f] ?? ''), last ? last.at : '',
+      ...extras.map(k => l.extra?.[k] ?? '')];
   });
   return toCsv([head, ...rows]);
 }
@@ -145,12 +150,29 @@ function exportLeads(leads) {
   toast(`Exported ${leads.length} lead${leads.length === 1 ? '' : 's'}.`);
 }
 
+/** A web link when the address is safe (http/https), plain text otherwise. */
+function linkOrText(url, text, ext = false) {
+  const h = /^https?:\/\//i.test(String(url).trim()) || !/^[a-z][a-z0-9+.-]*:/i.test(String(url).trim()) ? safeHref(url) : '';
+  return h ? `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer">${ext ? icon('external') : ''}${esc(text)}</a>` : esc(url);
+}
+// Typing saves after a short pause. When the phone switches apps, pending saves run right away.
+let typing = [];
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { typing.forEach(d => d.flush()); typing = typing.filter(d => d.el?.isConnected); } });
+addEventListener('pagehide', () => typing.forEach(d => d.flush()));
+function typed(el, save) {
+  const d = debounce(() => save(el.value), 300); d.el = el;
+  el.addEventListener('input', () => d());
+  el.addEventListener('change', () => d.flush());   // leaving the field saves at once
+  typing = typing.filter(x => x.el?.isConnected); typing.push(d);
+}
+
 // ---------- One lead ----------
 export async function leadView({ id }, { dir }) {
   const l = await getLead(id);
   if (!l) { toast('That lead was not found.'); return go('/leads', { replace: true }); }
   setActive('/leads', l.businessName);
-  const project = l.projectId ? await getProject(l.projectId) : null;
+  const projects = (await Promise.all([...new Set([...(l.projectIds || []), ...(l.projectId ? [l.projectId] : [])])].map(getProject))).filter(p => p && !p.deletedAt);
+  const project = projects[projects.length - 1] || null;
   const cat = catById(l.categoryId);
   const [fDate, fTime = ''] = (l.followUpAt || '').split('T');
   const v = mount(`
@@ -170,14 +192,14 @@ export async function leadView({ id }, { dir }) {
           <div class="field"><label for="fn">What to do</label><input class="input" id="fn" value="${esc(l.followUpNote)}" maxlength="300" placeholder="e.g. Call about the demo"></div>
         </div>
         <div class="row" style="margin-top:10px"><span class="lbl">Quick set:</span>${[[0, 'Today'], [1, 'Tomorrow'], [3, 'In 3 days'], [7, 'In a week'], [14, 'In 2 weeks']].map(([n, t]) => `<button class="btn sm" type="button" data-in="${n}">${t}</button>`).join('')}</div>
-        <p class="help dim" id="fth">No time set? Calendar reminders use 9:00 AM.</p>
+        <p class="help dim" id="fth">No time set? Calendar reminders use 9:00 AM. If you move or finish a follow-up you already added to your calendar, delete the old event there.</p>
         <div class="row" data-fu-acts style="margin-top:6px"></div></section>
       <section class="panel s4 layer" aria-labelledby="cth"><span class="br"></span><h2 id="cth">Contact (public)</h2>
         <dl class="kv">
           <dt>Phone</dt><dd>${contactHtml(l)}</dd>
-          ${l.website ? `<dt>Website</dt><dd><a href="${esc(safeHref(l.website))}" target="_blank" rel="noopener noreferrer">${esc(l.website.replace(/^https?:\/\//, ''))}</a></dd>` : ''}
+          ${l.website ? `<dt>Website</dt><dd>${linkOrText(l.website, l.website.replace(/^https?:\/\//, ''))}</dd>` : ''}
           ${l.email ? `<dt>Email</dt><dd><a href="mailto:${esc(l.email)}">${esc(l.email)}</a></dd>` : ''}
-          ${l.sourceUrl ? `<dt>Source</dt><dd><a href="${esc(safeHref(l.sourceUrl))}" target="_blank" rel="noopener noreferrer">${icon('external')}${esc(l.sourceUrl.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</a></dd>` : ''}
+          ${l.sourceUrl ? `<dt>Source</dt><dd>${linkOrText(l.sourceUrl, l.sourceUrl.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48), true)}</dd>` : ''}
           <dt>Website?</dt><dd>${esc(l.hasWebsite || 'not recorded')}</dd>
           <dt>Phones?</dt><dd>${esc(l.mobileFriendly || 'not recorded')}</dd>
           <dt>Chat</dt><dd>${esc(l.hasChat || 'not recorded')}</dd>
@@ -192,7 +214,8 @@ export async function leadView({ id }, { dir }) {
         <div class="field"><label for="ln" class="sr-only">Notes</label><textarea class="textarea" id="ln" rows="6" maxlength="20000" placeholder="What you learned, who you spoke with (their role only), what they need.">${esc(l.notes)}</textarea></div>
         <p class="help dim">Saves as you type.</p></section>
       <section class="panel s4 layer" aria-labelledby="pjh"><span class="br"></span><h2 id="pjh">Project</h2>
-        ${project && !project.deletedAt ? `<p>${esc(project.business.name || project.name)} · edited ${esc(ago(project.updatedAt))}</p><div class="row"><a class="btn silver" href="#/projects/${esc(project.id)}">${icon('folder')}Open project</a><button class="btn sm" type="button" data-start>Start another</button></div>`
+        ${project ? `${projects.length > 1 ? `<ul class="checklist" style="margin-bottom:10px">${projects.slice(0, -1).map(pr => `<li><a href="#/projects/${esc(pr.id)}">${esc(pr.business.name || pr.name)}</a> <small class="dim">edited ${esc(ago(pr.updatedAt))}</small></li>`).join('')}</ul>` : ''}
+          <p>${esc(project.business.name || project.name)} · edited ${esc(ago(project.updatedAt))}</p><div class="row"><a class="btn silver" href="#/projects/${esc(project.id)}">${icon('folder')}Open project</a><button class="btn sm" type="button" data-start>Start another</button></div>`
         : `<p class="dim">Build a concept site for ${esc(l.businessName)} with its public info and the ${esc(cat.label)} starter layout and style kit.</p><button class="btn silver" type="button" data-start>${icon('plus')}Start project from lead</button>`}</section>
       <section class="panel s8 layer" aria-labelledby="oth"><span class="br"></span><header><h2 id="oth">Outreach draft</h2></header>
         <p class="help dim">A first message built from this lead's gaps. Copy it and send it yourself, one at a time. Don't use auto-texting tools for cold messages.</p>
@@ -220,7 +243,7 @@ export async function leadView({ id }, { dir }) {
   };
   fd.addEventListener('change', () => setFollow(fd.value));
   ft.addEventListener('change', () => { if (fd.value) setFollow(fd.value); });
-  fn.addEventListener('input', debounce(() => { l.followUpNote = fn.value.trim(); saveLead(l); }, 300));
+  typed(fn, v => { if (l.followUpNote !== v.trim()) { l.followUpNote = v.trim(); saveLead(l); } });
   $$('[data-in]', v).forEach(b => b.addEventListener('click', () => { fd.value = addDays(todayStr(), +b.dataset.in); setFollow(fd.value); }));
   function paintFollow() {
     const box = $('[data-fu-acts]', v);
@@ -238,15 +261,22 @@ export async function leadView({ id }, { dir }) {
     });
   }
   // Notes
-  $('#ln', v).addEventListener('input', debounce(e => { l.notes = e.target.value; saveLead(l); }, 300));
+  typed($('#ln', v), val => { if (l.notes !== val) { l.notes = val; saveLead(l); } });
   // Outreach
   const od = $('#od', v);
-  od.addEventListener('input', debounce(() => { l.outreach = od.value; saveLead(l); }, 300));
-  const putDraft = (text, src) => { if (od.value.trim() && od.value !== text) logHistory(l, { type: 'draft', note: 'Draft replaced' }); od.value = text; l.outreach = text; saveLead(l); toast(src === 'ai' ? 'Written by Claude. Check every fact before sending.' : 'Draft ready. Edit it to sound like you.'); };
+  typed(od, val => { if (l.outreach !== val) { l.outreach = val; saveLead(l); } });
+  // Every new draft opens in a review box first (edit, then Use this or Discard), so nothing is overwritten silently.
+  const putDraft = async (text, src) => {
+    const kept = await reviewText({ title: 'Outreach draft', text, source: src, rows: 14,
+      help: od.value.trim() ? 'Using this replaces the draft you have now.' : 'Copy it and send it yourself, one at a time.' });
+    if (kept == null) return;
+    if (od.value.trim() && od.value !== kept) logHistory(l, { type: 'draft', note: 'Draft replaced' });
+    od.value = kept; l.outreach = kept; saveLead(l); paintHist();
+  };
   $('[data-draft]', v).addEventListener('click', () => putDraft(outreachTemplate(l, state.profile), 'template'));
   $('[data-draft-ai]', v)?.addEventListener('click', async (e) => {
     const b = e.currentTarget; b.disabled = true;
-    try { putDraft(await busy(ask({ system: OUTREACH_SYSTEM, prompt: outreachPrompt(l, state.profile), maxTokens: 1200 })), 'ai'); }
+    try { await putDraft(await busy(ask({ system: OUTREACH_SYSTEM, prompt: outreachPrompt(l, state.profile), maxTokens: 1200 })), 'ai'); }
     catch (err) { toast(err.message + ' The template version still works.'); }
     finally { b.disabled = false; }
   });
@@ -269,4 +299,4 @@ export async function leadView({ id }, { dir }) {
 }
 
 /** Keep the nav badge in step: overdue + due today. */
-export async function leadBadgeCount() { return dueCount(await listLeads()); }
+export async function leadBadgeCount() { return dueNow(); }

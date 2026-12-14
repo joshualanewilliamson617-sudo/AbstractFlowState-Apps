@@ -4,6 +4,7 @@
 import { state } from '../core/store.js';
 import { catById } from '../core/models.js';
 import { formatPhone, midSentence } from '../core/util.js';
+import { hostAiReady, hostAsk, isArtifact } from '../core/host.js';
 
 let clientPromise = null, clientKey = '';
 async function client() {
@@ -16,10 +17,16 @@ async function client() {
   }
   return clientPromise;
 }
-export const aiAvailable = () => !!state.settings?.deviceAiKey && state.settings?.aiRoute !== 'off';
+// Inside claude.ai the page can't call Anthropic directly, so a saved key is only used outside it.
+const hasKey = () => !!state.settings?.deviceAiKey && !isArtifact();
+/** AI is on when Lane's key is set, or when the claude.ai page can ask Claude (no key needed). */
+export const aiAvailable = () => state.settings?.aiRoute !== 'off' && (hasKey() || hostAiReady());
+/** Which way AI requests go right now: 'device' (Lane's key), 'host' (claude.ai), or '' (templates). */
+export const aiRouteNow = () => state.settings?.aiRoute === 'off' ? '' : hasKey() ? 'device' : hostAiReady() ? 'host' : '';
 
 /** One request to Claude. Returns plain text. */
 export async function ask({ system, prompt, maxTokens = 1500 }) {
+  if (!hasKey() && hostAiReady()) return hostAsk({ system, prompt });
   const c = await client();
   const model = state.settings?.aiModel || 'claude-opus-5-5';
   const req = { model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: prompt }] };

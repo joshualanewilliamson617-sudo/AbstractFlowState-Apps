@@ -123,11 +123,9 @@ export function setPath(o, path, v) {
 }
 
 /** Trigger a file download from a Blob or string. */
+/** Save a file to the device. Goes through the host bridge (claude.ai download prompt, or a normal download). */
 export function download(name, data, type = 'application/octet-stream') {
-  const blob = data instanceof Blob ? data : new Blob([data], { type });
-  const url = URL.createObjectURL(blob); const a = document.createElement('a');
-  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return import('./host.js').then(h => h.saveFile(name, data, type));
 }
 export async function blobToDataURL(blob) {
   if (typeof FileReader !== 'undefined') return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });

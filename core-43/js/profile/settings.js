@@ -1,5 +1,6 @@
 // Settings: look and saving, backups (snapshots, export, import), AI assist key, and the outside
 // services Core 43 will connect to, each with its monthly cost and the free option first.
+import { hostAiReady } from '../core/host.js';
 import { mount, setActive, setTheme } from '../ui/shell.js';
 import { $, $$, bind, toast, confirmDlg, dialog, pickFiles, selectField, switchField } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -119,7 +120,8 @@ async function importBackup() {
 // ---------- AI ----------
 async function ai(body) {
   const s = state.settings;
-  body.innerHTML = `<div class="grid">
+  const host = hostAiReady();
+  body.innerHTML = `${host ? `<p class="note" style="margin-bottom:14px">${icon('spark')} You're using Core 43 on claude.ai, so the AI buttons ask Claude directly. No key needed. Your first AI request asks you to allow it. A key saved below is used instead, if you add one.</p>` : ''}<div class="grid">
     <section class="panel s7"><span class="br"></span><h2>Claude API key (this device only)</h2>
       <div class="note warn">Your key is saved only in this browser on this device. It is never put into a client website, a backup file or an export. Anyone who can use this device and browser could use it, so only add it on your own devices. From Phase 6 the key moves to the Core 43 server and this field is no longer needed.</div>
       <div class="field" style="margin-top:14px"><label for="aikey">API key</label>
@@ -130,7 +132,7 @@ async function ai(body) {
         <button class="btn danger" type="button" data-forget${s.deviceAiKey ? '' : ' disabled'}>${icon('trash')}Remove key</button></div>
       <p class="label" data-status style="margin-top:12px">${s.deviceAiKey ? `Key saved · ends in …${esc(s.deviceAiKey.slice(-4))}` : 'No key saved: AI buttons use the built-in templates.'}</p></section>
     <section class="panel s5"><span class="br"></span><h2>Model</h2><div class="stack" data-form>
-      ${selectField({ label: 'AI assist', path: 'aiRoute', value: s.aiRoute, options: [['device', 'On (uses the key on this device)'], ['off', 'Off (templates only)']] })}
+      ${selectField({ label: 'AI assist', path: 'aiRoute', value: s.aiRoute, options: [['device', host ? 'On (Claude on claude.ai, or your key)' : 'On (uses the key on this device)'], ['off', 'Off (templates only)']] })}
       ${selectField({ label: 'Model', path: 'aiModel', value: s.aiModel, options: [['claude-opus-5-5', 'Claude Opus 5.5 (best writing, default)'], ['claude-sonnet-5-5', 'Claude Sonnet 5.5 (faster, cheaper)'], ['claude-haiku-5-5', 'Claude Haiku 5.5 (cheapest)']] })}
       ${selectField({ label: 'Effort', path: 'aiEffort', value: s.aiEffort, options: [['low', 'Low (fastest)'], ['medium', 'Medium (default)'], ['high', 'High (most careful)']] })}
       <p class="help dim">Every AI result opens in a review box first. Nothing is saved until you accept it.</p></div></section></div>`;
@@ -165,7 +167,7 @@ async function ai(body) {
 function serviceStatus(x) {
   const s = state.settings;
   if (x.doc === 'claude-ai') {
-    if (!s.deviceAiKey) return { label: 'Not set up', cls: '', detail: 'Optional. AI buttons use the built-in templates.' };
+    if (!s.deviceAiKey) return hostAiReady() ? { label: 'Connected', cls: ' on', detail: 'Using Claude on claude.ai. No key needed.' } : { label: 'Not set up', cls: '', detail: 'Optional. AI buttons use the built-in templates.' };
     if (s.aiLastTest && s.aiLastTest.ok === false) return { label: 'Error', cls: ' warn', detail: `The last key test failed (${fmtDate(s.aiLastTest.at)}). Open AI assist and test again.` };
     return { label: 'Connected', cls: ' on', detail: s.aiLastTest?.ok ? `Key saved on this device. Last test passed ${fmtDate(s.aiLastTest.at)}.` : 'Key saved on this device. Not tested yet.' };
   }

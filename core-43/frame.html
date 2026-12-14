@@ -7,6 +7,19 @@
      so site HTML (including custom HTML blocks and imported pages) can never read the app's data. -->
 <meta data-frame http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https:; media-src data: blob: https:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; frame-src https://maps.google.com https://www.google.com https://www.youtube-nocookie.com https://player.vimeo.com; connect-src https:; form-action 'none'; base-uri 'none'">
 <title>Preview</title>
+<style data-frame>
+/* Editor-only helpers. Never part of a published site. */
+.c43-ph,.c43-empty{display:none!important}
+body.c43-editing .c43-ph{display:block!important;opacity:.62;font-style:italic;outline:1px dashed currentColor;outline-offset:4px}
+body.c43-editing span.c43-ph{display:inline!important}
+body.c43-editing .c43-empty{display:block!important}
+.c43-ph.c43-show{display:block!important;opacity:.8;font-style:italic}
+.c43-ph-img{min-height:180px;display:grid!important;place-items:center;border:2px dashed currentColor;border-radius:12px;padding:20px;text-align:center}
+body.c43-editing [data-edit]{cursor:text;outline:1px dashed rgba(127,127,127,.55);outline-offset:3px;border-radius:2px}
+body.c43-editing [data-edit]:hover{outline-color:rgba(127,127,127,.95)}
+body.c43-editing [data-edit]:focus{outline:2px solid #2f7cf6;outline-offset:3px}
+.evs li.past{opacity:.55}
+</style>
 <script data-frame>
     // Respect the device's reduce-motion setting.
     function motion() { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
@@ -25,16 +38,58 @@
     Array.prototype.slice.call(document.body.querySelectorAll('script')).forEach(function (s) {
       var n = document.createElement('script'); n.textContent = s.textContent; s.replaceWith(n);
     });
+    if (editing) makeEditable();
     window.scrollTo(0, y);
   }
+  // ---------- Tap-to-edit text ----------
+  var editing = false, timer = null;
+  function makeEditable() {
+    Array.prototype.slice.call(document.querySelectorAll('[data-edit]')).forEach(function (el) {
+      el.contentEditable = 'plaintext-only';
+      if (el.contentEditable !== 'plaintext-only') { el.contentEditable = 'true'; el.setAttribute('data-plain', ''); }
+      el.spellcheck = true;
+    });
+  }
+  function setEditing(on) {
+    editing = !!on; document.body.classList.toggle('c43-editing', editing);
+    if (editing) makeEditable();
+    else Array.prototype.slice.call(document.querySelectorAll('[data-edit]')).forEach(function (el) { el.removeAttribute('contenteditable'); });
+  }
+  function textOf(el) { return (el.innerText || '').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim(); }
+  function multi(el) { return el.tagName === 'DIV'; }
+  function send(el) { clearTimeout(timer); parent.postMessage({ type: 'edit', key: el.getAttribute('data-edit'), text: textOf(el) }, '*'); }
+  document.addEventListener('focusin', function (e) {
+    var el = e.target.closest && e.target.closest('[data-edit]'); if (!el || !editing) return;
+    if (el.classList.contains('c43-ph')) { el.textContent = ''; el.classList.remove('c43-ph'); el.setAttribute('data-was-ph', ''); }
+    parent.postMessage({ type: 'focus', on: true }, '*');
+  });
+  document.addEventListener('focusout', function (e) {
+    var el = e.target.closest && e.target.closest('[data-edit]'); if (!el || !editing) return;
+    if (!el.hasAttribute('data-was-ph') || textOf(el)) send(el);
+    parent.postMessage({ type: 'focus', on: false }, '*');
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target.closest && e.target.closest('[data-edit]'); if (!el || !editing) return;
+    clearTimeout(timer); timer = setTimeout(function () { send(el); }, 400);
+  });
+  document.addEventListener('keydown', function (e) {
+    var el = e.target.closest && e.target.closest('[data-edit]'); if (!el || !editing) return;
+    if (e.key === 'Escape' || (e.key === 'Enter' && !multi(el))) { e.preventDefault(); el.blur(); }
+  });
+  document.addEventListener('paste', function (e) {
+    var el = e.target.closest && e.target.closest('[data-plain]'); if (!el) return;
+    e.preventDefault(); var t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t);
+  });
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data) return;
     if (e.data.type === 'render') render(e.data.html, e.data.keepScroll);
+    if (e.data.type === 'editMode') setEditing(e.data.on);
     if (e.data.type === 'scrollTo') { var el = document.querySelector(e.data.selector); if (el) el.scrollIntoView({ behavior: motion(), block: 'start' }); }
   });
   // Links leave the preview only on the live site; here they just tell the app.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    if (editing && a.closest('[contenteditable]')) { e.preventDefault(); return; }
     var h = a.getAttribute('href') || '';
     if (h.charAt(0) === '#') { e.preventDefault(); var t = h.length > 1 && document.getElementById(h.slice(1)); if (t) t.scrollIntoView({ behavior: motion() }); else window.scrollTo({ top: 0, behavior: motion() }); return; }
     e.preventDefault(); parent.postMessage({ type: 'link', href: h }, '*');

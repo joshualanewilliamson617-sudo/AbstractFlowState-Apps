@@ -25,8 +25,8 @@ export const gapPills = (l, max = 6) => gapsOf(l).slice(0, max).map(id => `<span
 export function contactHtml(l) {
   const ph = leadPhone(l);
   if (ph) return `<a href="tel:${esc(telHref(ph))}">${icon('phone')}${esc(ph)}</a>`;
-  const u = leadContactUrl(l);
-  if (u) return `<a href="${esc(safeHref(u))}" target="_blank" rel="noopener noreferrer">${icon('external')}Contact page</a>`;
+  const u = safeHref(leadContactUrl(l));
+  if (u) return `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${icon('external')}Contact page</a>`;
   return l.publicPhoneOrContact ? esc(l.publicPhoneOrContact) : '<span class="dim">No public phone recorded</span>';
 }
 
@@ -117,7 +117,7 @@ export async function importPreviewDialog(plan, { fileName = '', source = 'csv' 
       ${u.changes.map(c => `<br><small>${esc(FIELD_LABELS[c.field] || c.field)}: <s>${esc(show(c.from))}</s> → ${esc(show(c.to))}</small>`).join('')}</span></label></li>`).join('')}</ul>` : ''}
     ${n.add ? `<h3>New leads</h3><p class="dim">${plan.add.slice(0, 40).map(f => esc(f.businessName)).join(' · ')}${n.add > 40 ? ` · and ${n.add - 40} more` : ''}</p>` : ''}
     ${n.missing ? `<h3>Not in this file</h3><p class="dim">${plan.missing.slice(0, 30).map(l => esc(l.businessName)).join(' · ')}${n.missing > 30 ? ` · and ${n.missing - 30} more` : ''}</p>
-      ${checkField({ label: 'Mark these "Not in latest import"', path: 'markMissing', checked: true, help: 'They are kept, never deleted. You can filter for them.' })}` : ''}
+      ${checkField({ label: 'Mark these "Not in latest import"', path: 'markMissing', checked: source === 'research' && plan.missing.every(l => l.source === 'research'), help: 'Tick this when the file is a full, newer list. They are kept, never deleted, and you can filter for them.' })}` : ''}
     ${n.skipped ? `<h3>Skipped rows</h3><ul class="imp-list">${plan.skipped.map(s => `<li><small>Row ${s.line}${s.name ? ` (${esc(s.name)})` : ''}: ${esc(s.reason)}</small></li>`).join('')}</ul>` : ''}
     ${n.deleted ? `<p class="help dim">${n.deleted} row${n.deleted === 1 ? ' matches a lead' : 's match leads'} you deleted, so ${n.deleted === 1 ? 'it was' : 'they were'} not added back. Restore from Leads › Deleted if you want ${n.deleted === 1 ? 'it' : 'them'}.</p>` : ''}
     ${plan.headers.unknown.length ? `<p class="help dim">Extra columns kept with each lead: ${plan.headers.unknown.map(esc).join(', ')}.</p>` : ''}
@@ -167,7 +167,8 @@ export async function startProjectDialog(lead) {
   p.notes = [`Started from lead: ${lead.businessName} (${lead.area || 'area not set'}).`, pre.leadInfo.gaps.length && `Gaps: ${pre.leadInfo.gaps.join(', ')}.`,
     lead.scoreReason && `Why: ${lead.scoreReason}`, lead.sourceUrl && `Source: ${lead.sourceUrl}`].filter(Boolean).join('\n');
   saveProject(p);
-  lead.projectId = p.id;
+  lead.projectIds = [...new Set([...(lead.projectIds || []), ...(lead.projectId ? [lead.projectId] : []), p.id])];
+  lead.projectId = p.id;   // the newest one; projectIds keeps them all
   logHistory(lead, { type: 'project', note: `Project started: ${vals.name}` });
   if (vals.demo) setStatus(lead, 'demo', 'Set when the project was started');
   saveLead(lead);

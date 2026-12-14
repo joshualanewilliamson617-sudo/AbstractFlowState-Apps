@@ -1,16 +1,23 @@
 // Leads storage (IndexedDB "leads" store). Views call these; these call db.js.
 // One in-memory copy per lead, so the list, the detail page and the dashboard all edit the same object.
 import * as db from '../core/db.js';
-import { queueSave, emit } from '../core/store.js';
+import { queueSave, emit, on } from '../core/store.js';
 import { now } from '../core/util.js';
 import { snapshot } from '../core/backup.js';
-import { newLead, normalizeLead, logHistory, FIELD_LABELS } from './lead-model.js';
+import { newLead, normalizeLead, logHistory, FIELD_LABELS, dueCount } from './lead-model.js';
 
 const cache = new Map();
+let loaded = false;   // true once every saved lead is in the cache
 const keep = (r) => { if (cache.has(r.id)) return cache.get(r.id); const l = normalizeLead(r); cache.set(l.id, l); return l; };
 
 export async function listLeads({ includeDeleted = false } = {}) {
-  return (await db.all('leads')).map(keep).filter(l => includeDeleted || !l.deletedAt);
+  const all = (await db.all('leads')).map(keep); loaded = true;
+  return all.filter(l => includeDeleted || !l.deletedAt);
+}
+/** Follow-ups due now, counted from memory (no database read while Lane types). */
+export async function dueNow() {
+  if (!loaded) await listLeads();
+  return dueCount([...cache.values()]);
 }
 export async function getLead(id) {
   if (cache.has(id)) return cache.get(id);
@@ -29,14 +36,21 @@ export async function createLead(fields = {}) {
 }
 export async function deleteLead(l) { l.deletedAt = now(); await db.put('leads', l); emit('leads'); }
 export async function restoreLead(l) { l.deletedAt = null; await db.put('leads', l); emit('leads'); }
-export async function purgeLead(l) { await db.del('leads', l.id); cache.delete(l.id); emit('leads'); }
+export async function purgeLead(l) {
+  await db.del('leads', l.id); cache.delete(l.id);
+  // Projects started from it forget the link, so their "Lead" button doesn't point at nothing.
+  const { listProjects, saveProject } = await import('../core/repo.js');
+  for (const p of await listProjects({ includeArchived: true, includeDeleted: true })) if (p.leadId === l.id) { p.leadId = null; if (p.leadInfo) p.leadInfo.leadId = null; saveProject(p); }
+  emit('leads');
+}
 /** Deleted leads are kept 30 days (so a re-import can't bring them back by accident), then removed. */
 export async function purgeOldLeads(days = 30) {
   const cutoff = Date.now() - days * 86400e3;
   for (const l of await listLeads({ includeDeleted: true })) if (l.deletedAt && new Date(l.deletedAt) < cutoff) await purgeLead(l);
 }
 /** Forget cached leads (after a backup restore or import replaced them in the database). */
-export function clearLeadCache() { cache.clear(); }
+export function clearLeadCache() { cache.clear(); loaded = false; }
+on('data-replaced', clearLeadCache);   // a backup restore or import rewrote the database
 
 /** The research leads that ship with the app (core-43/data/spartanburg-leads.csv). */
 export async function researchCsv() {
