@@ -763,6 +763,22 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
 .scard .face .pron{font-family:var(--mono);font-size:13.5px}
 .scard .face p{margin:0;font-size:12.5px;color:var(--mute)}
 .scard .acts{display:flex;gap:8px}.scard .acts .btn{flex:1;min-height:44px}
+.qzscore{margin-left:auto;color:var(--mute)}
+.qzq{display:grid;gap:6px;justify-items:center;text-align:center}
+.qzq h4{margin:0;font-family:var(--display);font-weight:500;font-size:19px;line-height:1.25}
+.qzq p{margin:0;font-size:12.5px;color:var(--mute)}
+.qzq img{max-width:100%;max-height:24vh;max-height:24svh;object-fit:contain;background:#fff;border-radius:6px}
+.qzq .ok{color:#5fd39a}.qzq .no{color:#ff8a7a}
+.qzopts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.qzopts:empty{display:none}
+.qzopts button{min-height:46px;border:1px solid var(--line);background:var(--raise);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;padding:6px 8px;cursor:pointer;line-height:1.2}
+.qzopts button:hover:not(:disabled){border-color:var(--sys)}
+.qzopts button.ok{border-color:#5fd39a;box-shadow:inset 0 0 0 1px #5fd39a;color:#5fd39a;font-weight:600}
+.qzopts button.no{border-color:#ff8a7a;color:#ff8a7a;text-decoration:line-through}
+.qzopts button:disabled{cursor:default;opacity:1}
+.qzopts button.dim{opacity:.5}
+#qzScores table{width:100%;border-collapse:collapse;font-size:13px}#qzScores td,#qzScores th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}#qzScores th{color:var(--mute);font-weight:500}
+@media (max-width:600px){.qzq h4{font-size:16.5px}.qzq img{max-height:16vh;max-height:16svh}.qzopts button{min-height:44px;font-size:13px}}
 @media (max-width:600px){.scard .face img{max-height:22vh;max-height:22svh}.scard{padding:8px 10px 10px;gap:6px}}
 .credlist{display:grid;gap:4px;font-size:11.5px;line-height:1.4;color:var(--mute);max-height:320px;overflow:auto;margin-top:6px}
 .credlist a{color:var(--mute)}
@@ -829,6 +845,7 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
         <div class="row" id="slPick"><label class="sl">System<select id="slSys"></select></label><label class="sl">Area<select id="slReg"></select></label></div>
         <input type="search" id="slQ" placeholder="Search: femur, Latin for thigh, carpal" autocomplete="off" aria-label="Search the Study lab">
         <div class="row"><button class="btn primary" id="slCards">Study cards</button><div class="seg" id="slFront" aria-label="Front of the card"><button data-v="pic" aria-pressed="true">Picture</button><button data-v="body" aria-pressed="false">On the body</button></div></div>
+        <div class="row" id="slTests"><button class="btn" id="slQuiz">Multiple-choice quiz</button><button class="btn" id="slFind">Touch-to-pick test</button></div>
         <p class="note" id="slNote"></p>
         <div class="slist" id="slList"></div>
       </div>
@@ -838,7 +855,7 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
       <div class="seg" id="moreSeg"><button data-v="profile" aria-pressed="true">Profile</button><button data-v="settings" aria-pressed="false">Settings</button></div>
       <div id="profileBox" class="ctl">
         <span class="label">Scores</span>
-        <p class="note">The quizzes are being rebuilt as multiple choice, so there are no scores to show for now. Any scores you saved before are still kept on this device.</p>
+        <div id="qzScores"><p class="note">No quiz scores yet. Open Learn, then Study lab, and try the multiple-choice quiz or the touch-to-pick test.</p></div>
       </div>
       <div id="settingsBox" class="ctrls" hidden>
         <div class="ctl"><span class="label">Appearance</span>
@@ -904,6 +921,12 @@ body.tourbelow .fxcap{top:auto;bottom:30px}   /* phone tour: the caption sits un
       <div class="top"><span id="scPos"></span><button class="closex" id="scX" aria-label="Stop studying">×</button></div>
       <button class="face" id="scFace"></button>
       <div class="acts"><button class="btn" id="scLearn">Still learning</button><button class="btn primary" id="scKnow">Know it</button></div>
+    </div>
+    <div class="scard qzcard" id="qzCard" hidden role="region" aria-label="Quiz">
+      <div class="top"><span id="qzPos"></span><span class="qzscore" id="qzScore"></span><button class="closex" id="qzX">×</button></div>
+      <div class="qzq" id="qzQ" aria-live="polite"></div>
+      <div class="qzopts" id="qzOpts"></div>
+      <div class="acts"><button class="btn" id="qzShow" hidden>Show me where</button><button class="btn primary" id="qzNext" hidden>Next question</button></div>
     </div>
     <button class="sndchip" id="sndChip" hidden>🔊 Tap to turn sound on</button>
     <div class="tlcorner">
@@ -1653,6 +1676,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreferenc
 /* Screen sharpness: phones start at 1.5x (most of the look, far fewer pixels to shade than 3x) and the app
    watches its own speed — if frames get slow it steps the sharpness down, and back up when there is room. */
 const PHONE=matchMedia('(pointer:coarse)').matches;
+var QZ={on:false,kind:'',deck:[],i:0,right:0,tries:0,cur:null,pool:[],done:false,sys:'',gen:0,finished:false};   // the quizzes (set up near the study cards); here so every check of QZ.on works from the start
 const PR={max:Math.min(devicePixelRatio,PHONE?1.5:2),min:Math.min(devicePixelRatio,PHONE?.75:1),cur:0,ema:16,t:0,holdUp:0,last:0};
 PR.cur=PR.max;renderer.setPixelRatio(PR.cur);
 function tunePR(now){const raw=PR.last?Math.min(100,now-PR.last):16;PR.last=now;
@@ -2385,7 +2409,7 @@ function setTheme(t){if(!['light','dim','dark'].includes(t))t='dark';document.do
 {let t='dark';try{t=localStorage.getItem('ca-theme')||'dark';}catch(e){}setTheme(t);}
 $('themeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.v);});
 $('moreSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('moreSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-  $('profileBox').hidden=b.dataset.v!=='profile';$('settingsBox').hidden=b.dataset.v!=='settings';});
+  $('profileBox').hidden=b.dataset.v!=='profile';$('settingsBox').hidden=b.dataset.v!=='settings';if(b.dataset.v==='profile')qzScoresRender();});
 /* Profile: quiz scores are not shown since the quizzes were removed (round 1, Dec 2026). Saved scores (localStorage
    ca-best-<sex>-<system>-<group|part> and ca-best-tour-<pack>) are left in place for the multiple-choice rebuild. */
 /* Moving the body. The lock (top left of the body; on at every start, never remembered) decides what a finger does.
@@ -2566,7 +2590,7 @@ let tween=null;const tmpBox=new THREE.Box3(),tmpB2=new THREE.Box3();
    frames it to that space. The shift eases in and out when a card opens, shrinks or closes. */
 const VOFF={c:0,t:0,x:0,xt:0,u:0,ut:0,l:0,lt:0};   // c/t: height covered at the bottom; x/xt: width taken by the tour panel at the right; u/ut: the monitor at the top (phone: the body shrinks into the space below it); l/lt: the monitor at the left (wide screen: the body moves right)
 function coverNow(){const sr=stage.getBoundingClientRect();if(!sr.height)return 0;let c=0;
-  for(const id of ['stour','lesson','sCard','vlab','swCard']){const el=$(id);if(!el||el.hidden||el.classList.contains('side')||el.classList.contains('below'))continue;const r=el.getBoundingClientRect();if(r.height)c=Math.max(c,sr.bottom-r.top+10);}
+  for(const id of ['stour','lesson','sCard','vlab','swCard','qzCard']){const el=$(id);if(!el||el.hidden||el.classList.contains('side')||el.classList.contains('below'))continue;const r=el.getBoundingClientRect();if(r.height)c=Math.max(c,sr.bottom-r.top+10);}
   return Math.min(c,sr.height*.62);}
 function sideNow(){const el=$('stour');if(el.hidden||!el.classList.contains('side')||el.classList.contains('collapsed'))return 0;const sr=stage.getBoundingClientRect(),r=el.getBoundingClientRect();
   return r.width?Math.min(sr.width*.5,sr.right-r.left+12):0;}
@@ -2654,7 +2678,7 @@ renderer.domElement.addEventListener('pointercancel',()=>{downAt=null;});
 // mouse: a click that did not move opens the part (touch taps are found by the gesture code below)
 renderer.domElement.addEventListener('pointerup',e=>{if(!downAt)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;
   if(moved>5||e.pointerType!=='mouse'||e.button!==0)return;bodyTap(e.clientX,e.clientY);});
-function bodyTap(x,y){if(HL.pick){hlTap(x,y);return;}const lh=labelAt(x,y);if(lh){labelTap(lh);return;}if(zoomTap(x,y))return;zmLblOff();selectPart(pickNear(x,y),false);}
+function bodyTap(x,y){if(HL.pick){hlTap(x,y);return;}if(QZ.on&&QZ.kind==='find'){qzTap(x,y);return;}const lh=labelAt(x,y);if(lh){labelTap(lh);return;}if(zoomTap(x,y))return;zmLblOff();selectPart(pickNear(x,y),false);}
 // a fingertip is wide: a tap just beside a thin bone or vessel still finds it (the nearest hit within about 20 px)
 function pickNear(x,y){let p=pickAt(x,y);for(let r=8;!p&&r<=(PHONE?32:20);r+=12)for(let k=0;k<8&&!p;k++)p=pickAt(x+r*Math.cos(k*Math.PI/4),y+r*Math.sin(k*Math.PI/4));return p;}
 /* Touch gestures on the body (see the lock above). Why the body used to let go mid-drag: the canvas allowed the browser
@@ -4619,7 +4643,7 @@ function labelPass(){
   LBL.items=items;}
 const lblSvg=document.getElementById('lblSvg'),lblBox=document.getElementById('lbls');
 function labelLayout(){
-  const T=LBL.tour,show=(LBL.on||T)&&!SCARD.on&&!LBL.hideAll&&st.ready&&LBL.items.length;lblBox.hidden=lblSvg.style.display=show?'':'none';lblBox.classList.toggle('tour',!!T);lblSvg.classList.toggle('tour',!!T);
+  const T=LBL.tour,show=(LBL.on||T)&&!SCARD.on&&!QZ.on&&!LBL.hideAll&&st.ready&&LBL.items.length;lblBox.hidden=lblSvg.style.display=show?'':'none';lblBox.classList.toggle('tour',!!T);lblSvg.classList.toggle('tour',!!T);
   if(!show){lblBox.innerHTML='';lblSvg.innerHTML='';lblBox._sig='';return;}lblBox.hidden=false;
   const W=stage.clientWidth,H=stage.clientHeight,v=new THREE.Vector3(),Wf=W-Math.round(VOFF.x);   // Wf: the width left free beside the tour panel
   const pts=LBL.items.map(it=>{v.copy(it.w).project(camera);return {it,x:(v.x+1)/2*W,y:(1-v.y)/2*H,z:v.z};}).filter(q=>!EV.noLbl&&(!T||T.has(q.it.p))&&q.z<1&&q.x>-20&&q.x<Wf+20&&q.y>-20&&q.y<H+20);   // a stop with its own labels (the fish) turns the name labels off
@@ -4916,14 +4940,14 @@ const nav={
    picked part. A running tour is left alone: it has its own Back. Home closes everything, ends a lesson or tour (a
    tour keeps its place for Resume) and turns the body to face you. */
 function backTop(){if(!$('imgBox').hidden)return ()=>imgBoxClose();if(HL.pick)return ()=>hlPickEnd(true);if(HL.open)return ()=>hlClose();
-  if(!$('sgBS').hidden)return ()=>bsClose();if(SCARD.on)return ()=>scEnd('');if(SW.on)return ()=>swEnd();if(GUIDE.on)return ()=>tutEnd();return null;}
+  if(!$('sgBS').hidden)return ()=>bsClose();if(QZ.on)return ()=>qzEnd('');if(SCARD.on)return ()=>scEnd('');if(SW.on)return ()=>swEnd();if(GUIDE.on)return ()=>tutEnd();return null;}
 const backMore=()=>HIST.list.length>1;
 const backSel=()=>!!st.sel&&!TR.on&&!L.on;
 function backCan(){return !!backTop()||backMore()||backSel();}
 async function goBack(){const f=backTop();if(f){f();navSync();return;}
   if(backMore()&&await nav.back()){navSync();return;}
   if(backSel()){clearSel();renderCard();}navSync();}
-function goHome(){if(!$('imgBox').hidden)imgBoxClose();if(HL.pick)hlPickEnd(false);hlClose();if(!$('sgBS').hidden)bsClose();if(SCARD.on)scEnd('');if(SW.on)swEnd();if(GUIDE.on)tutEnd();
+function goHome(){if(!$('imgBox').hidden)imgBoxClose();if(HL.pick)hlPickEnd(false);hlClose();if(!$('sgBS').hidden)bsClose();if(QZ.on)qzEnd('');if(SCARD.on)scEnd('');if(SW.on)swEnd();if(GUIDE.on)tutEnd();
   if(L.on)endLesson();if(TR.on)closeSysTour();if(VL.on)vlClose();nav.home();focusSystem();HIST.list.length=0;navMark();navSync();}
 function navSync(){const b=$('mbBack');if(b)try{b.disabled=!backCan();}catch(e){}}
 /* ================================================================ button names (Dec 2026)
@@ -4959,6 +4983,8 @@ const BTN_NAMES={
   scFace:['Turn the card over','Space'],hlX:['Close My health','Esc'],bsClose:['Close the blind spot test','Esc'],
   bsEye:[b=>'Switch the eye you test ('+(b.textContent.trim()||'now: right')+')'],bsFill:[b=>'Show or hide the filled-in spot ('+(b.textContent.trim()||'off')+')'],
   mixDone:['Close the menu and show the chosen systems'],
+  qzX:['Stop the quiz','Esc'],qzNext:[b=>QZ.finished?'Close the quiz':'Go to the next question','Enter'],qzShow:['Show me where the part is'],
+  slQuiz:['Start a multiple-choice quiz on these parts'],slFind:['Start a touch-to-pick test: tap each part named on the body'],
 };
 const BTN_SIGN={'×':'Close','‹':'Go to the previous','›':'Go to the next','▾':'Shrink','☆':'Add to My list','★':'Remove from My list','⤺':'Zoom out'};
 function btnGroup(b){const g=b.closest('.seg,[role="group"],[role="radiogroup"]');if(!g)return '';
@@ -5977,7 +6003,7 @@ const SCARD={on:false,deck:[],flip:false,cur:null,key:''};
 function scBoxes(){try{return JSON.parse(localStorage.getItem('ca-study')||'{}');}catch(e){return {};}}
 function scSave(b){try{localStorage.setItem('ca-study',JSON.stringify(b));}catch(e){}}
 function scKey(it){return st.sex+'|'+(it.x?it.x.r[2]:'')+'|'+it.k;}
-$('slCards').onclick=()=>{if(SW.on)swEnd();if(learnBusy()){toast('Stop the tour or lesson first.');return;}const items=SL.items.filter(it=>it.x);if(!items.length){toast('Pick a system and area with some parts first.');return;}
+$('slCards').onclick=()=>{if(SW.on)swEnd();if(QZ.on)qzEnd('');if(learnBusy()){toast('Stop the tour or lesson first.');return;}const items=SL.items.filter(it=>it.x);if(!items.length){toast('Pick a system and area with some parts first.');return;}
   const B=scBoxes(),deck=items.map((it,i)=>({it,b:B[scKey(it)]||0,i})).sort((a,b)=>a.b-b.b||a.i-b.i).slice(0,40);
   SCARD.deck=deck;SCARD.on=true;SCARD.done=0;SCARD.total=deck.length;closeMenus();if(ZM.lv)zmReset();$('sCard').hidden=false;LBL.dirty=true;
   if(stage.getBoundingClientRect().top<0)stage.scrollIntoView({block:'start'});scShow();};   // the whole body view in sight
@@ -5998,6 +6024,85 @@ function scMark(know){const c=SCARD.deck.shift();if(!c)return;const B=scBoxes(),
   scSave(B);scShow();}
 function scEnd(msg){if(!SCARD.on)return;SCARD.on=false;SCARD.cur=null;$('sCard').hidden=true;clearSel();renderCard();LBL.dirty=true;if(msg)toast(msg);}
 $('scFace').onclick=scFlip;$('scKnow').onclick=()=>scMark(true);$('scLearn').onclick=()=>scMark(false);$('scX').onclick=()=>scEnd('');
+
+/* ---- quizzes (Dec 2026), built from the Study lab's list (the system and area you picked, a search, or My list):
+   Multiple-choice quiz: a part glows on the body (or every other time its picture shows) and you pick its name from four.
+   Touch-to-pick test: the quiz names a part and you tap it on the body. A wrong tap says what you tapped; a second wrong
+   tap shows the right one. Name labels are hidden while a quiz runs. Up to 10 questions. Scores are kept on this device
+   (localStorage ca-quiz) and shown in Profile. */
+function qzShuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function qzName(it){return it.n||cap1(it.k);}
+async function qzPart(x){const sysId=x.r[2];if(!actv().has(sysId)){st.sys=SYS[sysId].i;clearSel();await refresh(false);}
+  const list=await ensure(st.sex,sysId);return list.find(p=>p.name===x.r[0]&&!!p.fill===!!x.fill)||list.find(p=>p.name===x.r[0]);}
+function qzFit(p){const c0=partCentre(p),ctx=bodyParts.filter(q=>q.mesh.visible&&!q.skin&&partCentre(q).distanceTo(c0)<.08);fit(ctx.length>2?ctx:[p]);}
+function qzGlow(p){selectSet([p],{quiet:true,title:'',tag:'',desc:'',src:''});}
+async function qzStart(kind){if(learnBusy()){toast('Stop the tour or lesson first.');return;}if(SW.on)swEnd();if(SCARD.on)scEnd('');
+  let items=(SL.mode==='path'||!SL.items.length?await slItemsNow():SL.items).filter(it=>it.x);
+  const seen=new Set();items=items.filter(it=>!seen.has(it.k)&&seen.add(it.k));
+  if(items.length<2){toast('Pick a system and area with at least 2 parts first.');return;}
+  // wrong answers come from the same list, or from the same system when the list is short
+  const pool=items.slice();if(pool.length<6){const rows=await allRows(st.sex),sys=new Set(items.map(it=>it.x.r[2])),s2=new Set(pool.map(it=>it.k));
+    for(const x of rows){const k=vNorm(x.r[0]);if(sys.has(x.r[2])&&!s2.has(k)){s2.add(k);pool.push({x,k});}}}
+  Object.assign(QZ,{on:true,kind,deck:qzShuffle(items.slice()).slice(0,10),i:0,right:0,tries:0,cur:null,pool,done:false,finished:false,sys:items[0].x.r[2]});
+  closeMenus();if(ZM.lv)zmReset();clearSel();renderCard();$('qzCard').hidden=false;LBL.dirty=true;
+  if(stage.getBoundingClientRect().top<0)stage.scrollIntoView({block:'start'});
+  qzShow();}
+async function qzShow(){const it=QZ.deck[QZ.i];if(!it){qzFinish();return;}QZ.cur=it;QZ.tries=0;QZ.done=false;QZ.p=null;QZ.opts=null;
+  const n=QZ.deck.length,gen=++QZ.gen;$('qzPos').textContent=(QZ.kind==='find'?'Touch-to-pick':'Quiz')+` · ${QZ.i+1} of ${n}`;
+  $('qzScore').textContent=QZ.right+' right';$('qzNext').hidden=true;$('qzShow').hidden=true;$('qzOpts').innerHTML='';
+  if(QZ.kind==='find'){$('qzQ').innerHTML=`<h4>Tap the ${esc(qzName(it))}</h4><p>Turn or zoom the body if you need to, then tap the part itself.</p>`;
+    const p=await qzPart(it.x);if(gen!==QZ.gen)return;if(!p){QZ.i++;return qzShow();}QZ.p=p;if(QZ.i===0)focusSystem();return;}
+  const e=vocFor(it.x.r[0]),pic=QZ.i%2===1&&e&&e.i;   // every other question shows the picture, when the part has one
+  $('qzQ').innerHTML=pic?`<img alt="A picture of the part" src="${vImgUrl(e.i)}"><h4>What is this part?</h4>`:'<h4>What is the glowing part?</h4><p>Turn the body to look.</p>';
+  // three wrong names: up to two of the closest parts (harder to tell apart), then any from the list
+  const c=it.x.r[10],near=QZ.pool.filter(o=>o.k!==it.k).map(o=>[Math.hypot(o.x.r[10][0]-c[0],o.x.r[10][1]-c[1],o.x.r[10][2]-c[2]),o]).sort((a,b)=>a[0]-b[0]);
+  const pick=[],used=new Set([it.k]);for(const [,o] of near.slice(0,6)){if(pick.length>=2)break;if(!used.has(o.k)&&Math.random()<.75){used.add(o.k);pick.push(o);}}
+  for(const o of qzShuffle(QZ.pool.slice())){if(pick.length>=3)break;if(!used.has(o.k)){used.add(o.k);pick.push(o);}}
+  const opts=qzShuffle([it,...pick]);QZ.opts=opts;
+  $('qzOpts').innerHTML=opts.map((o,j)=>`<button data-j="${j}" aria-label="Answer ${j+1}: ${esc(qzName(o))}" title="Answer ${j+1}: ${esc(qzName(o))} (${j+1})">${esc(qzName(o))}</button>`).join('');
+  const p=await qzPart(it.x);if(gen!==QZ.gen)return;QZ.p=p;
+  if(p){qzGlow(p);if(!pic)qzFit(p);}}
+function qzAnswer(j){if(QZ.done||!QZ.opts||!QZ.opts[j])return;const o=QZ.opts[j],ok=o.k===QZ.cur.k;QZ.done=true;if(ok)QZ.right++;
+  $('qzOpts').querySelectorAll('button').forEach((b,i)=>{b.disabled=true;const oi=QZ.opts[i];if(oi.k===QZ.cur.k)b.classList.add('ok');else if(i===j)b.classList.add('no');else b.classList.add('dim');});
+  const e=vocFor(QZ.cur.x.r[0]),root=e&&e.k===QZ.cur.k&&e.r&&!/coming soon/i.test(e.r)?' '+esc(e.r):'';
+  $('qzQ').insertAdjacentHTML('beforeend',`<p class="${ok?'ok':'no'}">${ok?'Right!':'Not quite.'} This is the <b>${esc(qzName(QZ.cur))}</b>.${root}</p>`);
+  $('qzScore').textContent=QZ.right+' right';qzAfter();}
+function qzAfter(){$('qzNext').hidden=false;$('qzNext').textContent=QZ.i+1>=QZ.deck.length?'See my score':'Next question';
+  $('qzShow').hidden=QZ.kind==='find'||!QZ.p;}
+// a tap counts when it lands over the named part, even if another part is in front of it there (the atlas sits behind the teeth)
+function qzOnTarget(x,y){const tg=bodyParts.filter(p=>p.mesh.visible&&vNorm(p.name)===QZ.cur.k);if(!tg.length)return null;const r=renderer.domElement.getBoundingClientRect(),R=PHONE?20:12;
+  for(const [dx,dy] of [[0,0],...[0,1,2,3,4,5,6,7].map(k=>[R*Math.cos(k*Math.PI/4),R*Math.sin(k*Math.PI/4)])]){mouse.set((x+dx-r.left)/r.width*2-1,-(y+dy-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);ray.layers.enableAll();
+    const h=ray.intersectObjects(tg.map(p=>p.mesh),false).find(h=>st.slice==='off'||plane.distanceToPoint(h.point)>=0);if(h)return h.object.userData.part;}return null;}
+function qzTap(x,y){if(QZ.done||!QZ.cur)return;const hit=qzOnTarget(x,y),p=hit||pickNear(x,y);if(!p){toast('That missed the body. Tap the part itself.');return;}
+  const ok=!!hit||vNorm(p.name)===QZ.cur.k;QZ.tries++;
+  if(ok){if(QZ.tries===1)QZ.right++;QZ.done=true;qzGlow(p);
+    $('qzQ').innerHTML=`<h4 class="ok">${QZ.tries===1?'Right!':'Got it.'}</h4><p>That is the <b>${esc(qzName(QZ.cur))}</b>.</p>`;$('qzScore').textContent=QZ.right+' right';qzAfter();return;}
+  const what=esc(cap1(vNorm(p.name)));
+  if(QZ.tries<2){qzGlow(p);$('qzQ').innerHTML=`<h4>Tap the ${esc(qzName(QZ.cur))}</h4><p class="no">That is the ${what}. Try once more.</p>`;return;}
+  QZ.done=true;if(QZ.p){qzGlow(QZ.p);qzFit(QZ.p);}
+  $('qzQ').innerHTML=`<h4>The ${esc(qzName(QZ.cur))} is glowing</h4><p class="no">You tapped the ${what}. Look where it is, then go on.</p>`;qzAfter();}
+function qzShowWhere(){const p=QZ.p;if(!p)return;qzGlow(p);qzFit(p);$('qzShow').hidden=true;}
+function qzNextQ(){if(!QZ.on)return;QZ.i++;if(QZ.kind==='find'){clearSel();renderCard();}qzShow().then(()=>{if(QZ.on&&QZ.kind==='find')focusSystem();});}
+function qzScoresGet(){try{return JSON.parse(localStorage.getItem('ca-quiz')||'[]');}catch(e){return [];}}
+function qzFinish(){const n=QZ.deck.length,r=QZ.right,l=qzScoresGet();
+  l.push({t:Date.now(),kind:QZ.kind,sys:QZ.sys,sex:st.sex,n,r});try{localStorage.setItem('ca-quiz',JSON.stringify(l.slice(-60)));}catch(e){}
+  QZ.cur=null;QZ.done=true;QZ.gen++;clearSel();renderCard();$('qzPos').textContent=(QZ.kind==='find'?'Touch-to-pick':'Quiz')+' · done';$('qzOpts').innerHTML='';$('qzShow').hidden=true;
+  const best=l.filter(s=>s.kind===QZ.kind&&s.sys===QZ.sys).reduce((m,s)=>Math.max(m,s.r/s.n),0);
+  $('qzQ').innerHTML=`<h4>${r} out of ${n}</h4><p>${r===n?'Every one right. ':r>=n*.7?'Well done. ':'Keep going: each try helps it stick. '}Your best on this test for ${esc(SYS[QZ.sys]?SYS[QZ.sys].name:'this system')} is ${Math.round(best*100)}%. Scores are in Profile.</p>`;
+  QZ.finished=true;$('qzNext').hidden=false;$('qzNext').textContent='Close the quiz';}
+function qzEnd(msg){if(!QZ.on)return;QZ.on=false;QZ.gen++;QZ.cur=null;QZ.finished=false;$('qzCard').hidden=true;clearSel();renderCard();LBL.dirty=true;if(msg)toast(msg);}
+function qzScoresRender(){const l=qzScoresGet(),box=$('qzScores');if(!box)return;
+  if(!l.length){box.innerHTML='<p class="note">No quiz scores yet. Open Learn, then Study lab, and try the multiple-choice quiz or the touch-to-pick test.</p>';return;}
+  const fmt=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  box.innerHTML='<table><thead><tr><th>Date</th><th>Test</th><th>System</th><th>Score</th></tr></thead><tbody>'+l.slice(-12).reverse().map(s=>`<tr><td>${fmt(s.t)}</td><td>${s.kind==='find'?'Touch-to-pick':'Multiple choice'}</td><td>${esc(SYS[s.sys]?SYS[s.sys].name:String(s.sys))}</td><td>${s.r} / ${s.n}</td></tr>`).join('')+'</tbody></table><p class="note">Kept on this device. The last 12 are shown.</p>';}
+$('slQuiz').onclick=()=>qzStart('mc');$('slFind').onclick=()=>qzStart('find');
+$('qzOpts').addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(b)qzAnswer(+b.dataset.j);});
+$('qzNext').onclick=()=>{if(QZ.finished)qzEnd('');else qzNextQ();};$('qzShow').onclick=qzShowWhere;$('qzX').onclick=()=>qzEnd('');
+addEventListener('keydown',e=>{if(!QZ.on||openMenu||e.target.closest&&e.target.closest('input,select,textarea'))return;
+  if(e.key==='Escape'){e.stopImmediatePropagation();qzEnd('');}
+  else if(/^[1-4]$/.test(e.key)&&QZ.kind==='mc'&&!QZ.done){e.preventDefault();qzAnswer(+e.key-1);}
+  else if(e.key==='Enter'&&!$('qzNext').hidden&&(e.target===document.body||e.target===$('qzNext'))){e.preventDefault();$('qzNext').click();}},true);
+
 addEventListener('keydown',e=>{if(!SCARD.on||openMenu||e.target.closest&&e.target.closest('input,select,textarea'))return;
   if(e.key==='Escape'){e.stopImmediatePropagation();scEnd('');}else if(e.key===' '&&e.target===document.body){e.preventDefault();scFlip();}},true);
 
@@ -6332,7 +6437,7 @@ function hlSaveForm(){const f=hlRead();if(!f.place&&!f.what&&!f.kind.length){hlM
 function hlDelete(id){HL.list=HL.list.filter(e=>e.id!==id);hlStore();HL.form=null;hlView('log');hlMsg('Deleted.');}
 
 /* ---- marking a spot: the panel steps aside and the next tap on the body is the spot */
-function hlStopOthers(){closeMenus();if(tabOpen)closeTab();if(SW.on)swEnd('keep');if(SCARD.on)scEnd('');endLesson('keep');if(TR.on)pauseTour();if(VL.on)vlClose();if(GUIDE.on)tutEnd();}   // a tour pauses (as other menus do) and keeps its place
+function hlStopOthers(){closeMenus();if(tabOpen)closeTab();if(SW.on)swEnd('keep');if(SCARD.on)scEnd('');if(QZ.on)qzEnd('');endLesson('keep');if(TR.on)pauseTour();if(VL.on)vlClose();if(GUIDE.on)tutEnd();}   // a tour pauses (as other menus do) and keeps its place
 function hlPickStart(){if(HL.view==='form')hlRead();else HL.form=null;HL.pick=true;hlStopOthers();hlHide();
   hlChipShow('pick');stage.scrollIntoView({block:'nearest'});}
 function hlPickEnd(reopen){HL.pick=false;hlChipShow(null);if(reopen){if(HL.form)hlOpen('formkeep');else hlOpen('log');}}
@@ -6367,7 +6472,7 @@ function hlPinsBuild(){const box=hlPinsEl();box.textContent='';for(const e of HL
   hlPinsBuild.n=HL.list.length;hlPinsBuild.sig=JSON.stringify(HL.list.map(e=>[e.id,e.pt,e.resolved,hlNow(e),e.place]));}
 const hlV=new V3(),hlN=new V3(),hlC=new V3();
 function hlPinsFrame(){requestAnimationFrame(hlPinsFrame);const box=hlPinsEl();if(!box)return;
-  const show=(HL.pins||HL.pick)&&!st.paused&&!tabOpen&&!TR.on&&!L.on&&!VL.on&&!SW.on&&!GUIDE.on&&!MO.on&&!EV.key&&!(HL.open&&!TOUR_SIDE.matches);
+  const show=(HL.pins||HL.pick)&&!st.paused&&!tabOpen&&!TR.on&&!L.on&&!VL.on&&!SW.on&&!QZ.on&&!SCARD.on&&!GUIDE.on&&!MO.on&&!EV.key&&!(HL.open&&!TOUR_SIDE.matches);
   if(!show){if(!box.hidden)box.hidden=true;return;}
   const sig=JSON.stringify(HL.list.map(e=>[e.id,e.pt,e.resolved,hlNow(e),e.place]));if(sig!==hlPinsBuild.sig)hlPinsBuild();
   if(!box.childElementCount){if(!box.hidden)box.hidden=true;return;}if(box.hidden)box.hidden=false;
