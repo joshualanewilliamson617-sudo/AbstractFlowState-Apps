@@ -929,6 +929,75 @@ Owner's list: 1 merge My health, keeping tour places; 2 Home and Back buttons; 3
 - **Scores**: saved on this device (`localStorage ca-quiz`, last 60) and shown in ⋮ → Profile as a table of the last 12 (date, test, system, score). The old "quizzes are being rebuilt" note is gone. The end screen gives the score and your best on that test for that system.
 - Tested at 1280×800 and 390×844: four different names, right and wrong answers marked, a picture question, 10 questions to the end, score saved and shown in Profile; touch-to-pick right first tap, a miss off the body ignored, two wrong taps then the right part glows; Back ends a quiz. No errors.
 
+### Round 4 (done): more anatomy and a real inner ear
+- **Vocabulary:** 59 new full entries and 18 existing entries widened so they cover more of the parts' names.
+  - Vessels: internal carotid and vertebral arteries, ophthalmic vessels, the thyrocervical and costocervical trunks, internal thoracic, epigastric, intercostal, lumbar and sacral, phrenic and suprarenal, hepatic arteries, gastric and gastro-omental, pancreaticoduodenal, ileocolic, colic, sigmoid and rectal, testicular, uterine and penile vessels, internal iliac branches, bronchial and esophageal arteries, thoraco-acromial, scapular and circumflex, popliteal, genicular, the elbow's collateral and recurrent arteries, circumflex femoral and perforating, lower leg and foot veins, foot arteries, dorsal digital vessels, the hand's digital arteries and veins, median cubital vein, deep arm veins, subclavian vein, pulmonary segmental vessels, myocardium, scleral venous sinus.
+  - Brain and nerves (including the female body's brain areas): cauda equina, sympathetic trunk, olfactory bulb, insula, operculum, transverse temporal gyrus, habenula, subthalamic nucleus, septal nuclei, dura mater, optic chiasm.
+  - Other: check ligaments, long plantar ligament, bone tissue, enthesis, perichondrium; and the inner ear: cochlea, semicircular canals, vestibule, auditory ossicles (malleus, incus, stapes), tympanic membrane.
+  - Coverage check: every part of both bodies now has an entry (male 2234 of 2234, female 1960 of 1960).
+- **Pictures:** 48 new pictures (Wikimedia Commons, public domain or CC; drawings and diagrams only, checked by eye on contact sheets). They are listed below and in Settings › About › Picture credits.
+- **Drawn nerves in the Study lab:** the 68 drawn nerves (median, ulnar, sciatic and the others) are now in the Study lab's nervous system list, with cards and vocabulary (`drawnNerves(...,'rows')` returns each nerve's centre; `allRows` adds them).
+- **Inner ear in both bodies** (`ieGeo`, `innerEars`, just after the eyeballs): a life-size modelled cochlea (2.6 turns, narrowing to the tip), vestibule, the three semicircular canals at right angles with their ampullae, malleus, incus, stapes (footplate in the oval window) and the eardrum (a shallow cone tilted out, down and forward). Left and right, about 3 cm in from the ear canal opening, in the nervous system. Each is a tappable part with its own card ("Left cochlea", "Right stapes" and so on), and they are in the Study lab list and the quizzes.
+- **The hearing lesson uses the real ear:** its enlarged model is now the same inner ear shapes at three times life size, with the eardrum at the end of the canal; the body's own right inner ear hides while the lesson runs. The lesson's ear sits a little further out from the head (17 cm) so the pulled-apart parts don't overlap it.
+- **More detailed outer ear** in the lesson (item 6): helix (the rolled rim), its crus, the antihelix and its upper branch, the concha bowl, tragus, antitragus and the lobule, on a backing shaped like the ear's outline.
+- Tested at 1280×800 and 390×844: all 14 inner ear parts load on both bodies, the names find their vocabulary, the lesson steps through with the new ear, no errors.
+- Known, older than this round: during a lesson the camera frames the ear model in the space above the lesson card, so on a short screen it looks small. Folding the card (▾) gives a bigger view.
+
+New picture credits, round 4 (assets/img, WebP, resized only; 128 px thumbnails in assets/img/t/)
+| File | Used for | Author | Licence | Source |
+|---|---|---|---|---|
+| Gray513.webp | internal carotid artery | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray513.png |
+| Vertebral_artery.webp | vertebral artery | Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Vertebral_artery.png |
+| Gray514.webp | ophthalmic vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray514.png |
+| Thyrocervical_trunk.webp | thyrocervical trunk | Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Thyrocervical_trunk.png |
+| Costocervical_trunk_with_branches.webp | costocervical trunk | Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Costocervical_trunk_with_branches.png |
+| Gray522.webp | internal thoracic vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray522.png |
+| Gray547.webp | epigastric vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray547.png |
+| Gray530.webp | intercostal vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray530.png |
+| Gray585.webp | lumbar and sacral vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray585.png |
+| Gray531.webp | phrenic and suprarenal vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray531.png |
+| Common_and_proper_hepatic_artery.webp | right and left hepatic arteries | Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Common_and_proper_hepatic_artery.png |
+| Gray533.webp | gastric and gastro-omental vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray533.png |
+| Gray534.webp | pancreaticoduodenal vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray534.png |
+| Gray536.webp | ileocolic vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray536.png |
+| Gray534.webp | colic vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray534.png |
+| Gray538.webp | sigmoid and rectal vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray538.png |
+| Gray590.webp | testicular vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray590.png |
+| Gray589.webp | uterine vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray589.png |
+| Gray1158.webp | penile vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray1158.png |
+| Internal_iliac_branches.webp | internal iliac branches | Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Internal_iliac_branches.PNG |
+| Axillary_branches.webp | thoraco-acromial artery | Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Axillary_branches.PNG |
+| Gray524.webp | scapular and circumflex vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray524.png |
+| Gray609.webp | popliteal vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray609.png |
+| Gray552.webp | genicular vessels | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray552.png |
+| Circumflex_femoral_arteries.webp | circumflex femoral and perforating vessels | Mikael Häggström | Public domain | https://commons.wikimedia.org/wiki/File:Circumflex_femoral_arteries.png |
+| 2136ab_Lower_Limb_Veins_Anterior_Posterior.webp | veins of the lower leg and foot | OpenStax College | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:2136ab_Lower_Limb_Veins_Anterior_Posterior.jpg |
+| Gray555.webp | arteries of the foot | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray555.png |
+| Gray528.webp | digital arteries of the hand | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray528.png |
+| Gray573.webp | veins of the hand | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray573.png |
+| Gray574.webp | median cubital vein | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray574.png |
+| Gray575.webp | deep veins of the arm | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray575.png |
+| 2134_Thoracic_Upper_Limb_Veins.webp | subclavian vein | OpenStax College | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:2134_Thoracic_Upper_Limb_Veins.jpg |
+| Blausen_0390_EyeAnatomy_Sectional.webp | scleral venous sinus | BruceBlaus | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0390_EyeAnatomy_Sectional.png |
+| Gray772.webp | olfactory bulb | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray772.png |
+| Sobo_1909_633.webp | insula | Dr. Johannes Sobotta | Public domain | https://commons.wikimedia.org/wiki/File:Sobo_1909_633.png |
+| Operculum.webp | operculum | User:Uwe Gille | Public domain | https://commons.wikimedia.org/wiki/File:Operculum.png |
+| Gray730.webp | transverse temporal gyrus | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray730.png |
+| Epithalamus.webp | habenula | The original uploader was Mikael Häggström at English Wikipedia | Public domain | https://commons.wikimedia.org/wiki/File:Epithalamus.png |
+| DA_loops_in_PD.webp | subthalamic nucleus | DA-loops_in_PD.jpg: Chris 73
+derivative work: Malyszkz | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:DA-loops_in_PD.svg |
+| Gray727.webp | septal nuclei | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray727.png |
+| Meninges_en.webp | dura mater | SVG by Mysid, original by SEER Development Team [1], Jmarchn | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Meninges-en.svg |
+| Gray773.webp | optic chiasm | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray773.png |
+| Gray890.webp | check ligaments | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray890.png |
+| Gray358.webp | long plantar ligament | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray358.png |
+| Gray73.webp | bone tissue | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray73.png |
+| Gray928.webp | cochlea | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray928.png |
+| Gray920.webp | semicircular canals | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray920.png |
+| Gray920.webp | vestibule | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray920.png |
+| Gray919.webp | auditory ossicles | Henry Vandyke Carter | Public domain | https://commons.wikimedia.org/wiki/File:Gray919.png |
+| Blausen_0329_EarAnatomy_InternalEar.webp | tympanic membrane | BruceBlaus | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blausen_0329_EarAnatomy_InternalEar.png |
+
 ### My health (built 2026-12-13 in the claude.ai artifact, merged 2026-12-14): a private symptom log on the body, and a care guide
 Owner's ask (voice, Dec 13): a place to document your own physical health, and basic care for what you don't need a doctor for, unless it gets worse.
 - **Button:** a clipboard in the stage bar (`#hBtn`, beside the heart and the lock). It opens **My health** (`#hlth`): a drawer on the right at 760 px and wider (the body stays in view), a full screen below that. Always at its top: 911, 988 and Poison Help (1-800-222-1222), as `tel:` links. Esc closes a form or the list, then the panel.
