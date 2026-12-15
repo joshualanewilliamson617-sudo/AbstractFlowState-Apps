@@ -1069,7 +1069,15 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - Put it in order: 4 decks (pregnancy, the growing mind, steps of an operation, cardinal movements of labor); Kid 5 cards no timer, Adult up to 8 cards with 60 s. 10 a card in place, 5 a card in the longest run, time bonus.
   - Zip the tube: 3D neural plate in 12 parts; swipe from the neck outward, the head end closes before the tail end (research file: folds meet ~day 22, head neuropore days 24-26, tail 26-28). "Play with buttons instead" for keyboard and screen readers.
   - The tube hit boxes need userData.pick or KIT.stage pick ignores them.
-- Next: the Surgery Game (plan Part 4), named by the SURGERY_GAME_NAME constant in games.js.
+- Surgery Game, first part (2026-12-15, plan round J), in games.js; rename it with SURGERY_GAME_NAME at the top of games.js.
+  - 3D operating room built in code: tiled floor, walls, table and leg drape, two-head surgical light, IV pole (bag, drip chamber with falling drops, tubing to the right forearm), anaesthesia cart, a vital-signs monitor (canvas texture), and a tool tray with 9 tappable tools.
+  - The patient is the app's real male or female body (C.ensure), lying face up; pick Skin only, Skeleton, Organs, Nervous system, Blood vessels, Muscles or All (under see-through skin). Sites (arm, thigh, belly) snap to the real skin points (sgSite), so they fit both bodies.
+  - Cases: Full operation (10 steps: scrub, gloves, wristband with two identifiers, anesthesia and monitor, paint the skin, time-out and scalpel along a guide line, retractor, the procedure (pick the right tool), stitches in order, recovery); Medicine injection (route, right syringe, site, needle angle dial, slow push); IV saline (tourniquet, find a straight vein, low angle, stop at the flash, 0.9% saline bag, drip rate).
+  - Mistakes: buzz, red flash, scene shake, vibration, monitor heart rate up and a warning beep. Steady-hand meter on the cut, time bonus in Adult mode. Every 2D close-up has a button way to play too.
+  - Sources (all marked "From outside the research file"): StatPearls hand hygiene NBK470254, surgical errors NBK592394, IM injection NBK556121, peripheral line NBK539795, normal saline NBK545210; MedlinePlus IM 000935 and SQ 000430; OpenStax Clinical Nursing Skills 12.5; Merck Manual peripheral IV; American College of Surgeons instrument guide. The stethoscope card has no fetched source and is marked Unverified.
+  - New badge kind "game" (Game only) in index.html KB, for made-up medicines, game units and monitor numbers.
+  - The laptop ran out of memory during testing (3.7 GB total); headless Edge was closed. Not yet checked by eye: where the site ring sits on the female body after the skin snapping.
+- Next: Surgery Game levels (plan round K): bones, organs, nerves, vessels.
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).
