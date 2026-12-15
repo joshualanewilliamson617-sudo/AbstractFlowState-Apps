@@ -1058,7 +1058,9 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - Source: StatPearls NBK544290 (Normal Labor), marked outside. The plan also named OpenStax 28.5, but its page address returned 404, so only StatPearls is cited.
 - Round I done (2026-12-15): "Birth to old age" tab with four modes: Babies and children (mini-puberty and adrenarche timeline), Puberty (age slider 8-18, paired girl/boy milestone cards with rough Tanner stage, growth-speed chart, testis-volume table, voice-box drawing at birth vs adult, menarche trend, breast-tissue note), Adults compared (seven cards, Averages/Overlap toggle; overlap curves have a "model" badge), Aging (estradiol and testosterone chart 20-80).
   - Differs from the plan: puberty uses paired cards, not paired 3D figures, because the research gives no heights by age to scale figures honestly. Vocal-fold length is shown at birth and adult only (no in-between values in the sources).
-- Next: Round J (games.js: family games).
+- Biology link done (plan 2.8): Pregnancy stops and the Birth tab show "Open the matching lesson" buttons that open biology-and-dna.html#l-3-1 ... #l-3-9 in a new tab (lessons 3.1-3.9 exist; checked that #l-3-3 opens Implantation).
+- Round letters: my commits used E-I for the plan's rounds E-G (pregnancy; sex development; DSD; birth; birth to old age). Still to do from the plan: Tests (Part 3), Family Games frame + Put it in order + Zip the tube, the Surgery Game, then the full test and polish pass.
+- Next: Tests for the new sections (plan Part 3).
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).

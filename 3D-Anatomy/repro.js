@@ -123,6 +123,9 @@ const PSTOPS=[
  {id:'g36',t:'Week 36',d:238,g:36,sc:'baby',src:'mp',txt:'About 2.5 kg. The baby keeps gaining weight but will not get much longer, and the head usually settles into position for birth (Merck).'},
  {id:'g40',t:'Week 40: full term',d:266,g:40,sc:'baby',src:'os',txt:'Just before birth the baby is 35.5–40.5 cm from crown to rump and weighs about 2.5–4 kg; at birth, about 51 cm long head to toe. Most lanugo is gone. A normal pregnancy lasts 37 to 42 weeks (MedlinePlus).'}];
 const SRC={res:RES,mp:OUT.mp,mk:OUT.mk,os:OUT.os};
+// matching lessons in the Biology and DNA app (lessons 3.1-3.9), opened in a new tab
+const BIO={fert:'3.1',cleave:'3.2',blast:'3.2',implant:'3.3',gastru:'3.4',tube:'3.5',g6:'3.7',g10:'3.6',g18:'3.8',g40:'3.7'},BIOT={'3.1':'Fertilization','3.2':'Cleavage and blastocyst','3.3':'Implantation','3.4':'Gastrulation and the germ layers','3.5':'Neurulation','3.6':'Embryonic vs. fetal period','3.7':'Timeline (gestational weeks)','3.8':'Placenta','3.9':'Birth basics'};
+const bioLink=n=>n?`<p><a class="btn bioLink" href="../biology-and-dna.html#l-${n.replace('.','-')}" target="_blank" rel="noopener">Open the matching lesson: ${esc(n+' '+BIOT[n])} (Biology and DNA, new tab)</a></p>`:'';
 function prLbl(sc,t,p,c,size=.07){const l=K.label(t,{size,color:'#f2f5f3',border:c,fs:30});l.position.copy(VV(p));l.userData={want:false};sc.g.add(l);sc.lbls.push(l);return l;}
 const PSC={};
 PSC.fert=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,.4,3.8],[0,0,0]],loop:7};const egg=new THREE.Mesh(new THREE.SphereGeometry(.55,40,28),kmat('#f6e7c8',{roughness:.7}));sc.g.add(egg);
@@ -213,7 +216,7 @@ async function prGo(i,quiet){PR.i=clamp(i,0,PSTOPS.length-1);const S=PSTOPS[PR.i
   $q(root,'.prInfo').innerHTML=`<span class="ktag">Stop ${PR.i+1} of ${PSTOPS.length}</span><h4>${esc(S.t)}</h4>${S.clk?S.clk():clkD(S.d)}
     <p>${esc(S.txt)} ${S.badge?B(S.badge[0],S.badge[1]):''} ${S.badge2?B(S.badge2[0],S.badge2[1]):''}</p>${S.extra?S.extra():''}
     ${S.g?`<p class="prNew"><b>About this size:</b> ${esc(fmtCm(sz))} from crown to rump${S.g===40?' (about 51 cm head to toe at birth)':''}. ${B(S.g===6||S.g===10||S.g===14||S.g===32||S.g===40?'out':'est',S.g===6||S.g===10||S.g===14||S.g===32||S.g===40?OUT.os+' '+OUT.crl:'Drawn between the measured weeks (OpenStax and NCBI); not a measurement for this exact week.')}</p>`:''}
-    ${hr?`<p class="prNew"><b>Baby's heart rate:</b> about ${Math.round(hr)} beats a minute ${B('out',OUT.hr)}</p>`:''}<p class="prMom"></p>
+    ${hr?`<p class="prNew"><b>Baby's heart rate:</b> about ${Math.round(hr)} beats a minute ${B('out',OUT.hr)}</p>`:''}<p class="prMom"></p>${bioLink(BIO[S.id])}
     <p class="ksrc">${esc(SRC[S.src]||'')}${S.src!=='res'?' '+B('out','This stop\'s facts come from outside the research file.'):''}</p>`;
   $q(root,'.prPrev').disabled=PR.i===0;$q(root,'.prNext').disabled=PR.i===PSTOPS.length-1;if(PR.body)momSet(Math.max(gw,4));if(!quiet)K.snd.play('tap');}
 const VIEWS=[];
@@ -548,7 +551,7 @@ function biSet(){const L=MOM.last,cv=MOM.cerv,k=BI.k,st=BI.st;const s=BI.bs;
     else el.innerHTML=`<b>${k<.1?'The baby is born':k<.45?'The placenta separates':k<.9?'The placenta is delivered':'The uterus contracts and shrinks'}</b> · usually 5–30 minutes after the birth`;}
   const r2=$q(BI.root,'.biRange');if(r2&&BI.play)r2.value=Math.round(k*100);}
 function biStage(st){BI.st=st;BI.k=0;BI.t=0;BI.play=true;const S=BST[st];segSet(BI.root,'bist',String(st));
-  $q(BI.root,'.biInfo').innerHTML=`<h4>${esc(S.t)}</h4><p>${esc(S.txt)} ${B('out',BSRC)}</p>${st===1?`<ol class="biMv">${BMOV.map(m=>`<li>${esc(m[0])}</li>`).join('')}</ol>`:''}<p class="biNow" aria-live="polite"></p><p class="ksrc">${esc(BSRC)}</p>`;
+  $q(BI.root,'.biInfo').innerHTML=`<h4>${esc(S.t)}</h4><p>${esc(S.txt)} ${B('out',BSRC)}</p>${st===1?`<ol class="biMv">${BMOV.map(m=>`<li>${esc(m[0])}</li>`).join('')}</ol>`:''}<p class="biNow" aria-live="polite"></p>${bioLink('3.9')}<p class="ksrc">${esc(BSRC)}</p>`;
   $q(BI.root,'.biPlay').textContent='Pause';const cv=MOM.cerv,t=cv.clone().add(new V3(0,[.07,.0,.13][st],[.02,.06,.02][st]));BI.s.fly(t.clone().add([new V3(.5,.08,.42),new V3(.7,.1,.55),new V3(.62,.12,.55)][st]),t,.8);biSet();}
 VIEWS.push({id:'birth',t:'Birth',
  build(el){BI.root=el;el.innerHTML=`<p class="kintro">The three stages of labor, in the see-through body from the Pregnancy view at week 40. Clinical and schematic: the baby, uterus and placenta are built by the app.</p>
