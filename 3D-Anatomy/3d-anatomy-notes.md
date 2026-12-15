@@ -1064,7 +1064,12 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - Multiple choice (8 questions drawn from each section's own data and its vocabulary), Put in order (drag, touch, or keyboard: Space to pick up, arrows to move), Touch-to-pick (a sticky question bar; the test switches to the right view and sets it up).
   - A "What you missed" list after every test. Scores go to ca-quiz with sys "k-mind" / "k-repro" (not "repro", which is the body's Reproductive system) and kind kmc / korder / kfind; Profile shows them.
   - Touch-to-pick targets: mind lobes (peeled to the lobes), deep parts (peeled and halves opened), cranial nerves, spinal segments; Mullerian/Wolffian ducts, gonad, sinus, prostate buds, forming uterus, placenta, cord, sac. Checked by tapping a grid over the stage until each was found. The amygdala could not be reached by tapping, so it is not asked. Tapping a part in Pregnancy or sex development outside a test now shows its name.
-- Next: Family Games (plan Part 4): games.js frame, Put it in order, Zip the tube, then the Surgery Game.
+- Family Games, first round (2026-12-15): new file 3D-Anatomy/games.js (data-soon removed from its pack tag in index.html).
+  - Shared frame: 1-4 players with names and colours, a turn banner with scores, Kid / Adult switch, 1-3 turns each, a winner screen with confetti, high scores per game and mode (localStorage ca-games-hs), Help, sound and vibration through the sound button.
+  - Put it in order: 4 decks (pregnancy, the growing mind, steps of an operation, cardinal movements of labor); Kid 5 cards no timer, Adult up to 8 cards with 60 s. 10 a card in place, 5 a card in the longest run, time bonus.
+  - Zip the tube: 3D neural plate in 12 parts; swipe from the neck outward, the head end closes before the tail end (research file: folds meet ~day 22, head neuropore days 24-26, tail 26-28). "Play with buttons instead" for keyboard and screen readers.
+  - The tube hit boxes need userData.pick or KIT.stage pick ignores them.
+- Next: the Surgery Game (plan Part 4), named by the SURGERY_GAME_NAME constant in games.js.
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).
