@@ -142,7 +142,7 @@ const TOOLS=[
 const TOOL=id=>TOOLS.find(t=>t.id===id);
 const MEDS=['Zentrocil','Bloomaxin','Calvorin','Tumbrelle','Quorvex'];  // made-up names, never real medicines
 const NAMES=['Sam Rivera','Alex Chen','Jordan Patel','Riley Okafor','Casey Novak','Morgan Ito'];
-const SG={s:null,world:null,pat:null,patKey:'',sex:'male',layer:'skin',mode:null,steps:[],i:0,pts:0,mist:0,t0:0,hr:76,hrT:76,spo2:98,bp:[118,76],mon:false,asleep:false,shake:0,steady:[],tools:new Map(),drip:0,drops:[],marker:null,box:null,cd:null,cm:null,cu:null,timers:[]};
+const SG={s:null,world:null,pat:null,patKey:'',sex:'male',layer:'skin',userLayer:'skin',mode:null,steps:[],i:0,pts:0,mist:0,t0:0,hr:76,hrT:76,spo2:98,bp:[118,76],mon:false,asleep:false,shake:0,steady:[],tools:new Map(),drip:0,drops:[],marker:null,box:null,cd:null,cm:null,cu:null,timers:[]};
 const KID=()=>GF.mode==='kid';
 const SGM=n=>n*(KID()?1:1);
 function sgP(x,y,z){const h=SG.box?SG.box.max.y:1.72,k=h/1.72;return new V3(x*k,y*k,z*k);}
@@ -154,7 +154,11 @@ const SNAP={cut:{x:[-.11,-.03]},belly:{x:[.04,.12]},deltoid:{x:[-1,-.13],lat:1},
 function sgSite(site){const p=SITES[site](),o=SNAP[site],S=SG.skinPts;if(!o||!S||!S.length)return p;const k=SG.box.max.y/1.72;let L=S.filter(q=>Math.abs(q.y-p.y)<.03*k&&q.x>=o.x[0]*k&&q.x<=o.x[1]*k);if(!L.length)return p;
   if(o.lat){const mx=Math.min(...L.map(q=>q.x));L=L.filter(q=>q.x<mx+.07*k);}const cx=L.reduce((a,q)=>a+q.x,0)/L.length,band=L.filter(q=>Math.abs(q.x-(o.lat?cx:p.x))<.03*k);const B2=band.length?band:L;
   const z=o.back?Math.min(...B2.map(q=>q.z)):Math.max(...B2.map(q=>q.z));return new V3(o.lat?cx:p.x,p.y,z);}
-function sgLook(site,d){const t=sgWorld(sgSite(site));SG.s.fly(t.clone().add(new V3(.25*(d||1),.42*(d||1),.18*(d||1))),t,1.1);sgMark(t);}
+// camera moves for the Surgery Game: a new move cancels one still running
+function sgFly(pos,target,dur){const s=SG.s;if(SG.flyF){s.untick(SG.flyF);SG.flyF=null;}const p0=s.cam.position.clone(),t0=s.ctl.target.clone();let k=0;dur=dur||1;
+  SG.flyF=s.tick(dt=>{k=Math.min(1,k+dt/dur);const e=ease(k);s.cam.position.lerpVectors(p0,pos,e);s.ctl.target.lerpVectors(t0,target,e);if(k>=1){s.untick(SG.flyF);SG.flyF=null;}});}
+function sgFrame(box,dir,pad){const s=SG.s,c=box.getCenter(new V3()),R=box.getSize(new V3()).length()/2*(pad||1.25),fov=s.cam.fov*Math.PI/180,d=R/Math.sin(Math.min(fov,fov*s.cam.aspect)/2);sgFly(c.clone().addScaledVector(dir.clone().normalize(),d),c,.9);}
+function sgLook(site,d){const t=sgWorld(sgSite(site));sgFly(t.clone().add(new V3(.25*(d||1),.42*(d||1),.18*(d||1))),t,1.1);sgMark(t);}
 function sgMark(t){if(!SG.marker){SG.marker=new THREE.Mesh(new THREE.TorusGeometry(.035,.005,8,32),new THREE.MeshBasicMaterial({color:col('#ffd166')}));SG.marker.rotation.x=Math.PI/2;SG.world.add(SG.marker);}SG.marker.visible=!!t;if(t)SG.marker.position.copy(t).add(new V3(0,.02,0));}
 /* ---- the room ---- */
 function sgTex(f,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
@@ -167,7 +171,7 @@ function sgRoom(){const s=SG.s,W=new THREE.Group();SG.world=W;s.scene.add(W);con
   SG.drape=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.75,24,1,true,-Math.PI/2,Math.PI),M('#2f7f7a',{roughness:.85,side:THREE.DoubleSide}));SG.drape.rotation.x=Math.PI/2;SG.drape.scale.set(1,1,.62);SG.drape.position.set(0,.9,.6);W.add(SG.drape);
   // the surgical light: an arm from the ceiling and two lamp heads
   cyl(.03,1.05,'#d9dee0',0,2.7,0,{metalness:.4});box(1.1,.05,.05,'#d9dee0',0,2.18,0,{metalness:.4});
-  for(const x of [-.5,.5]){const g=new THREE.Group();g.position.set(x,2.0,0);const sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.3,.12,32),M('#eef2f3',{metalness:.3}));g.add(sh);
+  SG.lamps=[];for(const x of [-.5,.5]){const g=new THREE.Group();SG.lamps.push(g);g.position.set(x,2.0,0);const sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.3,.12,32),M('#eef2f3',{metalness:.3}));g.add(sh);
     const lens=new THREE.Mesh(new THREE.CircleGeometry(.24,32),new THREE.MeshBasicMaterial({color:0xfff6e0}));lens.rotation.x=Math.PI/2;lens.position.y=-.065;g.add(lens);W.add(g);}
   const sp=new THREE.SpotLight(0xfff4e0,1.2,6,.5,.6,1.2);sp.position.set(0,2.0,.1);sp.target.position.set(0,.95,0);W.add(sp,sp.target);
   // the IV pole, its bag, drip chamber and tubing to the patient's right arm
@@ -200,14 +204,14 @@ const LAYSYS={skin:[],skel:['skel'],organs:['dig','resp','uri'],nerv:['nerv'],ca
 async function sgPatient(){const key=SG.sex+'|'+SG.layer;if(SG.patKey===key&&SG.pat)return;SG.patKey=key;const s=SG.s;s.say('Bringing the patient in…');
   const ids=LAYSYS[SG.layer],C=K.core,load=id=>C.ensure(id,SG.sex).catch(()=>[]);const [integ,...rest]=await Promise.all(['integ',...ids].map(load));if(SG.patKey!==key)return;
   if(SG.pat){SG.world.remove(SG.pat);SG.pat.traverse(o=>{if(o.material)o.material.dispose();});}
-  const P=new THREE.Group(),bb=new THREE.Box3(),add=(p,c,o)=>{const m=new THREE.Mesh(p.mesh.geometry,kmat(c,Object.assign({side:THREE.DoubleSide},o||{})));m.userData.shared=true;m.matrixAutoUpdate=false;m.matrix.copy(p.mesh.userData.base);
-    m.userData.pick={key:'part',name:cap1Name(p.name)};P.add(m);const g=p.mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();bb.union(g.boundingBox.clone().applyMatrix4(p.mesh.userData.base));return m;};
+  const P=new THREE.Group(),bb=new THREE.Box3(),add=(p,c,o)=>{const m=new THREE.Mesh(p.mesh.geometry,kmat(c,Object.assign({side:THREE.DoubleSide},o||{})));m.userData.shared=true;m.matrixAutoUpdate=false;m.matrix.copy(p.mesh.userData.base);m.userData.b0=p.mesh.userData.base.clone();
+    m.userData.pick={key:'part',name:cap1Name(p.name),raw:p.name};P.add(m);const g=p.mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();bb.union(g.boundingBox.clone().applyMatrix4(p.mesh.userData.base));return m;};
   const SC={skel:'#e8dcc2',dig:'#d98a6a',resp:'#e9a0a8',uri:'#d8b44a',card:'#d0434f',nerv:'#f0c84b',musc:'#c9473f'};
-  ids.forEach((id,i)=>{for(const p of rest[i])add(p,SC[id]);});
-  const skin=integ.filter(p=>/^(skin|skin of body)$/i.test(p.name));for(const p of (skin.length?skin:integ))add(p,'#d9a882',SG.layer==='skin'?{roughness:.7}:{transparent:true,opacity:.18,depthWrite:false});
+  ids.forEach((id,i)=>{for(const p of rest[i]){if(SG.layer==='organs2'&&id==='card'&&!HEART.test(p.name))continue;add(p,id==='card'&&SG.layer==='organs2'?'#c0404c':SC[id]);}});
+  const skin=integ.filter(p=>/^(skin|skin of body)$/i.test(p.name));for(const p of (skin.length?skin:integ))add(p,'#d9a882',SG.layer==='skin'?{roughness:.7}:{transparent:true,opacity:LV[SG.mode]?.08:.18,depthWrite:false});
   SG.skinPts=[];const sv=new V3();for(const p of (skin.length?skin:integ)){const pa=p.mesh.geometry.attributes.position,st=Math.max(1,Math.floor(pa.count/6000));for(let i=0;i<pa.count;i+=st)SG.skinPts.push(sv.fromBufferAttribute(pa,i).applyMatrix4(p.mesh.userData.base).clone());}
   SG.box=bb;P.rotation.x=-Math.PI/2;P.position.set(0,.895+(-bb.min.z)+.005,bb.max.y/2);SG.world.add(P);SG.pat=P;sgMark(null);const fa=sgWorld(sgSite('forearm'));SG.tube.geometry.dispose();SG.tube.geometry=tubeLine([[-.55,1.56,-.1],[-.5,1.25,-.05],[(fa.x-.55)/2,fa.y+.15,(fa.z-.1)/2],[fa.x,fa.y+.01,fa.z]],.004);
-  s.say(SG.layer==='skin'?'':'Showing the patient\'s '+LAYERS.find(l=>l[0]===SG.layer)[1].toLowerCase()+' under see-through skin. Tap a part to name it.');}
+  const ln=(LAYERS.find(l=>l[0]===SG.layer)||[0,'organs'])[1].toLowerCase();s.say(SG.layer==='skin'||LV[SG.mode]?'':'Showing the patient\'s '+ln+' under see-through skin. Tap a part to name it.');}
 const cap1Name=n=>{n=String(n).replace(/\s*\(drawn\)/,'');return n.charAt(0).toUpperCase()+n.slice(1);};
 /* ---- the vital-signs monitor (game-only numbers) ---- */
 function sgMonDraw(t){const c=SG.monTex.image,x=c.getContext('2d'),w=c.width,h=c.height;x.fillStyle='#071012';x.fillRect(0,0,w,h);
@@ -231,7 +235,7 @@ function sgGo(i){SG.i=i;SG.cd=SG.cm=SG.cu=null;const st=SG.steps[i];sgSteps();$q
 function sgPass(pts,fact,short){SG.pts+=pts;K.snd.play('good');buzz(30);sgHud();sgFb(`<span class="sgOk">Done: +${pts} points.</span>`);if(fact)$q(GF.root,'.sgFact').innerHTML=fact;if(short)K.toast(short);
   const nr=$q(GF.root,'.sgNextRow');nr.hidden=false;const b=$q(nr,'button');b.textContent=SG.i<SG.steps.length-1?'Next step':'See the score';b.focus();}
 function sgNext(){if(SG.i<SG.steps.length-1)sgGo(SG.i+1);else sgDone();}
-function sgDone(){const sec=(performance.now()-SG.t0)/1000,goal={op:240,inj:90,iv:110}[SG.mode],timeB=KID()?0:Math.max(0,Math.round(goal-sec)),st=SG.steady.length?Math.round(SG.steady.reduce((a,b)=>a+b,0)/SG.steady.length):0,stB=Math.round(st/5),pts=SG.pts+timeB+stB;
+function sgDone(){const sec=(performance.now()-SG.t0)/1000,goal=({op:240,inj:90,iv:110}[SG.mode])||LV[SG.mode].goal,timeB=KID()?0:Math.max(0,Math.round(goal-sec)),st=SG.steady.length?Math.round(SG.steady.reduce((a,b)=>a+b,0)/SG.steady.length):0,stB=Math.round(st/5),pts=SG.pts+timeB+stB;
   $q(GF.root,'.sgT').textContent='Case finished';$q(GF.root,'.sgI').innerHTML='';$q(GF.root,'.sgNextRow').hidden=true;$q(GF.root,'.sgFact').innerHTML='';
   $q(GF.root,'.sgPlay').innerHTML=`<div class="kcard"><p><b>${esc(cur().name)}</b>: ${SG.pts} points from the steps${timeB?`, a time bonus of ${timeB}`:''}${stB?`, a steady-hand bonus of ${stB}`:''}. <b>${pts} points</b>, with ${SG.mist} ${SG.mist===1?'mistake':'mistakes'}.</p>
     <div class="krow"><button type="button" class="btn sgEnd">${GF.turn===GF.players.length-1&&GF.round>=GF.rounds-1?'See who won':'Next turn'}</button></div></div>`;K.snd.play('great');
@@ -286,7 +290,7 @@ function sgOp(){const C_=sgCase();SG.case=C_;return [
    const tap=i=>{if(i===k){k++;K.snd.tone(520+k*30,.05,{vol:.04});draw();if(k===n){$a(p,'.sgStB').forEach(b=>b.disabled=true);sgPass(60,sgFact(TOOL('needle').d,'tools'),'Closed neatly');}}else sgBad('Stitch them in order, starting at '+(k+1)+'.');};
    SG.cd=(X,Y)=>{const i=pts.findIndex(([a,b])=>Math.hypot(a-X,b-22-Y)<18);if(i>=0)tap(i);};draw();
    p.insertAdjacentHTML('beforeend',`<div class="krow sgStRow">${pts.map((_,i)=>`<button type="button" class="btn sgStB" data-i="${i}" aria-label="Stitch point ${i+1}">${i+1}</button>`).join('')}</div>`);$q(p,'.sgStRow').addEventListener('click',e=>{const b=e.target.closest('.sgStB');if(b)tap(+b.dataset.i);});}},
- {t:'Recovery room',i:'The operation is over. Wake the patient and take them to the recovery room.',run(p){p.innerHTML=btn('sgWake','Wake the patient');$q(p,'.sgWake').onclick=e=>{e.target.disabled=true;SG.asleep=false;SG.hrT=78;SG.s.fly(new V3(1.9,2.0,1.4),new V3(0,1.0,0),1.2);sgMark(null);
+ {t:'Recovery room',i:'The operation is over. Wake the patient and take them to the recovery room.',run(p){p.innerHTML=btn('sgWake','Wake the patient');$q(p,'.sgWake').onclick=e=>{e.target.disabled=true;SG.asleep=false;SG.hrT=78;sgFly(new V3(1.9,2.0,1.4),new V3(0,1.0,0),1.2);sgMark(null);
    sgPass(40,sgFact('Sign-out happens after the procedure and before the patient leaves the operating room.','safe'),'Off to recovery');};}}];}
 function sgCut(p){const {x,W,H}=sgCanvas(p,200),tol=KID()?22:12,A=[W*.18,H*.55],Bp=[W*.82,H*.45],ctrl=[W*.5,H*.38],N=60,line=[...Array(N+1)].map((_,i)=>{const t=i/N,u=1-t;return [u*u*A[0]+2*u*t*ctrl[0]+t*t*Bp[0],u*u*A[1]+2*u*t*ctrl[1]+t*t*Bp[1]];});
   let path=[],cutting=false,done=false;const near=(X,Y)=>{let bd=1e9,bi=0;line.forEach(([a,b],i)=>{const d=Math.hypot(a-X,b-Y);if(d<bd){bd=d;bi=i;}});return [bd,bi];};
@@ -338,14 +342,103 @@ function sgIV(){SG.mon=true;SG.asleep=false;SG.hrT=80;const rate=KID()?40:20+Mat
  {t:'Set the drip rate',i:`The order is <b>${rate}</b> game drops a minute ${GAMEONLY()}. Set the roller clamp, then press Check.`,run(p){p.insertAdjacentHTML('beforeend',`<label class="sgRange">Drip rate <input type="range" min="0" max="120" value="0" class="sgDrip" aria-label="Drip rate in game drops a minute"></label><output class="sgDripV">0 a minute</output>${btn('sgDripOk','Check')}`);
    const r=$q(p,'.sgDrip');r.addEventListener('input',()=>{SG.drip=+r.value;$q(p,'.sgDripV').textContent=r.value+' a minute';});sgLook('forearm',1.6);
    $q(p,'.sgDripOk').onclick=()=>{const v=+r.value,tol=KID()?12:5;if(Math.abs(v-rate)<=tol){r.disabled=true;$q(p,'.sgDripOk').disabled=true;sgPass(50,`<p>Drops fall in the drip chamber and the saline runs down the tube into the vein. ${GAMEONLY()} Real drip rates are set by the care team.</p>`,'Dripping nicely');}else sgBad(v<rate?'Too slow for the order.':'Too fast for the order.');};}}];}
+/* ---- Surgery Game levels (plan round K): bones and organs (lift out along a tunnel, then put back), nerves (trace), vessels (clamp, cut, tie) ---- */
+const HEART=/^(wall|cavity) of .*(ventricle|atrium)/i;
+const LV={
+ bones:{layer:'skel',t:'Bones',goal:200,items:[[/^right patella$/i,'Kneecap (patella)'],[/^right clavicle$/i,'Collarbone (clavicle)'],[/^right radius$/i,'Radius (forearm, thumb side)'],[/^right ulna$/i,'Ulna (forearm, little-finger side)'],[/^hyoid bone$/i,'Hyoid bone (in the neck)'],[/^body of sternum$/i,'Breastbone (body of the sternum)'],[/^right fibula$/i,'Fibula (thin lower-leg bone)'],[/^right humerus$/i,'Humerus (upper arm bone)']]},
+ organs:{layer:'organs2',t:'Organs',goal:200,items:[[/^stomach$/i,'Stomach'],[/liver/i,'Liver',/ligament|duct/i],[HEART,'Heart'],[/^right kidney$/i,'Right kidney'],[/^left kidney$/i,'Left kidney'],[/^urinary bladder$/i,'Urinary bladder'],[/^gallbladder$/i,'Gallbladder'],[/^(pancreas|parenchyma of pancreas)$/i,'Pancreas'],[/^appendix$/i,'Appendix']]},
+ nerves:{layer:'nerv',t:'Nerves',goal:120,items:[[/^right sciatic nerve/i,'Sciatic nerve'],[/^right median nerve/i,'Median nerve'],[/^right ulnar nerve/i,'Ulnar nerve'],[/^right radial nerve/i,'Radial nerve'],[/^right femoral nerve/i,'Femoral nerve'],[/^right tibial nerve/i,'Tibial nerve']]},
+ vessels:{layer:'card',t:'Blood vessels',goal:150,items:[[/^right femoral artery$/i,'Femoral artery (thigh)'],[/^right brachial artery$/i,'Brachial artery (upper arm)'],[/^right radial artery$/i,'Radial artery (forearm)'],[/^right popliteal artery$/i,'Popliteal artery (behind the knee)']]}};
+LAYSYS.organs2=['dig','uri','card'];
+const TRAY=new V3(.75,1.07,.3);
+function sgMeshes(re,ex){const L=[];if(SG.pat)SG.pat.traverse(m=>{const r=m.userData.pick&&m.userData.pick.raw;if(m.isMesh&&r&&re.test(r)&&!(ex&&ex.test(r)))L.push(m);});return L;}
+function sgLocalBox(ms){const b=new THREE.Box3();for(const m of ms){const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();b.union(g.boundingBox.clone().applyMatrix4(m.userData.b0));}return b;}
+function sgSetOff(it,d){it.off.copy(d);for(const m of it.ms)m.matrix.makeTranslation(d.x,d.y,d.z).multiply(m.userData.b0);}
+function sgCenterW(it){return sgWorld(it.c0.clone().add(it.off));}
+function sgReset(){if(SG.pat)SG.pat.traverse(m=>{if(m.isMesh&&m.userData.b0){m.matrix.copy(m.userData.b0);m.visible=true;if(m.material.emissive)m.material.emissive.setRGB(0,0,0);}});if(SG.lv){SG.world.remove(SG.lv);SG.lv.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose();});}
+  SG.lv=new THREE.Group();SG.world.add(SG.lv);SG.hl=null;SG.drag=null;SG.lift=null;SG.trace=null;SG.vx=null;}
+// the neighbours of a part: other visible parts whose centres are close
+function sgNeigh(it){const c=sgWorld(it.c0),L=[];SG.pat.traverse(m=>{if(!m.isMesh||!m.userData.b0||it.ms.includes(m)||m.material.transparent)return;const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const mc=sgWorld(g.boundingBox.getCenter(new V3()).applyMatrix4(m.userData.b0));if(mc.distanceTo(c)<.16)L.push({m,c:mc,name:m.userData.pick.name});});return L;}
+function sgFlashMesh(m,c){if(!m||!m.material.emissive)return;m.userData.fl=performance.now()+450;m.material.emissive.set(c||'#ff3040');setTimeout(()=>{if(m.material.emissive)m.material.emissive.setRGB(0,0,0);},450);}
+function sgPolyDist(pts,p){let best=1e9,bs=0,acc=0,tot=0;const seg=[];for(let i=1;i<pts.length;i++){const l=pts[i].distanceTo(pts[i-1]);seg.push(l);tot+=l;}
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],ab=b.clone().sub(a),t=clamp(p.clone().sub(a).dot(ab)/ab.lengthSq(),0,1),q=a.clone().add(ab.multiplyScalar(t)),d=q.distanceTo(p);if(d<best){best=d;bs=(acc+t*seg[i-1])/tot;}acc+=seg[i-1];}return [best,bs];}
+function sgItems(lv){const L=[];for(const [re,label,ex] of LV[lv].items){const ms=sgMeshes(re,ex);if(!ms.length)continue;const b=sgLocalBox(ms);L.push({re,label,ms,c0:b.getCenter(new V3()),off:new V3(),size:b.getSize(new V3()).length()});}return L;}
+/* lift a part out along the tunnel */
+function sgLiftStep(it,slot){return {t:'Lift out: '+it.label,i:`Drag the glowing <b>${esc(it.label.toLowerCase())}</b> straight up out of the body along the green tunnel; then it goes on the tray. Do not touch the parts around it.`,run(p){
+  const c=sgWorld(it.c0),up=c.clone().add(new V3(0,.33,0)),end=TRAY.clone().add(new V3(-.1+(slot%3)*.1,.05,-.18+Math.floor(slot/3)*.16)),path=[c,up],R=(KID()?.065:SG.mode==='organs'?.032:.04)*Math.max(1,it.size/.25);
+  const tun=new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(c,up),8,R,12,false),new THREE.MeshBasicMaterial({color:col('#5ef08a'),transparent:true,opacity:.16,depthWrite:false}));SG.lv.add(tun);
+  const neigh=sgNeigh(it);SG.hl=it.ms;sgFrame(new THREE.Box3().setFromPoints([c,up]).expandByScalar(.15),new V3(1,.35,.3),.9);let out=false,devs=[],done=false;
+  SG.lift={it,path,R,move(w){if(done)return;const [d,s]=sgPolyDist(path,w);devs.push(d/R);if(d>R){if(!out){out=true;let nb=null,bd=1e9;for(const n of neigh){const q=n.c.distanceTo(w);if(q<bd){bd=q;nb=n;}}sgFlashMesh(nb&&nb.m);tun.material.color.set('#ff3040');setTimeout(()=>tun.material.color.set('#5ef08a'),400);sgBad(nb?`You touched the ${nb.name.toLowerCase()}.`:'You left the tunnel.');}}else out=false;
+    if(s>.96&&d<R){done=true;finish();}}};
+  const finish=(btns)=>{SG.lift=null;SG.drag=null;SG.hl=null;SG.lv.remove(tun);sgSetOff(it,SG.pat.worldToLocal(end.clone()).sub(SG.pat.worldToLocal(c.clone())));const l=K.label(it.label,{size:.035,color:'#f2f5f3',border:'#ffd166',fs:26});l.position.copy(end).add(new V3(0,.07,0));SG.lv.add(l);it.lbl=l;
+    const st=btns?60:Math.round(clamp(100-devs.reduce((a,b)=>a+b,0)/Math.max(1,devs.length)*60,0,100));SG.steady.push(st);sgHud();sgPass(btns?25:40,`<p><b>${esc(it.label)}</b> is out and on the tray.</p>`,'Lifted out cleanly');};
+  p.innerHTML=btn('sgLiftB','Lift with buttons instead (fewer points)');let k=0;$q(p,'.sgLiftB').onclick=()=>{if(done)return;k++;const pt=c.clone().lerp(up,k/10);sgSetOff(it,SG.pat.worldToLocal(pt.clone()).sub(SG.pat.worldToLocal(c.clone())));if(k>=10){done=true;finish(true);}};}};}
+/* put them all back: drag each from the tray to its outline; it snaps when close */
+function sgBackStep(items){return {t:'Put them back',i:'Rebuild: drag each part from the tray back to its glowing outline. It snaps into place when it is close.',run(p){let left=items.length;const snapR=KID()?.07:.035;
+  const ghosts=items.map(it=>{const g=new THREE.Group();for(const m of it.ms){const q=new THREE.Mesh(m.geometry,new THREE.MeshBasicMaterial({color:col('#ffe08a'),transparent:true,opacity:.4,depthWrite:false}));q.matrixAutoUpdate=false;q.matrix.copy(m.userData.b0);g.add(q);}g.rotation.copy(SG.pat.rotation);g.position.copy(SG.pat.position);SG.lv.add(g);return g;});
+  sgFrame(new THREE.Box3().setFromPoints([...items.map(it=>sgWorld(it.c0)),TRAY.clone().add(new V3(0,.08,0))]).expandByScalar(.08),new V3(.15,1,.4),1.05);SG.hl=items.flatMap(it=>it.ms);
+  const place=(it,i)=>{sgSetOff(it,new V3());it.back=true;SG.lv.remove(ghosts[i]);if(it.lbl)SG.lv.remove(it.lbl);K.snd.tone(600,.07,{vol:.05});SG.pts+=30;sgHud();left--;const b=$q(p,`[data-b="${i}"]`);if(b)b.disabled=true;SG.hl=items.filter(q=>!q.back).flatMap(q=>q.ms);
+    if(!left){SG.back=null;SG.hl=null;sgPass(20,`<p>Every part is back in its place.</p>`,'Rebuilt!');}};
+  SG.back={items,check(it){const i=items.indexOf(it);if(it.back)return;const a=sgCenterW(it),b=sgWorld(it.c0);if(Math.hypot(a.x-b.x,a.z-b.z)<snapR)place(it,i);}};
+  p.innerHTML=`<div class="krow">${items.map((it,i)=>`<button type="button" class="btn" data-b="${i}">Put back: ${esc(it.label)}</button>`).join('')}</div>`;$q(p,'.krow').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b&&!b.disabled){SG.pts-=10;place(items[+b.dataset.b],+b.dataset.b);}});}};}
+/* nerves: trace along the drawn nerve */
+function sgLine(ms,n){const pts=[];for(const m of ms){const pa=m.geometry.attributes.position,st=Math.max(1,Math.floor(pa.count/3000)),v=new V3();for(let i=0;i<pa.count;i+=st)pts.push(v.fromBufferAttribute(pa,i).applyMatrix4(m.userData.b0).clone());}
+  const b=new THREE.Box3().setFromPoints(pts),sz=b.getSize(new V3()),ax=sz.x>sz.y&&sz.x>sz.z?'x':sz.y>sz.z?'y':'z',lo=b.min[ax],hi=b.max[ax],bins=[...Array(n)].map(()=>[new V3(),0]);
+  for(const q of pts){const i=clamp(Math.floor((q[ax]-lo)/(hi-lo+1e-9)*n),0,n-1);bins[i][0].add(q);bins[i][1]++;}return bins.filter(b=>b[1]).map(b=>sgWorld(b[0].divideScalar(b[1])));}
+function sgNerveStep(it){return {t:'Trace: '+it.label,i:`Start on the green dot and trace the <b>${esc(it.label.toLowerCase())}</b> along its real path. Pull too far off it and it snaps.`,run(p){
+  const line=sgLine(it.ms,40);if(ax(line))line.reverse();const N=line.length,tension=KID()?42:24;const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,12,10),new THREE.MeshBasicMaterial({color:col('#2e9b5f')}));dot.position.copy(line[0]);SG.lv.add(dot);
+  sgFrame(new THREE.Box3().setFromPoints(line).expandByScalar(.05),new V3(.25,1,.35),.85);SG.hl=it.ms;let k=0,on=false,tube=null,devs=[],done=false;
+  const scr=v=>{const q=v.clone().project(SG.s.cam),r=SG.s.box.querySelector('canvas').getBoundingClientRect();return [r.left+(q.x+1)/2*r.width,r.top+(1-q.y)/2*r.height];};
+  const draw=()=>{if(tube){SG.lv.remove(tube);tube.geometry.dispose();}if(k<1){tube=null;return;}tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line.slice(0,k+1)),Math.max(2,k*3),.006,8,false),new THREE.MeshBasicMaterial({color:col('#5ef08a')}));SG.lv.add(tube);};
+  const meter=v=>{const m=$q(p,'.sgTens i');if(m){m.style.width=clamp(v*100,0,100)+'%';m.style.background=v>.75?'#ef476f':v>.45?'#ffd166':'#7ee07e';}};
+  const finish=btns=>{done=true;SG.trace=null;SG.hl=null;const st=btns?60:Math.round(clamp(100-devs.reduce((a,b)=>a+b,0)/Math.max(1,devs.length)*90,0,100));SG.steady.push(st);sgHud();sgPass(btns?25:50,`<p>The whole <b>${esc(it.label.toLowerCase())}</b> is traced.</p>`,'Traced without a snap');};
+  SG.trace={down(x,y){if(done)return false;const [a,b]=scr(line[k]);if(Math.hypot(a-x,b-y)>tension*1.4){sgFb(k?'Carry on from the end of the green line.':'Start on the green dot.');return false;}on=true;return true;},
+   move(x,y){if(!on||done)return;let bd=1e9,bj=k;for(let j=Math.max(0,k-2);j<Math.min(N,k+6);j++){const [a,b]=scr(line[j]),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;bj=j;}}meter(bd/tension);devs.push(bd/tension);
+     if(bd>tension){on=false;k=0;draw();meter(0);K.snd.tone(160,.15,{vol:.05});sgBad('Too far off the nerve: it snapped. Trace it again from the start.');return;}if(bj>k){k=bj;draw();}if(k>=N-2)finish();},up(){on=false;}};
+  p.innerHTML=`<p class="sgTensRow">Tension <span class="sgBar sgTens"><i></i></span></p>${btn('sgTrB','Trace with buttons instead (fewer points)')}`;$q(p,'.sgTrB').onclick=()=>{if(done)return;k=Math.min(N-1,k+Math.ceil(N/8));draw();if(k>=N-2)finish(true);};}};
+  function ax(l){return l[0].y<l[l.length-1].y;}}   // trace from the top end down
+/* vessels: clamp, clamp, cut between, tie both ends */
+const VXSEQ=[['c1','hemostat','Clamp point 1'],['c2','hemostat','Clamp point 2'],['cut','scissors','Cut between the clamps'],['t1','needle','Tie end 1'],['t2','needle','Tie end 2']];
+function sgVesselStep(it){return {t:'Clamp, cut, tie: '+it.label,i:`Pick a tool, then tap the marked spots on the <b>${esc(it.label.toLowerCase())}</b>: clamp both points, cut between the clamps, then tie both ends.`,run(p){
+  const line=sgLine(it.ms,30),N=line.length,at=f=>line[Math.round(f*(N-1))],spots={c1:at(.3),c2:at(.7),cut:at(.5),t1:at(.44),t2:at(.56)};let k=0,tool=null;
+  sgFrame(new THREE.Box3().setFromPoints(line).expandByScalar(.05),new V3(.3,1,.35),.85);SG.hl=it.ms;
+  const mk={};for(const [id] of VXSEQ){if(id==='t1'||id==='t2')continue;const m=new THREE.Mesh(new THREE.SphereGeometry(.014,14,10),new THREE.MeshBasicMaterial({color:col(id==='cut'?'#5ec2ff':'#ffd166')}));m.position.copy(spots[id]);m.userData.pick={key:'vx',id};SG.lv.add(m);mk[id]=m;}
+  const bar=`<div class="sgOpts sgTools" role="group" aria-label="Tools">${['forceps','hemostat','scissors','needle'].map(id=>`<button type="button" class="btn" data-tool="${id}" aria-pressed="false">${esc(TOOL(id).t)}</button>`).join('')}</div>`;
+  p.innerHTML=bar+`<div class="krow sgVxRow">${VXSEQ.map(([id,,t])=>`<button type="button" class="btn" data-vx="${id}">${esc(t)}</button>`).join('')}</div>`;
+  $q(p,'.sgTools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;tool=b.dataset.tool;$a(p,'[data-tool]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));K.snd.play('tap');});
+  const red=()=>{for(const m of it.ms)sgFlashMesh(m,'#ff2030');};
+  const act=id=>{const want=VXSEQ[k];if(!tool){sgFb('Pick a tool first.');return;}
+    if(id==='cut'&&k<2){red();sgBad('Never cut before both clamps are on: the vessel would bleed. The monitor shows the warning.');return;}
+    if(id!==want[0]){red();sgBad(`Not yet: next is “${want[2].toLowerCase()}”.`);return;}if(tool!==want[1]){sgBad(`Use the ${TOOL(want[1]).t.toLowerCase()} for this.`);return;}
+    K.snd.tone(500+k*60,.07,{vol:.05});SG.pts+=15;sgHud();const b=$q(p,`[data-vx="${id}"]`);if(b)b.disabled=true;
+    if(id==='c1'||id==='c2'){const g=sgToolMesh('hemostat');g.position.copy(spots[id]).add(new V3(0,.02,0));g.scale.setScalar(.8);SG.lv.add(g);SG.lv.remove(mk[id]);}
+    if(id==='cut'){SG.lv.remove(mk.cut);for(const m of it.ms)m.visible=false;for(const seg of [line.slice(0,Math.round(N*.46)),line.slice(Math.round(N*.54))]){if(seg.length<2)continue;const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seg),seg.length*3,.005,8,false),kmat('#c43a44'));SG.lv.add(t);}}
+    if(id==='t1'||id==='t2'){const r=new THREE.Mesh(new THREE.TorusGeometry(.008,.002,6,16),kmat('#2b6fb0'));r.position.copy(spots[id]);SG.lv.add(r);}
+    k++;if(k===VXSEQ.length){SG.vx=null;SG.hl=null;sgPass(30,sgFact('Clamps such as the hemostat hold vessels that will be tied off, and stop bleeding (hemostasis). That is why both clamps go on before the cut, and the ends are tied before the clamps come off.','tools'),'Clamped, cut and tied');}};
+  SG.vx=act;$q(p,'.sgVxRow').addEventListener('click',e=>{const b=e.target.closest('[data-vx]');if(b&&!b.disabled)act(b.dataset.vx);});}};}
+function sgLevel(lv){const all=sgItems(lv),n={bones:KID()?3:5,organs:KID()?3:5,nerves:KID()?2:3,vessels:KID()?1:2}[lv],items=sh(all).slice(0,n);if(!items.length)return [{t:'Nothing to show',i:'These parts did not load. Check your connection and try again.',run(){}}];
+  if(lv==='bones'||lv==='organs')return [...items.map((it,i)=>sgLiftStep(it,i)),sgBackStep(items)];if(lv==='nerves')return items.map(sgNerveStep);return items.map(sgVesselStep);}
+// one pointer listener on the shared 3D canvas, active only in a Surgery Game level
+function sgPointer(){const cv=SG.s.box.querySelector('canvas');if(!cv||cv.__sg)return;cv.__sg=1;const rc=new THREE.Raycaster(),ndc=e=>{const r=cv.getBoundingClientRect();return new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);};
+  const ray=e=>{rc.setFromCamera(ndc(e),SG.s.cam);return rc;},live=()=>K.cur===SG.s&&GF.cur==='surg';
+  cv.addEventListener('pointerdown',e=>{if(!live())return;if(SG.trace&&SG.trace.down(e.clientX,e.clientY)){SG.s.ctl.enabled=false;SG.drag={trace:true};return;}
+    const items=SG.lift?[SG.lift.it]:SG.back?SG.back.items.filter(q=>!q.back):[];if(!items.length)return;const h=ray(e).intersectObjects(items.flatMap(q=>q.ms),false)[0];if(!h)return;
+    const it=items.find(q=>q.ms.includes(h.object));
+    if(SG.lift){const n=SG.s.cam.getWorldDirection(new V3()).setY(0).normalize().negate();SG.drag={it,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(n,h.point),start:SG.pat.worldToLocal(h.point.clone()),off0:it.off.clone()};}
+    else{const y=sgWorld(it.c0).y+.08,pl=new THREE.Plane(new V3(0,1,0),-y),q0=new V3();if(!ray(e).ray.intersectPlane(pl,q0))return;const cw=sgCenterW(it);SG.drag={it,flat:true,plane:pl,grab:new V3(cw.x-q0.x,0,cw.z-q0.z),y};}
+    SG.s.ctl.enabled=false;},true);
+  cv.addEventListener('pointermove',e=>{if(!live()||!SG.drag)return;if(SG.drag.trace){SG.trace&&SG.trace.move(e.clientX,e.clientY);return;}const q=new V3();if(!ray(e).ray.intersectPlane(SG.drag.plane,q))return;const it=SG.drag.it;
+    if(SG.drag.flat){const w=new V3(q.x+SG.drag.grab.x,SG.drag.y,q.z+SG.drag.grab.z);sgSetOff(it,SG.pat.worldToLocal(w).sub(it.c0));}else sgSetOff(it,SG.drag.off0.clone().add(SG.pat.worldToLocal(q).sub(SG.drag.start)));if(SG.lift)SG.lift.move(sgCenterW(it));if(SG.back)SG.back.check(it);});
+  const up=()=>{if(!SG.drag)return;if(SG.drag.trace&&SG.trace)SG.trace.up();SG.drag=null;SG.s.ctl.enabled=true;};addEventListener('pointerup',up);addEventListener('pointercancel',up);}
 /* ---- start a case ---- */
 async function sgStart(mode){SG.mode=mode;SG.pts=0;SG.mist=0;SG.steady=[];SG.t0=performance.now();SG.drip=0;SG.hr=76;SG.hrT=76;SG.mon=false;SG.asleep=false;SG.toolTap=null;
   if(SG.bag){SG.bag.visible=SG.chamber.visible=SG.tube.visible=false;}banner();$q(GF.root,'.sgSetup').hidden=true;$q(GF.root,'.sgRun').hidden=false;SG.s.show();
-  await sgPatient();SG.s.fly(new V3(1.9,2.0,1.4),new V3(0,1.0,0),.8);SG.steps=mode==='op'?sgOp():mode==='inj'?sgInj():sgIV();sgMonDom();sgGo(0);}
+  SG.layer=LV[mode]?LV[mode].layer:SG.userLayer;SG.patKey=SG.patKey+(LV[mode]||SG.lastLv?'!':'');SG.lastLv=!!LV[mode];await sgPatient();sgReset();sgPointer();SG.back=null;if(!LV[mode])sgFly(new V3(1.9,2.0,1.4),new V3(0,1.0,0),.8);
+  if(LV[mode]){SG.mon=true;SG.asleep=true;SG.hrT=64;}SG.steps=mode==='op'?sgOp():mode==='inj'?sgInj():mode==='iv'?sgIV():sgLevel(mode);sgMonDom();sgGo(0);}
 function sgInit(el){el.innerHTML=`<div class="gfBanner" aria-live="polite"></div><h4>${esc(SURGERY_GAME_NAME)}</h4>
   <div class="sgSetup kcard"><p>Choose a case, the patient's body and what you can see under the skin.</p>
    <div class="sgCases">${[['op','Full operation','Ten real steps, from the scrub to the recovery room.'],['inj','Medicine injection','The right medicine, site and needle angle.'],['iv','IV saline','Find a vein, place the IV, hang the bag, set the drip.']].map(([v,t,d])=>`<button type="button" class="gfGame" data-case="${v}" aria-label="${esc('Start the case: '+t)}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}
-    <div class="gfGame soon" aria-label="Bones, organs, nerves and blood vessel levels, coming in the next update"><b>Bones, organs, nerves, vessels</b><span>Coming in the next update.</span></div></div>
+${[['bones','Bones','Lift bones out along a tunnel without touching their neighbours, then rebuild.'],['organs','Organs','Guide organs out through a tight tunnel, then put each back in its place.'],['nerves','Nerves','Trace a nerve along its real path without snapping it.'],['vessels','Blood vessels','Clamp, cut between the clamps, then tie both ends.']].map(([v,t,d])=>`<button type="button" class="gfGame" data-case="${v}" aria-label="${esc('Start the level: '+t)}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>
    <div class="krow">${seg('sgsex','Patient body',[['male','Male body'],['female','Female body']],SG.sex)}</div><div class="krow">${seg('sglayer','Show under the skin',LAYERS,SG.layer)}</div></div>
   <div class="sgRun" hidden><div class="sgWrap"><div class="sgStageCol"><div class="sgHost"></div><div class="sgMon"></div><div class="sgHud" aria-live="off"></div></div>
    <div class="sgPanel"><ol class="sgSteps" aria-label="Steps"></ol><h5 class="sgT"></h5><div class="sgI"></div><div class="sgPlay"></div><p class="sgFb" aria-live="polite"></p><div class="sgFact"></div><div class="krow sgNextRow" hidden><button type="button" class="btn sgNx">Next step</button></div></div></div>
@@ -354,13 +447,18 @@ function sgInit(el){el.innerHTML=`<div class="gfBanner" aria-live="polite"></div
   const s=K.stage(box,{bg:0x1a2226,fov:40,minD:.25,maxD:6,target:[0,1,0],cam:[1.9,2,1.4],maxPolar:Math.PI*.49,h:w=>Math.round(Math.min(innerHeight*.6,Math.max(260,w*.7)))});s.box=box;s.say=t=>{const c=$q(box,'.kcap');if(c.textContent!==t)c.textContent=t||'';};SG.s=s;sgRoom();
   let mt=0;s.ticks.add(dt=>{SG.hr+=(SG.hrT-SG.hr)*Math.min(1,dt*1.5);mt+=dt;if(mt>.08){mt=0;sgMonDraw(performance.now()/1000);}
     if(SG.shake>0){SG.shake-=dt;SG.world.position.set((Math.random()-.5)*.02,0,(Math.random()-.5)*.02);if(SG.shake<=0)SG.world.position.set(0,0,0);}
+    if(SG.lamps){const hide=SG.s.cam.position.y>1.8;for(const g of SG.lamps)g.visible=!hide;}
+    if(SG.hl!==SG.hlPrev){if(SG.hlPrev)for(const m of SG.hlPrev)if(m.material.emissive)m.material.emissive.setRGB(0,0,0);SG.hlPrev=SG.hl;}
+    if(SG.hl){const now=performance.now(),k=.5+.5*Math.sin(now/180);for(const m of SG.hl)if(m.material.emissive&&!(m.userData.fl>now))m.material.emissive.setRGB(.32*k,.24*k,0);}
     if(SG.marker&&SG.marker.visible){const k=1+.15*Math.sin(performance.now()/200);SG.marker.scale.set(k,k,k);}
     if(SG.drip>0&&SG.chamber.visible){SG.dt=(SG.dt||0)+dt;if(SG.dt>60/SG.drip/4){SG.dt=0;const d=new THREE.Mesh(new THREE.SphereGeometry(.005,8,6),new THREE.MeshBasicMaterial({color:0xcfe8ff}));d.position.set(-.55,1.63,-.1);SG.world.add(d);SG.drops.push(d);}}
     for(let i=SG.drops.length-1;i>=0;i--){const d=SG.drops[i];d.position.y-=dt*.12;if(d.position.y<1.575){SG.world.remove(d);d.geometry.dispose();d.material.dispose();SG.drops.splice(i,1);}}});
-  s.onTap(e=>{const L=[];SG.world.traverse(o=>{if(o.isMesh&&o.userData.pick)L.push(o);});const h=s.pick(e,L);if(!h)return;const o=h.obj.userData.pick;
+  s.onTap(e=>{const L=[];SG.world.traverse(o=>{if(o.isMesh&&o.userData.pick&&o.visible&&!(o.material.transparent&&o.material.opacity<.3))L.push(o);});const first=k=>s.pick(e,L.filter(o=>o.userData.pick.key===k));
+    const h=(SG.vx&&first('vx'))||first('tool')||s.pick(e,L);if(!h)return;const o=h.obj.userData.pick;
+    if(o.key==='vx'){if(SG.vx)SG.vx(o.id);return;}
     if(o.key==='tool'){if(SG.toolTap){SG.toolTap(o.id);return;}const T=TOOL(o.id);K.snd.play('tap');$q(GF.root,'.sgFact').innerHTML=sgFact('<b>'+esc(T.t)+':</b> '+T.d,T.k);}else{K.toast(o.name);K.snd.play('tap');}});
   el.addEventListener('click',e=>{const c=e.target.closest('[data-case]');if(c)sgStart(c.dataset.case);if(e.target.closest('.sgNx'))sgNext();});
-  onSeg(el,'sgsex',v=>{SG.sex=v;});onSeg(el,'sglayer',v=>{SG.layer=v;});
+  onSeg(el,'sgsex',v=>{SG.sex=v;});onSeg(el,'sglayer',v=>{SG.userLayer=v;});
   setInterval(()=>{if(GF.cur==='surg'&&SG.mon)sgMonDom();},1000);}
 
 /* ================= the game menu, players, help ================= */

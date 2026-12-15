@@ -1077,7 +1077,15 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - Sources (all marked "From outside the research file"): StatPearls hand hygiene NBK470254, surgical errors NBK592394, IM injection NBK556121, peripheral line NBK539795, normal saline NBK545210; MedlinePlus IM 000935 and SQ 000430; OpenStax Clinical Nursing Skills 12.5; Merck Manual peripheral IV; American College of Surgeons instrument guide. The stethoscope card has no fetched source and is marked Unverified.
   - New badge kind "game" (Game only) in index.html KB, for made-up medicines, game units and monitor numbers.
   - The laptop ran out of memory during testing (3.7 GB total); headless Edge was closed. Not yet checked by eye: where the site ring sits on the female body after the skin snapping.
-- Next: Surgery Game levels (plan round K): bones, organs, nerves, vessels.
+- Surgery Game levels (2026-12-15, plan round K), in games.js after the injection and IV code:
+  - Bones and Organs: drag the glowing part straight up out of the body along a green tunnel (the drag surface is upright and the camera looks from the side, so "up" is possible on a flat screen). Leaving the tunnel names and flashes the nearest real neighbour part ("You touched the ..."). The part then goes on the tray with a label. Rebuild step: the camera looks from above, drag each part across a flat surface to its yellow outline; it snaps when close. Kid mode has a wider tunnel and snap; organ tunnels are tighter in Adult mode.
+  - Nerves: trace the real drawn nerve (right sciatic, median, ulnar, radial, femoral, tibial) from the top end; a tension meter, and going too far off snaps it (retry from the start).
+  - Blood vessels: pick a tool, then clamp point 1, clamp point 2 (hemostats), cut between (scissors), tie both ends (needle holder). Cutting first or using the wrong tool flashes the vessel red and makes the monitor warn; no blood or gore.
+  - Organs level loads only the heart from the cardiovascular system (the HEART name pattern), to keep memory down.
+  - Camera moves in the Surgery Game go through sgFly/sgFrame, which cancel a move still running (a leftover move used to override the next one). The surgical lamps hide when the camera is above them.
+  - Taps check clamp points and tools first and skip the see-through skin, which used to catch every tap.
+  - Not auto-tested: tracing a nerve with a real finger drag (the button way and the trace logic were tested). Check it on a phone.
+- Next: full test pass at 390x844, 844x390 and 1280x800, a polish pass, then push.
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).
