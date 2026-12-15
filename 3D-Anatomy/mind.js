@@ -232,6 +232,7 @@ function m3Clear(){const s=M3.s;for(const o of M3.objs){s.scene.remove(o.m);o.m.
 function m3Colour(){const mode=M3.colour,b=M3.box;for(const o of M3.objs){const m=o.m.material;m.vertexColors=false;if(o.paint&&o.m.geometry===o.paint){o.m.geometry=o.p.mesh.geometry;}
   if(o.g==='scalp'||o.shell||o.g==='skull'||o.g==='dura'){m.needsUpdate=true;continue;}
   if(mode==='natural'){const nat={white:'#efe9df',cc:'#f4efe4',tracts:'#efe6d2',vent:'#9cc8ff',choroid:'#d98b9a',pituitary:'#d9a38f',pineal:'#d9b98f'}[o.g]||(o.L===4||o.g==='cerebellum'?'#d9a5a0':'#cfa59a');setC(m,nat);}
+  else if(mode==='origin'){const v=ORIGIN[o.g];setC(m,v?VESC[v]:o.g==='vent'?'#9cc8ff':'#7f8a8f');}
   else if(mode==='areas'){setC(m,o.L===4?'#7f8a8f':o.g==='cerebellum'?'#6f777b':GRP[o.g].c);if(o.L===4)m3PaintArea(o);}
   else setC(m,GRP[o.g].c);
   m.needsUpdate=true;}
@@ -273,6 +274,7 @@ function m3Labels(){const s=M3.s;for(const [g,os] of M3.grp){if(['scalp','skull'
     const l=K.label(GRP[g].t.replace(/ \(.*\)$/,''),{size:PHONE?.011:.0085,color:'#f2f5f3',border:GRP[g].c,fs:30});l.position.copy(p);l.userData={g,c,p:p.clone(),side:sd};s.scene.add(l);M3.lbls.push(l);}}}
 function m3Legend(){const el=M3.root&&$q(M3.root,'#m3Leg');if(!el)return;
   if(M3.colour==='areas'){el.innerHTML='<div class="kchips">'+AREAS.map(a=>`<button type="button" data-area="${a.id}" aria-pressed="${M3.area===a.id}" aria-label="${esc('Show '+a.t)}"><i style="background:${a.c}"></i>${esc(a.t)}</button>`).join('')+'</div>'+(M3.area?m3AreaCard(AREAS.find(a=>a.id===M3.area)):'<p class="ksrc">Language areas are usually on the left half, which is drawn on your right when the mind faces you. Brodmann numbered areas up to 52 in 1909; several of those numbers are not used on the human map. '+B('unv','The research file lists this as background knowledge that still needs a fetched source.')+'</p>');return;}
+  if(M3.colour==='origin'){el.innerHTML='<div class="klegend">'+VES.map(v=>`<span><i style="background:${v[2]}"></i>${esc(v[1])}: ${esc(v[3])}</span>`).join('')+'<span><i style="background:#7f8a8f"></i>Not covered here</span></div><p class="ksrc">Each colour is one of the five vesicles of the embryo (see Growing mind, stop 6). The hollows of the vesicles become the ventricles. Research file: Neupsy Key; Stiles &amp; Jernigan.</p>';return;}
   const gs=[...M3.grp.keys()].filter(g=>!['scalp','skull','arach'].includes(g));
   el.innerHTML='<div class="kchips">'+gs.map(g=>`<button type="button" data-g="${g}" aria-label="${esc('Show the '+GRP[g].t.toLowerCase())}"><i style="background:${M3.colour==='natural'?'#d9a5a0':GRP[g].c}"></i>${esc(GRP[g].t)}</button>`).join('')+'</div>';}
 function m3AreaCard(a){return `<div class="kcard"><span class="ktag">Main cortex area</span><h4>${esc(a.t)}</h4><p><b>Job:</b> ${esc(a.job)}</p><p>${esc(a.d)}</p>${a.badge?B(a.badge[0],a.badge[1]):''}</div>`;}
@@ -303,7 +305,7 @@ function m3Flow(on){const s=M3.s;if(M3.flow){s.untick(M3.flow.tick);s.scene.remo
 function m3Say(){const s=M3.s;if(M3.csf)return;if(M3.colour==='areas')return;s.say(M3.split>.5?'The halves are open like a book: you are looking at their inner surfaces. Parts that cross the middle are hidden.':`Showing: ${LAYERS[Math.min(6,Math.round(M3.peel))]} and below. Drag to turn, pinch or scroll to zoom, tap any part.`);}
 VIEWS.push({id:'mind3d',t:'The mind in 3D',
  build(el){M3.root=el;el.innerHTML=`<p class="kintro">The real mind parts of the <b id="m3Sex"></b> body, scanned anatomy from the app's body models. Peel it from the scalp down to the deep parts, open the two halves, colour it by lobe or by main cortex area, and watch the cerebrospinal fluid flow through the ventricles.</p>
-   <div class="krow">${seg('m3sex','Body',[['male','Male body'],['female','Female body']],SEX())}${seg('m3col','Colour',[['lobes','Lobes and parts'],['areas','Cortex areas'],['natural','Natural']],M3.colour)}</div>
+   <div class="krow">${seg('m3sex','Body',[['male','Male body'],['female','Female body']],SEX())}${seg('m3col','Colour',[['lobes','Lobes and parts'],['areas','Cortex areas'],['origin','Where it came from'],['natural','Natural']],M3.colour)}</div>
    <div id="m3Host"></div>
    <div class="kslider"><label for="m3Peel"><span>Peel: from the scalp down to the deep parts</span><b id="m3PeelTxt"></b></label><input type="range" id="m3Peel" min="0" max="6" step="0.01" value="${M3.peel}" aria-label="Peel the layers: 0 scalp, 6 deep parts"></div>
    <div class="kslider"><label for="m3Split"><span>Split the left and right halves</span><b id="m3SplitTxt">Closed</b></label><input type="range" id="m3Split" min="0" max="1" step="0.01" value="0" aria-label="Split the two halves open"></div>
@@ -766,6 +768,221 @@ VIEWS.push({id:'ride',t:'Ride the signal',
  async show(){RD.s.show();$a(RD.root,'.rdSex').forEach(e=>e.textContent=SEX());const sx=RD.sex;await nsLoad(RD);
    if(sx!==RD.sex||!RD.parts)RD.parts=await C.ensure('nerv',SEX()).catch(()=>[]);RD.mode='all';RD.lbl=false;nsApply(RD);if(!RD.ride)nsFrame(RD);RD.s.say('Pick a ride.');},
  hide(){rdStop();}});
+
+/* ================= Growing mind: one age slider from about day 16 after fertilization to age 90. Every stop has its own
+   small animated scene (built by the app, simplified) or a chart. All numbers from the research file, with both clocks
+   before birth. */
+const VES=[['tel','Telencephalon','#4f8fe8','the cerebral hemispheres'],['di','Diencephalon','#b38cf0','the thalamus, hypothalamus and retina'],['mes','Mesencephalon','#5fc98a','the midbrain'],['met','Metencephalon','#e8c14f','the pons and cerebellum'],['myel','Myelencephalon','#e86f8a','the medulla']];
+const VESC=Object.fromEntries(VES.map(v=>[v[0],v[2]]));
+// for The mind in 3D "Where it came from": only the derivatives the research file names
+const ORIGIN={frontal:'tel',parietal:'tel',temporal:'tel',occipital:'tel',insula:'tel',limbic:'tel',olfactory:'tel',white:'tel',cc:'tel',tracts:'tel',fornix:'tel',septum:'tel',hippocampus:'tel',amygdala:'tel',basal:'tel',thalamus:'di',hypothalamus:'di',midbrain:'mes',pons:'met',cerebellum:'met',medulla:'myel'};
+const GWS={src:{
+ early:'Research file: DSJUOG 2008; UNSW Embryology; StatPearls NBK557414; Stiles & Jernigan 2010; De Robertis review; StatPearls Neural Crest.',
+ fetal:'Research file: Neuron 2019; Hansen et al., Nature 2010; NCBI NBK234146 and NBK11144; Kostović 2010 and 2021; Stiles & Jernigan (citing Chi 1977); PMC9139849.',
+ sense:'Research file: Einspieler 2021; Kostović 2021; Hepper & Shahidullah 1994; PMC7808399; Lagercrantz 2025.',
+ child:'Research file: NCBI NBK525261; Bethlehem et al., Nature 2022; Comms Biology 2026; PMC3055433; Petanjek, PNAS 2011; NCBI NBK225562; PMC5987539; PMC3953347; PMC7236655.',
+ teen:'Research file: ABCD study 2026 (PMC13722561); J Neurosci 2025; HBM 2025; Bethlehem 2022; Nature 2026; Mousley et al., Nat Commun 2025.'}};
+const ELL=[.62,.52,.85];
+function ell(d,s=1){const v=VV(d).normalize(),k=1/Math.sqrt((v.x/ELL[0])**2+(v.y/ELL[1])**2+(v.z/ELL[2])**2);return v.multiplyScalar(k*s);}
+function mindGeo(seg=64){const g=new THREE.SphereGeometry(1,seg,Math.round(seg*.75));g.scale(...ELL);return g;}
+const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+// interpolate a list of [x,y] points (straight lines between the measured points)
+const lin=(P,x)=>{if(x<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(x<=P[i][0])return P[i-1][1]+(P[i][1]-P[i-1][1])*(x-P[i-1][0])/(P[i][0]-P[i-1][0]);return P[P.length-1][1];};
+const ageTxt=y=>y<1?Math.round(y*12)+' months':y<2?'1 year '+Math.round((y-1)*12)+' months':(y<10?y.toFixed(1):Math.round(y))+' years';
+
+const GW={s:null,i:0,sc:{},cur:null,run:null,t:0,opt:{fold:'hist',tone:'500'}};
+/* ---- the scenes. Each returns {g, lbls, cam:[pos,target], tick(dt,t), loop} */
+const SC={};
+function lblAt(sc,t,p,c,size=.075){const l=K.label(t,{size,color:'#f2f5f3',border:c,fs:30});l.position.copy(VV(p));l.userData={want:false,pri:1};sc.g.add(l);sc.lbls.push(l);return l;}
+SC.induct=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[1.6,2,2.2],[0,0,0]],loop:8};
+  const geo=new THREE.CircleGeometry(1,80);geo.rotateX(-Math.PI/2);geo.scale(.8,1,1.1);const n=geo.attributes.position.count,cols=new Float32Array(n*3);geo.setAttribute('color',new THREE.BufferAttribute(cols,3));
+  sc.g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,side:THREE.DoubleSide})));
+  const inK=(x,z,k)=>z>-.75&&z<.85&&Math.abs(x)<(.08+.22*clamp((z+.3),0,1))*k;
+  const NF=PHONE?260:480,fp=new Float32Array(NF*3),R=rnd(3);for(let i=0;i<NF;i++){fp[i*3]=(R()-.5)*1.5;fp[i*3+1]=.04+R()*.3;fp[i*3+2]=(R()-.5)*2;}const f0=fp.slice();
+  const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));sc.g.add(new THREE.Points(fg,new THREE.PointsMaterial({color:'#5aa9ff',size:.045,transparent:true,opacity:.55,depthWrite:false})));
+  const node=new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),kmat('#ffd166',{emissive:col('#ffd166'),emissiveIntensity:.8}));node.position.set(0,.04,-.75);sc.g.add(node);
+  const NS2=40,sp=new Float32Array(NS2*3),sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sc.g.add(new THREE.Points(sg,new THREE.PointsMaterial({color:'#ffd166',size:.035})));
+  const ect=col('#6fa8d6'),pl=col('#f2a7c3'),pa=geo.attributes.position;
+  sc.tick=(dt,t)=>{const k=sstep(.5,5,t);for(let i=0;i<n;i++){const c=inK(pa.getX(i),pa.getZ(i),k)?pl:ect;cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b;}geo.attributes.color.needsUpdate=true;
+    if(t<.05)fp.set(f0);for(let i=0;i<NF;i++){const x=fp[i*3],z=fp[i*3+2];if(inK(x,z,k*1.15))fp[i*3]+=Math.sign(x||1)*dt*.5;}fg.attributes.position.needsUpdate=true;
+    for(let i=0;i<NS2;i++){const u=((t*.25+i/NS2)%1);sp[i*3]=Math.sin(i*7.1)*.12*u;sp[i*3+1]=.05;sp[i*3+2]=-.75+u*1.5*k;}sg.attributes.position.needsUpdate=true;};
+  lblAt(sc,'BMP signals (the blue fog)',[.55,.45,.5],'#5aa9ff');lblAt(sc,'The node: sends out noggin, chordin and follistatin',[0,.2,-.95],'#ffd166');lblAt(sc,'Neural plate, protected from BMP',[0,.12,.55],'#f2a7c3');return sc;};
+SC.plate=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[1.5,1.1,1.5],[0,0,0]],loop:6};const geo=new THREE.PlaneGeometry(1.6,2.2,64,88);geo.rotateX(-Math.PI/2);const pa=geo.attributes.position,o=pa.array.slice(),n=pa.count;
+  const cols=new Float32Array(n*3),ect=col('#6fa8d6'),pl=col('#f2a7c3');for(let i=0;i<n;i++){const c=Math.abs(o[i*3])<.36?pl:ect;cols.set([c.r,c.g,c.b],i*3);}geo.setAttribute('color',new THREE.BufferAttribute(cols,3));
+  sc.g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:THREE.DoubleSide})));
+  sc.tick=(dt,t)=>{const k=sstep(.3,3.5,t);for(let i=0;i<n;i++){const x=o[i*3],z=o[i*3+2],d=Math.abs(x),taper=sstep(1.1,.8,Math.abs(z));pa.setY(i,(Math.exp(-(((d-.3)/.09)**2))*.28-Math.exp(-((x/.08)**2))*.07)*k*taper);}pa.needsUpdate=true;geo.computeVertexNormals();};
+  lblAt(sc,'Neural folds',[.45,.4,.3],'#f2a7c3');lblAt(sc,'Neural groove',[0,.2,-.7],'#f2a7c3');lblAt(sc,'Ectoderm (future skin)',[-.75,.1,.8],'#6fa8d6');return sc;};
+// a neural tube whose closure c(z) runs from 0 (open groove) to 1 (closed tube)
+function tubeScene(cfn,extra){const sc={g:new THREE.Group(),lbls:[],cam:[[1.4,.9,1.2],[0,.15,0]],loop:8};const NZ=90,NT=40,r=.17,geo=new THREE.BufferGeometry(),P=new Float32Array(NZ*NT*3),I=[];
+  for(let i=0;i<NZ-1;i++)for(let j=0;j<NT-1;j++){const a=i*NT+j,b=a+NT;I.push(a,b,a+1,b,b+1,a+1);}geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setIndex(I);
+  sc.g.add(new THREE.Mesh(geo,kmat('#f2a7c3',{side:THREE.DoubleSide,roughness:.55})));
+  sc.build=t=>{for(let i=0;i<NZ;i++){const z=-1.1+2.2*i/(NZ-1),c=cfn(z,t),th=(.42+.575*c)*Math.PI;for(let j=0;j<NT;j++){const a=-th+2*th*j/(NT-1),k=(i*NT+j)*3;P[k]=r*Math.sin(a);P[k+1]=r-r*Math.cos(a);P[k+2]=z;}}geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();};
+  sc.tick=(dt,t)=>{sc.build(t);extra&&extra(dt,t);};return sc;}
+SC.fuse=()=>{let sc;const N=PHONE?50:90,im=new THREE.InstancedMesh(new THREE.SphereGeometry(.018,6,4),kmat('#ffe27a',{emissive:col('#ffe27a'),emissiveIntensity:.6}),N),Mx=new THREE.Matrix4(),R=rnd(5),seed=Array.from({length:N},()=>[R()*2-1,R(),R()<.5?1:-1]);
+  const front=t=>t*.32,cf=(z,t)=>clamp((front(t)-Math.abs(z-.25))/.12,0,1);
+  sc=tubeScene(cf,(dt,t)=>{seed.forEach(([zz,ph,sd],i)=>{const f=front(t),z=.25+zz*Math.max(0,f-.1);const u=((t*.5+ph)%1);const on=f>.15;const a=sd*(Math.PI*.95-u*1.2);Mx.makeTranslation(on?.17*Math.sin(a)*(1+u*1.6):0,on?.17-.17*Math.cos(a)+.03:-9,z);im.setMatrixAt(i,Mx);});im.instanceMatrix.needsUpdate=true;});
+  sc.g.add(im);lblAt(sc,'Folds meet first near the future neck',[.35,.5,.25],'#f2a7c3');lblAt(sc,'Neural crest cells stream out',[-.45,.35,-.2],'#ffe27a');lblAt(sc,'Head end',[0,.35,1.15],'#9fb0bb',.06);lblAt(sc,'Tail end',[0,.35,-1.15],'#9fb0bb',.06);return sc;};
+SC.pores=()=>{const hp=t=>sstep(1,3,t),tp=t=>sstep(4,6,t);const cf=(z,t)=>z>.8?((z-.8)/.3<=hp(t)?1:.45):z<-.8?((-.8-z)/.3<=tp(t)?1:.45):1;
+  const ring=z=>{const m=new THREE.Mesh(new THREE.TorusGeometry(.16,.018,8,32),kmat('#ff5d5d',{emissive:col('#ff5d5d'),emissiveIntensity:.8}));m.position.set(0,.17,z);return m;};const rh=ring(1.1),rt=ring(-1.1);
+  const sc=tubeScene(cf,(dt,t)=>{const b=.5+.5*Math.sin(t*8);rh.material.emissiveIntensity=hp(t)>=1?0:b;rh.visible=hp(t)<1;rt.material.emissiveIntensity=tp(t)>=1?0:b;rt.visible=tp(t)<1;});
+  sc.g.add(rh,rt);sc.cam=[[1.6,.9,.2],[0,.15,0]];lblAt(sc,'Head neuropore (closes first)',[0,.55,1.1],'#ff5d5d');lblAt(sc,'Tail neuropore',[0,.55,-1.1],'#ff5d5d');return sc;};
+function vesScene(five){const sc={g:new THREE.Group(),lbls:[],cam:[[2,.6,.6],[0,.05,0]],loop:7};
+  const mk=(c,s)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),kmat(c,{roughness:.45}));m.scale.set(...s);sc.g.add(m);return m;};
+  const cord=new THREE.Mesh(tubeGeo([[0,-.12,-.5],[0,-.4,-.75],[0,-.85,-.8]],.1,.08,12),kmat('#f2a7c3'));sc.g.add(cord);
+  const B={};
+  if(!five){B.pros=mk(VESC.tel,[.27,.27,.32]);B.mes=mk(VESC.mes,[.2,.2,.2]);B.rho=mk('#f0a050',[.22,.22,.34]);
+    sc.tick=(dt,t)=>{const k=sstep(.5,3.5,t);B.pros.position.set(0,.12-.3*k,.5-.05*k);B.mes.position.set(0,.22+.1*k,.05);B.rho.position.set(0,0,-.42);};
+    lblAt(sc,'Prosencephalon (forebrain)',[0,-.35,.8],VESC.tel);lblAt(sc,'Mesencephalon (midbrain)',[0,.62,.05],VESC.mes);lblAt(sc,'Rhombencephalon (hindbrain)',[0,.35,-.55],'#f0a050');lblAt(sc,'Head and neck bends (flexures)',[0,-.65,-.2],'#9fb0bb',.06);}
+  else{B.tel=mk(VESC.tel,[.28,.26,.28]);B.di=mk(VESC.di,[.17,.17,.17]);B.mes=mk(VESC.mes,[.2,.2,.2]);B.met=mk(VESC.met,[.2,.2,.2]);B.myel=mk(VESC.myel,[.18,.18,.22]);
+    const from={tel:[0,-.18,.45],di:[0,-.18,.45],mes:[0,.32,.05],met:[0,0,-.42],myel:[0,0,-.42]},to={tel:[0,-.1,.76],di:[0,.02,.3],mes:[0,.32,.05],met:[0,.1,-.3],myel:[0,-.12,-.55]},orig={tel:VESC.tel,di:VESC.tel,mes:VESC.mes,met:'#f0a050',myel:'#f0a050'};
+    sc.tick=(dt,t)=>{const k=sstep(.6,3.5,t);for(const id in B){const a=from[id],b=to[id];B[id].position.set(0,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k);B[id].material.color.copy(col(orig[id])).lerp(col(VESC[id]),k);}};
+    VES.forEach(([id,t,c],i)=>lblAt(sc,t,[.3,[-.48,-.3,.6,.42,-.45][i],[.78,.28,.05,-.32,-.68][i]],c,.065));sc.cam=[[2.2,.5,.2],[0,.05,0]];}
+  return sc;}
+SC.ves3=()=>vesScene(false);SC.ves5=()=>vesScene(true);
+// ventricle wall: radial glia fibres, nuclei bobbing and dividing, new neurons climbing; stacking waves; layers
+function wallBase(sc,{osvz}={}){const fibX=[...Array(14)].map((_,i)=>-1.2+i*2.4/13);const fg=[];fibX.forEach(x=>fg.push(tubeGeo([[x,0,0],[x+.02,1,0],[x,2,0]],.008,.006,4)));sc.g.add(new THREE.Mesh(mergeG(fg),kmat('#7fd8c4')));
+  const v=new THREE.Mesh(new THREE.BoxGeometry(2.8,.04,.8),kmat('#5aa9ff',{transparent:true,opacity:.6}));v.position.y=-.02;sc.g.add(v);const p=new THREE.Mesh(new THREE.BoxGeometry(2.8,.03,.8),kmat('#d6a7c4',{transparent:true,opacity:.6}));p.position.y=2.02;sc.g.add(p);
+  if(osvz){const b=new THREE.Mesh(new THREE.BoxGeometry(2.8,.25,.8),kmat('#ffb86b',{transparent:true,opacity:.15,depthWrite:false}));b.position.y=.85;sc.g.add(b);}
+  lblAt(sc,'Ventricle (the hollow inside)',[0,-.18,.45],'#5aa9ff');lblAt(sc,'Outer surface',[0,2.18,.45],'#d6a7c4');return fibX;}
+SC.factory=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,1,3.2],[0,1,0]],loop:6};const fx=wallBase(sc,{osvz:true}),Mx=new THREE.Matrix4();
+  const nu=new THREE.InstancedMesh(new THREE.SphereGeometry(.045,10,8),kmat('#e9a6c9'),fx.length),ne=new THREE.InstancedMesh(new THREE.SphereGeometry(.035,8,6),kmat('#ffd166',{emissive:col('#ffd166'),emissiveIntensity:.3}),fx.length*2),og=new THREE.InstancedMesh(new THREE.SphereGeometry(.04,8,6),kmat('#ffb86b'),7);
+  sc.g.add(nu,ne,og);for(let i=0;i<7;i++){Mx.makeTranslation(-1.05+i*.35,.85+.05*Math.sin(i*3),.05);og.setMatrixAt(i,Mx);}
+  sc.tick=(dt,t)=>{fx.forEach((x,i)=>{const ph=t*1.3+i*.7,y=.08+.45*(.5+.5*Math.sin(ph)),sc2=Math.cos(ph)<-.97?1.35:1;Mx.makeScale(sc2,sc2,sc2).setPosition(x+.03,y,0);nu.setMatrixAt(i,Mx);
+      for(let k=0;k<2;k++){const u=((t*.18+i*.13+k*.5)%1);Mx.makeTranslation(x+.03,.55+u*1.4,0);ne.setMatrixAt(i*2+k,Mx);}});nu.instanceMatrix.needsUpdate=true;ne.instanceMatrix.needsUpdate=true;};
+  lblAt(sc,'Radial glia: stem cells with long fibres',[-.85,1.55,.1],'#7fd8c4');lblAt(sc,'Nuclei bob up and down as they divide',[.55,.25,.35],'#e9a6c9');lblAt(sc,'New neurons climb the fibres',[.6,1.6,.1],'#ffd166');lblAt(sc,'Outer subventricular zone (from PCW 12)',[-.4,.92,.5],'#ffb86b',.06);return sc;};
+SC.stack=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,1,3.2],[0,1,0]],loop:11};const fx=wallBase(sc),W=['#5aa9ff','#7ee07e','#ffc857','#ff7f6b','#c58bff'],Mx=new THREE.Matrix4(),ims=W.map(c=>{const m=new THREE.InstancedMesh(new THREE.SphereGeometry(.045,10,8),kmat(c),fx.length);sc.g.add(m);return m;});
+  sc.tick=(dt,t)=>{ims.forEach((m,k)=>{const u=clamp((t-k*1.6)/2.2,0,1),top=1.1+(4-k)*.17;fx.forEach((x,i)=>{const y=u<=0?-9:.1+(1.0+k*.17)*ease(u);Mx.makeTranslation(x+.035,y,0);m.setMatrixAt(i,Mx);});m.instanceMatrix.needsUpdate=true;});};
+  lblAt(sc,'First wave settles deepest (layer 6)',[1.65,1.12,0],'#5aa9ff',.06);lblAt(sc,'Later waves climb past them to the top',[1.65,1.82,0],'#c58bff',.06);return sc;};
+SC.subplate=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[.6,1,3],[0,.9,0]],loop:4};const L=[['Ventricular zone',0,.25,'#7fa0e0',1],['Subventricular zones',.25,.55,'#ffb86b',.8],['Intermediate zone (future white matter)',.55,.8,'#efe8dc',.7],['Subplate',.8,1.55,'#c9b3ff',.22],['Cortical plate',1.55,1.8,'#e9a6c9',1]];
+  for(const [t,a,b,c,o] of L){const m=new THREE.Mesh(new THREE.BoxGeometry(2.4,b-a,.8),kmat(c,{transparent:o<1,opacity:o,depthWrite:o>=1}));m.position.y=(a+b)/2;sc.g.add(m);lblAt(sc,t,[1.55,(a+b)/2,.2],c,.065);}
+  const NP=200,pp=new Float32Array(NP*3),R=rnd(9);for(let i=0;i<NP;i++){pp[i*3]=(R()-.5)*2.3;pp[i*3+1]=.82+R()*.7;pp[i*3+2]=(R()-.5)*.75;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pp,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({color:'#fff3b0',size:.03,transparent:true,opacity:.7}));sc.g.add(pts);
+  sc.tick=(dt,t)=>{pts.material.opacity=.45+.3*Math.sin(t*2);};return sc;};
+// folding: grooves draw themselves on a growing mind, by histology or by fetal MRI dates
+const GROOVES=[{t:'Longitudinal fissure',h:8,m:null,mid:true,d:[[0,.3,1],[0,1,.6],[0,1,0],[0,1,-.6],[0,.3,-1]]},
+ {t:'Sylvian (lateral) fissure',h:14,m:16,d:[[1,-.35,.6],[1,-.05,.2],[1,.2,-.25]]},{t:'Parieto-occipital sulcus',h:14,m:null,d:[[.12,1,-.55],[.55,.65,-.8]]},{t:'Calcarine sulcus',h:14,m:null,d:[[.35,0,-1],[.7,-.12,-.8]]},
+ {t:'Central sulcus',h:20,m:25,d:[[.1,1,.02],[.6,.75,.1],[1,.25,.18]]},{t:'Frontal sulci',h:25,m:null,d:[[.3,.85,.25],[.35,.6,.85]]},{t:'Frontal sulci',h:25,m:null,d:[[.7,.42,.3],[.75,.22,.8]]},{t:'Parietal sulcus',h:25,m:null,d:[[.55,.75,-.15],[.62,.5,-.6]]},{t:'Superior temporal sulcus',h:25,m:null,d:[[1,-.4,.4],[1,-.25,-.45]]}];
+SC.fold=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[1.9,.7,1.2],[0,0,0]],loop:12};const surf=new THREE.Mesh(mindGeo(),kmat('#e3b0b4',{roughness:.65}));sc.g.add(surf);
+  const R=rnd(11),all=[];for(const sd of [1,-1])for(const G of GROOVES){if(G.mid&&sd<0)continue;all.push(Object.assign({},G,{pts:G.d.map(v=>ell([v[0]*sd||0,v[1],v[2]],1.005))}));}
+  for(const sd of [1,-1]){for(let i=0;i<10;i++){const a=VV([sd*(.3+R()*.7),R()*1.6-.6,R()*2-1]),b=a.clone().add(VV([0,(R()-.5)*.4,(R()-.5)*.5]));all.push({t:'Secondary sulci',h:30,m:null,pts:[ell(a,1.005),ell(a.clone().lerp(b,.5),1.005),ell(b,1.005)]});}
+    for(let i=0;i<18;i++){const a=VV([sd*(.2+R()*.8),R()*1.6-.6,R()*2-1]),b=a.clone().add(VV([0,(R()-.5)*.2,(R()-.5)*.25]));all.push({t:'Tertiary sulci',h:36,m:null,pts:[ell(a,1.005),ell(b,1.005)]});}}
+  const mat=kmat('#6b2d3a',{roughness:.8});all.forEach(G=>{G.mesh=new THREE.Mesh(tubeGeo(G.pts,G.h<20?.016:G.h<30?.012:.008,null,5),mat);G.n=G.mesh.geometry.index.count;G.mesh.geometry.setDrawRange(0,0);sc.g.add(G.mesh);});
+  sc.tick=(dt,t)=>{const gw=8+Math.min(32,t*3.2),mri=GW.opt.fold==='mri';surf.scale.setScalar(.6+.4*sstep(8,40,gw));all.forEach(G=>{G.mesh.scale.copy(surf.scale);const at=mri?G.m:G.h;const k=at==null?0:clamp((gw-at)/2.5,0,1);G.mesh.geometry.setDrawRange(0,Math.floor(G.n*k/3)*3);});
+    sc.lbls.forEach((l,i)=>{const at=[[8,8],[14,16],[20,25]][i][mri?1:0];l.userData.want=GW.lbl!==false&&gw>=at;});
+    const el=GW.root&&$q(GW.root,'.gwLive');if(el)el.textContent=`Gestational week ${Math.floor(gw)} (about ${Math.max(6,Math.floor(gw)-2)} weeks after fertilization)`+(mri?' · fetal MRI view':' · tissue (histology) view');};
+  lblAt(sc,'Longitudinal fissure (GW 8)',[0,.7,.1],'#6b2d3a',.06);lblAt(sc,'Sylvian fissure (GW 14–16; MRI 16)',[.85,-.1,.45],'#6b2d3a',.06);lblAt(sc,'Central sulcus (GW 20–24; MRI 25)',[.6,.68,.1],'#6b2d3a',.06);return sc;};
+// thalamic threads wait in the subplate, then dive into the cortical plate; an EEG trace changes
+SC.thal=()=>{const sc=SC.subplate();sc.loop=8;const N=14,th=[];for(let i=0;i<N;i++){const x=-1+i*2/(N-1),m=new THREE.Mesh(tubeGeo([[x,-.4,.43],[x+.05,.6,.43],[x,1.45,.43],[x,1.72,.43]],.012,.009,5),kmat('#5ec2ff',{emissive:col('#5ec2ff'),emissiveIntensity:.4}));m.userData.n=m.geometry.index.count;sc.g.add(m);th.push(m);}
+  const base=sc.tick;sc.tick=(dt,t)=>{base(dt,t);const f=t<3?.87*sstep(0,3,t):t<4.2?.87:.87+.13*sstep(4.2,5.5,t);th.forEach(m=>m.geometry.setDrawRange(0,Math.floor(m.userData.n*f/3)*3));gwEEG(t);};
+  lblAt(sc,'Thalamic fibres wait here (13–15 PCW)…',[-1.55,1.2,.2],'#5ec2ff',.06);lblAt(sc,'…then enter the cortex (24–26 PCW)',[-1.55,1.9,.2],'#5ec2ff',.06);sc.cam=[[.2,.9,3.3],[0,.75,0]];return sc;};
+function gwEEG(t){const cv=GW.root&&$q(GW.root,'.gwEEG');if(!cv)return;const x=cv.getContext('2d'),W=cv.width,H=cv.height,on=t>4.2;x.clearRect(0,0,W,H);x.strokeStyle='#5ec2ff';x.lineWidth=2;x.beginPath();
+  for(let i=0;i<W;i++){const s=i/W*4+t;let y=Math.sin(s*37)*1.5;if(on){const slow=Math.sin(s*2*Math.PI*.8),burst=Math.max(0,slow);y=slow*16+Math.sin(s*2*Math.PI*14)*9*burst;}x.lineTo(i,H/2-y);}x.stroke();
+  x.fillStyle='#9fb0bb';x.font='13px sans-serif';x.fillText(on?'Delta brushes: slow waves with fast bursts on top':'Nearly flat',8,16);}
+SC.sense=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,.3,2.6],[-.3,0,0]],loop:3};const head=new THREE.Mesh(mindGeo(),kmat('#e3b0b4',{transparent:true,opacity:.25,depthWrite:false}));sc.g.add(head);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.08,.06,.6,16),kmat('#efe8dc',{emissive:col('#ffffff'),emissiveIntensity:0}));stem.position.set(0,-.45,-.15);sc.g.add(stem);
+  const cx=new THREE.Mesh(mindGeo(32),kmat('#d6a7c4',{transparent:true,opacity:.0,depthWrite:false,emissive:col('#ffd166'),emissiveIntensity:0}));cx.scale.setScalar(.96);sc.g.add(cx);
+  const spk=new THREE.Mesh(new THREE.ConeGeometry(.15,.3,20,1,true),kmat('#9fb0bb',{side:THREE.DoubleSide}));spk.rotation.z=-Math.PI/2;spk.position.set(-1.6,0,0);sc.g.add(spk);
+  const rings=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.TorusGeometry(.2,.012,6,40),kmat('#ffd166',{emissive:col('#ffd166'),emissiveIntensity:.6,transparent:true}));m.rotation.y=Math.PI/2;sc.g.add(m);return m;});
+  sc.tick=(dt,t)=>{const tone=GW.opt.tone;rings.forEach((m,i)=>{const u=((t/3)+i/3)%1;m.position.x=-1.45+u*1.3;m.scale.setScalar(1+u*2.2);m.material.opacity=1-u;});
+    const hit=Math.exp(-(((t%1)-.95)**2)/.004),resp=tone==='500'?1:tone==='3000late'?1:0;stem.material.emissiveIntensity=resp*hit*.9;cx.material.opacity=tone==='3000late'?hit*.25:0;cx.material.emissiveIntensity=tone==='3000late'?hit*.6:0;};
+  lblAt(sc,'Brainstem',[.35,-.65,-.15],'#efe8dc',.06);lblAt(sc,'A tone played outside',[-1.6,.35,0],'#ffd166',.06);return sc;};
+SC.myel1=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[1.8,.4,1.3],[0,-.2,0]],loop:3};const head=new THREE.Mesh(mindGeo(),kmat('#e3b0b4',{transparent:true,opacity:.22,depthWrite:false}));sc.g.add(head);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.07,.7,16),kmat('#ffffff',{emissive:col('#ffffff'),emissiveIntensity:.3}));stem.position.set(0,-.5,-.15);sc.g.add(stem);sc.tick=(dt,t)=>{stem.material.emissiveIntensity=.3+.5*(.5+.5*Math.sin(t*2.5));};
+  lblAt(sc,'First myelin: brainstem tracts',[.45,-.55,-.15],'#ffffff',.06);return sc;};
+SC.pain=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[1.8,.4,1.3],[0,0,0]],loop:4};sc.g.add(new THREE.Mesh(mindGeo(),kmat('#7f8a8f',{transparent:true,opacity:.35,depthWrite:false})));sc.tick=()=>{};return sc;};
+SC.growth=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[1.6,.6,2.2],[0,0,0]],loop:11};const ghost=new THREE.Mesh(mindGeo(24),new THREE.MeshBasicMaterial({color:'#9fb0bb',wireframe:true,transparent:true,opacity:.25}));sc.g.add(ghost);
+  const m=new THREE.Mesh(mindGeo(),kmat('#e3b0b4'));sc.g.add(m);const P=[[0,25],[2,77],[6,95]];
+  sc.tick=(dt,t)=>{const age=Math.min(6,t*.7),f=lin(P,age);m.scale.setScalar(Math.cbrt(f/100));m.position.y=-(1-Math.cbrt(f/100))*ELL[1];const el=$q(GW.root,'.gwLive');if(el)el.textContent=`Age ${ageTxt(age)}: about ${Math.round(f)}% of adult weight`;};
+  lblAt(sc,'Adult size (outline)',[0,.62,0],'#9fb0bb',.06);return sc;};
+SC.forest=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,1.6,2.6],[0,0,0]],loop:13};const Mx=new THREE.Matrix4(),N=150;
+  const mkF=(x,c)=>{const g=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.04,40),kmat('#2a3a33'));g.position.set(x,-.02,0);sc.g.add(g);const im=new THREE.InstancedMesh(new THREE.ConeGeometry(.04,.22,6),kmat(c),N);const R=rnd(x>0?13:17),pos=[];for(let i=0;i<N;i++){const a=R()*Math.PI*2,r=Math.sqrt(R())*.7;pos.push([x+Math.cos(a)*r,Math.sin(a)*r]);}sc.g.add(im);return {im,pos};};
+  const vis=mkF(-.85,'#7ee07e'),pfc=mkF(.85,'#5aa9ff');const VIS=[[0,60],[.67,145],[10,100],[90,100]],PFC=[[0,50],[3,125],[12,125],[30,100],[90,100]];
+  sc.tick=(dt,t)=>{const age=Math.pow(Math.min(1,t/11),2.2)*30;for(const [F,C] of [[vis,VIS],[pfc,PFC]]){const n=Math.round(lin(C,age));F.pos.forEach((p,i)=>{const on=i<n;Mx.makeScale(on?1:0,on?1:0,on?1:0).setPosition(p[0],.11,p[1]);F.im.setMatrixAt(i,Mx);});F.im.instanceMatrix.needsUpdate=true;}
+    const el=$q(GW.root,'.gwLive');if(el)el.textContent=`Age ${ageTxt(age)} · visual cortex ${Math.round(lin(VIS,age))}% · prefrontal ${Math.round(lin(PFC,age))}% of adult synapse density`;};
+  lblAt(sc,'Visual cortex',[-.85,.55,.5],'#7ee07e',.07);lblAt(sc,'Prefrontal cortex',[.85,.55,.5],'#5aa9ff',.07);return sc;};
+SC.sweep=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[2,.5,.4],[0,0,0]],loop:12};const geo=mindGeo(),pa=geo.attributes.position,n=pa.count,cols=new Float32Array(n*3),ord=new Float32Array(n);geo.setAttribute('color',new THREE.BufferAttribute(cols,3));
+  for(let i=0;i<n;i++){const z=pa.getZ(i)/ELL[2],y=pa.getY(i)/ELL[1];ord[i]=clamp(.65*(z+1)/2+.35*(1-(y+1)/2),0,1);}sc.g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6})));
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.07,.6,16),kmat('#ffffff',{emissive:col('#ffffff'),emissiveIntensity:.4}));stem.position.set(0,-.55,-.2);sc.g.add(stem);const pk=col('#e3b0b4'),wh=col('#fffaf0'),c=new THREE.Color();
+  sc.tick=(dt,t)=>{const age=Math.min(30,t*3),p=Math.sqrt(age/30)*1.05;for(let i=0;i<n;i++){c.copy(pk).lerp(wh,sstep(p,p-.12,ord[i]));cols.set([c.r,c.g,c.b],i*3);}geo.attributes.color.needsUpdate=true;const el=$q(GW.root,'.gwLive');if(el)el.textContent='Age '+ageTxt(Math.max(.01,age));};
+  lblAt(sc,'Back of the head first',[0,.2,-1],'#fffaf0',.06);lblAt(sc,'Prefrontal cortex last',[0,.35,1],'#e3b0b4',.06);return sc;};
+SC.lang=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,.3,2.8],[0,0,0]],loop:10};const dl=new THREE.Mesh(new THREE.BoxGeometry(.3,1.2,.3),kmat('#7f8a8f')),dr=dl.clone();sc.g.add(dl,dr);
+  const N=PHONE?50:90,cs=['#ffd166','#5aa9ff','#7ee07e','#ff7f6b','#c58bff','#18dcff'],ims=cs.map(c=>{const m=new THREE.InstancedMesh(new THREE.SphereGeometry(.035,8,6),kmat(c,{emissive:col(c),emissiveIntensity:.3}),N);sc.g.add(m);return m;}),R=rnd(21),seed=cs.map(()=>Array.from({length:N},()=>[R(),R()-.5,R()])),Mx=new THREE.Matrix4();
+  sc.tick=(dt,t)=>{const mo=6+Math.min(6,t*.75),open=1-sstep(6,12,mo)*.75,gap=.12+.4*open;dl.position.set(0,(gap/2+.6),0);dr.position.set(0,-(gap/2+.6),0);
+    ims.forEach((m,k)=>{const pass=k===0?1:open;seed[k].forEach(([u0,dy,r],i)=>{const u=(u0+t*.12)%1,x=-1.6+u*3.2,y=dy*.8;let yy=y;const blocked=r>pass&&x>-.05;
+      if(blocked){m.setMatrixAt(i,Mx.makeScale(0,0,0));return;}if(Math.abs(x)<.2)yy=y*gap/0.8;Mx.makeTranslation(x,yy,0);m.setMatrixAt(i,Mx);});m.instanceMatrix.needsUpdate=true;});
+    const el=$q(GW.root,'.gwLive');if(el)el.textContent=`Age ${Math.floor(mo)} months: ${mo<8?'telling apart sounds from any language':'mostly the sounds of the language heard at home'}`;};
+  lblAt(sc,'Speech sounds of all languages',[-1.2,.55,0],'#9fb0bb',.06);lblAt(sc,'The home language (gold) keeps passing',[1.2,.55,0],'#ffd166',.06);return sc;};
+SC.puberty=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,1.8,2.2],[0,0,0]],loop:12};const R=rnd(31),P=[],geo=new THREE.BoxGeometry(.22,1,.22);
+  for(let i=0;i<8;i++)for(let j=0;j<5;j++){const m=new THREE.Mesh(geo,kmat('#5aa9ff'));m.position.set(-.9+i*.26,0,-.5+j*.26);sc.g.add(m);P.push({m,on:11+R()*7.5});}
+  const a=col('#5aa9ff'),b=col('#ff9f43');sc.tick=(dt,t)=>{const age=9+Math.min(13,t*1.2);P.forEach(p=>{const k=sstep(p.on,p.on+4,age),h=.35-.15*k;p.m.scale.y=h;p.m.position.y=h/2;p.m.material.color.copy(a).lerp(b,k);});
+    const el=$q(GW.root,'.gwLive');if(el)el.textContent=`Age ${Math.floor(age)}: each patch of cortex starts thinning at its own time`;};
+  lblAt(sc,'Patches of cortex (thinner = orange)',[0,.7,-.6],'#ff9f43',.06);return sc;};
+
+/* ---- the 21 stops */
+const STOPS=[
+ {id:'induct',t:'Neural induction',sc:'induct',src:'early',clk:()=>K.clk('days 16–18','about 4.5 weeks'),badge:['model','A conserved vertebrate mechanism, worked out mainly in frogs, chicks and mice; there is limited direct human evidence.'],
+  txt:'The very first step. A small knot of cells called the node sends out signals (noggin, chordin and follistatin) that block a protein called BMP. The skin layer they protect from BMP becomes the neural plate, the start of the whole nervous system.'},
+ {id:'plate',t:'Neural plate and groove',sc:'plate',src:'early',clk:()=>K.clk('day 18 (Carnegie stage 8)','4 weeks 4 days'),txt:'The neural plate thickens, and its edges rise as two folds with a groove between them, like two waves rising side by side.'},
+ {id:'fuse',t:'The folds fuse',sc:'fuse',src:'early',clk:()=>K.clk('about day 22 (Carnegie stage 10)','about 5 weeks 1 day',{note:'Neural crest cells migrate about days 21–28.'}),txt:'The folds meet first near the future neck and zip shut in both directions, making the neural tube. Cells at the tips of the folds (the neural crest) break away and travel through the body to build nerve ganglia, pigment cells and much of the face.'},
+ {id:'pores',t:'The neuropores close',sc:'pores',src:'early',clk:()=>K.clk('head about days 24–26 · tail about days 26–28','about 5.5–6 weeks'),badge:['differ','StatPearls gives days 25 and 28; Stiles and Jernigan give days 25 and 27; Copp and Greene give days 26 and 28.'],
+  txt:'The two open ends of the tube close, the head end first. If the tail end does not close fully, the result is spina bifida.'},
+ {id:'ves3',t:'Three vesicles',sc:'ves3',src:'early',clk:()=>K.clk('end of week 4','week 6'),txt:'The head end of the tube swells into three balloons: the forebrain, midbrain and hindbrain vesicles. The tube bends at the head and the neck.'},
+ {id:'ves5',t:'Five vesicles',sc:'ves5',src:'early',clk:()=>K.clk('week 5 (some sources: by day 49)','weeks 7–9'),badge:['differ','Week 5 in Sadler-based texts and UNSW, a 6-week embryo in Duke\'s figures, and "by E49" in Stiles. What each vesicle becomes is not in doubt.'],
+  txt:'The front and back balloons split, giving five. Each becomes a part of the adult mind: '+VES.map(v=>v[1]+' → '+v[3]).join('; ')+'. Their hollows become the ventricles. The same five colours are used in The mind in 3D under "Where it came from".'},
+ {id:'factory',t:'Neuron factories',sc:'factory',src:'fetal',clk:()=>K.clk('from week 6 (PCW 6) to mid-pregnancy; outer zone from PCW 12','from week 8; outer zone from week 14'),badge:['est','The famous "250,000 neurons per minute" is not a measurement: it is an average or an estimated peak. Shown here as "hundreds of thousands per minute (rough estimate)".'],
+  txt:'Stem cells lining the ventricles (radial glia) divide again and again to make neurons: hundreds of thousands per minute at the busiest times (a rough estimate). In humans an extra layer, the outer subventricular zone, fills with outer radial glia, a key reason the human cortex is so large.'},
+ {id:'stack',t:'Inside-out stacking',sc:'stack',src:'fetal',clk:()=>K.clk('weeks 8–9 (PCW)','weeks 10–11'),txt:'New neurons climb the glial fibres like a lift. The cortical plate forms, and it fills inside-out: the first arrivals become the deepest layer (layer 6), and each later wave climbs past them to settle on top.'},
+ {id:'subplate',t:'The subplate',sc:'subplate',src:'fetal',clk:()=>K.clk('as reported: appears about weeks 11–12','largest layer at 24–27 weeks',{note:'The first date is given without naming its clock.'}),txt:'A temporary layer appears under the cortical plate. By 24–27 gestational weeks it is the thickest layer of the wall and the main place where synapses form. It later fades away.'},
+ {id:'fold',t:'Folding',sc:'fold',src:'fetal',clk:()=>K.clk('about weeks 6 to 34+','GW 8 to 36+',{note:'Folding dates are given in gestational weeks (GW).'}),
+  txt:'The surface folds in a fixed order. In tissue studies: the longitudinal fissure at about GW 8; the Sylvian, cingulate, parieto-occipital and calcarine grooves at GW 14–16; the central sulcus at GW 20–24; frontal and parietal grooves at GW 25–26; secondary grooves at GW 30–35; tertiary grooves from GW 36 into infancy. Fetal MRI sees each groove a few weeks later (the Sylvian fissure at 16 weeks, the central sulcus at 25). Folding starts slightly earlier on the right.',
+  extra:()=>seg('gwfold','Timing',[['hist','Tissue studies (histology)'],['mri','Fetal MRI']],GW.opt.fold)+'<p class="ksrc">In the MRI view only the two grooves with MRI dates in the research file are drawn.</p><p class="gwLive" aria-live="off"></p>'},
+ {id:'thal',t:'Thalamic wiring',sc:'thal',src:'sense',clk:()=>K.clk('reach the subplate 13–15 PCW · enter the cortex 24–26 PCW','enter the cortex 26–28 weeks'),txt:'Fibres from the thalamus (the relay for the senses) reach the subplate and wait there for weeks. Then they enter the cortex, and the cortex first gives measurable responses to touch, light and sound. In very preterm babies the EEG changes from nearly flat to bursts called delta brushes.',
+  extra:()=>'<canvas class="gwEEG" width="600" height="90" style="width:100%;max-width:600px;height:90px;background:#0b1013;border-radius:10px" aria-label="An EEG trace: nearly flat at first, then delta brushes"></canvas>'},
+ {id:'sense',t:'First responses',sc:'sense',src:'sense',clk:()=>K.clk('first movements about 7.5 weeks (clock as reported)','500 Hz tone: 19 weeks · 3000 Hz: by 35 weeks',{note:'Hiccups and breathing movements follow 2–3 weeks after the first movements.'}),badge:['clock','The source of the 7.5-week movement date did not say which clock it uses.'],
+  txt:'The embryo starts moving at about 7.5 weeks, driven by the spinal cord and brainstem. A fetus first responds to a low 500 Hz tone at 19 gestational weeks, probably a brainstem reflex; it responds to a high 3000 Hz tone only by 35 weeks.',
+  extra:()=>seg('gwtone','Play',[['500','A 500 Hz tone at 19 weeks'],['3000','A 3000 Hz tone at 19 weeks'],['3000late','A 3000 Hz tone at 35 weeks']],GW.opt.tone)+'<p class="gwLive" aria-live="polite"></p>'},
+ {id:'myel1',t:'First myelin',sc:'myel1',src:'sense',clk:()=>K.clk('as reported: about 20 weeks','as reported: about 20 weeks',{note:'The source gives one number without naming its clock.'}),txt:'Myelin, the fatty coat that speeds up signals, first appears in the tracts of the brainstem.'},
+ {id:'pain',t:'Fetal pain and awareness',sc:'pain',src:'sense',clk:()=>K.clk('as reported: after about 24 weeks','as reported: after about 24 weeks',{note:'The debate uses one number without naming its clock.'}),badge:['contested','Claims about fetal pain and consciousness after about 24 weeks are contested and opinion-level (Lagercrantz 2025).'],
+  txt:'Whether, and from when, a fetus can feel pain or be aware is contested. The wiring needed for the cortex to respond is in place only late in pregnancy, but what that means for experience is a matter of opinion, not settled science. This app does not take a side.'},
+ {id:'growth',t:'Growing to about 95% by age 6',sc:'growth',src:'child',age:'Birth to 6 years',badge:['check','A 2026 review claims about 64% of adult volume within three months, higher than other estimates.'],
+  txt:'At birth the mind is about 25% of its adult weight (the body is about 6%). It reaches about 77% by age 2 and about 95% by age 6. The largest chart, from more than 120,000 scans, puts it at about 80% of its maximum size at age 3. Between the measured ages the line is drawn straight.',extra:()=>'<p class="gwLive" aria-live="off"></p>'},
+ {id:'forest',t:'Two synapse forests',sc:'forest',src:'child',age:'Birth to 30 years',badge:['model','Only the visual-cortex peak (140–150% of adult at 4–12 months) and the prefrontal timing (a later peak, declining from puberty into the third decade) come from the research; the shapes between are drawn for illustration. Human data come from few post-mortem samples.'],
+  txt:'Synapses overshoot, then get trimmed, area by area. In the visual cortex they peak at 140–150% of the adult density at 4–12 months. In the prefrontal cortex they peak later and are trimmed from puberty into the third decade.',extra:()=>'<p class="gwLive" aria-live="off"></p>'},
+ {id:'sweep',t:'The myelin sweep',sc:'sweep',src:'child',age:'Birth to about 30 years',txt:'Myelin spreads in a set order: sensory before motor, and the back of the head before the front. The prefrontal cortex is among the last areas, into the 20s and beyond.',extra:()=>'<p class="gwLive" aria-live="off"></p>'},
+ {id:'lang',t:'The language window',sc:'lang',src:'child',age:'6 to 12 months',txt:'Babies of 6–8 months tell apart speech sounds from any language. By 10–12 months they mostly hear the contrasts of the language around them. The window narrows gradually; it does not slam shut. Live social exposure keeps other contrasts; video does not. Babbling starts at about 6 months and first words at about 12; after about 50 words, children learn 1–2 new words a day.',extra:()=>'<p class="gwLive" aria-live="off"></p>'},
+ {id:'puberty',t:'Puberty remodelling',sc:'puberty',src:'teen',age:'About 9 to 22 years',badge:['newer','The 2026 ABCD study: widespread shrinking of cortical surface area only in children who had reached menarche or voice change.'],
+  txt:'Teenage remodelling is tied to puberty, not just age. Only 6–22% of 9–13-year-olds follow the textbook back-to-front thinning pattern, and the age of fastest thinning varies by up to 7.5 years between people.',extra:()=>'<p class="gwLive" aria-live="off"></p>'},
+ {id:'peaks',t:'Peak curves',chart:'peaks',src:'teen',age:'Birth to 90 years',badge:['newer','A May 2026 white-matter chart puts the volume peak at about 34; diffusion measures reach their best values between 24 and 46.'],
+  txt:'Different parts peak at different ages: grey matter at about 5.9 years, subcortical grey matter at about 14.4 and white matter at about 28.7 (Bethlehem 2022), with faster decline after 50. A 2026 chart puts the white-matter volume peak later, at about 34.'},
+ {id:'turn',t:'Wiring turning points',chart:'turn',src:'teen',age:'Birth to 90 years',badge:['one','One 2025 study of 3,802 people aged 0–90 (Mousley et al.). It compared different people at different ages (cross-sectional), and its late-life data are thin.'],
+  txt:'One study found turning points in the mind\'s wiring at about 9, 32, 66 and 83 years, the strongest at 32. That is one study\'s definition, not proof that people are "teenagers until 32".'}];
+function gwChart(el,id){
+  if(id==='peaks'){const cv=(P,s)=>Array.from({length:181},(_,i)=>{const a=i/2;return [a,a<P?100*Math.exp(-((Math.log((a+.8)/(P+.8)))**2)/(2*s*s)):100-.15*(a-P)-.4*Math.max(0,a-50)];});
+    K.chart(el,{title:'Each measure as a percentage of its own peak',rpad:10,x:{min:0,max:90,label:'Age (years)'},y:{min:0,max:105,label:'% of peak'},
+      series:[{name:'Grey matter (peak 5.9)',label:false,slot:1,pts:cv(5.9,1.25)},{name:'Subcortical grey (peak 14.4)',label:false,slot:2,pts:cv(14.4,1.0)},{name:'White matter (peak 28.7)',label:false,slot:3,pts:cv(28.7,.75)},{name:'White matter, 2026 chart (peak 34)',label:false,slot:4,dash:true,pts:cv(34,.7)}],
+      marks:[{x:5.9,label:'5.9'},{x:14.4,label:'14.4',row:1},{x:28.7,label:'28.7',row:2},{x:34,label:'34',row:3}],note:'Peak ages from the research file, with faster decline after 50. The shapes of the curves are drawn for illustration. '+B('model','Only the peak ages come from the studies; the curve shapes are illustrative.')});return;}
+  el.innerHTML=`<div class="gwLine" role="img" aria-label="A lifeline from birth to 90 with turning points at 9, 32, 66 and 83"><div class="gwBar"></div>${[[9,'9'],[32,'32 (strongest)'],[66,'66'],[83,'83']].map(([a,t])=>`<span class="gwMk${a===32?' big':''}" style="left:${a/90*100}%"><b>${esc(t)}</b></span>`).join('')}<span class="gwEnd" style="left:0">0</span><span class="gwEnd" style="left:100%">90</span></div>`;}
+function gwScene(id){if(!SC[id])return null;if(!GW.sc[id]){const sc=SC[id]();sc.g.visible=false;GW.s.scene.add(sc.g);GW.sc[id]=sc;}return GW.sc[id];}
+function gwGo(i,quiet){GW.i=clamp(i,0,STOPS.length-1);const S=STOPS[GW.i],root=GW.root,s=GW.s;
+  for(const k in GW.sc){GW.sc[k].g.visible=false;GW.sc[k].lbls.forEach(l=>l.userData.want=false);}
+  const host=$q(root,'.gwHost'),cw=$q(root,'.gwChart');host.hidden=!!S.chart;cw.hidden=!S.chart;
+  if(S.chart)gwChart(cw,S.chart);else{const sc=gwScene(S.sc);GW.cur=sc;sc.g.visible=true;sc.lbls.forEach(l=>l.userData.want=GW.lbl!==false);GW.t=0;s.resize&&s.resize();s.fly(VV(sc.cam[0]),VV(sc.cam[1]),quiet?.01:.8);sc.tick(0,0);}
+  $q(root,'.gwRange').value=GW.i;$q(root,'.gwRange').setAttribute('aria-valuetext',S.t);
+  $q(root,'.gwInfo').innerHTML=`<span class="ktag">Stop ${GW.i+1} of ${STOPS.length}</span><h4>${esc(S.t)}</h4>${S.clk?S.clk():`<p class="gwAge">${esc(S.age)}</p>`}<p>${esc(S.txt)} ${S.badge?B(S.badge[0],S.badge[1]):''}</p>${S.extra?S.extra():''}<p class="ksrc">${esc(GWS.src[S.src])}</p>`;
+  $q(root,'.gwPrev').disabled=GW.i===0;$q(root,'.gwNext').disabled=GW.i===STOPS.length-1;
+  $a(root,'.gwTick').forEach(b=>b.setAttribute('aria-current',String(+b.dataset.i===GW.i)));if(!quiet)K.snd.play('tap');}
+VIEWS.push({id:'grow',t:'Growing mind',
+ build(el){GW.root=el;el.innerHTML=`<p class="kintro">Watch the nervous system build itself, from a flat disc of cells about 16 days after fertilization to the changes of old age. Drag the age slider or step through the 21 stops. Before birth, every date shows both clocks.</p>
+   <div class="gwSlide"><label class="gwLab" for="gwRange">Age</label><input type="range" id="gwRange" class="gwRange" min="0" max="${STOPS.length-1}" step="1" value="0" aria-label="Age: pick a stop">
+   <div class="gwTicks">${[[0,'Day 16'],[7,'Fetus'],[14,'Birth'],[18,'Teens'],[20,'Age 90']].map(([i,t])=>`<button type="button" class="gwTick" data-i="${i}" aria-label="${esc('Go to '+t)}">${esc(t)}</button>`).join('')}</div></div>
+   <div class="krow"><button type="button" class="btn gwPrev">Previous stop</button><button type="button" class="btn gwNext">Next stop</button><button type="button" class="btn gwReplay">Replay</button></div>
+   <div class="gwHost"></div><div class="gwChart" hidden></div>
+   <div class="kcard gwInfo" aria-live="polite"></div>${K.learn()}`;
+  const s=stageBox($q(el,'.gwHost'),{bg:0x0c1215,fov:35,minD:.4,maxD:8});GW.s=s;let dc=0;
+  s.ticks.add(dt=>{const sc=GW.cur;if(!sc||!sc.g.visible)return;GW.t+=dt;const L=sc.loop||8;sc.tick(dt,GW.t%(L+2)>L?L:GW.t%(L+2));dc+=dt;if(dc>.15){dc=0;declutter(s,sc.lbls);}});
+  const r=$q(el,'.gwRange');r.addEventListener('input',()=>gwGo(+r.value));
+  el.addEventListener('click',e=>{const t=e.target.closest('.gwTick');if(t){gwGo(+t.dataset.i);return;}if(e.target.closest('.gwPrev'))gwGo(GW.i-1);if(e.target.closest('.gwNext'))gwGo(GW.i+1);if(e.target.closest('.gwReplay')){GW.t=0;K.snd.play('whoosh');}});
+  onSeg(el,'gwfold',v=>{GW.opt.fold=v;GW.t=0;});onSeg(el,'gwtone',v=>{GW.opt.tone=v;GW.t=0;const l=$q(el,'.gwInfo .gwLive');if(l)l.textContent=v==='3000'?'No response yet: at 19 weeks only the low tone gets a response.':v==='500'?'A response, probably from the brainstem.':'By 35 weeks the high tone gets a response too.';});},
+ async show(){GW.s.show();gwGo(GW.i,true);},hide(){}});
 
 /* ================= Honest labels: claims you will hear about the mind, next to what the research file says, in its own
    wording, with its trust badges. Sex differences are drawn as overlapping curves, never as a "male mind" or "female mind". */

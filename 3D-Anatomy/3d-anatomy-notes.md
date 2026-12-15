@@ -1038,7 +1038,11 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - Sources (badge out): OpenStax A&P 2e 13.4 and 15.1, Biology 2e 35.4, StatPearls fibre speeds. 14 new Study lab words.
   - index.html: source badges get an invisible 44 px tap area.
   - Tested headless: male + female, desktop + phone frame, no errors, all buttons named. Not yet checked on a real phone.
-- Next: Round D (the growing mind).
+- Round D done (mind.js): Growing mind view. One age slider, 21 stops (day 16 to age 90), each with a small animated scene built by the app or a chart; both clocks on every prenatal stop; badges from the research file (model, differ, est, clock, contested, check, newer, one). Extra controls: folding histology/MRI switch, tone buttons (500 Hz / 3000 Hz), EEG trace.
+  - The mind in 3D got a 4th colour mode, "Where it came from": the five vesicle colours (only derivatives the research names; others grey).
+  - Curve shapes between the measured points (synapse forests, peak curves) are marked as illustrative.
+  - Lane, 2026-12-14: keep working through all rounds; push once the whole build is complete.
+- Next: Round E (repro.js: pregnancy, size match, heart monitor).
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).
