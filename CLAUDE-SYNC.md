@@ -31,6 +31,7 @@ Every Claude session working on this repo reads this file first and adds a line 
 - 2026-12-15 08:40 | Claude Code (Opus 5.5, Lane1010011cc clone, branch anatomy-mind-reproduction) | Surgery Game part 1: room, tools, operation, injection, IV | files: 3D-Anatomy/games.js, 3D-Anatomy/index.html, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md | done. Not pushed. Next: Surgery Game levels.
 - 2026-12-15 11:30 | Claude Code (Opus 5.5, Lane1010011cc clone, branch anatomy-mind-reproduction) | Surgery Game levels: bones, organs, nerves, vessels | files: 3D-Anatomy/games.js, 3D-Anatomy/index.html, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md | done. Not pushed. Next: full test pass and polish.
 - 2026-12-15 12:40 | Claude Code (Opus 5.5, Lane1010011cc clone, branch anatomy-mind-reproduction) | Full test pass at three sizes, wording audit, slider size, Surgery words for Learn | files: 3D-Anatomy/games.js, 3D-Anatomy/index.html, 3D-Anatomy/mind.js, 3D-Anatomy/repro.js, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md | done. Not pushed.
+- 2026-12-15 12:50 | Claude Code (Opus 5.5, Lane1010011cc clone) | PUSHING anatomy-mind-reproduction to main (Mind & Reproduction build, Family Games, Surgery Game) | files: CLAUDE-SYNC.md | pushing
 ## Lessons
 
 - 2026-12-13: two sessions pushed to main within minutes of each other (home page links from Claude Terminal, then Core 43 work). Both changes survived, but from now on only one session pushes at a time.
