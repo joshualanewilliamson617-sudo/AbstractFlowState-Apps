@@ -1056,7 +1056,9 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
 - Round G done (2026-12-15): "Differences (DSD)" tab. Five conditions (Turner, Klinefelter, CAH, 5-alpha-reductase type 2, complete AIS), each shown on a six-step pathway diagram with "acts here", plus a karyotype panel or a small drawing (lock that ignores the key, blocked converter, overactive adrenal). Research-file numbers only; "remains controversial" badge on Turner and Klinefelter; no value words.
 - Round H done (2026-12-15): "Birth" tab. Reuses the see-through mother from Pregnancy at week 40 (the same 3D group is moved between the two stages' scenes). Stage 1: cervix ring 0-10 cm with latent/active readout; stage 2: the seven cardinal movements on a path through the pelvis, skin hidden (pelvis bones only); stage 3: placenta separates and is delivered, uterus shrinks. Play/Pause, Replay, progress slider.
   - Source: StatPearls NBK544290 (Normal Labor), marked outside. The plan also named OpenStax 28.5, but its page address returned 404, so only StatPearls is cited.
-- Next: Round I (repro.js: birth to old age, plan 2.7).
+- Round I done (2026-12-15): "Birth to old age" tab with four modes: Babies and children (mini-puberty and adrenarche timeline), Puberty (age slider 8-18, paired girl/boy milestone cards with rough Tanner stage, growth-speed chart, testis-volume table, voice-box drawing at birth vs adult, menarche trend, breast-tissue note), Adults compared (seven cards, Averages/Overlap toggle; overlap curves have a "model" badge), Aging (estradiol and testosterone chart 20-80).
+  - Differs from the plan: puberty uses paired cards, not paired 3D figures, because the research gives no heights by age to scale figures honestly. Vocal-fold length is shown at birth and adult only (no in-between values in the sources).
+- Next: Round J (games.js: family games).
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).

@@ -565,6 +565,85 @@ VIEWS.push({id:'birth',t:'Birth',
    biBuild();BI.ready=true;s.say('The female body, see-through, at week 40. Schematic, not graphic.');biStage(BI.st);},
  hide(){if(MOM.skin)MOM.skin.visible=true;}});
 
+/* ================= Birth to old age (Round I) =================
+   All numbers from the research file. Where a curve's shape between sourced points is drawn by the app, it carries a "model" badge. */
+const LSRC={mini:'Endocrine Reviews 2024 (PMC11244267); Endotext NBK279024; AAFP 2017 (adrenarche); Handelsman, Endocrine Reviews 2018.',
+ pub:'UTHSC / Pediatrics in Review (US ages); AMBOSS (peak height velocity); GFMER (spermarche); StatPearls NBK551691 (testis volume by stage); StatPearls NBK470280 (Tanner stages).',
+ men:'StatPearls NBK470216 (menarche); JAMA Network Open 2024 (US cohort of 71,341).',
+ voice:'NCVS: Voice changes throughout life; PMC8594207.',
+ gyn:'Endotext NBK279024 (about 50%); StatPearls NBK470280 ("some males", between genital stages 3 and 4).',
+ adult:'Handelsman 2018 (testosterone); Janssen 2000 (muscle); PMC8980481 (heart); J Physiol 2024 (hemoglobin); LibreTexts (pelvis); Communications Biology 2024 (fetal pelvis); Nature Communications 2022 (UK Biobank fat).',
+ age:'StatPearls NBK507826 (menopause); EAU Guidelines 2026 (late-onset hypogonadism); Janssen 2000 (muscle).'};
+K.addTerms('t-repro',[
+ {k:'mini-puberty',p:'',r:'',d:'A short burst of sex-hormone activity in the first months after birth. In boys it peaks at about 1–3 months and fades by about 6 months; in girls FSH can stay high until age 2–4.',c:['adrenarche']},
+ {k:'adrenarche',p:'ad-ren-AR-kee',r:'Latin ad renes "near the kidneys" + Greek arche "beginning"',d:'The rise of adrenal androgens at about 6–8 years, in both sexes, separate from true puberty.',c:['mini-puberty']},
+ {k:'Tanner stages',p:'',r:'after James Tanner',d:'Five stages (1 to 5) of breast (B), genital (G) and pubic-hair development used to describe puberty.',c:[]},
+ {k:'menarche',p:'MEN-ar-kee',r:'Greek men "month" + arche "beginning"',d:'The first menstrual period.',c:[]},
+ {k:'spermarche',p:'SPERM-ar-kee',r:'',d:'The first ejaculation containing sperm, at about 14 years on average.',c:[]},
+ {k:'menopause',p:'',r:'Greek men "month" + pausis "stop"',d:'12 months with no period. Natural menopause comes at 45–56, with a US median of 51.',c:['late-onset hypogonadism']},
+ {k:'late-onset hypogonadism',p:'',r:'',d:'Low testosterone with symptoms in older men, affecting about 2–6% of men aged 40–79, driven more by obesity and illness than by age. The clinical term; not "andropause".',c:['menopause']}]);
+const LF={mode:'kids',age:12,ov:false,lar:'adult'};
+function lfKids(){const ev=[['Hours','Boys: testosterone spikes within hours of birth.','b'],['Week 2','Boys: LH starts to rise.','b'],['About 1–3 months','Boys: mini-puberty peaks (sources differ: about 1 month vs about 3 months).','b'],['About 6 months','Boys: mini-puberty fades.','b'],['Age 2–4','Girls: FSH can stay high until now.','g'],['Age 6–8','Both: adrenarche, rising adrenal androgens, separate from true puberty.','x']];
+  return `<p>After birth the hormone axis flares, rests, then restarts. Mini-puberty follows the loss of the placenta's hormones. Childhood is hormonally quiet, and before puberty sex differences in sports performance are minimal.</p>
+   <ol class="lfTL">${ev.map(([a,t,c])=>`<li class="${c}"><b>${esc(a)}</b><span>${esc(t)}</span></li>`).join('')}</ol>
+   <p class="ksrc">${esc(LSRC.mini)} ${B('differ','Sources differ on the exact male peak, about 1 month vs about 3 months, so the app says "about 1–3 months".')}</p>`;}
+function lfPub(){const a=LF.age,g=[[10.2,'Breast budding (B2), mean 10.2 years (US)'],[11.2,'Pubic and underarm hair, about 1–1.5 years after B2'],[11.5,'Peak height growth, about 11–12 (between B2 and B3)'],[12.6,'First period (menarche), mean 12.6 (US)']],
+    b=[[11.5,'Testes reach 4 mL (G2), mean 11.5 years (US)'],[13.5,'Peak height growth, about 13–14, at about 9.5 cm a year'],[14,'Adult genital stage, about 14'],[14.01,'Spermarche, about 14']];
+  const col=(ttl,L,stg)=>`<div class="lfCol"><h5>${ttl}</h5><p class="lfStage">${stg}</p><ul class="lfMs">${L.map(([x,t])=>`<li class="${a>=x?'on':''}"><i aria-hidden="true">${a>=x?'●':'○'}</i>${esc(t)}</li>`).join('')}</ul></div>`;
+  const gs=a<10.2?'Tanner B1: before breast budding':'Tanner B2 or later',bs=a<11.5?'Tanner G1: testes under 4 mL':a<14?'Tanner G2–G4: testes 4–20 mL':'Tanner G5: adult (testes over 20 mL)';
+  const tv=[['G1','under 4 mL'],['G2','4–8 mL'],['G3','9–12 mL'],['G4','15–20 mL'],['G5','over 20 mL']],cur=a<11.5?0:a<14?-1:4;
+  return `<div class="gwSlide"><label class="gwLab" for="lfAge">Age</label><input type="range" id="lfAge" class="gwRange lfAge" min="8" max="18" step=".1" value="${a}" aria-label="Age in years" aria-valuetext="${a.toFixed(1)} years"><span class="lfAgeV">${a.toFixed(1)} years</span></div>
+   <p>Puberty starts about 1.5 years earlier in girls. These are average ages from US data; the normal range is wide. ${B('est','Average ages; any one child can be years earlier or later.')}</p>
+   <div class="lfPair">${col('Girls',g,gs)}${col('Boys',b,bs)}</div>
+   <div class="kchart lfGv"></div>
+   <details class="lfMore"><summary>Testis volume by stage (StatPearls)</summary><table class="ktable"><tbody>${tv.map((r,i)=>`<tr class="${i===cur?'on':''}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table><p class="ksrc">StatPearls NBK551691. This differs slightly from the Howard 2021 values in an earlier report, so each set is labelled with its source.</p></details>
+   <div class="kcard"><h5>The voice box</h5>${seg('lflar','Show',[['birth','At birth'],['adult','Adult']],LF.lar)}<div class="lfLar">${lfLarynx()}</div>
+    <p>The male voice drops about an octave, the female voice 3–4 semitones.</p><p class="ksrc">${esc(LSRC.voice)}</p></div>
+   <p><b>First period:</b> 12.6 years in the US data above; the textbook mean is 12.4. In a US study of 71,341 people the average fell from 12.5 years (born 1950–69) to 11.9 (born 2000–05), and periods before age 11 rose from 8.6% to 15.5%. ${B('newer','JAMA Network Open 2024.')}</p>
+   <p><b>Temporary breast tissue in boys:</b> about half of boys ${B('differ','Endotext gives about 50%; StatPearls says only "some males", between genital stages 3 and 4.')}</p>
+   <p class="ksrc">${esc(LSRC.pub)} ${esc(LSRC.men)} ${esc(LSRC.gyn)}</p>`;}
+function lfLarynx(){const birth=LF.lar==='birth',m=birth?2:16,f=birth?2:10,S=9;const fold=(cx,mm,c,lab)=>{const L=mm*S;return `<g><line x1="${cx-6}" y1="30" x2="${cx-6-L*.18}" y2="${30+L}" stroke="${c}" stroke-width="6" stroke-linecap="round"/><line x1="${cx+6}" y1="30" x2="${cx+6+L*.18}" y2="${30+L}" stroke="${c}" stroke-width="6" stroke-linecap="round"/><text x="${cx}" y="${50+16*S}" text-anchor="middle" class="t1">${esc(lab)}: ~${mm} mm</text></g>`;};
+  return `<svg viewBox="0 0 320 ${80+16*S}" class="dsdSvg" role="img" aria-label="${esc(`Vocal folds ${birth?'at birth: about 2 mm':'in adults: about 16 mm in men, about 10 mm in women'}`)}">${fold(90,f,'#f4a6c1','Women')}${fold(230,m,'#8fb8de','Men')}<text x="160" y="16" text-anchor="middle" class="t2">Vocal folds seen from above (drawn to scale with each other)</text></svg>`;}
+function lfGvChart(){const el=$q(LF.root,'.lfGv');if(!el)return;const curve=(pk,top,w)=>[...Array(51)].map((_,i)=>{const x=8+i*.2;return [x,2+(top-2)*Math.exp(-((x-pk)**2)/(2*w*w))-(x>pk?2*sstep(pk,pk+3,x):0)];});
+  K.chart(el,{title:'Growth speed through puberty (shape is illustrative)',h:220,x:{min:8,max:18,label:'Age (years)'},y:{min:0,max:11,label:'cm a year'},rpad:70,
+   series:[{name:'Girls',slot:2,pts:curve(11.5,7.5,1.1)},{name:'Boys',slot:1,pts:curve(13.5,9.5,1.1)}],marks:[{x:LF.age,label:'age '+LF.age.toFixed(1)}],
+   note:`Peaks at about 11–12 (girls) and 13–14 (boys, about 9.5 cm a year) are from AMBOSS. The girls' peak height on this chart and the curve shapes are drawn by the app. ${B('model','Only the peak ages and the boys\' peak speed are sourced.')}`});}
+function lfDist(m1,m2,s1,s2,lab,unit){const lo=Math.max(0,Math.min(m1-3*s1,m2-3*s2)),hi=Math.max(m1+3*s1,m2+3*s2),pts=(m,s)=>[...Array(61)].map((_,i)=>{const x=lo+(hi-lo)*i/60;return [x,Math.exp(-((x-m)**2)/(2*s*s))];});
+  return {title:lab,h:170,x:{min:lo,max:hi,label:unit},y:{min:0,max:1.1,ticks:[],label:''},rpad:60,series:[{name:'Women',slot:2,pts:pts(m2,s2),fill:true},{name:'Men',slot:1,pts:pts(m1,s1),fill:true}],marks:[{x:m2,label:'avg '+m2},{x:m1,label:'avg '+m1,row:1}]};}
+const LFAD=[
+ {t:'Testosterone',v:'7.7–29.4 nmol/L in men vs 0.06–1.68 in women (reference ranges).',n:null},
+ {t:'Skeletal muscle',v:'33.0 kg in men vs 21.0 kg in women on average (whole-body MRI); the gap is about 40% in the upper body and 33% in the lower body.',n:[33,21,5,4,'Skeletal muscle','kg']},
+ {t:'Heart',v:'The female heart is about 26% lighter, but heart mass per kg of lean body mass is the same.',n:null},
+ {t:'Hemoglobin',v:'About 12–15% higher in men.',n:null},
+ {t:'Pelvis',v:'The pubic arch is about 90–100° in women vs about 70° in men. Differences are already visible in fetuses from 9 weeks, but some women have "android" (male-typical) pelvis shapes.',n:null,arch:true},
+ {t:'Fat inside the belly (visceral)',v:'5.0 L in men vs 2.6 L in women on average (UK Biobank MRI).',n:[5,2.6,1.8,1.2,'Visceral fat','litres']},
+ {t:'Fat on hips and thighs (gluteofemoral)',v:'11.3 L in women vs 9.3 L in men on average.',n:[9.3,11.3,2.5,2.8,'Gluteofemoral fat','litres']}];
+function lfArch(){const arc=(cx,deg,c,lab)=>{const r=60,a=deg/2*Math.PI/180,x1=cx-Math.sin(a)*r,x2=cx+Math.sin(a)*r,y=40+Math.cos(a)*r;return `<path d="M${x1} ${y} L${cx} 40 L${x2} ${y}" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round"/><text x="${cx}" y="125" text-anchor="middle" class="t1">${esc(lab)}</text>`;};
+  return `<svg viewBox="0 0 320 135" class="dsdSvg dsdArt" role="img" aria-label="Pubic arch angles: about 95 degrees in women, about 70 degrees in men">${arc(90,95,'#f4a6c1','Women: ~90–100°')}${arc(230,70,'#8fb8de','Men: ~70°')}</svg>`;}
+function lfAdult(){return `<p>Adult differences are averages with overlapping ranges. ${seg('lfov','Show',[['avg','Averages'],['ov','Overlap']],LF.ov?'ov':'avg')}</p>
+  <div class="lfCards">${LFAD.map((c,i)=>`<div class="kcard"><h5>${esc(c.t)}</h5><p>${esc(c.v)}</p>${c.arch?lfArch():''}${c.n&&LF.ov?`<div class="lfOv" data-i="${i}"></div>`:''}</div>`).join('')}</div>
+  ${LF.ov?`<p class="ksrc">The averages are sourced; the widths of the curves are drawn by the app to show that ranges overlap. ${B('model','The sources give averages, not the spread used for these curves.')}</p>`:''}<p class="ksrc">${esc(LSRC.adult)}</p>`;}
+function lfAging(){return `<p>Aging diverges sharply in women and gently in men. Natural menopause (12 months with no period) comes at 45–56, with a US median of 51. Men have no abrupt equivalent: total testosterone falls about 0.4% a year and free testosterone about 1.3% a year. The clinical term is <b>late-onset hypogonadism</b>, which affects about 2–6% of men aged 40–79 and is driven more by obesity and illness than by age.</p>
+  <div class="kchart lfAgeC"></div><p>Muscle falls about 1.9 kg per decade in men and 1.1 kg in women in later life.</p><p class="ksrc">${esc(LSRC.age)}</p>`;}
+function lfAgeChart(){const el=$q(LF.root,'.lfAgeC');if(!el)return;const X=[...Array(61)].map((_,i)=>20+i);
+  K.chart(el,{title:'Estradiol (women) and testosterone, T (men), from 20 to 80, as a percent of the level at 30',h:250,x:{min:20,max:80,label:'Age (years)'},y:{min:0,max:140,label:'% of level at 30'},rpad:130,
+   series:[{name:'Estradiol',slot:2,pts:X.map(a=>[a,a<44?100:100-88*sstep(45,56,a)])},
+    {name:'Total T (men)',slot:1,pts:X.map(a=>[a,a<30?100:100*Math.pow(.996,a-30)]),band:X.map(a=>{const v=a<30?100:100*Math.pow(.996,a-30);return [a,v*.75,v*1.25];})},
+    {name:'Free T (men)',slot:3,dash:true,pts:X.map(a=>[a,a<30?100:100*Math.pow(.987,a-30)])}],
+   marks:[{x:51,label:'median menopause 51'}],
+   note:`Testosterone lines use the sourced yearly falls (0.4% and 1.3%), started at 30 by the app. The estradiol line's drop between 45 and 56 and the shaded band are drawn by the app. ${B('model','The start age of the decline, the estradiol curve shape and the band width are illustrative.')}`});}
+function lfRender(){const el=$q(LF.root,'.lfBody');el.innerHTML=LF.mode==='kids'?lfKids():LF.mode==='pub'?lfPub():LF.mode==='adult'?lfAdult():lfAging();
+  if(LF.mode==='pub')lfGvChart();if(LF.mode==='aging')lfAgeChart();if(LF.mode==='adult'&&LF.ov)$a(el,'.lfOv').forEach(d=>{const n=LFAD[+d.dataset.i].n;K.chart(d,lfDist(...n));});}
+VIEWS.push({id:'life',t:'Birth to old age',
+ build(el){LF.root=el;el.innerHTML=`<p class="kintro">After birth the hormone axis flares, rests, restarts at puberty, then slopes down with age. Every number is an average; real people vary.</p>
+   <div class="krow">${seg('lfmode','Show',[['kids','Babies and children'],['pub','Puberty'],['adult','Adults compared'],['aging','Aging']],LF.mode)}</div><div class="lfBody"></div>${K.learn()}`;
+  onSeg(el,'lfmode',v=>{LF.mode=v;lfRender();K.mark();K.snd.play('tap');});
+  onSeg(el,'lfov',v=>{LF.ov=v==='ov';lfRender();});
+  onSeg(el,'lflar',v=>{LF.lar=v;const d=$q(el,'.lfLar');if(d)d.innerHTML=lfLarynx();});
+  el.addEventListener('input',e=>{if(!e.target.classList.contains('lfAge'))return;LF.age=+e.target.value;e.target.setAttribute('aria-valuetext',LF.age.toFixed(1)+' years');const tmp=document.createElement('div');tmp.innerHTML=lfPub();
+    ['.lfPair','.lfMore tbody','.lfAgeV'].forEach(q=>{const a=$q(el,q),b=$q(tmp,q);if(a&&b)a.innerHTML=b.innerHTML;});lfGvChart();});},
+ async show(){lfRender();},hide(){}});
+
 /* ================= the shell ================= */
 const ORDER=['preg','size','heart','sexdev','dsd','birth','life'];VIEWS.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
 let CUR=null,ROOT=null;const built=new Set();
