@@ -291,6 +291,169 @@ function hbDraw(){const cv=$q(HB.root,'.hbCv');if(!cv)return;const x=cv.getConte
   trace(b,H*.33,'#7ee07e',38);trace(m,H*.8,'#5ec2ff',22);x.fillStyle='#9fb0bb';x.font='14px sans-serif';x.fillText('Baby',8,18);x.fillText('Mother',8,H*.62);
   if(b){const n=Math.floor(t*b/60);if(n!==HB.lastB){HB.lastB=n;K.snd.tone(150,.07,{vol:.05});}}}
 
+/* ================= How male and female develop (Round F) =================
+   All timings from the research file (StatPearls NBK557601 and NBK557435, Endotext NBK279001, PMC2970567,
+   UNSW and Human Reproduction Update 2025). Schematic models built by the app: clinical, not to scale. */
+const SDR={gen:'StatPearls (NCBI) NBK557601, Embryology, Sexual Development; Physiological Reviews 2023.',
+ sry:'Endotext (NCBI) NBK279001: SRY "commences between days 41 and 44 post-fertilization"; Endotext PDF, Table 1; StatPearls NBK557601.',
+ ov:'StatPearls (NCBI) NBK557435: WNT4 and RSPO1 stabilize β-catenin, which suppresses SOX9; FOXL2 keeps the ovary an ovary.',
+ des:'PMC2970567 (testis descent; 2–4% of newborn boys have an undescended testis).',
+ egg:'UNSW Ovary Development (classic figures); Human Reproduction Update 2025 (the lower counts).'};
+K.addTerms('t-sexdev',[
+ {k:'bipotential gonad',p:'',r:'',d:'The early gonad, the same in every embryo, that can become either a testis or an ovary.',c:['SRY']},
+ {k:'Wolffian duct',p:'WOOL-fee-un',r:'after Caspar Friedrich Wolff',d:'One of two duct pairs every embryo has. With testosterone it becomes the epididymis, vas deferens, seminal vesicles and ejaculatory duct; without it, it fades. Shown in blue.',c:['Müllerian duct']},
+ {k:'Müllerian duct',p:'mew-LAIR-ee-un',r:'after Johannes Müller',d:'The other duct pair. It becomes the uterine tubes, uterus, cervix and upper vagina, unless AMH from a testis removes it. Shown in red.',c:['Wolffian duct','AMH']},
+ {k:'SRY',p:'',r:'Sex-determining Region of the Y',d:'A gene on the Y chromosome. Switching on at days 41–44 after fertilization, it starts the testis program through SOX9.',c:['SOX9']},
+ {k:'SOX9',p:'SOCKS-nine',r:'',d:'A gene that turns supporting cells into Sertoli cells and switches on AMH. In XX gonads β-catenin keeps it off.',c:['SRY','β-catenin']},
+ {k:'β-catenin',p:'BAY-tuh KAT-uh-nin',r:'',d:'A protein stabilized by WNT4 and RSPO1 in XX gonads. It suppresses SOX9, part of the active ovary program.',c:['FOXL2']},
+ {k:'FOXL2',p:'FOCKS-L-two',r:'',d:'A gene that keeps the ovary an ovary.',c:['β-catenin']},
+ {k:'AMH',p:'',r:'Anti-Müllerian hormone',d:'A hormone from Sertoli cells that dissolves the Müllerian ducts in XY embryos.',c:['Müllerian duct']},
+ {k:'DHT',p:'',r:'dihydrotestosterone',d:'A stronger form of testosterone, made by the enzyme 5α-reductase type 2, that shapes the outer male genitalia.',c:[]},
+ {k:'gubernaculum',p:'goo-ber-NACK-yoo-lum',r:'Latin "rudder"',d:'A cord that guides the testis down toward the scrotum.',c:['INSL3']},
+ {k:'INSL3',p:'',r:'insulin-like peptide 3',d:'A hormone from the testis that makes the gubernaculum pull the testis down in the first phase of descent.',c:['gubernaculum']},
+ {k:'primordial germ cells',p:'',r:'',d:'The cells that will become eggs or sperm. They travel from the yolk-sac wall to the genital ridges in days ~22–36.',c:[]},
+ {k:'primordial follicle',p:'',r:'',d:'A single immature egg wrapped by one layer of flat granulosa cells. They form in weeks 15–18 after fertilization.',c:[]}]);
+
+const SDC={wolf:'#3a86ff',mul:'#ef476f',gon:'#b9b2a6',tes:'#8fb8de',ova:'#f4a6c1',sin:'#ffd166',tub:'#f6bd60',fold:'#f28482',swell:'#b388eb',pros:'#90be6d'};
+function sdL(me,t,p,c,s){const l=K.label(t,{size:(s||.055)*(me.big||1),color:'#f2f5f3',border:c,fs:30});l.position.copy(VV(p));l.userData={want:true};me.G.add(l);me.lbls.push(l);return l;}
+// the inner kit: gonads, Wolffian (blue) and Müllerian (red) ducts, urogenital sinus. State is a function of sex and day after fertilization.
+function sdInner(sex){const G=new THREE.Group(),me={G,sex,lbls:[],dyn:[],big:1.35},m=c=>kmat(c,{roughness:.5});
+  me.gon=[1,-1].map(sd=>{const g=new THREE.Mesh(new THREE.SphereGeometry(1,26,18),m(SDC.gon));g.position.set(sd*.38,.55,0);g.scale.set(.11,.22,.1);G.add(g);return g;});
+  me.cords=[1,-1].map((sd,k)=>{const g=new THREE.Group();for(let i=0;i<5;i++)g.add(new THREE.Mesh(tubeGeo([[-.05,.14-i*.07,.08],[0,.15-i*.07,.11],[.05,.14-i*.07,.08]],.012,.012,5),kmat('#4a6fa5')));g.position.copy(me.gon[k].position);G.add(g);return g;});
+  me.sin=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),m(SDC.sin));me.sin.position.set(0,-.68,0);me.sin.scale.set(1.4,.8,1);G.add(me.sin);
+  me.pros=new THREE.Group();for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),m(SDC.pros));b.position.set(Math.cos(a)*.15,-.68+Math.sin(a)*.08,.05);me.pros.add(b);}G.add(me.pros);
+  me.ut=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),m(SDC.mul));me.ut.position.set(0,-.4,0);G.add(me.ut);
+  me.wPts=sd=>[[sd*.33,.38,0],[sd*.3,.1,.02],[sd*.2,-.3,.03],[sd*.08,-.62,.02]];
+  me.mCurve=[1,-1].map(sd=>new THREE.CatmullRomCurve3([[sd*.56,.78,-.02],[sd*.52,.45,-.03],[sd*.42,.05,-.03],[sd*.22,-.3,-.03],[sd*.06,-.6,-.02]].map(VV)));
+  me.lG=sdL(me,'Gonad (the same in both)',[.0,.95,.1],SDC.gon);me.lG.userData.t='Gonad (the same in both)';
+  me.lW=sdL(me,'Wolffian duct (blue)',[-.62,-.05,.12],SDC.wolf);me.lM=sdL(me,'Müllerian duct (red)',[.72,.2,.05],SDC.mul);me.lS=sdL(me,'Urogenital sinus',[0,-.9,.1],SDC.sin);
+  me.lP=sdL(me,'Prostate buds',[-.45,-.8,.1],SDC.pros);me.lU=sdL(me,'Uterus, cervix, upper vagina',[-.55,-.42,.1],SDC.mul);
+  me.hd=sdL(me,sex==='XY'?'46,XY':'46,XX',[0,1.4,0],sex==='XY'?SDC.tes:SDC.ova,.085);return me;}
+function sdInnerSet(me,d){const XY=me.sex==='XY';me.dyn.forEach(o=>{me.G.remove(o);o.geometry.dispose();});me.dyn=[];
+  const testis=XY?sstep(41,56,d):0,ovary=XY?0:sstep(63,80,d);
+  me.gon.forEach(g=>{g.material.color.copy(col(SDC.gon)).lerp(col(SDC.tes),testis).lerp(col(SDC.ova),ovary);g.scale.set(.11+.02*testis,.22-.03*testis-.04*ovary,.1+.02*testis);});
+  me.cords.forEach(c=>{c.visible=testis>.05;c.scale.setScalar(Math.max(.01,testis));});
+  // Wolffian: kept and thickened by testosterone (weeks 8–9) in XY; fades in XX once the ovary forms
+  const wr=.028*(1+.5*(XY?sstep(56,70,d):0)),wo=XY?1:1-sstep(70,100,d);
+  if(wo>.02)for(const sd of [1,-1]){const t=new THREE.Mesh(tubeGeo(me.wPts(sd),wr,wr,8),kmat(SDC.wolf,{transparent:wo<1,opacity:wo}));me.G.add(t);me.dyn.push(t);}
+  // Müllerian: forms in week 6 (shown from day 36); XY: AMH erases it from the top down (weeks 8–10); XX: the lower ends zip together from day 56
+  const form=sstep(36,44,d),erase=XY?sstep(56,70,d):0,zip=XY?0:sstep(56,72,d);
+  if(form>.02&&erase<.98)me.mCurve.forEach(cu=>{const pts=[];for(let i=0;i<=24;i++){const u=erase+(1-erase)*i/24,p=cu.getPointAt(u),z=clamp((u-(1-.5*zip))/.12,0,1);p.x*=1-z;pts.push(p);}
+    const t=new THREE.Mesh(tubeGeo(pts,.024*form,.024*form,8),kmat(SDC.mul));me.G.add(t);me.dyn.push(t);});
+  me.ut.visible=zip>.05;me.ut.scale.set(.06+.06*zip,.04+.15*zip,.07);me.ut.position.y=-.5+.08*zip;
+  me.pros.visible=XY&&d>=66;me.pros.scale.setScalar(XY?Math.max(.01,sstep(66,80,d)):.01);
+  me.lW.userData.want=wo>.3;me.lM.userData.want=form>.5&&erase<.6;me.lP.userData.want=me.pros.visible;me.lU.userData.want=zip>.5;
+  const gl=XY?(testis>.5?'Testis (cords forming)':'Gonad (the same in both)'):(ovary>.5?'Ovary':'Gonad (the same in both)');
+  if(me.lG.userData.t!==gl){const p=me.lG.position.clone();me.G.remove(me.lG);me.lbls.splice(me.lbls.indexOf(me.lG),1);me.lG=sdL(me,gl,p,XY&&testis>.5?SDC.tes:!XY&&ovary>.5?SDC.ova:SDC.gon);me.lG.userData.t=gl;}}
+// the outer genitalia: the same three parts in both, with matching colours (homology)
+function sdOuter(sex){const G=new THREE.Group(),me={G,sex,lbls:[],dyn:[]};
+  const base=new THREE.Mesh(new THREE.CircleGeometry(.75,40),kmat('#e3b9a6',{roughness:.8}));base.position.z=-.06;G.add(base);
+  me.tub=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),kmat(SDC.tub));G.add(me.tub);
+  me.sw=[1,-1].map(()=>{const s=new THREE.Mesh(new THREE.SphereGeometry(1,22,16),kmat(SDC.swell));G.add(s);return s;});
+  sdL(me,sex==='XY'?'Tubercle → glans':'Tubercle → clitoris',[.5,.55,.1],SDC.tub,.05);sdL(me,sex==='XY'?'Folds → underside of the shaft':'Folds → labia minora',[-.55,.15,.1],SDC.fold,.05);sdL(me,sex==='XY'?'Swellings → scrotum':'Swellings → labia majora',[.5,-.62,.1],SDC.swell,.05);
+  sdL(me,sex==='XY'?'46,XY':'46,XX',[0,.98,0],sex==='XY'?SDC.tes:SDC.ova,.08);return me;}
+function sdOuterSet(me,m){const XY=me.sex==='XY';me.dyn.forEach(o=>{me.G.remove(o);o.geometry.dispose();});me.dyn=[];
+  const len=XY?.12+.3*m:.12-.03*m,r=XY?.075+.02*m:.075-.025*m;me.tub.scale.set(r,len,r*1.1);me.tub.position.set(0,.3-(XY?.12*m:0),.08+(XY?.22*m:0));me.tub.rotation.x=XY?-.9*m:0;
+  for(const sd of [1,-1]){const fx=XY?.1*(1-m)+.004:.1+.02*m,pts=[[sd*fx,.18,.06],[sd*(fx+.02),0,.07],[sd*fx,-.28,.05]];const t=new THREE.Mesh(tubeGeo(pts,.04,.03,8),kmat(SDC.fold));me.G.add(t);me.dyn.push(t);}
+  if(XY&&m>.6){const rp=new THREE.Mesh(tubeGeo([[0,.1,.11],[0,-.3,.13],[0,-.62,.2]],.006,.006,5),kmat('#7a4b3a'));me.G.add(rp);me.dyn.push(rp);}
+  me.sw.forEach((s,i)=>{const sd=i?-1:1;if(XY){s.position.set(sd*(.32-.2*m),-.05-.45*m,.02+.06*m);s.scale.set(.16,.17+.03*m,.12+.04*m);}else{s.position.set(sd*(.32-.08*m),-.08-.08*m,.02);s.scale.set(.11-.02*m,.25+.12*m,.09);}});}
+// testis descent on a rail (side view)
+function sdDescent(){const G=new THREE.Group(),me={G,lbls:[]};
+  G.add(new THREE.Mesh(tubeGeo([[0,1.1,-.05],[0,.6,0],[0,0,.05],[0,-.5,.05]],.45,.38,24),kmat('#e3b9a6',{transparent:true,opacity:.12,depthWrite:false})));
+  const kid=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),kmat('#a14a4a'));kid.position.set(0,.75,-.28);kid.scale.set(.09,.16,.07);G.add(kid);
+  me.rail=new THREE.CatmullRomCurve3([[0,.6,-.2],[0,.2,-.05],[0,-.32,.3],[0,-.55,.45],[0,-.82,.5]].map(VV));
+  G.add(new THREE.Mesh(tubeGeo(me.rail.getPoints(40),.01,.01,6),kmat('#4a5560',{transparent:true,opacity:.6})));
+  G.add(new THREE.Mesh(tubeGeo([[0,.9,.42],[0,.2,.45],[0,-.35,.38]],.012,.012,6),kmat('#9fb0bb')));
+  const scr=new THREE.Mesh(new THREE.SphereGeometry(.15,20,14),kmat(SDC.swell,{transparent:true,opacity:.45,depthWrite:false}));scr.position.set(0,-.8,.5);G.add(scr);
+  me.tes=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),kmat(SDC.tes));me.tes.scale.set(.06,.09,.06);G.add(me.tes);me.gub=null;
+  sdL(me,'Kidney',[0,.98,-.3],'#a14a4a');sdL(me,'Belly wall',[0,.8,.6],'#9fb0bb');sdL(me,'Inguinal ring',[0,-.22,.62],'#9fb0bb');sdL(me,'Scrotum',[0,-1.03,.55],SDC.swell);me.lT=sdL(me,'Testis',[0,0,0],SDC.tes);me.lGb=sdL(me,'Gubernaculum',[0,0,0],'#c9a227',.045);return me;}
+function sdDescentSet(me,wk){const u=wk<10?0:wk<=23?.55*sstep(10,23,wk):wk<24?.55:.55+.45*sstep(24,34,wk),p=me.rail.getPointAt(u);me.tes.position.copy(p);me.lT.position.copy(p).add(new V3(0,.06,-.28));
+  if(me.gub){me.G.remove(me.gub);me.gub.geometry.dispose();}const pts=[];for(let i=0;i<=12;i++)pts.push(me.rail.getPointAt(Math.min(1,u+(1-u)*i/12)));
+  if(u<.97){me.gub=new THREE.Mesh(tubeGeo(pts,.02*(1-u)+.004,.006,6),kmat('#c9a227'));me.G.add(me.gub);}else me.gub=null;
+  me.lGb.position.copy(me.rail.getPointAt(Math.min(1,u+(1-u)*.5))).add(new V3(0,0,.28));me.lGb.userData.want=u<.9;}
+// germ cells travel: yolk sac → hindgut → dorsal mesentery → genital ridges
+function sdGerm(){const G=new THREE.Group(),me={G,lbls:[]};
+  const ys=new THREE.Mesh(new THREE.SphereGeometry(.28,24,18),kmat('#f6d365',{transparent:true,opacity:.5,depthWrite:false}));ys.position.set(0,-.75,.35);G.add(ys);
+  G.add(new THREE.Mesh(tubeGeo([[0,.8,.1],[0,.2,.12],[0,-.35,.1],[0,-.55,.05]],.07,.07,12),kmat('#e9a1a1',{transparent:true,opacity:.35,depthWrite:false})));
+  for(const sd of [1,-1]){const r=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),kmat(SDC.gon));r.position.set(sd*.3,.25,-.25);r.scale.set(.06,.28,.06);G.add(r);}
+  me.paths=[1,-1].map(sd=>new THREE.CatmullRomCurve3([[0,-.6,.25],[0,-.45,.12],[0,-.25,.08],[sd*.05,-.05,-.1],[sd*.2,.15,-.22],[sd*.3,.3,-.25]].map(VV)));
+  const N=PHONE?24:40;me.im=new THREE.InstancedMesh(new THREE.SphereGeometry(.022,10,8),new THREE.MeshBasicMaterial({color:col('#fff3b0')}),N);me.ph=[...Array(N)].map((_,i)=>[i%2,(i*.6180339)%1]);G.add(me.im);
+  sdL(me,'Yolk-sac wall',[.45,-.9,.4],'#f6d365');sdL(me,'Hindgut',[-.4,-.25,.15],'#e9a1a1');sdL(me,'Genital ridges (future gonads)',[.6,.55,-.25],SDC.gon);sdL(me,'Germ cells (glowing)',[-.55,.2,0],'#fff3b0');return me;}
+function sdGermSet(me,k){const M=new THREE.Matrix4();me.ph.forEach(([s,o],i)=>{const u=clamp(k*1.4-o*.4,0,1),p=me.paths[s].getPointAt(u);M.makeTranslation(p.x,p.y,p.z);me.im.setMatrixAt(i,M);});me.im.instanceMatrix.needsUpdate=true;}
+// follicles in the ovary cortex
+function sdFoll(){const G=new THREE.Group(),me={G,lbls:[]};const ov=new THREE.Mesh(new THREE.SphereGeometry(1,40,28,0,Math.PI*1.5),kmat(SDC.ova,{side:THREE.DoubleSide,roughness:.7}));ov.scale.set(.9,.55,.55);ov.rotation.y=Math.PI;G.add(ov);
+  const N=PHONE?50:110,R=rnd(21),oo=new THREE.InstancedMesh(new THREE.SphereGeometry(.035,12,10),kmat('#fff7e6'),N),gc=new THREE.InstancedMesh(new THREE.SphereGeometry(.018,8,6),kmat('#e5989b'),N*8),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new V3(1,.35,1);
+  let k=0;for(let i=0;i<N;i++){let v,a;do{v=new V3(R()*2-1,R()*2-1,R()*2-1);a=Math.atan2(-v.z,v.x);}while(v.length()>1||v.length()<.2||a<0&&a>-Math.PI/2);v.normalize().multiplyScalar(.82+R()*.1);v.set(v.x*.9,v.y*.55,v.z*.55);
+    M.makeTranslation(v.x,v.y,v.z);oo.setMatrixAt(i,M);for(let j=0;j<8;j++){const b=j/8*Math.PI*2,o=new V3(Math.cos(b)*.045,Math.sin(b)*.045,0);Q.setFromUnitVectors(new V3(0,1,0),o.clone().normalize());M.compose(v.clone().add(o),Q,S);gc.setMatrixAt(k++,M);}}
+  G.add(oo,gc);sdL(me,'Ovary (cut open)',[-.6,.72,0],SDC.ova,.05);sdL(me,'Primordial follicles: one egg cell…',[.8,.5,.4],'#fff7e6',.045);sdL(me,'…wrapped by flat granulosa cells',[.8,.36,.4],'#e5989b',.045);return me;}
+
+const SD={s:null,i:0,view:'both',sc:{},cur:null,t:0,m:null,wk:null,sry:false};
+const SDSTOPS=[
+ {id:'germ',t:'Germ cells travel',d:[22,36],clk:()=>K.clk('days ~22–36','~5–7 weeks'),sc:'germ',src:'gen',
+  txt:'The cells that will become eggs or sperm start outside the embryo, in the wall of the yolk sac. They travel through the hindgut and its hanging membrane (the dorsal mesentery) to the genital ridges, where the gonads form. This happens the same way in XX and XY.'},
+ {id:'kit',t:'The shared kit',d:[34,40],clk:()=>K.clk('weeks 5–6','weeks 7–8'),sc:'inner',src:'gen',
+  txt:'Chromosomal sex is set at fertilization, but "until approximately the sixth week post-fertilization, no sexual difference is observable". Every embryo builds the same kit: a gonad that can become either, two pairs of ducts (Wolffian in blue, Müllerian in red) and the same outer folds.'},
+ {id:'sry',t:'SRY switches on (XY)',d:[41,54],clk:()=>K.clk('days 41–44','~8 weeks'),sc:'inner',src:'sry',casc:true,
+  txt:'In XY embryos the SRY gene on the Y switches on. It turns on SOX9, which makes Sertoli cells, which build testis cords. XX gonads have no SRY; their own program comes a little later.'},
+ {id:'fuse',t:'Müllerian fusion (XX)',d:[54,72],clk:()=>K.clk('day 56','~10 weeks'),sc:'inner',src:'gen',
+  txt:'In XX embryos the lower ends of the two red ducts zip together into the uterus, cervix and upper vagina; their free upper ends become the uterine tubes.'},
+ {id:'horm',t:'Testis hormones (XY)',d:[54,66],clk:()=>K.clk('weeks 8–9','weeks 10–11'),sc:'inner',src:'sry',badge:['differ','StatPearls puts Leydig-cell testosterone "by eight weeks" in one place and in weeks 9–10 in another, so the app shows weeks 8–9.'],
+  txt:'Sertoli cells make AMH, which dissolves the red Müllerian ducts from the top down. Leydig cells make testosterone, which keeps and thickens the blue Wolffian ducts. They become the epididymis, vas deferens, seminal vesicles and ejaculatory duct (standard textbook content; the fetched sources confirmed only that testosterone keeps the ducts and that seminal vesicles appear by week 12).'},
+ {id:'gone',t:'Müllerian ducts gone; prostate buds (XY)',d:[64,80],clk:()=>K.clk('week 10','week 12'),sc:'inner',src:'sry',
+  txt:'By week 10 after fertilization the Müllerian ducts are gone in XY embryos, and prostate buds sprout from the urogenital sinus.'},
+ {id:'ovary',t:'The ovary program (XX)',d:[66,100],clk:()=>K.clk('~week 10','~week 12'),sc:'inner',src:'ov',gauge:true,
+  txt:'The ovary becomes visible. It is an active program, not just a "default": WNT4 and RSPO1 stabilize β-catenin, which suppresses SOX9 (the testis switch), and FOXL2 keeps the ovary an ovary. Egg precursors start meiosis, and the Wolffian ducts fade.'},
+ {id:'outer',t:'Outer genitalia',d:[63,140],clk:()=>K.clk('weeks 9–14 (male); 11–20 (female)','weeks 11–16 (male); 13–22 (female)'),sc:'outer',src:'gen',morph:true,
+  txt:'The same three parts shape both. DHT (made from testosterone by the enzyme 5α-reductase type 2) lengthens the tubercle and fuses the folds and swellings; without androgens the folds stay mostly open. Male genitalia are recognizable by about week 12 and "typically complete by 14 weeks"; female genitalia develop from week 11 to 20. Matching colours show which parts match.'},
+ {id:'foll',t:'Follicles form (XX)',d:[105,126],clk:()=>K.clk('weeks 15–18','weeks 17–20'),sc:'foll',src:'gen',
+  txt:'Single egg cells are wrapped by flat granulosa cells, making primordial follicles. Pinch or scroll to zoom into the ovary\'s outer layer (the cortex).'},
+ {id:'desc',t:'Testis descent (XY)',d:[70,238],clk:()=>K.clk('phase 1 ~weeks 10–23; phase 2 ~weeks 24–34','phase 1 ~weeks 12–25; phase 2 ~weeks 26–36'),sc:'desc',src:'des',wk:true,badge:['differ','The clock varies by source: other sources end descent at weeks 25–35 or 27–30 after conception, partly because they use different clocks.'],
+  txt:'The testes start high, near the kidneys. In phase 1, INSL3 makes the gubernaculum pull each testis down to the inguinal ring; in phase 2, androgens finish the move into the scrotum. 2–4% of newborn boys have an undescended testis.'},
+ {id:'eggs',t:'How many eggs?',d:[140,140],clk:()=>K.clk('from ~20 weeks to puberty','from ~22 weeks'),sc:'foll',src:'egg',chart:true,badge:['debated','The classic figures trace back to Baker\'s 1963 counts of two ovary pairs per time point. Independent studies often find about 10× fewer.'],
+  txt:'The classic teaching: about 6–7 million germ cells at about 20 weeks, 1–2 million at birth and 300,000–400,000 at puberty. A 2025 review found these come from Baker\'s 1963 counts of just two ovary pairs per time point. Independent studies often find about 10× fewer, and models suggest only about 1% of newborns have a million or more.'}];
+function sdScene(key){if(SD.sc[key])return SD.sc[key];let sc;
+  if(key==='inner'||key==='outer'){const mk=key==='inner'?sdInner:sdOuter,A=mk('XX'),Bm=mk('XY'),g=new THREE.Group();g.add(A.G,Bm.G);sc={g,parts:[A,Bm],lb:()=>[...A.lbls,...Bm.lbls]};}
+  else{const D=key==='desc'?sdDescent():key==='germ'?sdGerm():sdFoll();sc={g:D.G,D,lb:()=>D.lbls};}
+  sc.g.visible=false;SD.s.scene.add(sc.g);SD.sc[key]=sc;return sc;}
+function sdApplyView(sc){if(!sc.parts)return;const [A,Bm]=sc.parts,both=SD.view==='both';A.G.visible=SD.view!=='XY';Bm.G.visible=SD.view!=='XX';A.G.position.x=both?-1.05:0;Bm.G.position.x=both?1.05:0;}
+function sdCam(S,q){const both=SD.view==='both',C={inner:both?[[0,.2,5.6],[0,.2,0]]:[[0,.2,3.6],[0,.2,0]],outer:both?[[0,.1,4.2],[0,.1,0]]:[[0,.1,2.6],[0,.1,0]],desc:[[4.6,.2,.3],[0,.08,.15]],germ:[[2.6,.4,3.2],[0,0,0]],foll:[[2,.7,1.7],[.15,0,.1]]}[S.sc];SD.s.fly(VV(C[0]),VV(C[1]),q?.01:.8);}
+function sdGo(i,quiet){SD.i=clamp(i,0,SDSTOPS.length-1);const S=SDSTOPS[SD.i],root=SD.root;for(const k in SD.sc)SD.sc[k].g.visible=false;
+  const sc=sdScene(S.sc);SD.cur=sc;sc.g.visible=true;sdApplyView(sc);SD.t=0;SD.m=null;SD.wk=null;sdCam(S,quiet);
+  $q(root,'.sdRange').value=SD.i;$q(root,'.sdRange').setAttribute('aria-valuetext',S.t);$q(root,'.sdViewRow').hidden=!sc.parts;
+  const casc=S.casc?`<div class="sdCasc" aria-label="Gene cascade: SRY, then SOX9, then Sertoli cells, then testis cords"><span>SRY</span>→<span>SOX9</span>→<span>Sertoli cells</span>→<span>Testis cords</span></div>`:'';
+  const gauge=S.gauge?`<div class="sdGauge" role="img" aria-label="Tug of war between beta-catenin and SOX9"><div class="sdGL">β-catenin (ovary)</div><div class="sdGBar"><i class="sdNeedle"></i></div><div class="sdGR">SOX9 (testis)</div></div>
+    ${seg('sdsry','What if SRY were',[['off','Absent (typical XX)'],['on','Present (typical XY)']],SD.sry?'on':'off')}<p class="sdGT" aria-live="polite"></p>`:'';
+  const morph=S.morph?`<div class="gwSlide"><label class="gwLab" for="sdMorph">Shape</label><input type="range" id="sdMorph" class="gwRange sdMorph" min="0" max="100" value="0" aria-label="Shape: from the shared start to the typical end shape"></div>
+    <div class="sdLeg"><span style="--c:${SDC.tub}">Tubercle → glans / clitoris</span><span style="--c:${SDC.fold}">Folds → underside of the shaft / labia minora</span><span style="--c:${SDC.swell}">Swellings → scrotum / labia majora</span></div>`:'';
+  const wk=S.wk?`<div class="gwSlide"><label class="gwLab" for="sdWk">Week</label><input type="range" id="sdWk" class="gwRange sdWk" min="8" max="38" value="8" aria-label="Week after fertilization"></div><p class="sdWkV" aria-live="polite"></p>`:'';
+  $q(root,'.sdInfo').innerHTML=`<span class="ktag">Stop ${SD.i+1} of ${SDSTOPS.length}</span><h4>${esc(S.t)}</h4>${S.clk()}<p>${esc(S.txt)} ${S.badge?B(S.badge[0],S.badge[1]):''}</p>${casc}${gauge}${morph}${wk}${S.chart?'<div class="sdChart"></div>':''}<p class="ksrc">${esc(SDR[S.src])}</p>`;
+  if(S.chart)K.chart($q(root,'.sdChart'),{title:'Egg cells in both ovaries (millions)',h:260,x:{min:0,max:2,ticks:[0,1,2],fmt:v=>['~20 weeks','Birth','Puberty'][Math.round(v)]||'',label:'Age'},y:{min:0,max:7,label:'Millions'},rpad:120,tableX:[0,1,2],
+    series:[{name:'Classic textbook',slot:1,pts:[[0,6.5],[1,1.5],[2,.35]],dots:[[0,6.5],[1,1.5],[2,.35]]},{name:'About 10× fewer',slot:2,dash:true,pts:[[0,.65],[1,.15],[2,.035]],dots:[[0,.65],[1,.15],[2,.035]]}],
+    note:'The middle of each classic range. The dashed line is the classic line divided by 10, to show the size of the gap; it is not a fitted curve.'});
+  if(S.gauge)sdGauge();$q(root,'.sdPrev').disabled=SD.i===0;$q(root,'.sdNext').disabled=SD.i===SDSTOPS.length-1;sdFrame(0);if(!quiet)K.snd.play('tap');}
+function sdGauge(){const n=$q(SD.root,'.sdNeedle'),t=$q(SD.root,'.sdGT');if(!n)return;n.style.left=SD.sry?'84%':'16%';t.textContent=SD.sry?'With SRY, SOX9 wins and the gonad becomes a testis.':'Without SRY, β-catenin keeps SOX9 off and FOXL2 holds the ovary program: the gonad becomes an ovary. An active program, not just a "default".';}
+// the animation for the current stop: k runs 0→1, holds, then repeats
+function sdFrame(dt){const S=SDSTOPS[SD.i],sc=SD.cur;if(!sc)return;SD.t+=dt;const L=6,k=ease(clamp((SD.t%(L+2))/L,0,1));
+  if(S.sc==='inner'){const d=S.d[0]+(S.d[1]-S.d[0])*k;sc.parts.forEach(p=>sdInnerSet(p,d));SD.s.say(`Day ${Math.round(d)} after fertilization (gestational age about ${Math.floor(ga(d))} weeks). Schematic, not to scale.`);}
+  else if(S.sc==='outer'){const mm=SD.m!=null?SD.m:k;sc.parts.forEach(p=>sdOuterSet(p,mm));const r=$q(SD.root,'.sdMorph');if(r&&SD.m==null)r.value=Math.round(mm*100);SD.s.say(SD.m!=null?'Moved by hand. Press Replay to watch it again.':'Both shapes grow from the same start. Schematic, not to scale.');}
+  else if(S.sc==='desc'){const w=SD.wk!=null?SD.wk:8+30*k;sdDescentSet(sc.D,w);const r=$q(SD.root,'.sdWk'),v=$q(SD.root,'.sdWkV');if(r&&SD.wk==null)r.value=Math.round(w);
+    if(v)v.textContent=`Week ${Math.round(w)} after fertilization: ${w<10?'starting high, near the kidney':w<=23?'phase 1 (INSL3 and the gubernaculum)':w<24?'at the inguinal ring':w<=34?'phase 2 (androgens)':'in the scrotum'}`;SD.s.say('Side view. Schematic, not to scale.');}
+  else if(S.sc==='germ'){sdGermSet(sc.D,k);SD.s.say(`Day ${Math.round(22+14*k)} after fertilization.`);}
+  else{sc.g.rotation.y=Math.sin(SD.t*.3)*.25;SD.s.say('Pinch or scroll to zoom into the outer layer.');}}
+VIEWS.push({id:'sexdev',t:'How male and female develop',
+ build(el){SD.root=el;el.innerHTML=`<p class="kintro">XX and XY embryos start with the same kit. ${SDSTOPS.length} stops show how each path unfolds, with both clocks. Schematic models built by the app: clinical, not to scale.</p>
+   <div class="gwSlide"><label class="gwLab" for="sdRange">Stop</label><input type="range" id="sdRange" class="gwRange sdRange" min="0" max="${SDSTOPS.length-1}" step="1" value="0" aria-label="Sex development: pick a stop"></div>
+   <div class="krow"><button type="button" class="btn sdPrev">Previous stop</button><button type="button" class="btn sdNext">Next stop</button><button type="button" class="btn sdReplay">Replay</button><span class="sdViewRow">${seg('sdview','Show',[['both','Side by side'],['XX','46,XX'],['XY','46,XY']],'both')}</span></div>
+   <div class="sdHost"></div><div class="kcard sdInfo" aria-live="polite"></div>${K.learn()}`;
+  const s=stageBox($q(el,'.sdHost'),{bg:0x0c1215,fov:35,minD:.2,maxD:9});SD.s=s;let dc=0;
+  s.ticks.add(dt=>{sdFrame(dt);dc+=dt;if(dc>.15&&SD.cur){dc=0;const lb=SD.cur.lb().filter(l=>{let o=l;while(o){if(!o.visible)return false;o=o.parent;}return true;});declutter(s,lb);}});
+  const r=$q(el,'.sdRange');r.addEventListener('input',()=>sdGo(+r.value));
+  el.addEventListener('click',e=>{if(e.target.closest('.sdPrev'))sdGo(SD.i-1);if(e.target.closest('.sdNext'))sdGo(SD.i+1);if(e.target.closest('.sdReplay')){SD.t=0;SD.m=null;SD.wk=null;K.snd.play('tap');}});
+  el.addEventListener('input',e=>{if(e.target.classList.contains('sdMorph'))SD.m=+e.target.value/100;if(e.target.classList.contains('sdWk'))SD.wk=+e.target.value;});
+  onSeg(el,'sdview',v=>{SD.view=v;if(SD.cur){sdApplyView(SD.cur);sdCam(SDSTOPS[SD.i]);}K.mark();});
+  onSeg(el,'sdsry',v=>{SD.sry=v==='on';sdGauge();K.snd.play('tap');});},
+ async show(){SD.s.show();sdGo(SD.i,true);},hide(){}});
+
 /* ================= the shell ================= */
 const ORDER=['preg','size','heart','sexdev','dsd','birth','life'];VIEWS.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
 let CUR=null,ROOT=null;const built=new Set();

@@ -1049,7 +1049,11 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - Heartbeat: moving trace for baby and mother, beat sound, week slider, chart with the 110-160 band. Labelled "A learning model, not a medical tool."
   - Sources outside the research file: MedlinePlus Fetal development, Merck consumer and professional, OpenStax 28.2-28.3, StatPearls Fetal Circulation, NCBI PMC3279166, PMC7065984, PMC8454882.
   - Skin geometry in the model is stored compressed; decode positions through the base matrix into floats before editing vertices.
-- Next: Round F (repro.js: how male and female develop).
+- Round F done (2026-12-14): "How male and female develop" tab in repro.js, 11 stops, both clocks, all facts from the research file.
+  - Shared kit and ducts shown side by side (46,XX and 46,XY, or one at a time): Wolffian blue, Mullerian red; the model state is worked out from the day after fertilization, so each stop animates its own time span.
+  - SRY gene-cascade glow, a beta-catenin vs SOX9 tug-of-war gauge with an SRY toggle, outer-genitalia homology morph slider with matching colours, testis descent on a rail with a week slider, germ-cell travel, follicles in a cut-open ovary, egg-count chart (classic vs about 10x fewer, "debated").
+  - The dashed "10x fewer" line is the classic line divided by 10, said so on the chart; it is not a fitted curve.
+- Next: Round G (repro.js: differences of sex development, plan 2.5).
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).

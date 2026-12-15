@@ -21,6 +21,7 @@ Every Claude session working on this repo reads this file first and adds a line 
 - 2026-12-14 22:10 EST · Claude Terminal (Opus 5.5) · Round C (nervous system, neuron close-up, ride the signal) done and committed on branch anatomy-mind-reproduction. Files: 3D-Anatomy/mind.js, 3D-Anatomy/index.html, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md. Not pushed; waiting for Lane. Next: Round D.
 - 2026-12-14 23:00 EST · Claude Terminal (Opus 5.5) · Round D (Growing mind) done and committed on branch anatomy-mind-reproduction. Files: 3D-Anatomy/mind.js, 3D-Anatomy/index.html, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md. Lane says push once all rounds are complete. Next: Round E (new file 3D-Anatomy/repro.js).
 - 2026-12-14 23:59 | Claude Code (Opus 5.5, Lane1010011cc clone, branch anatomy-mind-reproduction) | Round E of the Mind & Reproduction build | files: 3D-Anatomy/repro.js (new), 3D-Anatomy/index.html, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md | done: Pregnancy, Size match, Heartbeat. Not pushed. Next: Round F.
+- 2026-12-15 00:40 | Claude Code (Opus 5.5, Lane1010011cc clone, branch anatomy-mind-reproduction) | Round F of the Mind & Reproduction build | files: 3D-Anatomy/repro.js, 3D-Anatomy/index.html, 3D-Anatomy/3d-anatomy-notes.md, CLAUDE-SYNC.md | done: How male and female develop. Not pushed. Next: Round G.
 ## Lessons
 
 - 2026-12-13: two sessions pushed to main within minutes of each other (home page links from Claude Terminal, then Core 43 work). Both changes survived, but from now on only one session pushes at a time.
