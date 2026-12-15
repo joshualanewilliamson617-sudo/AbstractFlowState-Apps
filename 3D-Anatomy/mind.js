@@ -1036,7 +1036,7 @@ VIEWS.push({id:'honest',t:'Honest labels',
    <div class="kchips" aria-label="What the badges mean">${['differ','debated','contested','model','est','newer','one','unv','out'].map(k=>B(k)).join('')}</div>
    ${honestHTML()}
    <h3 class="kh">Sex differences in the mind</h3>
-   <p>Averages hide how much people overlap. This app never labels anything a "male mind" or a "female mind": individual minds are mosaics of features, even though computer classifiers can predict sex from scans quite well (PNAS 2016) ${B('debated','What the classifier result means is debated (research file).')}.</p>
+   <p>Averages hide how much people overlap. This app never sorts minds into two kinds by sex: individual minds are mosaics of features, even though computer classifiers can predict sex from scans quite well (PNAS 2016) ${B('debated','What the classifier result means is debated (research file).')}.</p>
    <div class="krow">${seg('hscorr','Correct for head size',[['off','Not corrected'],['on','Correct for head size']],'off')}</div>
    <div id="hsVol"></div><div id="hsRot"></div>${K.learn()}`;
   sexDiff(el,false);onSeg(el,'hscorr',v=>{sexDiff(el,v==='on');K.snd.play('tap');});

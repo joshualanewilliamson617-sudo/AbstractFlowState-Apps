@@ -584,7 +584,7 @@ K.addTerms('t-repro',[
  {k:'menarche',p:'MEN-ar-kee',r:'Greek men "month" + arche "beginning"',d:'The first menstrual period.',c:[]},
  {k:'spermarche',p:'SPERM-ar-kee',r:'',d:'The first ejaculation containing sperm, at about 14 years on average.',c:[]},
  {k:'menopause',p:'',r:'Greek men "month" + pausis "stop"',d:'12 months with no period. Natural menopause comes at 45–56, with a US median of 51.',c:['late-onset hypogonadism']},
- {k:'late-onset hypogonadism',p:'',r:'',d:'Low testosterone with symptoms in older men, affecting about 2–6% of men aged 40–79, driven more by obesity and illness than by age. The clinical term; not "andropause".',c:['menopause']}]);
+ {k:'late-onset hypogonadism',p:'',r:'',d:'Low testosterone with symptoms in older men, affecting about 2–6% of men aged 40–79, driven more by obesity and illness than by age. This is the clinical term for it.',c:['menopause']}]);
 const LF={mode:'kids',age:12,ov:false,lar:'adult'};
 function lfKids(){const ev=[['Hours','Boys: testosterone spikes within hours of birth.','b'],['Week 2','Boys: LH starts to rise.','b'],['About 1–3 months','Boys: mini-puberty peaks (sources differ: about 1 month vs about 3 months).','b'],['About 6 months','Boys: mini-puberty fades.','b'],['Age 2–4','Girls: FSH can stay high until now.','g'],['Age 6–8','Both: adrenarche, rising adrenal androgens, separate from true puberty.','x']];
   return `<p>After birth the hormone axis flares, rests, then restarts. Mini-puberty follows the loss of the placenta's hormones. Childhood is hormonally quiet, and before puberty sex differences in sports performance are minimal.</p>

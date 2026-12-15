@@ -1085,7 +1085,10 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - Camera moves in the Surgery Game go through sgFly/sgFrame, which cancel a move still running (a leftover move used to override the next one). The surgical lamps hide when the camera is above them.
   - Taps check clamp points and tools first and skip the see-through skin, which used to catch every tap.
   - Not auto-tested: tracing a nerve with a real finger drag (the button way and the trace logic were tested). Check it on a phone.
-- Next: full test pass at 390x844, 844x390 and 1280x800, a polish pass, then push.
+- Full test pass (2026-12-15): every tab of Mind and Reproduction, and every Family Games screen, at 390x844, 844x390 and 1280x800: no script errors, no sideways overflow, every control at least 40 px. Fixed: sliders in these sections were 16 px tall (now min 40 px).
+- Wording audit: "brain" only inside official names, Latin/Greek roots and source titles; reworded the two lines that named "andropause" and "male/female mind" while rejecting them; no real medicine names in games.js.
+- Learn topic t-surg ("Surgery and medicine") now has 16 words, added in games.js.
+- Next: push (Lane said to push once the build is complete).
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).

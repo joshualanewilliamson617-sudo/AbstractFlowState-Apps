@@ -16,6 +16,24 @@ function onSeg(root,id,f){root.addEventListener('click',e=>{const b=e.target.clo
 const buzz=ms=>K.vib(ms);
 const SURGERY_GAME_NAME='Surgery Game';  // rename the game here
 
+/* ---- words for Learn: Surgery and medicine (topic t-surg) ---- */
+K.addTerms('t-surg',[
+ {k:'scalpel',p:'SKAL-pul',r:'Latin scalpellum "small knife"',d:'A blade on a handle, used for the first cut and for cutting tissue. Surgeons often name it by its blade number.',c:['incision']},
+ {k:'forceps',p:'FOR-seps',r:'Latin forceps "tongs, pincers"',d:'A grasping tool that does not lock, also called pick-ups. The tips can be toothed or smooth.',c:['hemostat']},
+ {k:'hemostat',p:'HEE-moh-stat',r:'Greek haima "blood" + statos "standing still"',d:'A locking clamp with a ratchet. It grasps vessels that will be tied off.',c:['hemostasis','forceps']},
+ {k:'hemostasis',p:'hee-moh-STAY-sis',r:'Greek haima "blood" + stasis "standing still"',d:'Stopping bleeding. Clamps are one way surgeons get it.',c:['hemostat']},
+ {k:'retractor',p:'rih-TRAK-ter',r:'Latin retrahere "to draw back"',d:'A tool that holds a cut open or holds tissue back, to keep a clear view.',c:['incision']},
+ {k:'suture',p:'SOO-cher',r:'Latin sutura "a seam"',d:'The thread used to stitch tissue, and the stitch itself. A curved needle carries it; a needle holder grips the needle.',c:['incision']},
+ {k:'incision',p:'in-SIZH-un',r:'Latin incidere "to cut into"',d:'A cut made on purpose during an operation.',c:['scalpel','suture']},
+ {k:'anesthesia',p:'an-us-THEE-zhuh',r:'Greek an- "without" + aisthesis "feeling"',d:'Medicine-made loss of feeling. General anesthesia puts the patient fully to sleep for an operation.',c:['sterile']},
+ {k:'sterile',p:'STAIR-ul',r:'Latin sterilis "barren"',d:'Free of living germs. Sterile gloves go on only after the hand scrub is finished.',c:['antiseptic']},
+ {k:'antiseptic',p:'an-tih-SEP-tik',r:'Greek anti "against" + septikos "rotting"',d:'A liquid that kills germs on the skin. It is painted on in circles growing outward from the site and left to dry.',c:['sterile']},
+ {k:'intramuscular',p:'in-truh-MUS-kyuh-ler',r:'Latin intra "within" + musculus "muscle" (literally "little mouse")',d:'Into a muscle (IM). An IM shot goes in at a 90° angle, into the thigh or the upper arm.',c:['subcutaneous','intravenous']},
+ {k:'subcutaneous',p:'sub-kyoo-TAY-nee-us',r:'Latin sub "under" + cutis "skin"',d:'Under the skin, into the fatty layer (SQ). An SQ shot goes in at 45° to 90°.',c:['intramuscular']},
+ {k:'intravenous',p:'in-truh-VEE-nus',r:'Latin intra "within" + vena "vein"',d:'Into a vein (IV). A needle or catheter goes into a vein at a shallow angle, about 10° to 30°.',c:['catheter','saline']},
+ {k:'catheter',p:'KATH-uh-ter',r:'Greek kathienai "to send down"',d:'A thin tube put into the body. An IV catheter is loaded over a needle; the needle comes out and the tube stays in the vein.',c:['intravenous']},
+ {k:'tourniquet',p:'TUR-nih-ket',r:'French tourner "to turn"',d:'A band put on above the site so the veins fill and are easier to find.',c:['intravenous']},
+ {k:'saline',p:'SAY-leen',r:'Latin sal "salt"',d:'Salt water. Normal saline is 0.9% sodium chloride, used to replace lost fluid and to flush IV lines.',c:['intravenous']}]);
 /* ================= the shared frame ================= */
 const PCOL=['#ffd166','#5ec2ff','#ef476f','#7ee07e'];
 const GF={players:[{name:'Player 1',c:PCOL[0],score:0}],turn:0,mode:'kid',game:null,round:0,rounds:1,root:null};
