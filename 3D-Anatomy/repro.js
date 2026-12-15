@@ -454,6 +454,54 @@ VIEWS.push({id:'sexdev',t:'How male and female develop',
   onSeg(el,'sdsry',v=>{SD.sry=v==='on';sdGauge();K.snd.play('tap');});},
  async show(){SD.s.show();sdGo(SD.i,true);},hide(){}});
 
+/* ================= Differences of sex development (Round G) =================
+   Each condition is shown at the step of the pathway where it acts. Facts and numbers from the research file only.
+   Plain biology, condition names, no value words. */
+const DSDSRC={sp:'StatPearls (NCBI) NBK557435',cah:'MedlinePlus Genetics: 21-hydroxylase deficiency',ais:'MedlinePlus Genetics: androgen insensitivity syndrome',ard:'StatPearls (NCBI) NBK539904: 5-alpha-reductase deficiency',tur:'StatPearls (NCBI) NBK554621: Turner syndrome',kli:'NICHD: Klinefelter syndrome'};
+K.addTerms('t-sexdev',[
+ {k:'DSD',p:'',r:'differences of sex development',d:'Conditions in which chromosomal, gonadal and anatomical sex are not typical or do not match. Grouped as sex-chromosome DSD, 46,XY DSD and 46,XX DSD.',c:['karyotype']},
+ {k:'androgen receptor',p:'AN-dro-jen',r:'',d:'The protein inside cells that testosterone and DHT bind to. It is made from the AR gene on the X chromosome.',c:['DHT']},
+ {k:'5α-reductase type 2',p:'five-AL-fuh re-DUCK-tays',r:'',d:'The enzyme that converts testosterone to the stronger DHT, which shapes the outer male genitalia.',c:['DHT']},
+ {k:'21-hydroxylase',p:'twenty-one high-DROCK-sil-ays',r:'',d:'An adrenal enzyme needed to make cortisol. When it does not work, the adrenal makes extra androgens.',c:[]}]);
+const DSDC=[
+ {id:'turner',t:'Turner syndrome (45,X)',step:0,grp:'Sex-chromosome DSD',kar:'X',freq:'About 1 in 2,000–2,500 female births.',src:'tur',
+  txt:'One X chromosome instead of two. The difference is in the karyotype itself, at fertilization or in the first cell divisions.',ctr:true},
+ {id:'kline',t:'Klinefelter syndrome (47,XXY)',step:0,grp:'Sex-chromosome DSD',kar:'XXY',freq:'About 1 in 500–1,000 male births; often underdiagnosed.',src:'kli',
+  txt:'An extra X chromosome alongside X and Y. The difference is in the karyotype itself.',ctr:true},
+ {id:'cah',t:'Congenital adrenal hyperplasia (21-hydroxylase deficiency)',step:2,grp:'46,XX DSD (the most common cause of atypical genitalia)',kar:'XX',freq:'Classic form: about 1 in 15,000 newborns.',src:'cah',
+  txt:'The adrenal gland cannot make enough cortisol and makes extra androgens instead. In 46,XX fetuses these androgens virilize the outer genitalia, while the internal organs (ovaries, uterus) stay female-typical.'},
+ {id:'ard',t:'5α-reductase type 2 deficiency',step:3,grp:'46,XY DSD',kar:'XY',freq:'Rare; no reliable prevalence figure was found.',src:'ard',
+  txt:'Testosterone is made but is not converted to DHT at the genital tubercle. Genitalia at birth range from female-appearing to mildly atypical, and puberty can bring marked virilization.'},
+ {id:'ais',t:'Complete androgen insensitivity (AR gene)',step:4,grp:'46,XY DSD',kar:'XY',freq:'About 2–5 per 100,000.',src:'ais',
+  txt:'Testes form and make testosterone, but the androgen receptor does not respond: a lock that ignores the key. The outer anatomy is female-typical, the testes stay inside the body, and there is no uterus (AMH still removed the Müllerian ducts).'}];
+const DSDSTEP=[['Chromosomes','karyotype'],['Gonad','testis or ovary'],['Hormones','testis, adrenal'],['Converter','T → DHT'],['Receptor','androgen receptor'],['Body','outer genitalia']];
+function dsdPath(c){const W=640,H=150,n=DSDSTEP.length,bw=98,gap=(W-20-n*bw)/(n-1);let g=`<svg viewBox="0 0 ${W} ${H}" class="dsdSvg" role="img" aria-label="${esc('The pathway, with '+c.t+' acting at: '+DSDSTEP[c.step][0])}"><defs><marker id="dsdA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5d6b75"/></marker></defs>`;
+  DSDSTEP.forEach(([a,b],i)=>{const x=10+i*(bw+gap),on=i===c.step;if(i)g+=`<line x1="${x-gap+2}" y1="60" x2="${x-4}" y2="60" stroke="#5d6b75" stroke-width="2" marker-end="url(#dsdA)"/>`;
+    g+=`<g class="dsdN${on?' on':''}"><rect x="${x}" y="30" width="${bw}" height="60" rx="10"/><text x="${x+bw/2}" y="56" text-anchor="middle" class="t1">${esc(a)}</text><text x="${x+bw/2}" y="74" text-anchor="middle" class="t2">${esc(b)}</text></g>`;
+    if(on)g+=`<text x="${x+bw/2}" y="${H-22}" text-anchor="middle" class="dsdHere">▲ acts here</text>`;});
+  return g+'</svg>';}
+function dsdKary(k){const sz=[100,96,82,78,74,70,66,60,58,56,56,54,46,44,42,38,36,34,28,28,22,22],W=640,H=150;let g=`<svg viewBox="0 0 ${W} ${H}" class="dsdSvg" role="img" aria-label="${esc('Karyotype, schematic: 22 pairs plus '+k)}">`;
+  sz.forEach((h,i)=>{const x=12+i*25.5,y=70-h*.5;g+=`<rect x="${x}" y="${y}" width="7" height="${h*.9}" rx="3.5" class="dsdC"/><rect x="${x+9}" y="${y}" width="7" height="${h*.9}" rx="3.5" class="dsdC"/>`;});
+  const sx=[...k].map((c,j)=>{const x=580+j*14,h=c==='X'?76:26,y=70-38;return `<rect x="${x}" y="${y}" width="9" height="${h*.9}" rx="4.5" class="dsdC ${c}"/><text x="${x+4.5}" y="${y+h*.9+14}" text-anchor="middle" class="t2">${c}</text>`;}).join('');
+  return g+sx+`<text x="12" y="${H-8}" class="t2">Pairs 1–22 (schematic sizes)</text><text x="636" y="${H-8}" text-anchor="end" class="t2">Sex chromosomes</text></svg>`;}
+function dsdArt(c){const S=`<svg viewBox="0 0 320 150" class="dsdSvg dsdArt" role="img" aria-label="`;
+  if(c.id==='ais')return S+`A key (testosterone or DHT) and a lock (the androgen receptor) that does not respond"><g class="dsdKey"><circle cx="70" cy="75" r="22"/><rect x="88" y="70" width="70" height="10" rx="3"/><rect x="140" y="80" width="8" height="12"/><rect x="128" y="80" width="6" height="9"/></g><text x="70" y="125" text-anchor="middle" class="t2">Testosterone / DHT</text><g class="dsdLock"><rect x="200" y="60" width="70" height="60" rx="8"/><path d="M214 60v-16a21 21 0 0 1 42 0v16" fill="none"/><circle cx="235" cy="88" r="7" class="hole"/></g><text x="235" y="140" text-anchor="middle" class="t2">Receptor: no response</text></svg>`;
+  if(c.id==='ard')return S+`Testosterone reaching a converter that is blocked, so little DHT is made"><circle cx="50" cy="75" r="20" class="dsdMol"/><text x="50" y="80" text-anchor="middle" class="t1">T</text><text x="50" y="112" text-anchor="middle" class="t2">Testosterone</text><line x1="74" y1="75" x2="120" y2="75" class="dsdArr"/><rect x="125" y="50" width="80" height="50" rx="10" class="dsdBlock"/><text x="165" y="72" text-anchor="middle" class="t1">5α-reductase</text><text x="165" y="88" text-anchor="middle" class="t2">type 2</text><line x1="130" y1="98" x2="200" y2="52" class="dsdX"/><line x1="210" y1="75" x2="250" y2="75" class="dsdArr faint"/><circle cx="275" cy="75" r="20" class="dsdMol faint"/><text x="275" y="80" text-anchor="middle" class="t1">DHT</text><text x="165" y="132" text-anchor="middle" class="t2">Little DHT reaches the genital tubercle</text></svg>`;
+  if(c.id==='cah')return S+`An adrenal gland sending out extra androgens because one enzyme step to cortisol is blocked"><path d="M40 110 Q80 30 130 60 Q170 80 140 115 Z" class="dsdAdr"/><text x="90" y="135" text-anchor="middle" class="t2">Adrenal gland</text><text x="180" y="45" class="t1">Cortisol</text><line x1="150" y1="60" x2="175" y2="45" class="dsdArr faint"/><line x1="158" y1="62" x2="170" y2="44" class="dsdX"/><g class="dsdFlow"><circle cx="175" cy="95" r="6"/><circle cx="205" cy="100" r="6"/><circle cx="235" cy="92" r="6"/><circle cx="265" cy="98" r="6"/></g><text x="230" y="128" text-anchor="middle" class="t1">Extra androgens</text></svg>`;
+  return S+`The karyotype"></svg>`;}
+const DSDS={i:0};
+function dsdShow(i){DSDS.i=i;const c=DSDC[i],r=DSDS.root;$a(r,'.dsdPick button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  $q(r,'.dsdBody').innerHTML=`<div class="kcard"><span class="ktag">${esc(c.grp)}</span><h4>${esc(c.t)}</h4><p>${esc(c.txt)}</p><p><b>How common:</b> ${esc(c.freq)}</p>
+    ${c.ctr?`<p>Whether this counts as a DSD "remains controversial". ${B('debated','StatPearls NBK557435: whether Turner syndrome, Klinefelter syndrome and simple hypospadias count as DSD remains controversial.')}</p>`:''}
+    <div class="dsdFig">${dsdPath(c)}</div><div class="dsdFig">${c.step===0?dsdKary(c.kar):dsdArt(c)}</div>
+    <p class="ksrc">${esc(DSDSRC[c.src])}; ${esc(DSDSRC.sp)}. People with DSD have varied identities and outcomes.</p></div>`;}
+VIEWS.push({id:'dsd',t:'Differences (DSD)',
+ build(el){DSDS.root=el;el.innerHTML=`<p class="kintro">Differences of sex development (DSD) are conditions in which chromosomal, gonadal and anatomical sex are not typical or do not match. They are grouped as sex-chromosome DSD, 46,XY DSD and 46,XX DSD. Atypical genitalia occur in about 1 in 1,000–4,500 births, and congenital adrenal hyperplasia is the most common cause. Each condition below is shown at the step of the pathway where it acts. People with DSD have varied identities and outcomes.</p>
+   <div class="kchips dsdPick" role="group" aria-label="Pick a condition">${DSDC.map((c,i)=>`<button type="button" data-i="${i}" aria-pressed="false" aria-label="${esc(c.t)}">${esc(c.t.replace(/ \(.*\)$/,''))}</button>`).join('')}</div>
+   <div class="dsdBody" aria-live="polite"></div><p class="ksrc">${esc(DSDSRC.sp)}.</p>${K.learn()}`;
+  $q(el,'.dsdPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dsdShow(+b.dataset.i);K.snd.play('tap');});},
+ async show(){dsdShow(DSDS.i);},hide(){}});
+
 /* ================= the shell ================= */
 const ORDER=['preg','size','heart','sexdev','dsd','birth','life'];VIEWS.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
 let CUR=null,ROOT=null;const built=new Set();
