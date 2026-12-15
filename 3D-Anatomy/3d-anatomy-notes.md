@@ -1031,7 +1031,14 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
 - **Round B (done):** `mind.js`: The mind in 3D (male and female real parts, lobes by gyrus name, cortex areas, peel slider, left/right split, ventricle cast and CSF flow, tap cards, legend) and Honest labels (age 25, dual-systems, adult neurogenesis, fetal pain, sex differences with overlap curves). Labels that would cover each other on screen hide (nearest kept, `m3Declutter`, about 7 times a second); the limbic lobe label shows only with the halves split. The sticky view strip now sits under the section heading at any heading height (`--tvh`, set by a ResizeObserver).
 - The laptop shut down at about 19:25 during Round B testing; the work was intact and was committed as it was (700bf36) before going on.
 - Tested (headless Edge, 1280x800 and 390x844 in `_ph.html`): male and female, lobes, cortex areas, peel, split, CSF, Honest labels, Back, Home, Evolution still opens, repro/games say "still being built". No script errors, no unnamed buttons, no tap target under 40 px, no sideways scroll on the phone.
-- Next: Round C (nervous system, neuron close-up, ride the signal).
+- Round C done (mind.js): three new views.
+  - Nervous system: modes Whole system / Spinal cord / Cranial nerves / Autonomic. 31 segments (female real parts; male = drawn cord split by typical proportions, badged est) with dorsal/ventral roots and ganglia; all 12 cranial nerves (real parts where the model has them, short drawn paths for the rest, marked "drawn for this view"); Sympathetic/Parasympathetic switch with organ markers, lines and moving pulses; tap cards; faint skeleton.
+  - Neuron close-up: cortex patch > tissue > one neuron (dendrites, hillock, myelin, nodes, terminals, astrocyte on capillary, oligodendrocyte wrapping 3 axons, microglia) > one synapse. Send a signal (saltatory, or creeping without myelin); vesicle release at the synapse.
+  - Ride the signal: Ride 1 touch something hot (reflex arrives before feeling), Ride 2 decide to move (motor cortex to quadriceps). Real ms and slow-down factor shown; Pause / Next stop / End; "Stop at each stop" box.
+  - Sources (badge out): OpenStax A&P 2e 13.4 and 15.1, Biology 2e 35.4, StatPearls fibre speeds. 14 new Study lab words.
+  - index.html: source badges get an invisible 44 px tap area.
+  - Tested headless: male + female, desktop + phone frame, no errors, all buttons named. Not yet checked on a real phone.
+- Next: Round D (the growing mind).
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).

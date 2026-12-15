@@ -329,6 +329,444 @@ VIEWS.push({id:'mind3d',t:'The mind in 3D',
  async show(){M3.s.show();const t=$q(M3.root,'#m3Sex');if(t)t.textContent=SEX();segSet(M3.root,'m3sex',SEX());await m3Load();m3Peel(M3.peel);},
  hide(){}});
 
+K.addTerms('t-mind',[
+ {k:'cranial nerve',p:'KRAY-nee-ul',r:'Greek kranion "skull"',d:'One of 12 pairs of nerves that leave the mind and brainstem directly: I olfactory, II optic, III oculomotor, IV trochlear, V trigeminal, VI abducens, VII facial, VIII vestibulocochlear, IX glossopharyngeal, X vagus, XI accessory, XII hypoglossal. Three are sensory, five motor and four both.',c:['cranial nerves','vagus nerve'],b:'out',bt:'OpenStax Anatomy and Physiology 2e, 13.4, Table 13.3.'},
+ {k:'vagus nerve',p:'VAY-gus',r:'Latin vagus "wandering"',d:'Cranial nerve X. It runs from the medulla down through the neck and chest into the belly: the main parasympathetic nerve to the heart, lungs and gut.',c:['parasympathetic nervous system','cranial nerves'],b:'out',bt:'OpenStax Anatomy and Physiology 2e, 13.4 and 15.1.'},
+ {k:'trigeminal nerve',p:'try-JEM-ih-nul',r:'Latin trigeminus "born as triplets": its three branches',d:'Cranial nerve V: feeling from the face and the muscles for chewing.',c:['cranial nerves']},
+ {k:'facial nerve',p:'',r:'',d:'Cranial nerve VII: the muscles of facial expression, taste from the front of the tongue, tears and saliva.',c:['cranial nerves']},
+ {k:'spinal nerve',p:'',r:'',d:'One of 31 pairs of nerves leaving the spinal cord, each formed where a dorsal and a ventral root join: 8 cervical, 12 thoracic, 5 lumbar, 5 sacral and 1 coccygeal.',c:['dorsal root','ventral root','plexus'],b:'out',bt:'OpenStax Anatomy and Physiology 2e, 13.4.'},
+ {k:'plexus',p:'PLEK-sus',r:'Latin plexus "braid"',d:'A network where spinal nerves mix their fibres before sharing out into named nerves. There are four: cervical (C1–C5), brachial (C4–T1), lumbar (L1–L5) and sacral (L4–S4).',c:['brachial plexus','sciatic nerve'],b:'out',bt:'OpenStax Anatomy and Physiology 2e, 13.4.'},
+ {k:'brachial plexus',p:'BRAY-kee-ul',r:'Latin brachium "arm"',d:'The plexus from C4 to T1 that gives the nerves of the arm: the radial, axillary, median and ulnar nerves.',c:['plexus','median nerve']},
+ {k:'sciatic nerve',p:'sy-AT-ik',r:'Greek ischion "hip"',d:'The biggest nerve, from the sacral plexus: a tibial and a fibular nerve bound together, running down the back of the thigh.',c:['plexus']},
+ {k:'femoral nerve',p:'FEM-uh-rul',r:'Latin femur "thigh"',d:'The biggest nerve of the lumbar plexus, to the front of the thigh (the quadriceps). Its branch, the saphenous nerve, runs down the inner leg.',c:['plexus']},
+ {k:'cauda equina',p:'KAW-duh eh-KWY-nuh',r:'Latin "horse\'s tail"',d:'The bundle of lower nerve roots running down inside the spine below the end of the cord.',c:['spinal cord','spinal nerve']},
+ {k:'sympathetic trunk',p:'',r:'',d:'A chain of ganglia on each side of the spine. Sympathetic fibres leave the thoracic and upper lumbar cord and switch here on their way to the organs.',c:['sympathetic nervous system','ganglion']},
+ {k:'ganglion',p:'GANG-glee-on',r:'Greek ganglion "knot, swelling"',d:'A cluster of nerve cell bodies outside the mind and cord, such as a dorsal root ganglion or a ganglion of the sympathetic trunk. The plural is ganglia.',c:['dorsal root','sympathetic trunk']},
+ {k:'A-delta fibre',p:'',r:'',d:'A thin, lightly myelinated nerve fibre that carries sharp "first" pain and cold: about 4–36 m/s.',c:['C fibre','myelin'],b:'out',bt:'StatPearls: Small Fiber Neuropathy, Table 1.'},
+ {k:'C fibre',p:'',r:'',d:'The thinnest nerve fibre, with no myelin: slow, burning "second" pain, warmth and itch, at about 0.4–2.8 m/s.',c:['A-delta fibre'],b:'out',bt:'StatPearls: Small Fiber Neuropathy, Table 1; Unmyelinated Nerve Fibers.'}]);
+
+/* ================= Round C: shared 3D helpers for the whole nervous system, the neuron close-up and the rides */
+const VV=a=>a.isVector3?a.clone():new V3(a[0],a[1],a[2]);
+const OUT_OS='OpenStax Anatomy and Physiology 2e, 13.4 The Peripheral Nervous System (cranial nerve table, spinal nerves and plexuses).';
+const OUT_AUTO='OpenStax Anatomy and Physiology 2e, 15.1 Divisions of the Autonomic Nervous System; OpenStax Biology 2e, 35.4 (Figure 35.27).';
+const OUT_SPEED='StatPearls (NCBI): Small Fiber Neuropathy, Table 1 (A-alpha 72–120, A-beta 36–72, A-delta 4–36, C 0.4–2.8 m/s); Neuroanatomy, Unmyelinated Nerve Fibers (first pain about 15 m/s, C fibres about 1 m/s).';
+const kmat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:col(c),roughness:.5,metalness:0,envMapIntensity:.5},o));
+// a tube along points, thicker at the start (r0) than the end (r1); its curve is kept for rides and pulses
+function tubeGeo(pts,r0,r1,rad){const cur=new THREE.CatmullRomCurve3(pts.map(VV),false,'centripetal'),len=cur.getLength(),R=rad||6,segs=Math.max(6,Math.min(140,Math.round(len/(Math.max(r0,.0006)*3+.002))));
+  const g=new THREE.TubeGeometry(cur,segs,1,R,false),pa=g.attributes.position,no=g.attributes.normal,P=new V3();
+  for(let i=0;i<=segs;i++){cur.getPointAt(i/segs,P);const r=r0+((r1==null?r0:r1)-r0)*i/segs;for(let j=0;j<=R;j++){const k=i*(R+1)+j;pa.setXYZ(k,P.x+no.getX(k)*r,P.y+no.getY(k)*r,P.z+no.getZ(k)*r);}}
+  pa.needsUpdate=true;g.computeBoundingSphere();g.computeBoundingBox();g.userData.curve=cur;return g;}
+function ballGeo(c,r,w=10,h=8){const g=new THREE.SphereGeometry(r,w,h);g.translate(c.x,c.y,c.z);return g;}
+// many small pieces drawn as one (one draw call): positions, normals and indices joined
+function mergeG(list){let n=0,ni=0;for(const g of list){n+=g.attributes.position.count;ni+=g.index.count;}
+  const P=new Float32Array(n*3),N=new Float32Array(n*3),I=n>65535?new Uint32Array(ni):new Uint16Array(ni);let o=0,oi=0;
+  for(const g of list){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);const ix=g.index.array;for(let i=0;i<ix.length;i++)I[oi+i]=ix[i]+o;oi+=ix.length;o+=g.attributes.position.count;g.dispose();}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();g.computeBoundingBox();return g;}
+function ctrOf(p){const g=p.mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();return g.boundingBox.getCenter(new V3()).applyMatrix4(p.mesh.userData.base||new THREE.Matrix4());}
+// the centre line of a part that runs up and down: the average point of its vertices in each height band
+function midLine(p,n,ya,yb){const g=p.mesh.geometry,pa=g.attributes.position,M=p.mesh.userData.base||new THREE.Matrix4(),v=new V3();if(!g.boundingBox)g.computeBoundingBox();
+  const bb=g.boundingBox.clone().applyMatrix4(M),y0=ya==null?bb.max.y:ya,y1=yb==null?bb.min.y:yb,acc=Array.from({length:n},()=>[0,0,0,0]);
+  for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(M);const t=(y0-v.y)/(y0-y1);if(t<0||t>1)continue;const a=acc[Math.min(n-1,Math.floor(t*n))];a[0]+=v.x;a[1]+=v.y;a[2]+=v.z;a[3]++;}
+  return acc.filter(a=>a[3]).map(a=>new V3(a[0]/a[3],a[1]/a[3],a[2]/a[3]));}
+// labels that would cover each other on screen: the nearer one stays (the same rule as the mind view)
+function declutter(s,lbls){if(!s||!lbls.length)return;const W=s.host.clientWidth||1,H=s.host.clientHeight||1,cam=s.cam,th=Math.tan(cam.fov*Math.PI/360),v=new V3();
+  const L=lbls.filter(l=>l.userData.want).map(l=>{v.copy(l.position).project(cam);const d=cam.position.distanceTo(l.position),k=H/(2*d*th);
+    return {l,x:(v.x+1)/2*W,y:(1-v.y)/2*H,w:l.scale.x*k/2+3,h:l.scale.y*k/2+2,d,z:v.z,pri:l.userData.pri||0};}).sort((a,b)=>b.pri-a.pri||a.d-b.d);
+  lbls.forEach(l=>{if(!l.userData.want)l.visible=false;});
+  const kept=[];for(const r of L){const hit=r.z>1||kept.some(q=>Math.abs(q.x-r.x)<q.w+r.w&&Math.abs(q.y-r.y)<q.h+r.h);r.l.visible=!hit;if(!hit)kept.push(r);}}
+const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+
+/* ---- the 31 spinal cord segments. The female model has them as real parts; the male model has no spinal cord, so the
+   app's drawn cord is divided by typical proportions (illustrative). */
+const SEGN=[...Array(8)].map((_,i)=>'C'+(i+1)).concat([...Array(12)].map((_,i)=>'T'+(i+1)),[...Array(5)].map((_,i)=>'L'+(i+1)),[...Array(5)].map((_,i)=>'S'+(i+1)),['Co']);
+const REG={C:{t:'Cervical',c:'#5aa9ff',n:8,f0:0,f:.22},T:{t:'Thoracic',c:'#7ee07e',n:12,f0:.22,f:.56},L:{t:'Lumbar',c:'#ffc857',n:5,f0:.78,f:.13},S:{t:'Sacral',c:'#ff7f6b',n:5,f0:.91,f:.07},Co:{t:'Coccygeal',c:'#c58bff',n:1,f0:.98,f:.02}};
+const regOf=k=>k==='Co'?'Co':k[0],numOf=k=>k==='Co'?1:+k.slice(1);
+const ORDW={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,twelfth:12};
+const ORDN=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
+function segKey(n){let m=/^C(\d) segment/i.exec(n);if(m)return 'C'+m[1];m=/^(\w+) (thoracic|lumbar|sacral) spinal cord segment/i.exec(n);
+  if(m&&ORDW[m[1].toLowerCase()])return {thoracic:'T',lumbar:'L',sacral:'S'}[m[2].toLowerCase()]+ORDW[m[1].toLowerCase()];return /coccygeal/i.test(n)&&/segment/i.test(n)?'Co':null;}
+const segLong=k=>k==='Co'?'Coccygeal segment':`${k}: the ${ORDN[numOf(k)]} ${REG[regOf(k)].t.toLowerCase()} segment`;
+const REGINFO={
+ C:'8 pairs of spinal nerves. C1–C5 form the cervical plexus: the back of the head, the neck, and the phrenic nerve to the diaphragm. C4–T1 form the brachial plexus, which gives the nerves of the arm (radial, axillary, median and ulnar).',
+ T:'12 pairs. T2–T11 run between the ribs as the intercostal nerves. The sympathetic ("fight or flight") outflow leaves the cord from the thoracic and upper lumbar segments.',
+ L:'5 pairs. The lumbar plexus (all the lumbar nerves) supplies the pelvis and the front of the leg; its biggest nerve is the femoral nerve. L4 and L5 also join the sacral plexus.',
+ S:'5 pairs, leaving through the holes in the sacrum. The sacral plexus (L4, L5 and S1–S4) makes the sciatic nerve, a tibial and a fibular nerve bound together. The parasympathetic ("rest and digest") outflow to the bladder and lower bowel leaves from the sacral cord.',
+ Co:'1 pair, the smallest, near the tailbone.'};
+function segJobs(k){const r=regOf(k),n=numOf(k),j=[];
+  if(r==='C'&&n<=5)j.push('cervical plexus: neck, back of the head, the phrenic nerve to the diaphragm');
+  if((r==='C'&&n>=4)||k==='T1')j.push('brachial plexus: the nerves of the arm');
+  if(r==='T'&&n>=2&&n<=11)j.push(`intercostal nerve ${n}: the muscles and skin between the ribs`);
+  if(r==='T'||(r==='L'&&n<=2))j.push('sympathetic outflow (thoracic and upper lumbar; T1–L2 in most textbooks)');
+  if(r==='L')j.push('lumbar plexus: the pelvis and the front of the leg (femoral nerve)');
+  if((r==='L'&&n>=4)||(r==='S'&&n<=4))j.push('sacral plexus: the back of the leg (sciatic nerve)');
+  if(r==='S'&&n>=2&&n<=4)j.push('parasympathetic outflow to the bladder and lower bowel');
+  return j;}
+
+/* ---- the 12 cranial nerves (OpenStax 13.4, Table 13.3). type: S sensory, M motor, B both */
+const CN=[
+ {t:'Olfactory',ty:'S',c:'#9be15d',job:'Smell.',at:'The olfactory bulb under the front of the mind.',re:/olfactory (bulb|tract|nerve)|anterior olfactory nucleus/i},
+ {t:'Optic',ty:'S',c:'#ffd84d',job:'Vision, from the retina.',at:'The optic chiasm, then the thalamus and midbrain.',re:/optic nerve/i},
+ {t:'Oculomotor',ty:'M',c:'#ff9f43',job:'Four of the six eye muscles, lifting the eyelid, and (through the ciliary ganglion) narrowing the pupil.',at:'The midbrain.',re:/oculomotor|short ciliary|ciliary ganglion/i},
+ {t:'Trochlear',ty:'M',c:'#ff6b6b',job:'One eye muscle, the superior oblique.',at:'The back of the midbrain, the only cranial nerve that leaves from the back.',re:/trochlear nerve/i},
+ {t:'Trigeminal',ty:'B',c:'#f78fb3',job:'Feeling from the face, and the chewing muscles.',at:'The pons.',re:/trigeminal|ophthalmic nerve|frontal nerve|lacrimal nerve|nasociliary|supra-?orbital|supratrochlear|infratrochlear|ethmoidal nerve|long ciliary/i},
+ {t:'Abducens',ty:'M',c:'#c56cf0',job:'One eye muscle, the lateral rectus, which turns the eye outward.',at:'Between the pons and the medulla.',re:/abducen/i},
+ {t:'Facial',ty:'B',c:'#7d5fff',job:'The muscles of facial expression, taste from the front of the tongue, tears and saliva.',at:'Between the pons and the medulla.',re:/facial nerve/i},
+ {t:'Vestibulocochlear',ty:'S',c:'#4bcffa',job:'Hearing and balance, from the inner ear.',at:'Between the pons and the medulla.',re:/vestibulocochlear|cochlear nerve|vestibular nerve/i},
+ {t:'Glossopharyngeal',ty:'B',c:'#18dcff',job:'Swallowing muscles of the throat, taste and feeling from the back of the tongue, and saliva.',at:'The medulla.',re:/glossopharyngeal/i},
+ {t:'Vagus',ty:'B',c:'#3ae374',job:'The heart, lungs and gut (the main parasympathetic nerve), plus the throat and voice box.',at:'The medulla. Its name means "wandering": it runs all the way down into the belly.',re:/vagus/i},
+ {t:'Accessory',ty:'M',c:'#ffb8b8',job:'Two neck and shoulder muscles (sternocleidomastoid and trapezius).',at:'Its spinal root comes from the upper cervical cord and rises into the skull before leaving again.',re:/accessory nerve/i},
+ {t:'Hypoglossal',ty:'M',c:'#fff200',job:'Moving the tongue.',at:'The medulla.',re:/hypoglossal/i}];
+const TYW={S:'Sensory',M:'Motor',B:'Both sensory and motor'};
+
+/* ---- the autonomic system: what each side does to an organ (OpenStax 15.1; Biology 2e 35.4) */
+const ORG=[
+ {id:'eye',t:'Eyes (pupils)',re:/eyeball/i,sys:['nerv','integ'],per:true,sym:'Pupils widen.',par:'Pupils narrow (oculomotor nerve, III).',pv:'III',lv:'T1'},
+ {id:'tear',t:'Tear glands',re:/lacrimal gland/i,sys:['nerv'],per:true,par:'Tears flow (facial nerve, VII).',pv:'VII',lv:'T1'},
+ {id:'saliva',t:'Salivary glands',re:/parotid|submandibular gland|sublingual gland/i,sys:['dig'],per:false,sym:'Less saliva.',par:'Saliva flows (facial and glossopharyngeal nerves, VII and IX).',pv:'IX',lv:'T1'},
+ {id:'heart',t:'Heart',re:/wall of (left|right) (atrium|ventricle)|heart left ventricle|myocard|^heart$/i,sys:['card'],sym:'Beats faster.',par:'Beats slower (vagus nerve, X).',pv:'X',lv:'T2'},
+ {id:'lung',t:'Airways',re:/bronch|lung/i,sys:['resp'],sym:'Airways widen.',par:'Airways narrow (vagus nerve, X).',pv:'X',lv:'T3'},
+ {id:'stomach',t:'Stomach',re:/stomach/i,sys:['dig'],sym:'Digestion slows.',par:'Digestion speeds up (vagus nerve, X).',pv:'X',lv:'T6'},
+ {id:'liver',t:'Liver',re:/liver/i,sys:['dig'],sym:'Breaks down stored glycogen, releasing sugar.',par:'Bile flows (vagus nerve, X).',pv:'X',lv:'T8'},
+ {id:'adrenal',t:'Adrenal glands',re:/adrenal gland|suprarenal gland/i,sys:['endo'],sym:'Release adrenaline (epinephrine) and noradrenaline into the blood.',lv:'T10'},
+ {id:'gut',t:'Small intestine',re:/jejunum|ileum|duodenum|small intestine/i,sys:['dig'],sym:'Digestion slows.',par:'Digestion speeds up (vagus nerve, X).',pv:'X',lv:'T11'},
+ {id:'bladder',t:'Bladder',re:/urinary bladder/i,sys:['uri'],sym:'Holds urine (the wall stays relaxed).',par:'Squeezes to empty (sacral nerves).',pv:'S',lv:'L1'}];
+
+/* ---- loading the nervous system into a stage of its own: the mind, the cord and its segments, the real and drawn nerves,
+   a faint skeleton for bearings, the cranial nerves and the organ markers. Used by the Nervous system view and the rides. */
+async function nsLoad(N){const sex=SEX(),s=N.s;if(N.sex===sex&&N.objs.length)return;N.busy=true;nsClear(N);s.say('Loading the nervous system of the '+sex+' body…');
+  const [nerv,skel,man]=await Promise.all([C.ensure('nerv',sex).catch(()=>[]),C.ensure('skel',sex).catch(()=>[]),C.manifest(sex).catch(()=>null)]);
+  if(SEX()!==sex){N.busy=false;return nsLoad(N);}
+  const add=(m,kind,extra)=>{m.matrixAutoUpdate=false;s.scene.add(m);const o=Object.assign({m,kind},extra||{});m.userData.pick=o;N.objs.push(o);return o;};
+  const fromPart=(p,c,kind,extra)=>{const m=new THREE.Mesh(p.mesh.geometry,kmat(c,{side:THREE.DoubleSide}));m.userData.shared=true;m.matrix.copy(p.mesh.userData.base||new THREE.Matrix4());return add(m,kind,Object.assign({p,name:nice(p.name),c0:c},extra||{}));};
+  const own=(g,c,kind,extra)=>add(new THREE.Mesh(g,kmat(c,extra&&extra.mo||{})),kind,Object.assign({c0:c},extra||{}));
+  // the mind (one soft colour), its box and its brainstem landmarks
+  const mind=nerv.filter(p=>!p.drawn&&!NOT_MIND.test(p.name)&&grpOf(p.name));const bb=new THREE.Box3();
+  const gc=g=>{const L=mind.filter(p=>grpOf(p.name)===g);if(!L.length)return null;const v=new V3();L.forEach(p=>v.add(ctrOf(p)));return v.multiplyScalar(1/L.length);};
+  for(const p of mind){const g=p.mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();bb.union(g.boundingBox.clone().applyMatrix4(p.mesh.userData.base));
+    if(grpOf(p.name)==='olfactory')continue;fromPart(p,'#d6a7c4','mind',{grp:grpOf(p.name)});}
+  N.mbox=bb;const mc=bb.getCenter(new V3()),hh=bb.max.y-bb.min.y;
+  const mb=gc('midbrain')||mc.clone().add(new V3(0,-.25*hh,-.01)),po=gc('pons')||mb.clone().add(new V3(0,-.018,.004)),md=gc('medulla')||po.clone().add(new V3(0,-.02,-.004));
+  N.land={mc,mb,po,md,hh};
+  // the spinal cord: real segments (female) or the drawn cord divided by typical proportions (male)
+  N.segs=new Map();N.segPos=new Map();
+  for(const p of nerv){const k=segKey(p.name);if(k){const o=fromPart(p,'#f2d16b','seg',{k,real:true});N.segs.set(k,o);N.segPos.set(k,ctrOf(p));}}
+  const cordP=nerv.find(p=>/^spinal cord \(drawn\)/i.test(p.name)),cauda=nerv.find(p=>/^cauda equina \(drawn\)/i.test(p.name));
+  if(N.segPos.size>=20){const have=SEGN.filter(k=>N.segPos.has(k)),a=N.segPos.get(have[have.length-2]),b=N.segPos.get(have[have.length-1]),d=b.clone().sub(a),li=SEGN.indexOf(have[have.length-1]);
+    for(let i=li+1;i<SEGN.length;i++)N.segPos.set(SEGN[i],b.clone().addScaledVector(d,i-li));
+    N.cordLine=SEGN.map(k=>N.segPos.get(k)).filter(Boolean);N.segIllus=false;}
+  else if(cordP){const line=midLine(cordP,32);N.cordLine=line;const cur=new THREE.CatmullRomCurve3(line,false,'centripetal');N.segIllus=true;
+    for(const k of SEGN){const R=REG[regOf(k)],i=numOf(k)-1,fa=R.f0+R.f*i/R.n,fb=R.f0+R.f*(i+1)/R.n;N.segPos.set(k,cur.getPointAt((fa+fb)/2));
+      const pts=[0,.25,.5,.75,1].map(t=>cur.getPointAt(Math.min(.999,fa+(fb-fa)*t)));const o=own(tubeGeo(pts,.0057,.0057,8),'#f2d16b','seg',{k,real:false,name:segLong(k)});o.m.visible=false;N.segs.set(k,o);}
+    fromPart(cordP,'#f2d16b','cord',{name:'Spinal cord'});}
+  if(cauda)fromPart(cauda,'#f2d16b','cord',{name:'Cauda equina'});
+  if(!N.cordLine){const t=md.clone().add(new V3(0,-.03,-.01));N.cordLine=[t,t.clone().add(new V3(0,-.4,-.03))];}
+  // roots: for each segment, a dorsal root with its ganglion and a ventral root on each side, joining into a spinal nerve
+  for(const k of SEGN){const c=N.segPos.get(k);if(!c)continue;const r=regOf(k),n=numOf(k),G=[];
+    const drop=r==='C'?.002:r==='T'?.004+.0012*n:r==='L'?.02+.018*(n-1):r==='S'?.1+.01*(n-1):.15;
+    for(const sd of [1,-1]){const P=(x,y,z)=>c.clone().add(new V3(sd*x,y,z));let dor,ven,join,dg;
+      if(drop<.03){dg=P(.012,-drop*.7,-.005);join=P(.016,-drop,-.001);dor=[P(.0035,0,-.003),P(.008,-drop*.35,-.006),dg,join];ven=[P(.0035,0,.003),P(.009,-drop*.35,.002),join];}
+      else{dg=P(.01,-drop*.92,-.003);join=P(.014,-drop,0);dor=[P(.004,0,-.003),P(.006,-drop*.8,-.003),dg,join];ven=[P(.004,0,.003),P(.006,-drop*.8,.003),join];}
+      G.push(tubeGeo(dor,.0008,.0008,4),tubeGeo(ven,.0008,.0008,4),ballGeo(dg,.0019,8,6),tubeGeo([join,P(.03,-drop-.008,.004)],.0011,.0009,5));}
+    const o=own(mergeG(G),REG[r].c,'root',{k,name:segLong(k)+' roots'});o.m.visible=false;}
+  // the nerves the app draws (plexuses, limbs, intercostals, sympathetic trunk, vagus, facial, trigeminal) and the real eye nerves
+  N.cn=CN.map(()=>[]);
+  for(const p of nerv){if(segKey(p.name)||p===cordP||p===cauda)continue;const cn=CN.findIndex(x=>x.re.test(p.name));
+    if(p.drawn&&(!/\(drawn\)/.test(p.name)||/cochlea|vestibul|semicircular|malleus|incus|stapes|ossicle|ear\b/i.test(p.name)))continue;   // inner ear pieces stay in the mind view
+    if(cn<0&&!p.drawn)continue;
+    const o=fromPart(p,cn>=0?CN[cn].c:'#f2d16b',cn>=0?'cn':/sympathetic trunk/i.test(p.name)?'symp':'nerve',{cn});if(cn>=0)N.cn[cn].push(o);
+    if(/^(left|right) sympathetic trunk/i.test(p.name))(N.trunk||(N.trunk={}))[/^left/i.test(p.name)?1:-1]=midLine(p,24);}
+  // the cranial nerves neither model has: drawn short and schematic from the brainstem landmarks
+  const eyeC=sd=>{const L=nerv.filter(p=>/eyeball|^(left|right) eye$/i.test(p.name)).map(ctrOf).filter(v=>v.x*sd>0);if(L.length){const v=new V3();L.forEach(q=>v.add(q));return v.multiplyScalar(1/L.length);}return new V3(sd*.032,mc.y-.14*hh,bb.max.z-.005);};
+  const draw=(i,pts,r0,r1)=>{const o=own(tubeGeo(pts,r0||.0012,r1||.0008,6),CN[i].c,'cn',{cn:i,name:'Cranial nerve '+ROMAN[i]+', '+CN[i].t.toLowerCase()+' (drawn for this view)',drawn:true});N.cn[i].push(o);};
+  for(const sd of [1,-1]){const X=(v,x,y,z)=>new V3(v.x+sd*x,v.y+y,v.z+z),E=eyeC(sd),Ex=new V3(E.x,E.y,E.z);
+    if(!N.cn[0].length&&!mind.some(p=>grpOf(p.name)==='olfactory')){const bulb=new V3(sd*.006,E.y+.006,E.z-.006);draw(0,[new V3(sd*.012,E.y+.003,mb.z+.03),new V3(sd*.008,E.y+.005,E.z-.025),bulb],.0016,.0022);
+      for(const dx of [-.002,0,.002])draw(0,[bulb,bulb.clone().add(new V3(sd*dx,-.008,.002))],.0004,.0003);}
+    if(mind.some(p=>grpOf(p.name)==='olfactory'))for(const p of mind.filter(q=>grpOf(q.name)==='olfactory'&&ctrOf(q).x*sd>=0)){const o=fromPart(p,CN[0].c,'cn',{cn:0});N.cn[0].push(o);}
+    if(!N.cn[2].some(o=>(o.p?ctrOf(o.p).x:0)*sd>0))draw(2,[X(mb,.004,-.004,.008),X(mb,.012,-.002,.02),new V3(E.x*.8,E.y,E.z-.015)]);
+    if(!N.cn[3].some(o=>(o.p?ctrOf(o.p).x:0)*sd>0))draw(3,[X(mb,.004,.004,-.01),X(mb,.012,0,0),X(mb,.016,-.002,.02),new V3(E.x*.7,E.y+.008,E.z-.012)],.0007,.0006);
+    draw(5,[X(new V3(0,(po.y+md.y)/2,po.z),.004,0,.01),X(po,.012,.004,.028),new V3(E.x*1.15,E.y,E.z-.01)],.0009,.0007);
+    const coch=new V3(sd*Math.max(.035,Math.abs(mc.x)+.034),po.y-.004,po.z-.004);draw(7,[X(po,.007,-.004,0),X(po,.02,-.004,-.002),coch],.0016,.0012);
+    draw(8,[X(md,.008,.004,.002),X(md,.022,-.01,.004),X(md,.018,-.04,.03),X(md,.012,-.03,.05)],.0011,.0007);
+    draw(10,[X(md,.003,-.05,-.012),X(md,.008,-.006,-.01),X(md,.03,-.01,-.012),X(md,.06,-.08,-.02),X(md,.09,-.12,-.04)],.0012,.0008);
+    draw(11,[X(md,.004,-.002,.006),X(md,.02,-.03,.02),X(md,.018,-.045,.045),X(md,.008,-.04,.065)],.0013,.0009);}
+  // a faint skeleton for bearings (on a phone, only the skull, spine, ribs and hips)
+  const sk=kmat('#e6d8bb',{transparent:true,opacity:.11,depthWrite:false});N.skMat=sk;
+  for(const p of skel){if(/tooth|teeth|gingiva|cartilage|ligament|membrane|disk|disc/i.test(p.name))continue;if(!/vertebra|atlas|axis|sacrum|coccyx|rib\b|costa|sternum|hip bone|ilium|ischium|pubis|skull|cranium|frontal bone|parietal|occipital bone|temporal bone|sphenoid|mandible|maxilla/i.test(p.name)&&(PHONE||!/humerus|radius|ulna|femur|tibia|fibula|clavicle|scapula|patella/i.test(p.name)))continue;
+    const m=new THREE.Mesh(p.mesh.geometry,sk);m.userData.shared=true;m.matrixAutoUpdate=false;m.matrix.copy(p.mesh.userData.base);m.renderOrder=-1;s.scene.add(m);N.skel.push(m);}
+  // organ markers for the autonomic view, from the model's own part list
+  N.org=[];if(man){const rows=man.parts;for(const O of ORG){const L=rows.filter(r=>O.re.test(r[0])&&O.sys.includes(r[2])&&!/lateral ventricle/i.test(r[0]));
+      const sides=O.per?[1,-1]:[0];for(const sd of sides){const M=L.filter(r=>!sd||r[10][0]*sd>0);let c=null,rad=.02;
+        if(M.length){c=new V3();M.forEach(r=>c.add(new V3(...r[10])));c.multiplyScalar(1/M.length);rad=clamp(Math.max(...M.map(r=>r[11]||0))*.5,.008,.035);}
+        else if(O.id==='tear'){const e=eyeC(sd);c=e.clone().add(new V3(sd*.012,.012,.002));rad=.006;}
+        else if(O.id==='saliva'){c=new V3(0,md.y-.05,md.z+.045);rad=.012;}
+        else if(O.id==='stomach'){const lv=N.org.find(q=>q.id==='liver');if(lv){c=new V3(-lv.c.x*.9+.02,lv.c.y-.01,lv.c.z+.01);rad=.035;}}
+        else if(O.id==='adrenal'){const k=rows.filter(r=>/kidney/i.test(r[0])&&r[2]==='uri');if(k.length){c=new V3();k.forEach(r=>c.add(new V3(...r[10])));c.multiplyScalar(1/k.length);c.y+=.06;rad=.012;}}
+        if(!c)continue;const o=own(ballGeo(c,rad,16,12),'#9fb0bb','organ',{org:O,c,name:O.t,mo:{transparent:true,opacity:.55,depthWrite:false}});o.m.visible=false;N.org.push(Object.assign({id:O.id,c,o},{O}));}}}
+  nsLabels(N);N.sex=sex;N.busy=false;}
+function nsClear(N){const s=N.s;for(const o of N.objs){s.scene.remove(o.m);if(!o.m.userData.shared)o.m.geometry.dispose();o.m.material.dispose();}for(const m of N.skel||[])s.scene.remove(m);if(N.skMat)N.skMat.dispose();
+  for(const l of N.lbls||[]){s.scene.remove(l);l.material.map.dispose();l.material.dispose();}nsPulse(N,null);
+  N.objs=[];N.skel=[];N.lbls=[];N.org=[];N.cn=[];N.trunk=null;N.sel=null;}
+// name labels: the cord regions, the cranial nerves (on the body's left side), the organs and a few big nerves
+function nsLabels(N){const s=N.s,mk=(t,p,c,kind,pri,extra)=>{const l=K.label(t,{size:(kind==='cn'?.6:1)*(PHONE?.016:.012),color:'#f2f5f3',border:c,fs:30});l.position.copy(p);l.userData=Object.assign({kind,want:false,pri},extra||{});s.scene.add(l);N.lbls.push(l);return l;};
+  for(const r of ['C','T','L','S']){const ks=SEGN.filter(k=>regOf(k)===r),mid=N.segPos.get(ks[Math.floor(ks.length/2)]);if(mid)mk(REG[r].t+' '+ks[0]+'–'+ks[ks.length-1],mid.clone().add(new V3(.05,0,0)),REG[r].c,'reg',2);}
+  N.cn.forEach((os,i)=>{const L=os.filter(o=>{const b=new THREE.Box3().setFromBufferAttribute(o.m.geometry.attributes.position).applyMatrix4(o.m.matrix);return b.getCenter(new V3()).x>=-.001;});if(!L.length)return;
+    const b=new THREE.Box3();L.forEach(o=>b.union(new THREE.Box3().setFromBufferAttribute(o.m.geometry.attributes.position).applyMatrix4(o.m.matrix)));
+    const c=b.getCenter(new V3());if(i===9||i===10)c.copy(N.land.md).add(new V3(.02,-.03-.012*(i-9),.0));const out=c.clone().sub(N.land.mc);out.x=Math.abs(out.x)+.02;const p=c.clone().addScaledVector(out.normalize(),.028);mk(ROMAN[i]+' '+CN[i].t,p,CN[i].c,'cn',3,{cn:i});});
+  for(const q of N.org)if(!q.O.per||q.c.x>0)mk(q.O.t,q.c.clone().add(new V3(.045,.01,.02)),'#9fb0bb','org',1,{org:q.id});
+  mk('Mind',N.land.mc.clone().add(new V3(.06,.05,0)),'#d6a7c4','all',2);const c0=N.cordLine[Math.floor(N.cordLine.length*.4)];if(c0)mk('Spinal cord',c0.clone().add(new V3(.04,0,0)),'#f2d16b','all',2);}
+/* the view modes: Whole system, Spinal cord, Cranial nerves, Autonomic (with a Sympathetic / Parasympathetic switch) */
+function nsApply(N){const mode=N.mode,au=N.auto;const fade=(o,op)=>{const m=o.m.material,tr=op<.999;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true;}m.opacity=op;m.depthWrite=!tr;o.m.visible=op>.01;};
+  for(const o of N.objs){const m=o.m.material;m.emissive.setRGB(0,0,0);let c=o.c0,op=1;
+    if(o.kind==='organ'){o.m.visible=mode==='auto';if(mode==='auto'){const on=au==='sym'?!!o.org.sym:!!o.org.par;setC(m,on?(au==='sym'?'#ff7a59':'#5ec2ff'):'#7f8a8f');m.opacity=on?.7:.25;}continue;}
+    if(o.kind==='seg'){if(o.real||mode==='cord'){o.m.visible=true;}else{o.m.visible=false;continue;}c=mode==='cord'?REG[regOf(o.k)].c:'#f2d16b';}
+    if(o.kind==='cord'&&mode==='cord'&&N.segIllus&&/^Spinal cord/.test(o.name)){o.m.visible=false;continue;}
+    if(o.kind==='root'){o.m.visible=mode==='cord';if(!o.m.visible)continue;}
+    if(mode==='cord'){if(o.kind==='nerve'||o.kind==='cn'||o.kind==='symp')op=.18;if(o.kind==='mind')op=.35;}
+    else if(mode==='cranial'){if(o.kind==='cn')op=1;else if(o.kind==='mind')op=.4;else op=o.kind==='cord'||o.kind==='seg'?.5:.12;}
+    else if(mode==='auto'){if(o.kind==='symp'){op=1;c=au==='sym'?'#ff7a59':'#f2d16b';if(au!=='sym')op=.25;}else if(o.kind==='cn'&&o.cn===9){op=au==='par'?1:.2;c=au==='par'?'#5ec2ff':CN[9].c;}
+      else if(o.kind==='mind')op=.5;else if(o.kind==='seg'||o.kind==='cord')op=.6;else op=.12;}
+    else{if(o.kind==='cn')c='#f2d16b';}
+    setC(m,c);fade(o,op);}
+  for(const l of N.lbls){const k=l.userData.kind;l.userData.want=N.lbl&&(mode==='all'?k==='all'||k==='reg':mode==='cord'?k==='reg':mode==='cranial'?k==='cn':k==='org'&&ORG.find(o=>o.id===l.userData.org)&&!!ORG.find(o=>o.id===l.userData.org)[au==='sym'?'sym':'par']);}
+  if(N.sel)nsSel(N,N.sel);declutter(N.s,N.lbls);nsPulse(N,mode==='auto'?au:null);}
+// the autonomic lines: sympathetic from the thoracic and upper lumbar cord through the sympathetic trunk to each organ;
+// parasympathetic from the brainstem (cranial nerves III, VII, IX and X) and the sacral cord. Little pulses run along them.
+function nsPulse(N,which){const s=N.s;if(which&&N.pl&&N.plKey===which)return;N.plKey=which;if(N.pl){s.untick(N.pl.tick);s.scene.remove(N.pl.g);N.pl.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose();});N.pl=null;}
+  if(!which||!N.org||!N.org.length)return;const g=new THREE.Group(),curves=[],L=N.land,colr=which==='sym'?'#ff7a59':'#5ec2ff',mat=kmat(colr,{emissive:col(colr),emissiveIntensity:.5,transparent:true,opacity:.85});
+  const trunkAt=(sd,y)=>{const t=N.trunk&&N.trunk[sd];if(!t||!t.length){const c=N.segPos.get('T6')||L.md;return new V3(sd*.025,y,c.z+.012);}let best=t[0];for(const p of t)if(Math.abs(p.y-y)<Math.abs(best.y-y))best=p;return new V3(best.x,y,best.z);};
+  const line=pts=>{const geo=tubeGeo(pts,.0009,.0009,4);g.add(new THREE.Mesh(geo,mat));curves.push(geo.userData.curve);};
+  const gang=new THREE.InstancedMesh(new THREE.SphereGeometry(.0026,8,6),kmat(colr,{emissive:col(colr),emissiveIntensity:.6}),40);let gi=0;const Mx=new THREE.Matrix4();
+  for(const q of N.org){const O=q.O,end=q.c;if(which==='sym'&&O.sym){const sd=end.x>=0?1:-1,seg=N.segPos.get(O.lv)||N.segPos.get('T6');if(!seg)continue;const tr=trunkAt(sd,seg.y);
+      if(gi<40){Mx.makeTranslation(tr.x,tr.y,tr.z);gang.setMatrixAt(gi++,Mx);}const top=O.id==='eye'||O.id==='tear'||O.id==='saliva'?trunkAt(sd,L.md.y-.05):null;
+      line(top?[seg,tr,top,end]:[seg,tr,tr.clone().lerp(end,.5).add(new V3(0,0,.02)),end]);}
+    if(which==='par'&&O.par){let st;if(O.pv==='S'){st=N.segPos.get('S3');if(!st)continue;line([st,st.clone().add(new V3(0,-.02,.03)),st.clone().lerp(end,.6).add(new V3(0,-.01,.02)),end]);continue;}
+      st=O.pv==='III'?L.mb:O.pv==='X'?L.md:L.po;const sd=end.x>=0?1:-1;
+      if(O.pv==='X'){const v=[st,st.clone().add(new V3(sd*.02,-.06,.01)),st.clone().add(new V3(sd*.025,-.15,.02)),end];line(v);}
+      else line([st,st.clone().add(new V3(sd*.015,-.01,.02)),end]);}}
+  if(which==='sym')for(const k of SEGN.filter(k=>/^T|^L[12]$/.test(k))){const p=N.segPos.get(k);if(!p)continue;for(const sd of [1,-1]){const tr=trunkAt(sd,p.y);if(gi<40){Mx.makeTranslation(tr.x,tr.y,tr.z);gang.setMatrixAt(gi++,Mx);}}}
+  if(which==='par'){for(const k of ['S2','S3','S4']){const p=N.segPos.get(k);if(p&&gi<40){Mx.makeTranslation(p.x,p.y,p.z);gang.setMatrixAt(gi++,Mx);}}}
+  gang.count=gi;g.add(gang);
+  const NP=PHONE?40:70,im=new THREE.InstancedMesh(new THREE.SphereGeometry(.0024,8,6),new THREE.MeshBasicMaterial({color:'#ffffff'}),NP);im.renderOrder=40;g.add(im);
+  const ph=Array.from({length:NP},(_,i)=>({c:i%Math.max(1,curves.length),u:Math.random()}));const P=new V3();
+  const tick=(dt)=>{if(!curves.length)return;ph.forEach((q,i)=>{q.u=(q.u+dt*.22)%1;curves[q.c].getPointAt(q.u,P);Mx.makeTranslation(P.x,P.y,P.z);im.setMatrixAt(i,Mx);});im.instanceMatrix.needsUpdate=true;};
+  s.scene.add(g);s.tick(tick);N.pl={g,tick};}
+// a picked piece glows and gets a card
+function nsSel(N,o){N.sel=o;if(!o)return;const L=o.kind==='seg'||o.kind==='root'?N.objs.filter(q=>q.k===o.k):o.kind==='cn'?N.cn[o.cn]:[o];L.forEach(q=>{if(q.m.material.emissive)q.m.material.emissive.set('#5a4a10');});}
+function nsCard(N,o){const card=$q(N.root,'.nsCard');if(!o){card.hidden=true;return;}let h='';
+  if(o.kind==='seg'||o.kind==='root'){const r=regOf(o.k);h=`<span class="ktag">Spinal cord · ${esc(REG[r].t)}</span><h4>${esc(segLong(o.k))}</h4><p>${esc(REGINFO[r])} ${B('out',OUT_OS)}</p>
+    <p><b>This segment's nerves join:</b> ${esc(segJobs(o.k).join('; ')||'the coccygeal nerve')}.</p><p class="ksrc">Each segment sends out a pair of spinal nerves. On each side a dorsal root (with its ganglion, the swelling that holds the sensory cell bodies) brings feelings in, and a ventral root carries commands out.</p>
+    ${N.segIllus?`<p class="ksrc">The male model has no spinal cord, so the app draws one along the spine and spaces the 31 segments by typical proportions. ${B('est','The segment spacing on the drawn male cord is illustrative.')}</p>`:''}`;}
+  else if(o.kind==='cn'){const c=CN[o.cn];h=`<span class="ktag">Cranial nerve ${ROMAN[o.cn]} · ${esc(TYW[c.ty])}</span><h4>${ROMAN[o.cn]}. ${esc(c.t)} nerve</h4><p><b>Job:</b> ${esc(c.job)}</p><p><b>Joins the mind at:</b> ${esc(c.at)}</p>
+    <p class="ksrc">${o.drawn?'Drawn for this view: neither body model includes this nerve, so a short, simplified path shows where it runs. ':''}Functions from OpenStax ${B('out',OUT_OS)}</p>`;}
+  else if(o.kind==='organ'){const O=o.org;h=`<span class="ktag">Autonomic system</span><h4>${esc(O.t)}</h4><p><b>Sympathetic (fight or flight):</b> ${esc(O.sym||'No direct effect shown here.')}</p><p><b>Parasympathetic (rest and digest):</b> ${esc(O.par||'No direct effect shown here.')}</p><p class="ksrc">${B('out',OUT_AUTO)}</p>`;}
+  else{h=`<span class="ktag">${esc(o.kind==='mind'?'The mind':o.kind==='symp'?'Sympathetic trunk':'Nerve')}</span><h4>${esc(o.name||'')}</h4>${o.kind==='symp'?'<p>A chain of ganglia beside the spine. Sympathetic fibres leave the thoracic and upper lumbar cord, switch here, and run on to the organs.</p>':''}${o.p&&o.p.drawn?'<p class="ksrc">Drawn along this body\'s skeleton: the source models do not include it.</p>':''}`;}
+  card.innerHTML=`<div class="kph" style="justify-content:flex-end"><button type="button" class="kx" data-x aria-label="Close the nerve card">×</button></div>${h}`;card.hidden=false;}
+
+const NS={s:null,objs:[],skel:[],lbls:[],org:[],cn:[],mode:'all',auto:'sym',lbl:true,sex:null,busy:false};
+function nsFrame(N){const s=N.s,L=N.land;if(!L)return;
+  if(N.mode==='cranial'){const b=N.mbox.clone();b.expandByVector(new V3(.01,.01,.01));b.min.y-=.04;s.frame(b,new V3(.85,.1,1),.82);return;}
+  if(N.mode==='cord'){const b=new THREE.Box3().setFromPoints(N.cordLine);b.expandByVector(new V3(.06,.02,.04));s.frame(b,new V3(.9,.15,-.6),.9);return;}
+  const b=new THREE.Box3();b.union(N.mbox);N.cordLine.forEach(p=>b.expandByPoint(p));if(N.mode==='auto')N.org.forEach(q=>b.expandByPoint(q.c));else b.min.y=Math.min(b.min.y,.05);b.expandByVector(new V3(.08,.02,.04));
+  s.frame(b,new V3(.55,.12,1),N.mode==='auto'?1.05:1);}
+function nsSay(N){const t={all:'The whole nervous system: the mind and spinal cord (central), and the nerves (peripheral). Drag to turn, pinch or scroll to zoom, tap any nerve.',
+  cord:'The spinal cord, coloured by region. Each segment sends out a pair of spinal nerves. Tap a segment.',cranial:'The 12 cranial nerves, numbered I to XII from front to back. Tap one, or pick it in the list.',
+  auto:N.auto==='sym'?'Sympathetic: from the thoracic and upper lumbar cord, through the chain of ganglia beside the spine, out to the organs.':'Parasympathetic: from the brainstem (cranial nerves III, VII, IX and X) and the sacral cord, to ganglia near or inside each organ.'}[N.mode];N.s.say(t);}
+VIEWS.push({id:'nerves',t:'Nervous system',
+ build(el){NS.root=el;el.innerHTML=`<p class="kintro">The whole nervous system of the <b class="nsSex"></b> body: the central part (the mind and spinal cord) and the peripheral nerves. Look at the 31 spinal cord segments and their roots, the 12 cranial nerves, and the two sides of the autonomic system.</p>
+   <div class="krow">${seg('nsmode','Show',[['all','Whole system'],['cord','Spinal cord'],['cranial','Cranial nerves'],['auto','Autonomic']],NS.mode)}</div>
+   <div class="krow nsAutoRow" hidden>${seg('nsauto','Autonomic side',[['sym','Sympathetic: fight or flight'],['par','Parasympathetic: rest and digest']],NS.auto)}</div>
+   <div class="nsHost"></div>
+   <div class="krow"><button type="button" class="btn nsLbl" aria-pressed="true">Hide the name labels</button><button type="button" class="btn nsReset">Reset the view</button></div>
+   <div class="kcard nsCard" hidden role="region" aria-label="Nerve card" aria-live="polite"></div>
+   <div class="nsList"></div>${K.learn()}`;
+  const s=stageBox($q(el,'.nsHost'),{bg:0x0c1215,fov:30,minD:.03,maxD:4});NS.s=s;let dc=0;s.ticks.add(dt=>{dc+=dt;if(dc>.15){dc=0;declutter(s,NS.lbls);}});
+  s.onTap(e=>{const h=s.pick(e,NS.objs.filter(o=>o.m.visible&&o.m.material.opacity>.3).map(o=>o.m));const o=h?h.obj.userData.pick:null;NS.sel=null;nsApply(NS);nsSel(NS,o);nsCard(NS,o);if(o)K.snd.play('tap');});
+  onSeg(el,'nsmode',v=>{NS.mode=v;$q(el,'.nsAutoRow').hidden=v!=='auto';NS.sel=null;nsCard(NS,null);nsApply(NS);nsFrame(NS);nsSay(NS);nsList(NS);K.snd.play('whoosh');K.mark();});
+  onSeg(el,'nsauto',v=>{NS.auto=v;nsApply(NS);nsSay(NS);nsList(NS);K.snd.play('tap');});
+  $q(el,'.nsLbl').onclick=e=>{NS.lbl=!NS.lbl;e.currentTarget.textContent=NS.lbl?'Hide the name labels':'Show the name labels';e.currentTarget.setAttribute('aria-pressed',String(NS.lbl));nsApply(NS);};
+  $q(el,'.nsReset').onclick=()=>nsFrame(NS);
+  el.addEventListener('click',e=>{if(e.target.closest('.nsCard [data-x]')){NS.sel=null;nsApply(NS);nsCard(NS,null);return;}
+    const b=e.target.closest('[data-pick]');if(!b)return;const [k,v]=b.dataset.pick.split(':');let o=null;
+    if(k==='cn')o=(NS.cn[+v]||[])[0];else if(k==='seg')o=NS.objs.find(q=>q.kind==='seg'&&q.k===v);else if(k==='org')o=(NS.org.find(q=>q.id===v)||{}).o;
+    if(!o)return;NS.sel=null;nsApply(NS);nsSel(NS,o);nsCard(NS,o);K.snd.play('tap');
+    const bx=new THREE.Box3();(k==='cn'?NS.cn[+v]:[o]).forEach(q=>bx.union(new THREE.Box3().setFromBufferAttribute(q.m.geometry.attributes.position).applyMatrix4(q.m.matrix)));bx.expandByScalar(k==='seg'?.03:.02);NS.s.frame(bx,new V3(.7,.15,1),1.4);});},
+ async show(){NS.s.show();$a(NS.root,'.nsSex').forEach(e=>e.textContent=SEX());await nsLoad(NS);nsApply(NS);nsFrame(NS);nsSay(NS);nsList(NS);},
+ hide(){nsPulse(NS,null);}});
+function nsList(N){const el=$q(N.root,'.nsList');if(!el)return;
+  if(N.mode==='cranial')el.innerHTML=`<h4 class="kh">The 12 cranial nerves</h4><div class="kchips">${CN.map((c,i)=>`<button type="button" data-pick="cn:${i}" aria-label="${esc('Show cranial nerve '+ROMAN[i]+', '+c.t)}"><i style="background:${c.c}"></i>${ROMAN[i]} ${esc(c.t)}</button>`).join('')}</div>
+    <p class="ksrc">Three are sensory, five are motor and four are both (OpenStax) ${B('out',OUT_OS)}. Ten of the twelve are usually taught as attaching to the brainstem, but the spinal root of XI comes from the upper cervical cord. ${B('unv','The research file lists this as background knowledge that still needs a fetched source.')}</p>`;
+  else if(N.mode==='cord')el.innerHTML=`<h4 class="kh">31 segments, 31 pairs of spinal nerves</h4><div class="kchips">${SEGN.map(k=>`<button type="button" data-pick="seg:${k}" aria-label="${esc('Show the '+segLong(k))}"><i style="background:${REG[regOf(k)].c}"></i>${k}</button>`).join('')}</div>
+    <p class="ksrc">8 cervical, 12 thoracic, 5 lumbar, 5 sacral and 1 coccygeal (OpenStax) ${B('out',OUT_OS)}. The cord is shorter than the spine, so the lower roots run down inside it as the cauda equina ("horse's tail"). ${B('unv','Standard anatomy; no source for the cord\'s exact end was fetched for this build.')}</p>`;
+  else if(N.mode==='auto')el.innerHTML=`<h4 class="kh">${N.auto==='sym'?'Sympathetic: fight or flight':'Parasympathetic: rest and digest'}</h4><div class="kgrid">${ORG.map(O=>`<button type="button" class="kcard" style="text-align:left;cursor:pointer;font:inherit;color:inherit" data-pick="org:${O.id}" aria-label="${esc('Show the '+O.t.toLowerCase())}"><b>${esc(O.t)}</b><br><span style="color:var(--mute)">${esc((N.auto==='sym'?O.sym:O.par)||'No direct effect shown here.')}</span></button>`).join('')}</div>
+    <p class="ksrc">The two sides usually reach the same organs and push them opposite ways. ${B('out',OUT_AUTO)}</p>`;
+  else el.innerHTML=`<p class="ksrc">Yellow: the spinal cord and the nerves. Most limb and trunk nerves here are drawn along the skeleton, because neither source model includes them. 31 pairs of spinal nerves leave the cord and 12 pairs of cranial nerves leave the mind and brainstem (OpenStax) ${B('out',OUT_OS)}.</p>`;}
+
+/* ================= Neuron close-up: a dive from a patch of cortex into the tissue, to one neuron with its glia, and into
+   one synapse. All procedural (built in the app), not scanned. The signal jumps node to node along the myelin. */
+const NR={s:null,lv:'neuron',G:{},lbls:[],busy:false,myelin:true,run:null};
+const NRT={soma:'neuron',dend:'dendrite',axon:'axon',myelin:'myelin',node:'node of Ranvier',term:'synapse',astro:'astrocyte',oligo:'oligodendrocyte',micro:'microglia',vesicle:'neurotransmitter',cap:null,grey:'grey matter',white:'white matter'};
+function rnd(seed){let x=seed||1;return()=>{x=(x*16807)%2147483647;return (x-1)/2147483646;};}
+function nrBuild(){const s=NR.s,R=rnd(7),G=NR.G,pk=(m,k)=>{m.userData.pick={k};return m;};
+  // cortex patch: a folded grey sheet over white matter
+  {const g=new THREE.Group();const geo=new THREE.PlaneGeometry(2,2,90,90);geo.rotateX(-Math.PI/2);const pa=geo.attributes.position;
+    for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=pa.getZ(i);pa.setY(i,.18*Math.sin(x*4.2+.6*Math.sin(z*2.5))+.05*Math.sin(z*7));}geo.computeVertexNormals();
+    const grey=new THREE.Mesh(geo,kmat('#c98f93',{side:THREE.DoubleSide,roughness:.7}));pk(grey,'grey');const w=geo.clone();w.translate(0,-.16,0);const white=new THREE.Mesh(w,kmat('#efe8dc',{side:THREE.DoubleSide,roughness:.7}));pk(white,'white');
+    g.add(grey,white);const box=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.22),new THREE.MeshBasicMaterial({color:'#ffd166',wireframe:true}));box.position.set(0,.18*Math.sin(.6*Math.sin(0))+.02,0);g.add(box);G.cortex=g;}
+  // tissue: many small neurons, their wires and two capillaries
+  {const g=new THREE.Group(),n=PHONE?50:90,im=new THREE.InstancedMesh(new THREE.SphereGeometry(.03,10,8),kmat('#e9a6c9'),n),Mx=new THREE.Matrix4(),pts=[];
+    for(let i=0;i<n;i++){const p=new V3((R()-.5)*2,(R()-.5)*1.4,(R()-.5)*2);Mx.makeTranslation(p.x,p.y,p.z);im.setMatrixAt(i,Mx);for(let k=0;k<5;k++){const d=new V3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar(.1+R()*.25);pts.push(p,p.clone().add(d));}}
+    im.userData.pick={k:'soma'};const lg=new THREE.BufferGeometry().setFromPoints(pts),lines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:'#d9b3c9',transparent:true,opacity:.55}));
+    g.add(im,lines);for(const z of [-.5,.6]){const c=new THREE.Mesh(tubeGeo([[-1.1,-.3,z],[0,-.1,z+.2],[1.1,-.35,z]],.045,.045,10),kmat('#c5484a'));pk(c,'cap');g.add(c);}G.tissue=g;}
+  // one neuron with its glia
+  {const g=new THREE.Group(),nodes=[],dend=[],term=[];
+    const sg=new THREE.IcosahedronGeometry(.13,3),sp=sg.attributes.position,v=new V3();for(let i=0;i<sp.count;i++){v.fromBufferAttribute(sp,i);v.multiplyScalar(1+.12*Math.sin(v.x*20)*Math.cos(v.y*17));sp.setXYZ(i,v.x,v.y,v.z);}sg.computeVertexNormals();
+    const soma=new THREE.Mesh(sg,kmat('#e9a6c9',{roughness:.55}));pk(soma,'soma');g.add(soma);
+    const grow=(p,dir,len,r,depth)=>{const pts=[p.clone()];let q=p.clone();for(let k=1;k<=4;k++){dir=dir.clone().add(new V3(R()-.5,R()-.5,R()-.5).multiplyScalar(.5)).normalize();q=q.clone().addScaledVector(dir,len/4);pts.push(q);}
+      const gg=tubeGeo(pts,r,r*.6,6);dend.push(gg);if(depth<2)for(let b=0;b<2;b++)grow(q,dir.clone().add(new V3(R()-.5,R()-.5,R()-.5)).normalize(),len*.7,r*.6,depth+1);else for(let k=0;k<6;k++){const t=R(),pp=gg.userData.curve.getPointAt(t);dend.push(ballGeo(pp.add(new V3(R()-.5,R()-.5,R()-.5).multiplyScalar(.03)),.009,6,4));}};
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;grow(new V3(-.05,0,0),new V3(-.6-R()*.4,Math.cos(a),Math.sin(a)).normalize(),.42,.028,0);}
+    const dm=new THREE.Mesh(mergeG(dend),kmat('#e3a0c3',{roughness:.6}));pk(dm,'dend');g.add(dm);
+    const hill=new THREE.Mesh(new THREE.ConeGeometry(.05,.12,12),kmat('#e9a6c9'));hill.rotation.z=-Math.PI/2;hill.position.set(.17,0,0);pk(hill,'axon');g.add(hill);
+    const ax=x=>new V3(x,.04*Math.sin(x*2.2),.03*Math.sin(x*1.3));const axon=new THREE.Mesh(tubeGeo([0,.3,.7,1.1,1.5,1.9,2.1].map(x=>ax(x+.2)),.016,.014,8),kmat('#b98bd6'));pk(axon,'axon');g.add(axon);
+    const my=[];for(let x=.42;x<2.05;x+=.185){const a=ax(x),b=ax(x+.16);my.push(tubeGeo([a,a.clone().lerp(b,.5),b],.045,.045,12));nodes.push(ax(x+.1725));}
+    const mm=new THREE.Mesh(mergeG(my),kmat('#f3efe6',{roughness:.35}));pk(mm,'myelin');g.add(mm);
+    const nodeR=new THREE.InstancedMesh(new THREE.TorusGeometry(.022,.006,6,16),kmat('#ffd166',{emissive:col('#ffd166'),emissiveIntensity:.2}),nodes.length);
+    nodes.forEach((p,i)=>{const M=new THREE.Matrix4().makeRotationY(Math.PI/2).setPosition(p);nodeR.setMatrixAt(i,M);});nodeR.userData.pick={k:'node'};g.add(nodeR);
+    const end=ax(2.3),tg=[];for(let i=0;i<4;i++){const d=new V3(.6,(i-1.5)*.35,(R()-.5)*.4).normalize(),q=end.clone().addScaledVector(d,.22);tg.push(tubeGeo([end,end.clone().addScaledVector(d,.1).add(new V3(0,.02,0)),q],.012,.008,6),ballGeo(q,.035,12,8));term.push(q);}
+    const tm=new THREE.Mesh(mergeG(tg),kmat('#c99be0'));pk(tm,'term');g.add(tm);
+    // glia: an astrocyte touching a capillary, an oligodendrocyte wrapping this axon and two others, a microglia
+    const cap=new THREE.Mesh(tubeGeo([[-1.2,-.85,-.6],[-.4,-.8,-.3],[.4,-.9,.1],[1.4,-.85,.4]],.06,.06,12),kmat('#c5484a'));pk(cap,'cap');g.add(cap);
+    const astro=[ballGeo(new V3(-.25,-.5,.05),.06,12,8)],ac=new V3(-.25,-.5,.05);for(let i=0;i<10;i++){const d=new V3(R()-.5,R()-.5,R()-.5).normalize(),q=i<3?new V3(-.5+i*.25,-.8,-.3+i*.12):ac.clone().addScaledVector(d,.18+R()*.12);astro.push(tubeGeo([ac,ac.clone().lerp(q,.5).add(d.clone().multiplyScalar(.03)),q],.014,.006,5));if(i<3)astro.push(ballGeo(q,.022,8,6));}
+    const am=new THREE.Mesh(mergeG(astro),kmat('#7fd8c4'));pk(am,'astro');g.add(am);
+    const oc=new V3(1.05,.42,-.05),ol=[ballGeo(oc,.055,12,8)],other=[];for(const [y,z] of [[.75,-.25],[.62,.3]]){const pts=[-.2,.4,1,1.6,2.2].map(x=>new V3(x,y,z));other.push(tubeGeo(pts,.012,.012,6));other.push(tubeGeo([new V3(.95,y,z),new V3(1.03,y,z),new V3(1.11,y,z)],.036,.036,10));ol.push(tubeGeo([oc,oc.clone().lerp(new V3(1.03,y,z),.5).add(new V3(0,.04,0)),new V3(1.03,y,z)],.01,.008,5));}
+    const mid=ax(1.15);ol.push(tubeGeo([oc,oc.clone().lerp(mid,.5).add(new V3(.03,0,.03)),mid.clone().add(new V3(0,.04,0))],.01,.008,5));
+    const om=new THREE.Mesh(mergeG(ol),kmat('#ffb86b'));pk(om,'oligo');g.add(om);const otm=new THREE.Mesh(mergeG(other),kmat('#d8c6e8',{transparent:true,opacity:.75}));pk(otm,'axon');g.add(otm);
+    const mc0=new V3(.45,-.55,-.4),mi=[ballGeo(mc0,.04,10,6)];for(let i=0;i<9;i++){const d=new V3(R()-.5,R()-.5,R()-.5).normalize();const a=mc0.clone().addScaledVector(d,.09),b=a.clone().addScaledVector(d.add(new V3(R()-.5,R()-.5,R()-.5).multiplyScalar(.8)).normalize(),.06);mi.push(tubeGeo([mc0,a,b],.008,.003,4));}
+    const mim=new THREE.Mesh(mergeG(mi),kmat('#a3a8ff'));pk(mim,'micro');g.add(mim);
+    const pulse=new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),new THREE.MeshBasicMaterial({color:'#fff3b0',transparent:true,opacity:.95,depthTest:false}));pulse.renderOrder=50;pulse.visible=false;g.add(pulse);
+    G.neuron=g;NR.nodes=nodes;NR.nodeR=nodeR;NR.pulse=pulse;NR.ax=ax;NR.term=term;NR.soma=soma;NR.dm=dm;NR.tm=tm;}
+  // one synapse, large: the bouton with its vesicles, the cleft, and the receiving membrane with receptors
+  {const g=new THREE.Group(),bout=new THREE.Mesh(new THREE.SphereGeometry(.6,32,20,0,Math.PI*2,0,Math.PI/2),kmat('#c99be0',{side:THREE.DoubleSide,transparent:true,opacity:.55,depthWrite:false}));bout.position.y=0;pk(bout,'term');g.add(bout);
+    const ves=[];for(let i=0;i<34;i++){const a=R()*Math.PI*2,r=R()*.45,y=.42-R()*.32;const m=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),kmat('#ffd166',{emissive:col('#ffd166'),emissiveIntensity:.2}));m.position.set(Math.cos(a)*r,y,Math.sin(a)*r);m.userData.home=m.position.clone();pk(m,'vesicle');g.add(m);ves.push(m);}
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.08,40),kmat('#e9a6c9'));post.position.y=-.2;pk(post,'dend');g.add(post);
+    const rec=new THREE.InstancedMesh(new THREE.CylinderGeometry(.025,.025,.08,8),kmat('#5ec2ff',{emissive:col('#5ec2ff'),emissiveIntensity:.1}),24);for(let i=0;i<24;i++){const a=i/24*Math.PI*2*3.7,r=.12+(i%6)*.07;rec.setMatrixAt(i,new THREE.Matrix4().makeTranslation(Math.cos(a)*r,-.13,Math.sin(a)*r));}rec.userData.pick={k:'term'};g.add(rec);
+    const NT=PHONE?60:110,nt=new THREE.InstancedMesh(new THREE.SphereGeometry(.014,6,4),new THREE.MeshBasicMaterial({color:'#fff3b0'}),NT);nt.count=0;g.add(nt);G.syn=g;NR.ves=ves;NR.rec=rec;NR.nt=nt;}
+  for(const k in G){G[k].visible=false;s.scene.add(G[k]);}
+  // labels for each level
+  const L=(lv,t,p,c)=>{const l=K.label(t,{size:lv==='syn'?.075:.085,color:'#f2f5f3',border:c,fs:30});l.position.copy(p);l.userData={lv,want:false,pri:1};s.scene.add(l);NR.lbls.push(l);};
+  L('cortex','Grey matter: the cortex, packed with nerve cell bodies',new V3(.2,.45,.3),'#c98f93');L('cortex','White matter: the wiring, wrapped in myelin',new V3(-.4,-.25,.6),'#efe8dc');L('cortex','Zooming into this block',new V3(0,.34,0),'#ffd166');
+  L('tissue','Nerve cell bodies',new V3(.3,.75,.2),'#e9a6c9');L('tissue','Capillary',new V3(-.6,-.45,.85),'#c5484a');
+  L('neuron','Cell body',new V3(0,.24,.05),'#e9a6c9');L('neuron','Dendrites',new V3(-.75,.45,0),'#e3a0c3');L('neuron','Myelin',new V3(.65,.18,0),'#f3efe6');L('neuron','Node of Ranvier',new V3(.85,-.14,.08),'#ffd166');
+  L('neuron','Axon terminals',new V3(2.7,.3,0),'#c99be0');L('neuron','Astrocyte',new V3(-.25,-.33,.1),'#7fd8c4');L('neuron','Oligodendrocyte',new V3(1.1,.58,0),'#ffb86b');L('neuron','Microglia',new V3(.48,-.4,-.4),'#a3a8ff');L('neuron','Capillary',new V3(-.9,-.95,-.5),'#c5484a');
+  L('syn','Vesicles of neurotransmitter',new V3(.55,.55,0),'#ffd166');L('syn','The cleft',new V3(.85,.0,0),'#9fb0bb');L('syn','Receptors',new V3(.7,-.3,.3),'#5ec2ff');}
+const NRLV=['cortex','tissue','neuron','syn'],NRCAM={cortex:[[1.6,1.4,2.2],[0,0,0]],tissue:[[1.4,.9,1.8],[0,0,0]],neuron:[[1.1,.9,2.6],[1,0,0]],syn:[[1.7,1.0,2.1],[0,.1,0]]};
+const NRSAY={cortex:'A patch of cortex: the grey matter on top, the white matter of wiring below. Pick the next level to dive in.',tissue:'Inside the grey matter: nerve cell bodies, a tangle of fibres and the capillaries that feed them.',
+  neuron:'One neuron with its helpers. Tap any part, or send a signal.',syn:'One synapse, very enlarged. Send a signal to watch the vesicles release their neurotransmitter across the cleft.'};
+function nrShow(lv,instant){const s=NR.s,old=NR.lv;const swap=()=>{for(const k of NRLV)NR.G[k].visible=k===lv;NR.lbls.forEach(l=>l.userData.want=l.userData.lv===lv);const [p,t]=NRCAM[lv];
+    const back=NRLV.indexOf(lv)>NRLV.indexOf(old)?1.8:.55;s.cam.position.set(p[0]*back,p[1]*back,p[2]*back);if(s.ctl)s.ctl.target.set(...t);s.cam.lookAt(...t);s.fly(new V3(...p),new V3(...t),instant?.01:.9);NR.lv=lv;s.say(NRSAY[lv]);nrStop();};
+  if(instant||old===lv){NR.lv=old;swap();return;}const tg=s.ctl?s.ctl.target.clone():new V3(),dir=s.cam.position.clone().sub(tg);
+  if(NRLV.indexOf(lv)>NRLV.indexOf(old)){s.fly(tg.clone().addScaledVector(dir,.25),tg,.45);setTimeout(swap,450);}else{s.fly(tg.clone().addScaledVector(dir,2.2),tg,.45);setTimeout(swap,450);}K.snd.play('whoosh');}
+function nrStop(){if(NR.run){NR.s.untick(NR.run);NR.run=null;}NR.pulse&&(NR.pulse.visible=false);if(NR.nt)NR.nt.count=0;(NR.ves||[]).forEach(m=>{m.position.copy(m.userData.home);m.scale.setScalar(1);});
+  if(NR.rec)NR.rec.material.emissiveIntensity=.1;if(NR.nodeR)NR.nodeR.material.emissiveIntensity=.2;[NR.soma,NR.dm,NR.tm].forEach(m=>m&&m.material.emissive.setRGB(0,0,0));}
+// the signal: dendrites → cell body → axon hillock → node to node (saltatory) → terminals. Without myelin it creeps along.
+function nrSignal(){nrStop();const s=NR.s;if(NR.lv==='syn')return nrRelease();if(NR.lv!=='neuron'){nrShow('neuron',true);segSet(NR.root,'nrlv','neuron');}
+  const P=NR.pulse,nodes=NR.nodes,ax=NR.ax;let t=0,phase=0,i=0,acc=0;P.visible=true;P.position.set(-.6,.2,0);const my=NR.myelin;
+  NR.run=s.tick(dt=>{t+=dt;if(phase===0){NR.dm.material.emissive.set('#5a3a50');P.position.lerpVectors(new V3(-.6,.2,0),new V3(0,0,0),Math.min(1,t/.6));if(t>.6){phase=1;t=0;NR.soma.material.emissive.set('#6a4a20');K.snd.play('pop');s.say('The cell body adds up the incoming signals. Enough of them, and the axon hillock fires.');}}
+    else if(phase===1){if(t>.5){phase=2;t=0;s.say(my?'Saltatory conduction: the signal jumps from node to node, renewed at each bare gap in the myelin.':'Without myelin the signal must renew itself all along the membrane, so it creeps.');}}
+    else if(phase===2){if(my){acc+=dt;if(acc>.16){acc=0;if(i<nodes.length){P.position.copy(nodes[i]);i++;K.snd.tone(700+i*40,.05,{vol:.05,type:'triangle'});NR.nodeR.material.emissiveIntensity=.2+.6*(i%2);}else{phase=3;t=0;}}}
+      else{const x=.2+Math.min(1,t/6)*2.1;P.position.copy(ax(x));if(t>6){phase=3;t=0;}}}
+    else if(phase===3){NR.tm.material.emissive.set('#5a3a70');P.position.lerp(NR.term[1],.2);if(t>.6){P.visible=false;s.say('The signal reached the axon terminals. At each synapse it is passed on by chemical messengers. Pick "One synapse" to watch it.');K.snd.play('good');s.untick(NR.run);NR.run=null;}}});}
+function nrRelease(){const s=NR.s;let t=0;const ves=NR.ves.slice(0,12),nt=NR.nt,Mx=new THREE.Matrix4(),ps=[];s.say('A signal arrives: vesicles move to the membrane, fuse with it and empty their neurotransmitter into the cleft.');
+  NR.run=s.tick(dt=>{t+=dt;ves.forEach((m,i)=>{const k=clamp((t-i*.06)/.7,0,1);m.position.lerpVectors(m.userData.home,new V3(m.userData.home.x*.6,.02,m.userData.home.z*.6),ease(k));if(k>=1){m.scale.setScalar(Math.max(.01,1-(t-i*.06-.7)*3));if(!m.userData.out){m.userData.out=1;for(let j=0;j<8;j++)ps.push({p:m.position.clone(),v:new V3((Math.random()-.5)*.25,-.35-Math.random()*.2,(Math.random()-.5)*.25)});K.snd.play('pop');}}});
+    ps.forEach(q=>{q.p.addScaledVector(q.v,dt);if(q.p.y<-.12){q.p.y=-.12;q.v.set(0,0,0);}});nt.count=Math.min(ps.length,nt.instanceMatrix.count);for(let i=0;i<nt.count;i++){Mx.makeTranslation(ps[i].p.x,ps[i].p.y,ps[i].p.z);nt.setMatrixAt(i,Mx);}nt.instanceMatrix.needsUpdate=true;
+    if(t>1.6){NR.rec.material.emissiveIntensity=.9;if(!NR.said){NR.said=1;s.say('The messengers lock onto receptors on the next cell, which opens its channels: the signal crosses to the next neuron.');K.snd.play('good');}}
+    if(t>5){ves.forEach(m=>m.userData.out=0);NR.said=0;nrStop();}});}
+VIEWS.push({id:'neuron',t:'Neuron close-up',
+ build(el){NR.root=el;el.innerHTML=`<p class="kintro">Dive from a patch of cortex into the tissue, to one neuron with its helper cells (glia), and into one synapse. These models are built by the app to show the parts clearly; real neurons are far smaller and more tangled.</p>
+   <div class="krow">${seg('nrlv','Zoom',[['cortex','Cortex patch'],['tissue','Tissue'],['neuron','One neuron'],['syn','One synapse']],NR.lv)}</div>
+   <div class="nrHost"></div>
+   <div class="krow"><button type="button" class="btn nrGo">Send a signal</button>${seg('nrmy','Axon',[['on','With myelin'],['off','Without myelin']],'on')}</div>
+   <div class="kcard nrCard" hidden role="region" aria-label="Part card" aria-live="polite"></div>
+   <div class="kstat"><div><b>~86 billion</b><span>neurons in the adult mind ${B('differ','About 86 billion (Azevedo 2009, four adult male brains, about ±10%); a 2024 analysis argues 61–99 billion; replies defend about 86 billion.')}</span></div>
+     <div><b>about 1 : 1</b><span>non-neuron cells to neurons; the old "10 glia per neuron" is not supported</span></div>
+     <div><b>72–120 m/s</b><span>the fastest myelinated fibres ${B('out',OUT_SPEED)}</span></div><div><b>0.4–2.8 m/s</b><span>unmyelinated C fibres ${B('out',OUT_SPEED)}</span></div></div>
+   <p class="ksrc">Myelin lets a signal travel about 10 times faster than along a bare fibre of the same width (StatPearls) ${B('out',OUT_SPEED)}.</p>${K.learn()}`;
+  const s=stageBox($q(el,'.nrHost'),{bg:0x0b1013,fov:35,minD:.3,maxD:9});NR.s=s;nrBuild();let dc=0;s.ticks.add(dt=>{dc+=dt;if(dc>.15){dc=0;declutter(s,NR.lbls);}});
+  s.onTap(e=>{const vis=NR.G[NR.lv];const h=s.pick(e,[vis]);const k=h&&h.obj.userData.pick&&h.obj.userData.pick.k;nrCard(k);if(k)K.snd.play('tap');});
+  onSeg(el,'nrlv',v=>{nrShow(v);K.mark();});onSeg(el,'nrmy',v=>{NR.myelin=v==='on';nrSignal();});
+  $q(el,'.nrGo').onclick=()=>nrSignal();el.addEventListener('click',e=>{if(e.target.closest('.nrCard [data-x]'))nrCard(null);});},
+ async show(){NR.s.show();nrShow(NR.lv,true);segSet(NR.root,'nrlv',NR.lv);},hide(){nrStop();}});
+function nrCard(k){const card=$q(NR.root,'.nrCard');if(!k){card.hidden=true;return;}const key=NRT[k];
+  const t=key?(K.terms.get('t-mind')||[]).find(x=>x.k===key)||(K.terms.get('t-grow')||[]).find(x=>x.k===key):null;
+  const title=k==='cap'?'Capillary':t?cap1(t.k):k;const d=k==='cap'?'The smallest blood vessel. Astrocytes wrap their end-feet around capillaries and help control blood flow to busy areas.':t?t.d:'';
+  card.innerHTML=`<div class="kph"><span class="ktag">Neuron close-up</span><button type="button" class="kx" data-x aria-label="Close the part card">×</button></div><h4>${esc(title)}</h4>${t&&t.p?`<p class="ksrc">Say it: ${esc(t.p)}</p>`:''}<p>${esc(d)}</p>${t&&t.b?B(t.b,t.bt):''}`;card.hidden=false;}
+
+/* ================= Ride the signal: a camera rides one signal along this body's own nerves, naming each stop.
+   Ride 1, touch something hot: fingertip → median nerve → dorsal root → spinal cord, then the reflex branch out to the
+   arm muscles and the feeling branch up to the cortex. Ride 2, decide to move: motor cortex → brainstem → down the cord
+   → L4 → femoral nerve → the thigh. Speeds from StatPearls, marked as from outside the research file. */
+const RD={s:null,objs:[],skel:[],lbls:[],org:[],cn:[],mode:'all',auto:'sym',lbl:false,sex:null,busy:false,ride:null,which:'hot',autoStop:true};
+function rdPaths(){const P=C.PATHS[SEX()]||{},up=(P.nerveUp||[]).map(a=>({v:new V3(a[0],a[1],a[2]),n:a[3]})),dn=(P.nerveDown||[]).map(a=>({v:new V3(a[0],a[1],a[2]),n:a[3]}));
+  const L=RD.land;if(!up.length||!L)return null;const ci=up.findIndex(p=>/spinal cord/i.test(p.n||''));
+  // ride 1
+  const hand=up.slice(0,ci+1).map(p=>({...p}));hand[0].n='Fingertip: heat receptors fire';hand[hand.length-2].n='Up the arm to the spine';hand[hand.length-1].n='Dorsal root: into the spinal cord';
+  const cord=hand[hand.length-1].v,di=dn.findIndex(p=>/spinal cord/i.test(p.n||'')),mi=dn.findIndex(p=>/motor nerve/i.test(p.n||''));
+  const reflex=[{v:cord.clone(),n:''},{v:cord.clone().add(new V3(-.004,-.003,.004)),n:'Interneuron: a short link inside the cord'},{v:cord.clone().add(new V3(-.007,-.004,.008)),n:'Motor neuron fires'}]
+    .concat(dn.slice(di+1,mi+2).map((p,i,a)=>({v:p.v,n:i===a.length-1?'Biceps: the arm pulls back':p.n?'Out along the motor nerve':''})));
+  const feel=up.slice(ci).map(p=>({...p}));feel[0].n='';feel.forEach(p=>{if(/brainstem/i.test(p.n||''))p.n='Brainstem: the pathway crosses to the other side';if(/thalamus/i.test(p.n||''))p.n='Thalamus: the relay';if(/sensory cortex/i.test(p.n||''))p.n='Somatosensory cortex: you feel the heat';});
+  // ride 2 (the right leg, run from the left motor cortex)
+  const m0=dn[0]?dn[0].v.clone():L.mc.clone();const top=new V3(.012,Math.max(m0.y,RD.mbox.max.y-.012),m0.z);
+  const cl=RD.cordLine,l4=RD.segPos.get('L4')||cl[cl.length-1];const down=cl.filter(p=>p.y>l4.y+.002&&p.y<L.md.y-.01).map(v=>({v,n:''}));
+  const fem=RD.parts&&RD.parts.find(p=>/^right femoral nerve \(drawn\)/i.test(p.name));let leg=[];
+  if(fem){const g=fem.mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();const y0=g.boundingBox.max.y,y1=g.boundingBox.min.y,tr=midLine(fem,10,y0,y0-(y0-y1)*.5),lo=midLine(fem,4,y0-(y0-y1)*.55,y1);
+    leg=[{v:l4.clone().add(new V3(-.004,-.03,0)),n:'Down the cauda equina'}].concat(tr.map((v,i)=>({v,n:i===1?'Femoral nerve':''})),[{v:lo[1]||lo[0],n:'Quadriceps: the thigh muscle contracts'}]);}
+  const move=[{v:top,n:'Motor cortex: the leg area, near the top'},{v:new V3(.014,L.mc.y-.01,L.mc.z),n:'Internal capsule: the fibres funnel down'},{v:L.mb.clone(),n:'Midbrain'},{v:L.md.clone(),n:'Lower brainstem: most fibres cross to the other side'}]
+    .concat(down,[{v:l4.clone(),n:'L4 segment of the spinal cord'}],leg);
+  return {hot:[{legs:[{pts:hand,speed:15,fib:'A-delta fibres carry the first, sharp pain: about 15 m/s (4–36 m/s)'},{pts:reflex,speed:96,fib:'Large motor fibres (A-alpha): 72–120 m/s'}],tag:'reflex'},{legs:[{pts:feel,speed:15,fib:'Up the cord to the thalamus and cortex: shown at the same speed as the nerve, for comparison'}],tag:'feel'}],
+    move:[{legs:[{pts:move,speed:96,fib:'Large motor fibres (A-alpha): 72–120 m/s; speeds inside the mind and cord vary'}],tag:'move'}]};}
+function rdLen(pts){let L=0;for(let i=1;i<pts.length;i++)L+=pts[i].v.distanceTo(pts[i-1].v);return L;}
+function rdStart(which){rdStop();const s=RD.s,R=rdPaths();if(!R){s.say('This body has no nerve path for the ride yet.');return;}RD.which=which;const parts=R[which];
+  // flatten: each part is ridden in order; the camera returns to the cord for the feeling branch
+  const legs=[];parts.forEach(pp=>pp.legs.forEach(l=>legs.push(Object.assign({tag:pp.tag},l))));
+  const g=new THREE.Group(),trail=kmat('#ffd166',{emissive:col('#ffd166'),emissiveIntensity:.6});
+  legs.forEach(l=>{l.curve=new THREE.CatmullRomCurve3(l.pts.map(p=>p.v),false,'centripetal');l.len=l.curve.getLength();l.real=l.len/l.speed;const geo=tubeGeo(l.pts.map(p=>p.v),.0016,.0016,6);g.add(new THREE.Mesh(geo,trail.clone()));
+    l.stops=l.pts.map((p,i)=>({n:p.n,u:i/(l.pts.length-1)})).filter(q=>q.n);});
+  const bead=new THREE.Mesh(new THREE.SphereGeometry(.0035,16,12),new THREE.MeshBasicMaterial({color:'#fff3b0',depthTest:false}));bead.renderOrder=60;g.add(bead);s.scene.add(g);
+  const RIDE_S=PHONE?9:11,total=legs.reduce((a,l)=>a+l.len,0);let li=0,u=0,paused=false,stopAt=-1;const P=new V3(),T=new V3();
+  const ui=$q(RD.root,'.rdNow'),spd=$q(RD.root,'.rdSpeed'),setUI=()=>{const l=legs[li];if(!l)return;const slow=Math.round((RIDE_S*l.len/total)/l.real);
+    spd.innerHTML=`<b>${esc(l.fib)}</b> ${B('out',OUT_SPEED)}<br>This stretch: ${(l.len*100).toFixed(0)} cm, about ${Math.max(1,Math.round(l.real*1000))} ms in real life. The ride is slowed down about ${slow.toLocaleString()} times.`;};
+  setUI();const f0=legs[0].stops[0];if(f0){ui.textContent=f0.n;s.say(f0.n);}RD.ride={g,legs,tick:null,pause:v=>{paused=v;},next:()=>{paused=false;},get paused(){return paused;}};
+  const times=[];let acc=0;legs.forEach(l=>{acc+=l.real;times.push(acc);});
+  const tick=dt=>{const l=legs[li];if(!l)return;if(!paused){const du=dt/(RIDE_S*l.len/total);const nu=Math.min(1,u+du);
+      const hit=l.stops.find(q=>q.u>u+1e-6&&q.u<=nu+1e-6);u=nu;if(hit){ui.textContent=hit.n;s.say(hit.n);K.snd.play('tap');if(RD.autoStop){paused=true;$q(RD.root,'.rdPause').textContent='Carry on';}}
+      if(u>=1){if(l.tag==='reflex'&&legs[li+1]&&legs[li+1].tag==='feel'){const tr=legs[0].real+legs[1].real,tf=legs[0].real+legs[2].real;s.say(`The arm is already moving after about ${Math.round(tr*1000)} ms. Now follow the feeling branch up: it reaches the cortex at about ${Math.round(tf*1000)} ms, so the hand moves before you feel the heat.`);K.snd.play('good');paused=RD.autoStop;if(paused)$q(RD.root,'.rdPause').textContent='Carry on';}
+        li++;u=0;if(!legs[li]){K.snd.play('great');ui.textContent='Ride complete';rdRideEnd(which,legs,times);return;}setUI();}}
+    l.curve.getPointAt(Math.min(.999,u),P);bead.position.copy(P);l.curve.getPointAt(Math.max(0,u-.02),T);
+    const back=P.clone().sub(T);if(back.lengthSq()<1e-10)back.set(0,0,1);back.normalize();const side=new V3(0,1,0).cross(back).normalize();
+    const want=P.clone().addScaledVector(back,-.09).addScaledVector(side,.05).add(new V3(0,.03,0)).add(new V3(0,0,.06));s.cam.position.lerp(want,Math.min(1,dt*2.5));if(s.ctl){s.ctl.target.lerp(P,Math.min(1,dt*4));}};
+  RD.ride.tick=s.tick(tick);if(s.ctl)s.ctl.enabled=false;$q(RD.root,'.rdPause').textContent='Pause';$q(RD.root,'.rdRun').hidden=false;K.snd.play('whoosh');K.mark();}
+function rdRideEnd(which,legs,times){const s=RD.s;if(s.ctl)s.ctl.enabled=true;const el=$q(RD.root,'.rdNow');
+  el.textContent=which==='hot'?`Done. The reflex reached the arm at about ${Math.round((legs[0].real+legs[1].real)*1000)} ms; the feeling reached the cortex at about ${Math.round((legs[0].real+legs[2].real)*1000)} ms (estimates from the lengths of this body's paths and the fibre speeds).`:
+    `Done. From the motor cortex to the thigh muscle: about ${Math.round(times[times.length-1]*1000)} ms (an estimate from the path length and the fibre speed).`;}
+function rdStop(){const s=RD.s;if(RD.ride){s.untick(RD.ride.tick);s.scene.remove(RD.ride.g);RD.ride.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose();});RD.ride=null;}if(s&&s.ctl)s.ctl.enabled=true;
+  const r=RD.root&&$q(RD.root,'.rdRun');if(r)r.hidden=true;}
+VIEWS.push({id:'ride',t:'Ride the signal',
+ build(el){RD.root=el;el.innerHTML=`<p class="kintro">Ride along with one signal through the nerves of the <b class="rdSex"></b> body. The ride is slowed down a great deal; the real speed and the real time are shown as you go.</p>
+   <div class="krow"><button type="button" class="btn rdGo" data-r="hot">Start ride 1: touch something hot</button><button type="button" class="btn rdGo" data-r="move">Start ride 2: decide to move</button></div>
+   <div class="rdHost"></div>
+   <div class="krow rdRun" hidden><button type="button" class="btn rdPause">Pause</button><button type="button" class="btn rdNext">Next stop</button><button type="button" class="btn rdEnd">End the ride</button>
+     <label class="krow" style="gap:6px;min-height:44px"><input type="checkbox" class="rdAuto" ${RD.autoStop?'checked':''} style="width:22px;height:22px"> Stop at each stop</label></div>
+   <p class="kcard rdNow" aria-live="polite">Pick a ride.</p><p class="ksrc rdSpeed"></p>
+   <p class="ksrc">Why the hand moves first: in a reflex the loop closes inside the spinal cord, so the muscle gets its command before the signal has climbed to the cortex. ${B('out',OUT_SPEED)}</p>${K.learn()}`;
+  const s=stageBox($q(el,'.rdHost'),{bg:0x0c1215,fov:40,minD:.02,maxD:4});RD.s=s;
+  el.addEventListener('click',e=>{const g=e.target.closest('.rdGo');if(g){rdStart(g.dataset.r);return;}
+    if(e.target.closest('.rdPause')&&RD.ride){const p=!RD.ride.paused;RD.ride.pause(p);e.target.closest('.rdPause').textContent=p?'Carry on':'Pause';}
+    if(e.target.closest('.rdNext')&&RD.ride){RD.ride.next();$q(el,'.rdPause').textContent='Pause';}
+    if(e.target.closest('.rdEnd')){rdStop();$q(el,'.rdNow').textContent='Pick a ride.';nsFrame(RD);}});
+  $q(el,'.rdAuto').addEventListener('change',e=>{RD.autoStop=e.target.checked;});},
+ async show(){RD.s.show();$a(RD.root,'.rdSex').forEach(e=>e.textContent=SEX());const sx=RD.sex;await nsLoad(RD);
+   if(sx!==RD.sex||!RD.parts)RD.parts=await C.ensure('nerv',SEX()).catch(()=>[]);RD.mode='all';RD.lbl=false;nsApply(RD);if(!RD.ride)nsFrame(RD);RD.s.say('Pick a ride.');},
+ hide(){rdStop();}});
+
 /* ================= Honest labels: claims you will hear about the mind, next to what the research file says, in its own
    wording, with its trust badges. Sex differences are drawn as overlapping curves, never as a "male mind" or "female mind". */
 const L_=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`;
