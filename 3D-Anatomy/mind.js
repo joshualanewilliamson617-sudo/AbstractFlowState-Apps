@@ -248,8 +248,9 @@ function m3Peel(v,now){M3.peel=v;for(const o of M3.objs){let op=o.L>=6?1:clamp(o
     if(M3.split>.02&&o.L<=3)op=0;if(M3.split>.5&&o.side===0&&o.g!=='vent'&&o.g!=='choroid'&&o.g!=='pituitary')op*=clamp((1-M3.split)*2,0,1);
     const m=o.m.material,tr=op<.999;o.m.visible=op>.01;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true;}m.opacity=o.shell&&op>0?op:op;m.depthWrite=!tr;o.m.renderOrder=tr?(10-o.L):0;}
   const top=M3.csf?6:Math.min(6,Math.floor(v+.5));
-  for(const l of M3.lbls){const g=l.userData.g,L=GRP[g].L,os=M3.grp.get(g)||[];const want=M3.csf?g==='vent':M3.split>.5?L>=5:(L===top||(top<=4&&(g==='cerebellum'))||(top===5&&g==='cerebellum')||(top>=6&&L>=5&&g!=='white'));
-    l.visible=M3.lbl&&want&&os.some(o=>o.m.visible&&o.m.material.opacity>.5&&!o.shell);}
+  for(const l of M3.lbls){const g=l.userData.g,L=GRP[g].L,os=M3.grp.get(g)||[];const want=(g==='limbic'&&M3.split<=.5)?false:M3.csf?g==='vent':M3.split>.5?L>=5:(L===top||(top<=4&&(g==='cerebellum'))||(top===5&&g==='cerebellum')||(top>=6&&L>=5&&g!=='white'));
+    l.userData.want=M3.lbl&&want&&os.some(o=>o.m.visible&&o.m.material.opacity>.5&&!o.shell);l.visible=l.userData.want;}
+  m3Declutter(true);
   const el=M3.root&&$q(M3.root,'#m3PeelTxt');if(el)el.textContent=LAYERS[Math.min(6,Math.round(v))];}
 // split: each half swings open on a hinge at the back, like a book, so the inner surfaces face you
 function m3Split(k,now){M3.split=k;const b=M3.box,piv=new V3(0,M3.ctr.y,b.min.z),T=new THREE.Matrix4(),R=new THREE.Matrix4(),P=new THREE.Matrix4(),Pi=new THREE.Matrix4();
@@ -259,6 +260,12 @@ function m3Split(k,now){M3.split=k;const b=M3.box,piv=new V3(0,M3.ctr.y,b.min.z)
     const out=l.userData.p.clone().sub(c);l.position.copy(v).add(out.applyAxisAngle(new V3(0,1,0),side*ang));}
   m3Peel(M3.peel,true);}
 // one name label per group (per side for the paired ones), pushed out from the centre so it sits outside the part
+// labels that would cover each other on screen: the one nearer the camera stays, the other hides until the view turns (checked a few times a second)
+let m3DcT=0;const m3Dv=new V3();
+function m3Declutter(now){const s=M3.s;if(!s||!M3.lbls.length)return;const W=s.host.clientWidth||1,H=s.host.clientHeight||1,cam=s.cam,th=Math.tan(cam.fov*Math.PI/360);
+  const L=M3.lbls.filter(l=>l.userData.want!==false&&(l.userData.want||l.visible)).map(l=>{m3Dv.copy(l.position).project(cam);const d=cam.position.distanceTo(l.position),k=H/(2*d*th);
+    return {l,x:(m3Dv.x+1)/2*W,y:(1-m3Dv.y)/2*H,w:l.scale.x*k/2+3,h:l.scale.y*k/2+2,d,z:m3Dv.z};}).sort((a,b)=>a.d-b.d);
+  const kept=[];for(const r of L){const hit=r.z>1||kept.some(q=>Math.abs(q.x-r.x)<q.w+r.w&&Math.abs(q.y-r.y)<q.h+r.h);r.l.visible=!hit;if(!hit)kept.push(r);}}
 function m3Labels(){const s=M3.s;for(const [g,os] of M3.grp){if(['scalp','skull','dura','arach','tracts','septum','choroid'].includes(g))continue;
   const sides=new Set(os.filter(o=>!o.shell).map(o=>o.side));const both=sides.has(1)&&sides.has(-1);
   for(const sd of (both?[1]:[ [...sides][0]||0 ])){const L=os.filter(o=>!o.shell&&(!both||o.side===sd));if(!L.length)continue;const c=new V3();L.forEach(o=>c.add(o.c));c.multiplyScalar(1/L.length);
@@ -305,7 +312,7 @@ VIEWS.push({id:'mind3d',t:'The mind in 3D',
    <div id="m3CsfTxt" class="kcard" hidden><span class="ktag">Cerebrospinal fluid</span><p>Clear fluid made by the choroid plexus inside the ventricles. It cushions the mind, which floats in it, and carries away waste.</p>
      <p><b>About 500 mL is made a day</b> ${B('differ','Sources give 400–600 mL a day, renewed about 3–5 times a day (research file: StatPearls CSF Physiology; Britannica).')} and <b>125–150 mL</b> is in and around the mind and spinal cord at any time, so it is <b>replaced about every 7.5 hours</b> (sources: about 3–5 times a day).</p></div>
    <div id="m3Leg"></div>${K.learn()}`;
-  const host=$q(el,'#m3Host'),s=stageBox(host,{bg:0x0c1215,fov:32,minD:.03,maxD:1.6});M3.s=s;
+  const host=$q(el,'#m3Host'),s=stageBox(host,{bg:0x0c1215,fov:32,minD:.03,maxD:1.6});M3.s=s;s.ticks.add(dt=>{m3DcT+=dt;if(m3DcT>.15){m3DcT=0;m3Declutter();}});
   s.onTap(e=>{const h=s.pick(e,M3.objs.filter(o=>o.m.visible&&o.m.material.opacity>.3).map(o=>o.m));m3Pick(h?h.obj.userData.pick||h.obj:null);if(h)K.snd.play('tap');});
   onSeg(el,'m3sex',v=>{if(v!==SEX()){C.setSex(v);M3.sex=null;setTimeout(()=>this.show(),50);}});
   onSeg(el,'m3col',v=>{M3.colour=v;M3.area=null;m3Colour();m3Say();});

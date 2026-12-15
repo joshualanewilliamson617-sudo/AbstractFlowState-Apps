@@ -1025,6 +1025,14 @@ Owner's ask (voice, Dec 13): a place to document your own physical health, and b
 - Code: `HL_CARE` (topics) and the `HL`/`hl…` functions sit just before the boot lines at the end of the main script; styles at the end of the main style block. Tutorial step "Heart, lock and My health" mentions the clipboard.
 - Tested: the log, form, history, doctor list, care guide search, delete and Esc in a scripted test. Not yet tested in a real browser on a phone (no browser in that build session): check marking a spot by touch, the dots following the body, the drawer beside the body on a wide screen, and Print.
 
+## 2026-12-14 Mind & Reproduction build (branch anatomy-mind-reproduction, plan in docs/ANATOMY-MIND-REPRODUCTION-PLAN.md)
+Rounds A to L, shown to Lane round by round; nothing goes to main until Lane says OK.
+- **Round A (done):** shared kit `window.AnatomyKit` (stages, labels, badges `KIT.badge`, both-clocks helper, charts, sound button `KIT.sndBtn`), section files loaded the first time their tab opens (`<script type="text/x-anatomy-pack" data-src=...>`, `kitPack`), "the mind" wording pass across the app (official names such as brainstem and "gut-brain axis" kept), Family Games button on Home. Repro and Games carry `data-soon` until their rounds land: opening them says "still being built" instead of a load error. Remove `data-soon` when repro.js / games.js exist.
+- **Round B (done):** `mind.js`: The mind in 3D (male and female real parts, lobes by gyrus name, cortex areas, peel slider, left/right split, ventricle cast and CSF flow, tap cards, legend) and Honest labels (age 25, dual-systems, adult neurogenesis, fetal pain, sex differences with overlap curves). Labels that would cover each other on screen hide (nearest kept, `m3Declutter`, about 7 times a second); the limbic lobe label shows only with the halves split. The sticky view strip now sits under the section heading at any heading height (`--tvh`, set by a ResizeObserver).
+- The laptop shut down at about 19:25 during Round B testing; the work was intact and was committed as it was (700bf36) before going on.
+- Tested (headless Edge, 1280x800 and 390x844 in `_ph.html`): male and female, lobes, cortex areas, peel, split, CSF, Honest labels, Back, Home, Evolution still opens, repro/games say "still being built". No script errors, no unnamed buttons, no tap target under 40 px, no sideways scroll on the phone.
+- Next: Round C (nervous system, neuron close-up, ride the signal).
+
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).
 1. **Multiple languages** (left for another day by the owner).
