@@ -1054,7 +1054,9 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - SRY gene-cascade glow, a beta-catenin vs SOX9 tug-of-war gauge with an SRY toggle, outer-genitalia homology morph slider with matching colours, testis descent on a rail with a week slider, germ-cell travel, follicles in a cut-open ovary, egg-count chart (classic vs about 10x fewer, "debated").
   - The dashed "10x fewer" line is the classic line divided by 10, said so on the chart; it is not a fitted curve.
 - Round G done (2026-12-15): "Differences (DSD)" tab. Five conditions (Turner, Klinefelter, CAH, 5-alpha-reductase type 2, complete AIS), each shown on a six-step pathway diagram with "acts here", plus a karyotype panel or a small drawing (lock that ignores the key, blocked converter, overactive adrenal). Research-file numbers only; "remains controversial" badge on Turner and Klinefelter; no value words.
-- Next: Round H (repro.js: birth, plan 2.6).
+- Round H done (2026-12-15): "Birth" tab. Reuses the see-through mother from Pregnancy at week 40 (the same 3D group is moved between the two stages' scenes). Stage 1: cervix ring 0-10 cm with latent/active readout; stage 2: the seven cardinal movements on a path through the pelvis, skin hidden (pelvis bones only); stage 3: placenta separates and is delivered, uterus shrinks. Play/Pause, Replay, progress slider.
+  - Source: StatPearls NBK544290 (Normal Labor), marked outside. The plan also named OpenStax 28.5, but its page address returned 404, so only StatPearls is cited.
+- Next: Round I (repro.js: birth to old age, plan 2.7).
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).

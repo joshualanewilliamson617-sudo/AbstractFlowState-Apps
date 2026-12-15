@@ -194,7 +194,7 @@ async function momLoad(s){if(MOM.ready||MOM.busy)return;MOM.busy=true;s.say('Loa
 function fundalCm(gw){return gw<12?lin([[4,-6],[12,0]],gw):gw<20?lin([[12,0],[16,10],[20,20]],gw):gw;}   // cm above the pubic bone (negative: still inside the pelvis)
 const crlCm=gw=>lin([[6,.15],[9,1],[10,3],[14,9],[32,28],[40,38]],gw);
 function momSet(gw){if(!MOM.ready)return;const cv=MOM.cerv,sym=MOM.sym,top=sym.y+fundalCm(gw)/100,h=Math.max(.05,top-cv.y),w=clamp(h*.55,.035,.17),d=clamp(h*.5,.03,.16);
-  const c=new V3(cv.x,cv.y+h/2,cv.z+d*.75);MOM.ut.scale.set(w,h/2,d);MOM.ut.position.copy(c);
+  const c=new V3(cv.x,cv.y+h/2,cv.z+d*.75);MOM.ut.scale.set(w,h/2,d);MOM.ut.position.copy(c);MOM.last={c,h,w,d,top};MOM.ut.visible=true;if(MOM.skin)MOM.skin.visible=true;MOM.lF.userData.want=true;MOM.lN.userData.want=true;
   if(MOM.baby){MOM.g.remove(MOM.baby);MOM.baby.traverse(m=>{if(m.geometry)m.geometry.dispose();});}
   if(gw>=6){const b=babyGroup(gw);const crl=crlCm(gw)/100,s=Math.min(crl,h*.8);b.scale.setScalar(s);const flip=gw>=32;b.rotation.order='YXZ';b.rotation.y=Math.PI/2;b.rotation.x=flip?Math.PI:0;b.position.copy(c).add(new V3(0,flip?s*.5:-s*.5,0));MOM.g.add(b);MOM.baby=b;}else MOM.baby=null;
   if(MOM.skin&&MOM.cand){const pa=MOM.skin.geometry.attributes.position,a=pa.array,o=MOM.base;for(const i of MOM.cand){let x=o[i],y=o[i+1],z=o[i+2];const dx=(x-c.x)/(w+.015),dy=(y-c.y)/(h/2+.015);const r=dx*dx+dy*dy;
@@ -206,7 +206,7 @@ function prScene(S){const key=S.sc==='baby'?'baby'+S.g:S.sc;if(!PR.sc[key]){cons
 const hrAt=gw=>gw<5.2?0:lin([[5.2,110],[9,170],[13,150],[20,145],[40,140]],gw);
 async function prGo(i,quiet){PR.i=clamp(i,0,PSTOPS.length-1);const S=PSTOPS[PR.i],root=PR.root,s=PR.s,gw=ga(S.d);
   for(const k in PR.sc){PR.sc[k].g.visible=false;PR.sc[k].lbls.forEach(l=>l.userData.want=false);}
-  if(PR.body){await momLoad(s);MOM.g.visible=true;momSet(Math.max(gw,4));PR.cur=null;const c=MOM.cerv.clone().add(new V3(0,.17,0));s.fly(c.clone().add(new V3(1.15,.2,1.05)),c,quiet?.01:.8);s.say('The female body, see-through. The uterus grows with the baby; the belly is pushed out to fit.');}
+  if(PR.body){await momLoad(s);s.scene.add(MOM.g);MOM.g.visible=true;momSet(Math.max(gw,4));PR.cur=null;const c=MOM.cerv.clone().add(new V3(0,.17,0));s.fly(c.clone().add(new V3(1.15,.2,1.05)),c,quiet?.01:.8);s.say('The female body, see-through. The uterus grows with the baby; the belly is pushed out to fit.');}
   else{if(MOM.g)MOM.g.visible=false;const sc=prScene(S);PR.cur=sc;sc.g.visible=true;sc.lbls.forEach(l=>l.userData.want=true);PR.t=0;s.fly(VV(sc.cam[0]),VV(sc.cam[1]),quiet?.01:.8);sc.tick(0,0);s.say(S.g?'A model built by the app: proportions change week by week. Not to scale with the other stops; see Size match for real sizes.':'');}
   $q(root,'.prRange').value=PR.i;$q(root,'.prRange').setAttribute('aria-valuetext',S.t);
   const hr=hrAt(gw),sz=S.g?crlCm(gw):null;
@@ -501,6 +501,69 @@ VIEWS.push({id:'dsd',t:'Differences (DSD)',
    <div class="dsdBody" aria-live="polite"></div><p class="ksrc">${esc(DSDSRC.sp)}.</p>${K.learn()}`;
   $q(el,'.dsdPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dsdShow(+b.dataset.i);K.snd.play('tap');});},
  async show(){dsdShow(DSDS.i);},hide(){}});
+
+/* ================= Birth (Round H) =================
+   Clinical, non-graphic: the see-through mother view from Pregnancy, at week 40. Stage 2 shows the pelvis bones only.
+   Facts: StatPearls (NCBI) NBK544290, Normal Labor: Physiology, Evaluation, and Management (outside the research file). */
+const BSRC='StatPearls (NCBI) NBK544290: Normal Labor: Physiology, Evaluation, and Management (2025).';
+K.addTerms('t-repro',[
+ {k:'dilation',p:'dy-LAY-shun',r:'Latin dilatare "to spread out"',d:'The opening of the cervix during labor, from closed to 10 cm.',c:['effacement'],b:'out',bt:BSRC},
+ {k:'effacement',p:'ee-FACE-ment',r:'French "wiping out"',d:'The thinning and shortening of the cervix during labor.',c:['dilation'],b:'out',bt:BSRC},
+ {k:'cardinal movements',p:'',r:'',d:'The turns the baby makes to pass through the pelvis: engagement, flexion, descent, internal rotation, extension, external rotation (restitution) and expulsion.',c:[],b:'out',bt:BSRC}]);
+const BMOV=[['Engagement','The head settles into the top opening of the pelvis.'],['Flexion','The chin tucks to the chest, so the smallest part of the head leads.'],['Descent','The head moves down through the pelvis.'],
+ ['Internal rotation','The head turns to line up with the widest part of the lower pelvis.'],['Extension','The head tips back as it passes under the pubic bone.'],['External rotation','The head turns back to line up with the shoulders (restitution).'],['Expulsion','The shoulders and body follow.']];
+const BST=[
+ {t:'Stage 1: the cervix opens',txt:'Regular contractions make the cervix thin (efface) and open (dilate), from closed to 10 cm. The latent phase is slow, from 0 to about 6 cm; it can last up to 20 hours in a first birth on Friedman\'s classic curve. In the active phase, from about 6 cm, about 95% open 1–2 cm an hour.'},
+ {t:'Stage 2: the baby is born',txt:'From full dilation (10 cm) to birth. The baby turns as it passes through the pelvis, lining up its widest parts with the widest parts of the pelvis: the cardinal movements. On average this stage lasts 0.6 hours in a first birth without an epidural, and 0.1–0.2 hours after an earlier vaginal birth (Zhang\'s data). Shown with the pelvis bones only.'},
+ {t:'Stage 3: the placenta',txt:'After the birth the placenta separates from the wall of the uterus and is delivered, usually within 5 to 30 minutes. Three signs show it has separated: a gush of blood, the cord getting longer, and the top of the uterus becoming rounder. The uterus contracts and shrinks.'}];
+const BI={s:null,st:0,k:0,play:true,g:null,head:null,baby:null,pl:null,ring:null,ut:null,lbls:[]};
+function biBuild(){if(BI.g)return;const g=new THREE.Group();BI.g=g;const L=MOM.last,cv=MOM.cerv;
+  BI.ut=new THREE.Mesh(new THREE.SphereGeometry(1,40,30),kmat('#c9707f',{transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide}));g.add(BI.ut);
+  BI.ring=new THREE.Mesh(new THREE.TorusGeometry(1,.25,10,40),kmat('#ffd166',{emissive:col('#ffd166'),emissiveIntensity:.35}));BI.ring.rotation.x=Math.PI/2;BI.ring.position.copy(cv);g.add(BI.ring);
+  BI.head=new THREE.Group();g.add(BI.head);const s=Math.min(.38,L.h*.8),b=babyGroup(40);b.scale.setScalar(s);b.rotation.x=Math.PI;b.position.y=s;BI.inner=new THREE.Group();BI.inner.add(b);BI.head.add(BI.inner);BI.bs=s;
+  BI.pl=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.018,28),kmat('#8e3a4c',{roughness:.8}));g.add(BI.pl);
+  const sym=MOM.sym,z0=cv.z;BI.path=new THREE.CatmullRomCurve3([[cv.x,L.c.y-s*.5,L.c.z],[cv.x,sym.y+.03,z0+.01],[cv.x,sym.y-.04,z0+.0],[cv.x,sym.y-.09,z0+.05],[cv.x,sym.y-.17,z0+.13],[cv.x,sym.y-.32,z0+.22]].map(VV));
+  const mk=(t,c)=>{const l=K.label(t,{size:.018,color:'#f2f5f3',border:c,fs:30});l.userData={want:false};g.add(l);BI.lbls.push(l);return l;};BI.lC=mk('Cervix','#ffd166');BI.lP=mk('Placenta','#8e3a4c');BI.lU=mk('Uterus','#c9707f');
+  BI.s.scene.add(g);}
+function biSet(){const L=MOM.last,cv=MOM.cerv,k=BI.k,st=BI.st;const s=BI.bs;
+  // uterus: same as week 40, shrinking in stage 3
+  const shrink=st===2?sstep(.5,1,k):0,uh=L.h*(1-.45*shrink),uw=L.w*(1-.35*shrink),ud=L.d*(1-.35*shrink);BI.ut.scale.set(uw,uh/2,ud);BI.ut.position.set(L.c.x,cv.y+uh/2,L.c.z);
+  const pulse=st===0&&BI.play?.03*Math.max(0,Math.sin(BI.t*1.2))**8:0;BI.ut.scale.multiplyScalar(1-pulse);
+  // cervix: thins and opens 0 to 10 cm in stage 1, stays open in stage 2, closes in stage 3
+  const cm=st===0?(k<.65?6*k/.65:6+4*(k-.65)/.35):st===1?10:10*(1-sstep(.6,1,k));BI.cm=cm;const R=Math.max(.004,cm/200)+.006,th=.0025+.006*(1-Math.min(cm,10)/10);BI.ring.scale.setScalar(R);if(Math.abs((BI.ring.userData.th||0)-th/R)>.01){BI.ring.userData.th=th/R;BI.ring.geometry.dispose();BI.ring.geometry=new THREE.TorusGeometry(1,th/R,10,40);}
+  // the baby
+  BI.head.visible=st<2;BI.inner.visible=st<2;
+  if(st<2){let u=0,rx=0,ry=0;if(st===0)u=.1*k;else{const m=k*7,seg=Math.floor(Math.min(6.999,m)),f=m-seg;BI.mv=seg;
+      const U=[0,.22,.22,.45,.45,.66,.66,1];u=U[seg]+(U[seg+1]-U[seg])*(seg===0||seg===2||seg===4||seg===6?ease(f):0);if(seg===4)u=.45+.21*ease(f);
+      rx=seg<1?0:seg===1?.45*ease(f):seg<4?.45:seg===4?.45-1.05*ease(f):-.6;ry=seg<3?0:seg===3?Math.PI/2*ease(f):seg<5?Math.PI/2:seg===5?Math.PI/2-Math.PI/4*ease(f):Math.PI/4;
+      u=Math.max(u,0);}
+    const p=BI.path.getPointAt(clamp(u*.8+(st===1&&BI.mv===6?.2*ease(k*7-6):0),0,1));BI.head.position.copy(p);BI.head.rotation.set(rx,ry,0,'YXZ');}
+  // the placenta: on the fundus wall, then separates and comes out in stage 3
+  const top=new V3(L.c.x,cv.y+uh*.96,L.c.z-ud*.2);let pp=top.clone(),sep=0;if(st===2){sep=sstep(.1,.45,k);const out=sstep(.45,.9,k);pp=top.clone().lerp(new V3(cv.x,cv.y,cv.z),out).lerp(new V3(cv.x,MOM.sym.y-.2,cv.z+.15),sstep(.75,1,k));pp.y-=.015*sep*(1-out);}
+  BI.pl.position.copy(pp);BI.pl.visible=true;
+  BI.lC.position.copy(cv).add(new V3(.09,-.01,.05));BI.lC.userData.want=st!==1;BI.lP.position.copy(pp).add(new V3(.1,.02,0));BI.lP.userData.want=st===2;BI.lU.position.set(L.c.x+.13,cv.y+uh*.8,L.c.z);BI.lU.userData.want=st!==1;
+  if(MOM.skin)MOM.skin.visible=st!==1;
+  const el=$q(BI.root,'.biNow');if(el){if(st===0)el.innerHTML=`<b>Cervix: ${cm.toFixed(1)} cm open</b> · ${cm<6?'latent phase (slow)':cm<10?'active phase (1–2 cm an hour for about 95%)':'fully open: stage 2 begins'}<div class="biBar"><i style="width:${cm*10}%"></i></div>`;
+    else if(st===1){$a(BI.root,'.biMv li').forEach((li,i)=>li.classList.toggle('on',i===BI.mv));const m=BMOV[BI.mv||0];el.innerHTML=`<b>${esc(m[0])}:</b> ${esc(m[1])}`;}
+    else el.innerHTML=`<b>${k<.1?'The baby is born':k<.45?'The placenta separates':k<.9?'The placenta is delivered':'The uterus contracts and shrinks'}</b> · usually 5–30 minutes after the birth`;}
+  const r2=$q(BI.root,'.biRange');if(r2&&BI.play)r2.value=Math.round(k*100);}
+function biStage(st){BI.st=st;BI.k=0;BI.t=0;BI.play=true;const S=BST[st];segSet(BI.root,'bist',String(st));
+  $q(BI.root,'.biInfo').innerHTML=`<h4>${esc(S.t)}</h4><p>${esc(S.txt)} ${B('out',BSRC)}</p>${st===1?`<ol class="biMv">${BMOV.map(m=>`<li>${esc(m[0])}</li>`).join('')}</ol>`:''}<p class="biNow" aria-live="polite"></p><p class="ksrc">${esc(BSRC)}</p>`;
+  $q(BI.root,'.biPlay').textContent='Pause';const cv=MOM.cerv,t=cv.clone().add(new V3(0,[.07,.0,.13][st],[.02,.06,.02][st]));BI.s.fly(t.clone().add([new V3(.5,.08,.42),new V3(.7,.1,.55),new V3(.62,.12,.55)][st]),t,.8);biSet();}
+VIEWS.push({id:'birth',t:'Birth',
+ build(el){BI.root=el;el.innerHTML=`<p class="kintro">The three stages of labor, in the see-through body from the Pregnancy view at week 40. Clinical and schematic: the baby, uterus and placenta are built by the app.</p>
+   <div class="krow">${seg('bist','Stage',[['0','Stage 1: cervix'],['1','Stage 2: birth'],['2','Stage 3: placenta']],'0')}</div>
+   <div class="gwSlide"><label class="gwLab" for="biRange">Progress</label><input type="range" id="biRange" class="gwRange biRange" min="0" max="100" value="0" aria-label="Progress through this stage"></div>
+   <div class="krow"><button type="button" class="btn biPlay">Pause</button><button type="button" class="btn biReplay">Replay</button></div>
+   <div class="biHost"></div><div class="kcard biInfo" aria-live="polite"></div>${K.learn()}`;
+  const s=stageBox($q(el,'.biHost'),{bg:0x0c1215,fov:35,minD:.1,maxD:6});BI.s=s;let dc=0;BI.t=0;
+  s.ticks.add(dt=>{if(!BI.g||!BI.ready)return;BI.t+=dt;if(BI.play){BI.k=Math.min(1,BI.k+dt/(BI.st===1?14:9));if(BI.k>=1)BI.play=false,$q(el,'.biPlay').textContent='Play';}biSet();dc+=dt;if(dc>.15){dc=0;declutter(s,[...MOM.lbls,...BI.lbls]);}});
+  onSeg(el,'bist',v=>{biStage(+v);K.snd.play('tap');});
+  $q(el,'.biRange').addEventListener('input',e=>{BI.play=false;$q(el,'.biPlay').textContent='Play';BI.k=+e.target.value/100;biSet();});
+  el.addEventListener('click',e=>{if(e.target.closest('.biPlay')){BI.play=!BI.play;if(BI.play&&BI.k>=1)BI.k=0;e.target.closest('.biPlay').textContent=BI.play?'Pause':'Play';}if(e.target.closest('.biReplay')){BI.k=0;BI.play=true;$q(el,'.biPlay').textContent='Pause';}});},
+ async show(){const s=BI.s;s.show();s.say('Loading the female body…');await momLoad(s);s.scene.add(MOM.g);momSet(40);MOM.g.visible=true;if(MOM.baby)MOM.baby.visible=false;MOM.ut.visible=false;MOM.lF.userData.want=false;MOM.lN.userData.want=false;
+   biBuild();BI.ready=true;s.say('The female body, see-through, at week 40. Schematic, not graphic.');biStage(BI.st);},
+ hide(){if(MOM.skin)MOM.skin.visible=true;}});
 
 /* ================= the shell ================= */
 const ORDER=['preg','size','heart','sexdev','dsd','birth','life'];VIEWS.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
