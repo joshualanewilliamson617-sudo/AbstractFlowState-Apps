@@ -1042,7 +1042,14 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - The mind in 3D got a 4th colour mode, "Where it came from": the five vesicle colours (only derivatives the research names; others grey).
   - Curve shapes between the measured points (synapse forests, peak curves) are marked as illustrative.
   - Lane, 2026-12-14: keep working through all rounds; push once the whole build is complete.
-- Next: Round E (repro.js: pregnancy, size match, heart monitor).
+- Round E done (2026-12-14): new file 3D-Anatomy/repro.js; the Reproduction & Pregnancy tab now opens (data-soon removed from its pack tag).
+  - Pregnancy: 21 stops from fertilization (X/Y sperm toggle, 46,XX / 46,XY) to week 40, both clocks on every stop. Early stops are app-built scenes; weeks 6-40 use an app-built fetus whose head shrinks relative to the body.
+  - "On the body" toggle: female skin (see-through) and pelvis/spine, with an app-made uterus, baby and pushed-out belly. Fundus height follows Merck (pubic bone at 12 wk, navel at 20, then about 1 cm a week). The model has no pubic symphysis part, so its place is estimated from the bladder.
+  - Size match: 9 weeks with a fruit, a ruler, cm/in and g/oz. Crown-rump length throughout, 51 cm head to toe at birth (differs from the plan, which switched to crown-heel at 20 wk). In-between sizes carry an "estimated" badge.
+  - Heartbeat: moving trace for baby and mother, beat sound, week slider, chart with the 110-160 band. Labelled "A learning model, not a medical tool."
+  - Sources outside the research file: MedlinePlus Fetal development, Merck consumer and professional, OpenStax 28.2-28.3, StatPearls Fetal Circulation, NCBI PMC3279166, PMC7065984, PMC8454882.
+  - Skin geometry in the model is stored compressed; decode positions through the base matrix into floats before editing vertices.
+- Next: Round F (repro.js: how male and female develop).
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).
