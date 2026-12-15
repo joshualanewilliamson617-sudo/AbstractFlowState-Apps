@@ -83,9 +83,9 @@ function babyGroup(g,o={}){const G=new THREE.Group(),skin=kmat(o.c||'#f0b4a4',{r
   // scale so that crown to rump is exactly 1, with the rump at y = 0
   const bottom=.02-(.13+.04*fat),crl=head.y+rh-bottom,O=new THREE.Group();G.scale.setScalar(1/crl);G.position.y=-bottom/crl;O.add(G);O.userData.rh=rh/crl;return O;}
 // the amniotic sac, the placenta and the cord around a baby group (in the same units)
-function wombBits(G){const W=new THREE.Group(),sac=new THREE.Mesh(new THREE.SphereGeometry(.85,32,24),kmat('#a9d8ff',{transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide}));sac.position.set(0,.5,.05);W.add(sac);
-  const pl=new THREE.Mesh(new THREE.CylinderGeometry(.3,.34,.07,32),kmat('#8e3a4c',{roughness:.8}));pl.rotation.x=Math.PI/2;pl.position.set(0,.55,-.78);W.add(pl);
-  W.add(new THREE.Mesh(tubeGeo([[0,.3,.16],[.3,.15,.35],[.48,.42,.12],[.25,.58,-.5],[0,.55,-.72]],.025,.025,8),kmat('#c9d9e6')));W.userData={sac,pl};return W;}
+function wombBits(G){const W=new THREE.Group(),sac=new THREE.Mesh(new THREE.SphereGeometry(.85,32,24),kmat('#a9d8ff',{transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide}));sac.position.set(0,.5,.05);W.add(sac);sac.userData.pick={key:'sac',name:'Amniotic sac'};
+  const pl=new THREE.Mesh(new THREE.CylinderGeometry(.3,.34,.07,32),kmat('#8e3a4c',{roughness:.8}));pl.rotation.x=Math.PI/2;pl.position.set(0,.55,-.78);W.add(pl);pl.userData.pick={key:'pl',name:'Placenta'};
+  const cord=new THREE.Mesh(tubeGeo([[0,.3,.16],[.3,.15,.35],[.48,.42,.12],[.25,.58,-.5],[0,.55,-.72]],.025,.025,8),kmat('#c9d9e6'));cord.userData.pick={key:'cord',name:'Umbilical cord'};W.add(cord);W.userData={sac,pl};return W;}
 /* ================= Pregnancy: the week slider ================= */
 const PR={s:null,i:0,sc:{},cur:null,t:0,xy:'X',body:false,lbls:[]};
 const clkD=(d,o)=>K.clkDays(d,o);
@@ -169,7 +169,7 @@ PSC.tube=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[1.4,.9,1.2],[0,.15,0]]
   sc.tick=(dt,t)=>{const f=t*.32;for(let i=0;i<NZ;i++){const z=-1.1+2.2*i/(NZ-1),c=clamp((f-Math.abs(z-.25))/.12,0,1),th=(.42+.575*c)*Math.PI;for(let j=0;j<NT;j++){const a=-th+2*th*j/(NT-1),k=(i*NT+j)*3;P[k]=r*Math.sin(a);P[k+1]=r-r*Math.cos(a);P[k+2]=z;}}geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();};
   prLbl(sc,'Folds meet first near the future neck',[.35,.5,.25],'#f2a7c3');return sc;};
 PSC.heart=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[.3,.2,2.2],[0,0,0]],loop:6};const h=new THREE.Mesh(tubeGeo([[0,-.6,0],[.15,-.3,.1],[-.15,0,.15],[.15,.3,.05],[0,.6,0]],.13,.09,16),kmat('#d9485f',{roughness:.45}));sc.g.add(h);let last=-1;
-  sc.tick=(dt,t)=>{const bps=110/60,ph=(t*bps)%1,b=Math.exp(-((ph-.1)**2)/.004);h.scale.set(1+.12*b,1-.04*b,1+.12*b);const n=Math.floor(t*bps);if(n!==last&&PR.cur===sc&&PR.s&&!PR.root.hidden){last=n;K.snd.play('heart');}};
+  sc.tick=(dt,t)=>{const bps=110/60,ph=(t*bps)%1,b=Math.exp(-((ph-.1)**2)/.004);h.scale.set(1+.12*b,1-.04*b,1+.12*b);const n=Math.floor(t*bps);if(n!==last&&PR.cur===sc&&PR.s&&!PR.root.hidden){last=n;K.snd.tone(80,.09,{vol:.05});}};
   prLbl(sc,'The heart tube',[.45,.45,0],'#d9485f');prLbl(sc,'Blood comes in here…',[-.5,-.55,0],'#9fb0bb',.06);prLbl(sc,'…and leaves here',[-.45,.6,0],'#9fb0bb',.06);return sc;};
 PSC.baby=g=>{const sc={g:new THREE.Group(),lbls:[],cam:[[2.3,.8,1.6],[0,.5,0]],loop:6};const b=babyGroup(g);sc.g.add(b);const w=wombBits(b);sc.g.add(w);
   sc.tick=(dt,t)=>{b.rotation.y=Math.sin(t*.6)*.08;b.position.y=Math.sin(t*1.1)*.015;};
@@ -225,7 +225,7 @@ VIEWS.push({id:'preg',t:'Pregnancy',
    <div class="gwSlide"><label class="gwLab" for="prRange">Week</label><input type="range" id="prRange" class="gwRange prRange" min="0" max="${PSTOPS.length-1}" step="1" value="0" aria-label="Pregnancy: pick a stop"></div>
    <div class="krow"><button type="button" class="btn prPrev">Previous stop</button><button type="button" class="btn prNext">Next stop</button>${seg('prview','View',[['baby','The baby'],['body','On the body']],'baby')}</div>
    <div class="prHost"></div><div class="kcard prInfo" aria-live="polite"></div>${K.learn()}`;
-  const s=stageBox($q(el,'.prHost'),{bg:0x0c1215,fov:35,minD:.1,maxD:9});PR.s=s;let dc=0;
+  const s=stageBox($q(el,'.prHost'),{bg:0x0c1215,fov:35,minD:.1,maxD:9});PR.s=s;let dc=0;hookTap(s,()=>PR.cur&&!PR.body?PR.cur.g:null);
   s.ticks.add(dt=>{const sc=PR.cur;if(sc&&sc.g.visible){PR.t+=dt;const L=sc.loop||6;sc.tick(dt,PR.t%(L+2)>L?L:PR.t%(L+2));}dc+=dt;if(dc>.15){dc=0;declutter(s,PR.body?MOM.lbls:(sc?sc.lbls:[]));}});
   const r=$q(el,'.prRange');r.addEventListener('input',()=>prGo(+r.value));
   el.addEventListener('click',e=>{if(e.target.closest('.prPrev'))prGo(PR.i-1);if(e.target.closest('.prNext'))prGo(PR.i+1);});
@@ -321,11 +321,11 @@ const SDC={wolf:'#3a86ff',mul:'#ef476f',gon:'#b9b2a6',tes:'#8fb8de',ova:'#f4a6c1
 function sdL(me,t,p,c,s){const l=K.label(t,{size:(s||.055)*(me.big||1),color:'#f2f5f3',border:c,fs:30});l.position.copy(VV(p));l.userData={want:true};me.G.add(l);me.lbls.push(l);return l;}
 // the inner kit: gonads, Wolffian (blue) and Müllerian (red) ducts, urogenital sinus. State is a function of sex and day after fertilization.
 function sdInner(sex){const G=new THREE.Group(),me={G,sex,lbls:[],dyn:[],big:1.35},m=c=>kmat(c,{roughness:.5});
-  me.gon=[1,-1].map(sd=>{const g=new THREE.Mesh(new THREE.SphereGeometry(1,26,18),m(SDC.gon));g.position.set(sd*.38,.55,0);g.scale.set(.11,.22,.1);G.add(g);return g;});
+  me.gon=[1,-1].map(sd=>{const g=new THREE.Mesh(new THREE.SphereGeometry(1,26,18),m(SDC.gon));g.position.set(sd*.38,.55,0);g.scale.set(.11,.22,.1);g.userData.pick={key:'gon',name:'Gonad'};G.add(g);return g;});
   me.cords=[1,-1].map((sd,k)=>{const g=new THREE.Group();for(let i=0;i<5;i++)g.add(new THREE.Mesh(tubeGeo([[-.05,.14-i*.07,.08],[0,.15-i*.07,.11],[.05,.14-i*.07,.08]],.012,.012,5),kmat('#4a6fa5')));g.position.copy(me.gon[k].position);G.add(g);return g;});
-  me.sin=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),m(SDC.sin));me.sin.position.set(0,-.68,0);me.sin.scale.set(1.4,.8,1);G.add(me.sin);
-  me.pros=new THREE.Group();for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),m(SDC.pros));b.position.set(Math.cos(a)*.15,-.68+Math.sin(a)*.08,.05);me.pros.add(b);}G.add(me.pros);
-  me.ut=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),m(SDC.mul));me.ut.position.set(0,-.4,0);G.add(me.ut);
+  me.sin=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),m(SDC.sin));me.sin.position.set(0,-.68,0);me.sin.userData.pick={key:'sin',name:'Urogenital sinus'};me.sin.scale.set(1.4,.8,1);G.add(me.sin);
+  me.pros=new THREE.Group();for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),m(SDC.pros));b.position.set(Math.cos(a)*.17,-.68+Math.sin(a)*.09,.1);b.userData.pick={key:'pros',name:'Prostate bud'};me.pros.add(b);}G.add(me.pros);
+  me.ut=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),m(SDC.mul));me.ut.position.set(0,-.4,0);me.ut.userData.pick={key:'ut',name:'Uterus, cervix and upper vagina (forming)'};G.add(me.ut);
   me.wPts=sd=>[[sd*.33,.38,0],[sd*.3,.1,.02],[sd*.2,-.3,.03],[sd*.08,-.62,.02]];
   me.mCurve=[1,-1].map(sd=>new THREE.CatmullRomCurve3([[sd*.56,.78,-.02],[sd*.52,.45,-.03],[sd*.42,.05,-.03],[sd*.22,-.3,-.03],[sd*.06,-.6,-.02]].map(VV)));
   me.lG=sdL(me,'Gonad (the same in both)',[.0,.95,.1],SDC.gon);me.lG.userData.t='Gonad (the same in both)';
@@ -338,11 +338,11 @@ function sdInnerSet(me,d){const XY=me.sex==='XY';me.dyn.forEach(o=>{me.G.remove(
   me.cords.forEach(c=>{c.visible=testis>.05;c.scale.setScalar(Math.max(.01,testis));});
   // Wolffian: kept and thickened by testosterone (weeks 8–9) in XY; fades in XX once the ovary forms
   const wr=.028*(1+.5*(XY?sstep(56,70,d):0)),wo=XY?1:1-sstep(70,100,d);
-  if(wo>.02)for(const sd of [1,-1]){const t=new THREE.Mesh(tubeGeo(me.wPts(sd),wr,wr,8),kmat(SDC.wolf,{transparent:wo<1,opacity:wo}));me.G.add(t);me.dyn.push(t);}
+  if(wo>.02)for(const sd of [1,-1]){const t=new THREE.Mesh(tubeGeo(me.wPts(sd),wr,wr,8),kmat(SDC.wolf,{transparent:wo<1,opacity:wo}));t.userData.pick={key:'wolf',name:'Wolffian duct'};me.G.add(t);me.dyn.push(t);}
   // Müllerian: forms in week 6 (shown from day 36); XY: AMH erases it from the top down (weeks 8–10); XX: the lower ends zip together from day 56
   const form=sstep(36,44,d),erase=XY?sstep(56,70,d):0,zip=XY?0:sstep(56,72,d);
   if(form>.02&&erase<.98)me.mCurve.forEach(cu=>{const pts=[];for(let i=0;i<=24;i++){const u=erase+(1-erase)*i/24,p=cu.getPointAt(u),z=clamp((u-(1-.5*zip))/.12,0,1);p.x*=1-z;pts.push(p);}
-    const t=new THREE.Mesh(tubeGeo(pts,.024*form,.024*form,8),kmat(SDC.mul));me.G.add(t);me.dyn.push(t);});
+    const t=new THREE.Mesh(tubeGeo(pts,.024*form,.024*form,8),kmat(SDC.mul));t.userData.pick={key:'mul',name:'Müllerian duct'};me.G.add(t);me.dyn.push(t);});
   me.ut.visible=zip>.05;me.ut.scale.set(.06+.06*zip,.04+.15*zip,.07);me.ut.position.y=-.5+.08*zip;
   me.pros.visible=XY&&d>=66;me.pros.scale.setScalar(XY?Math.max(.01,sstep(66,80,d)):.01);
   me.lW.userData.want=wo>.3;me.lM.userData.want=form>.5&&erase<.6;me.lP.userData.want=me.pros.visible;me.lU.userData.want=zip>.5;
@@ -420,7 +420,7 @@ function sdScene(key){if(SD.sc[key])return SD.sc[key];let sc;
   sc.g.visible=false;SD.s.scene.add(sc.g);SD.sc[key]=sc;return sc;}
 function sdApplyView(sc){if(!sc.parts)return;const [A,Bm]=sc.parts,both=SD.view==='both';A.G.visible=SD.view!=='XY';Bm.G.visible=SD.view!=='XX';A.G.position.x=both?-1.05:0;Bm.G.position.x=both?1.05:0;}
 function sdCam(S,q){const both=SD.view==='both',C={inner:both?[[0,.2,5.6],[0,.2,0]]:[[0,.2,3.6],[0,.2,0]],outer:both?[[0,.1,4.2],[0,.1,0]]:[[0,.1,2.6],[0,.1,0]],desc:[[4.6,.2,.3],[0,.08,.15]],germ:[[2.6,.4,3.2],[0,0,0]],foll:[[2,.7,1.7],[.15,0,.1]]}[S.sc];SD.s.fly(VV(C[0]),VV(C[1]),q?.01:.8);}
-function sdGo(i,quiet){SD.i=clamp(i,0,SDSTOPS.length-1);const S=SDSTOPS[SD.i],root=SD.root;for(const k in SD.sc)SD.sc[k].g.visible=false;
+function sdGo(i,quiet){SD.freeze=false;SD.i=clamp(i,0,SDSTOPS.length-1);const S=SDSTOPS[SD.i],root=SD.root;for(const k in SD.sc)SD.sc[k].g.visible=false;
   const sc=sdScene(S.sc);SD.cur=sc;sc.g.visible=true;sdApplyView(sc);SD.t=0;SD.m=null;SD.wk=null;sdCam(S,quiet);
   $q(root,'.sdRange').value=SD.i;$q(root,'.sdRange').setAttribute('aria-valuetext',S.t);$q(root,'.sdViewRow').hidden=!sc.parts;
   const casc=S.casc?`<div class="sdCasc" aria-label="Gene cascade: SRY, then SOX9, then Sertoli cells, then testis cords"><span>SRY</span>→<span>SOX9</span>→<span>Sertoli cells</span>→<span>Testis cords</span></div>`:'';
@@ -436,7 +436,7 @@ function sdGo(i,quiet){SD.i=clamp(i,0,SDSTOPS.length-1);const S=SDSTOPS[SD.i],ro
   if(S.gauge)sdGauge();$q(root,'.sdPrev').disabled=SD.i===0;$q(root,'.sdNext').disabled=SD.i===SDSTOPS.length-1;sdFrame(0);if(!quiet)K.snd.play('tap');}
 function sdGauge(){const n=$q(SD.root,'.sdNeedle'),t=$q(SD.root,'.sdGT');if(!n)return;n.style.left=SD.sry?'84%':'16%';t.textContent=SD.sry?'With SRY, SOX9 wins and the gonad becomes a testis.':'Without SRY, β-catenin keeps SOX9 off and FOXL2 holds the ovary program: the gonad becomes an ovary. An active program, not just a "default".';}
 // the animation for the current stop: k runs 0→1, holds, then repeats
-function sdFrame(dt){const S=SDSTOPS[SD.i],sc=SD.cur;if(!sc)return;SD.t+=dt;const L=6,k=ease(clamp((SD.t%(L+2))/L,0,1));
+function sdFrame(dt){const S=SDSTOPS[SD.i],sc=SD.cur;if(!sc)return;SD.t+=dt;const L=6,k=SD.freeze?1:ease(clamp((SD.t%(L+2))/L,0,1));
   if(S.sc==='inner'){const d=S.d[0]+(S.d[1]-S.d[0])*k;sc.parts.forEach(p=>sdInnerSet(p,d));SD.s.say(`Day ${Math.round(d)} after fertilization (gestational age about ${Math.floor(ga(d))} weeks). Schematic, not to scale.`);}
   else if(S.sc==='outer'){const mm=SD.m!=null?SD.m:k;sc.parts.forEach(p=>sdOuterSet(p,mm));const r=$q(SD.root,'.sdMorph');if(r&&SD.m==null)r.value=Math.round(mm*100);SD.s.say(SD.m!=null?'Moved by hand. Press Replay to watch it again.':'Both shapes grow from the same start. Schematic, not to scale.');}
   else if(S.sc==='desc'){const w=SD.wk!=null?SD.wk:8+30*k;sdDescentSet(sc.D,w);const r=$q(SD.root,'.sdWk'),v=$q(SD.root,'.sdWkV');if(r&&SD.wk==null)r.value=Math.round(w);
@@ -448,7 +448,7 @@ VIEWS.push({id:'sexdev',t:'How male and female develop',
    <div class="gwSlide"><label class="gwLab" for="sdRange">Stop</label><input type="range" id="sdRange" class="gwRange sdRange" min="0" max="${SDSTOPS.length-1}" step="1" value="0" aria-label="Sex development: pick a stop"></div>
    <div class="krow"><button type="button" class="btn sdPrev">Previous stop</button><button type="button" class="btn sdNext">Next stop</button><button type="button" class="btn sdReplay">Replay</button><span class="sdViewRow">${seg('sdview','Show',[['both','Side by side'],['XX','46,XX'],['XY','46,XY']],'both')}</span></div>
    <div class="sdHost"></div><div class="kcard sdInfo" aria-live="polite"></div>${K.learn()}`;
-  const s=stageBox($q(el,'.sdHost'),{bg:0x0c1215,fov:35,minD:.2,maxD:9});SD.s=s;let dc=0;
+  const s=stageBox($q(el,'.sdHost'),{bg:0x0c1215,fov:35,minD:.2,maxD:9});SD.s=s;let dc=0;hookTap(s,()=>SD.cur&&SD.cur.parts?SD.cur.g:null);
   s.ticks.add(dt=>{sdFrame(dt);dc+=dt;if(dc>.15&&SD.cur){dc=0;const lb=SD.cur.lb().filter(l=>{let o=l;while(o){if(!o.visible)return false;o=o.parent;}return true;});declutter(s,lb);}});
   const r=$q(el,'.sdRange');r.addEventListener('input',()=>sdGo(+r.value));
   el.addEventListener('click',e=>{if(e.target.closest('.sdPrev'))sdGo(SD.i-1);if(e.target.closest('.sdNext'))sdGo(SD.i+1);if(e.target.closest('.sdReplay')){SD.t=0;SD.m=null;SD.wk=null;K.snd.play('tap');}});
@@ -647,8 +647,44 @@ VIEWS.push({id:'life',t:'Birth to old age',
     ['.lfPair','.lfMore tbody','.lfAgeV'].forEach(q=>{const a=$q(el,q),b=$q(tmp,q);if(a&&b)a.innerHTML=b.innerHTML;});lfGvChart();});},
  async show(){lfRender();},hide(){}});
 
+/* ================= Tests (plan Part 3): built from this section's own data ================= */
+const TX=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim();};
+const first=s=>String(s).split(/(?<=\.)\s/)[0];
+const pickN=(arr,n,not)=>{const a=arr.filter(x=>x!==not);for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n);};
+const mcQ=(q,right,pool,why)=>{const w=pickN([...new Set(pool)],3,right);return w.length<3?null:{q,opts:[right,...w],a:0,why};};
+function reproMC(){const Q=[];
+  const PC=PSTOPS.map(S=>({t:S.t,c:TX(S.clk?S.clk():K.clkDays(S.d))}));for(const s of PC)Q.push(mcQ('When is this: '+s.t+'?',s.c,PC.map(x=>x.c),'Both clocks: after fertilization, and gestational age.'));
+  const SC=SDSTOPS.map(S=>({t:S.t,c:TX(S.clk())}));for(const s of SC)Q.push(mcQ('When does this happen: '+s.t+'?',s.c,SC.map(x=>x.c)));
+  for(const c of DSDC){Q.push(mcQ('Where on the pathway does '+c.t+' act?',DSDSTEP[c.step][0],DSDSTEP.map(x=>x[0]),c.txt));Q.push(mcQ('How common is '+c.t+'?',c.freq,DSDC.map(x=>x.freq)));}
+  for(const m of BMOV)Q.push(mcQ('Which cardinal movement of labor: '+m[1],m[0],BMOV.map(x=>x[0])));
+  for(const z of SZ)Q.push(mcQ('About how long is the baby at week '+z.g+' of pregnancy?',fmtCm(z.cm),SZ.map(x=>fmtCm(x.cm)),z.birth?'Head to toe at birth.':'From crown to rump.'));
+  for(const tp of ['t-repro','t-sexdev']){const L=K.terms.get(tp)||[];for(const t of L)Q.push(mcQ('What does "'+t.k+'" mean?',first(t.d),L.map(x=>first(x.d))));}
+  Q.push(mcQ('Which colour does the app use for the Müllerian ducts?','Red',['Red','Blue','Yellow','Green'],'Wolffian ducts are blue, Müllerian ducts red.'));
+  return Q.filter(Boolean);}
+function reproOrder(){return [{t:'Put these pregnancy stops in order',items:PSTOPS.filter((S,i)=>i!==6).map(S=>S.t)},
+  {t:'Put the cardinal movements of labor in order',items:BMOV.map(m=>m[0])},
+  {t:'Put the steps of the sex-development pathway in order',items:DSDSTEP.map(x=>x[0])}];}
+async function tqGo(id){await show(id);await new Promise(r=>setTimeout(r,300));}
+function reproPick(){const Q=[],sdAt=(id,view)=>async()=>{await tqGo('sexdev');const i=SDSTOPS.findIndex(s=>s.id===id);if(SD.i!==i||SD.view!==view){SD.view=view;segSet(SD.root,'sdview',view);sdGo(i,true);}SD.freeze=true;sdFrame(0);};
+  const sd=(q,key,stop,view,ans,why)=>({q,ans,why,go:sdAt(stop,view),ok:x=>x.key===key});
+  Q.push(sd('Tap a Müllerian duct (it becomes the uterus and tubes)','mul','kit','both','Müllerian duct (red)','Without AMH it becomes the uterine tubes, uterus, cervix and upper vagina.'));
+  Q.push(sd('Tap a Wolffian duct','wolf','kit','both','Wolffian duct (blue)','With testosterone it becomes the epididymis, vas deferens, seminal vesicles and ejaculatory duct.'));
+  Q.push(sd('Tap a gonad','gon','kit','both','Gonad','The same in both at first; it can become a testis or an ovary.'));
+  Q.push(sd('Tap the urogenital sinus','sin','kit','both','Urogenital sinus',''));
+  Q.push(sd('Tap the prostate buds','pros','gone','XY','Prostate buds','They sprout by week 10 after fertilization in XY embryos.'));
+  Q.push(sd('Tap the forming uterus','ut','fuse','XX','Uterus, cervix and upper vagina','The lower ends of the Müllerian ducts zip together from day 56.'));
+  const pr=(q,key,ans,why)=>({q,ans,why,go:async()=>{await tqGo('preg');if(PR.body){PR.body=false;segSet(PR.root,'prview','baby');}await prGo(PSTOPS.findIndex(S=>S.id==='g20'),true);},ok:x=>x.key===key});
+  Q.push(pr('Tap the placenta','pl','Placenta','It passes oxygen and food from the mother\'s blood to the baby\'s without the two bloods mixing.'));
+  Q.push(pr('Tap the umbilical cord','cord','Umbilical cord','It carries the baby\'s blood vessels to and from the placenta.'));
+  Q.push(pr('Tap the amniotic sac','sac','Amniotic sac','The fluid-filled sac that cushions the baby.'));
+  return Q;}
+// tap on a 3D part: answers a touch-to-pick question, or names the part
+function tapNamed(s,root){const L=[];root.traverse(o=>{if(o.isMesh&&o.userData.pick&&o.userData.pick.key){let v=true,p=o;while(p){if(!p.visible){v=false;break;}p=p.parent;}if(v)L.push(o);}});return L;}
+function hookTap(s,getRoot){s.onTap(e=>{const r=getRoot();if(!r)return;const L=tapNamed(s,r),solid=L.filter(m=>!m.material.transparent||m.material.opacity>.5),h=s.pick(e,solid)||s.pick(e,L),o=h&&h.obj.userData.pick;if(K.tapHook){K.tapHook(o||null);return;}if(o){K.toast(o.name);K.snd.play('tap');}});}
+VIEWS.push(K.testView({sec:'repro',name:'reproduction, sex development and pregnancy',mc:reproMC,order:reproOrder,pick:reproPick,backToTests:()=>show('tests')}));
+
 /* ================= the shell ================= */
-const ORDER=['preg','size','heart','sexdev','dsd','birth','life'];VIEWS.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
+const ORDER=['preg','size','heart','sexdev','dsd','birth','life','tests'];VIEWS.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
 let CUR=null,ROOT=null;const built=new Set();
 async function show(id){const v=VIEWS.find(x=>x.id===id)||VIEWS[0];if(!ROOT)return;
   if(CUR&&CUR!==v.id){const o=VIEWS.find(x=>x.id===CUR);try{o&&o.hide&&o.hide();}catch(e){console.error(e);}}

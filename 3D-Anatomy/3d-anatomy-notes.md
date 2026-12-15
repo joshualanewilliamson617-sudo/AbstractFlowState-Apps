@@ -1060,7 +1060,11 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
   - Differs from the plan: puberty uses paired cards, not paired 3D figures, because the research gives no heights by age to scale figures honestly. Vocal-fold length is shown at birth and adult only (no in-between values in the sources).
 - Biology link done (plan 2.8): Pregnancy stops and the Birth tab show "Open the matching lesson" buttons that open biology-and-dna.html#l-3-1 ... #l-3-9 in a new tab (lessons 3.1-3.9 exist; checked that #l-3-3 opens Implantation).
 - Round letters: my commits used E-I for the plan's rounds E-G (pregnancy; sex development; DSD; birth; birth to old age). Still to do from the plan: Tests (Part 3), Family Games frame + Put it in order + Zip the tube, the Surgery Game, then the full test and polish pass.
-- Next: Tests for the new sections (plan Part 3).
+- Tests done (plan Part 3, 2026-12-15): a "Tests" tab in both sections, from one shared engine in index.html (KIT.testView, KIT.dragOrder, KIT.tapHook).
+  - Multiple choice (8 questions drawn from each section's own data and its vocabulary), Put in order (drag, touch, or keyboard: Space to pick up, arrows to move), Touch-to-pick (a sticky question bar; the test switches to the right view and sets it up).
+  - A "What you missed" list after every test. Scores go to ca-quiz with sys "k-mind" / "k-repro" (not "repro", which is the body's Reproductive system) and kind kmc / korder / kfind; Profile shows them.
+  - Touch-to-pick targets: mind lobes (peeled to the lobes), deep parts (peeled and halves opened), cranial nerves, spinal segments; Mullerian/Wolffian ducts, gonad, sinus, prostate buds, forming uterus, placenta, cord, sac. Checked by tapping a grid over the stage until each was found. The amygdala could not be reached by tapping, so it is not asked. Tapping a part in Pregnancy or sex development outside a test now shows its name.
+- Next: Family Games (plan Part 4): games.js frame, Put it in order, Zip the tube, then the Surgery Game.
 
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).

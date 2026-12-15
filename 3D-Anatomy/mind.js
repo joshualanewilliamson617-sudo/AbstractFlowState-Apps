@@ -315,7 +315,7 @@ VIEWS.push({id:'mind3d',t:'The mind in 3D',
      <p><b>About 500 mL is made a day</b> ${B('differ','Sources give 400–600 mL a day, renewed about 3–5 times a day (research file: StatPearls CSF Physiology; Britannica).')} and <b>125–150 mL</b> is in and around the mind and spinal cord at any time, so it is <b>replaced about every 7.5 hours</b> (sources: about 3–5 times a day).</p></div>
    <div id="m3Leg"></div>${K.learn()}`;
   const host=$q(el,'#m3Host'),s=stageBox(host,{bg:0x0c1215,fov:32,minD:.03,maxD:1.6});M3.s=s;s.ticks.add(dt=>{m3DcT+=dt;if(m3DcT>.15){m3DcT=0;m3Declutter();}});
-  s.onTap(e=>{const h=s.pick(e,M3.objs.filter(o=>o.m.visible&&o.m.material.opacity>.3).map(o=>o.m));m3Pick(h?h.obj.userData.pick||h.obj:null);if(h)K.snd.play('tap');});
+  s.onTap(e=>{const h=s.pick(e,M3.objs.filter(o=>o.m.visible&&o.m.material.opacity>.3).map(o=>o.m)),o=h?h.obj.userData.pick||h.obj:null;if(K.tapHook&&o&&K.tapHook({name:o.name,g:o.g}))return;m3Pick(o);if(h)K.snd.play('tap');});
   onSeg(el,'m3sex',v=>{if(v!==SEX()){C.setSex(v);M3.sex=null;setTimeout(()=>this.show(),50);}});
   onSeg(el,'m3col',v=>{M3.colour=v;M3.area=null;m3Colour();m3Say();});
   $q(el,'#m3Peel').addEventListener('input',e=>{m3Peel(+e.target.value);m3Say();});
@@ -582,7 +582,7 @@ VIEWS.push({id:'nerves',t:'Nervous system',
    <div class="kcard nsCard" hidden role="region" aria-label="Nerve card" aria-live="polite"></div>
    <div class="nsList"></div>${K.learn()}`;
   const s=stageBox($q(el,'.nsHost'),{bg:0x0c1215,fov:30,minD:.03,maxD:4});NS.s=s;let dc=0;s.ticks.add(dt=>{dc+=dt;if(dc>.15){dc=0;declutter(s,NS.lbls);}});
-  s.onTap(e=>{const h=s.pick(e,NS.objs.filter(o=>o.m.visible&&o.m.material.opacity>.3).map(o=>o.m));const o=h?h.obj.userData.pick:null;NS.sel=null;nsApply(NS);nsSel(NS,o);nsCard(NS,o);if(o)K.snd.play('tap');});
+  s.onTap(e=>{const h=s.pick(e,NS.objs.filter(o=>o.m.visible&&o.m.material.opacity>.3).map(o=>o.m));const o=h?h.obj.userData.pick:null;if(K.tapHook&&o&&K.tapHook({name:o.name||(o.kind==='cn'?'Cranial nerve '+ROMAN[o.cn]:o.kind==='seg'?o.k:o.kind),kind:o.kind,cn:o.cn,k:o.k}))return;NS.sel=null;nsApply(NS);nsSel(NS,o);nsCard(NS,o);if(o)K.snd.play('tap');});
   onSeg(el,'nsmode',v=>{NS.mode=v;$q(el,'.nsAutoRow').hidden=v!=='auto';NS.sel=null;nsCard(NS,null);nsApply(NS);nsFrame(NS);nsSay(NS);nsList(NS);K.snd.play('whoosh');K.mark();});
   onSeg(el,'nsauto',v=>{NS.auto=v;nsApply(NS);nsSay(NS);nsList(NS);K.snd.play('tap');});
   $q(el,'.nsLbl').onclick=e=>{NS.lbl=!NS.lbl;e.currentTarget.textContent=NS.lbl?'Hide the name labels':'Show the name labels';e.currentTarget.setAttribute('aria-pressed',String(NS.lbl));nsApply(NS);};
@@ -1046,6 +1046,35 @@ VIEWS.push({id:'honest',t:'Honest labels',
  show(){},hide(){}});
 
 /* ================= the section's frame: a strip of views; where you are joins the Back history */
+/* ================= Tests (plan Part 3): built from this section's own data ================= */
+const TX=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim();};
+const first=s=>String(s).split(/(?<=\.)\s/)[0];
+const pickN=(arr,n,not)=>{const a=arr.filter(x=>x!==not);for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n);};
+const mcQ=(q,right,pool,why)=>{const w=pickN([...new Set(pool)],3,right);return w.length<3?null:{q,opts:[right,...w],a:0,why};};
+function mindMC(){const Q=[],G=Object.values(GRP);
+  for(const g of G)Q.push(mcQ('Which part does this: '+g.job,g.t,G.map(x=>x.t)));
+  CN.forEach((c,i)=>{Q.push(mcQ('Cranial nerve '+ROMAN[i]+' is called the…',c.t+' nerve',CN.map(x=>x.t+' nerve'),'Its job: '+c.job));Q.push(mcQ('Which cranial nerve: '+c.job,ROMAN[i]+' ('+c.t+')',CN.map((x,j)=>ROMAN[j]+' ('+x.t+')')));});
+  for(const k in REG){const r=REG[k];Q.push(mcQ('How many '+r.t.toLowerCase()+' segments does the spinal cord have?',String(r.n),['1','5','8','12','3','7'],'Cervical 8, thoracic 12, lumbar 5, sacral 5, coccygeal 1: 31 pairs of spinal nerves.'));}
+  const SC=STOPS.filter(s=>typeof s.clk==='function').map(s=>({t:s.t,c:TX(s.clk())}));for(const s of SC)Q.push(mcQ('When does this happen: '+s.t+'?',s.c,SC.map(x=>x.c),'Both clocks: after fertilization, and gestational age.'));
+  for(const h of HONEST)Q.push(mcQ('What does the app say about '+TX(h.h)+'?',first(h.say),HONEST.map(x=>first(x.say))));
+  for(const t of K.terms.get('t-mind')||[])Q.push(mcQ('What does "'+t.k+'" mean?',first(t.d),(K.terms.get('t-mind')||[]).map(x=>first(x.d))));
+  return Q.filter(Boolean);}
+function mindOrder(){return [{t:'Put these steps of the growing mind in order',items:STOPS.map(s=>s.t)},
+  {t:'Put the regions of the spinal cord in order, from the neck down',items:Object.values(REG).map(r=>r.t)},
+  {t:'Put these cranial nerves in order, from I to XII',items:CN.map((c,i)=>ROMAN[i]+' '+c.t)}];}
+async function tqGo(id){await show(id);await new Promise(r=>setTimeout(r,300));}
+function mindPick(){const Q=[],outer=['frontal','parietal','temporal','occipital','cerebellum'],deep=['hippocampus','thalamus','hypothalamus','midbrain','pons','basal','cc'];
+  const m3q=(g,peel)=>({q:'Tap the '+GRP[g].t.replace(/ \(.*\)$/,'').toLowerCase(),ans:GRP[g].t,why:GRP[g].job,
+    go:async()=>{await tqGo('mind3d');if(M3.objs.length){m3Pick(null);const sp=peel>4?1:0;m3Split(sp,true);m3Peel(peel,true);const r=$q(M3.root,'#m3Peel'),q=$q(M3.root,'#m3Split');if(r)r.value=peel;if(q){q.value=sp;$q(M3.root,'#m3SplitTxt').textContent=sp?'Open':'Closed';}}},ok:i=>i.g===g,show:()=>{const o=M3.objs.find(x=>x.g===g);if(o)m3Pick(o);}});
+  outer.forEach(g=>Q.push(m3q(g,4)));deep.forEach(g=>Q.push(m3q(g,6)));
+  const nsGo=mode=>async()=>{await tqGo('nerves');const b=$q(ROOT,`[data-seg="nsmode"] [data-v="${mode}"]`);if(b&&b.getAttribute('aria-pressed')!=='true')b.click();await new Promise(r=>setTimeout(r,300));};
+  [6,2,4,9,10,1].forEach(i=>Q.push({q:'Tap cranial nerve '+ROMAN[i]+' ('+CN[i].t.toLowerCase()+')',ans:'Cranial nerve '+ROMAN[i]+', '+CN[i].t,why:CN[i].job,go:nsGo('cranial'),ok:x=>x.kind==='cn'&&x.cn===i,
+    avail:()=>!NS.cn.length||(NS.cn[i]&&NS.cn[i].length),show:()=>{const o=NS.cn[i]&&NS.cn[i][0];if(o){nsSel(NS,o);nsCard(NS,o);}}}));
+  ['C5','T6','L3','S2'].forEach(k=>Q.push({q:'Tap the '+k+' segment of the spinal cord',ans:k+' ('+segLong(k)+')',why:'Segments are named for the vertebrae near them: C (neck), T (chest), L (lower back), S (base).',go:nsGo('cord'),ok:x=>x.kind==='seg'&&x.k===k,
+    show:()=>{const o=NS.objs.find(q=>q.kind==='seg'&&q.k===k);if(o){nsSel(NS,o);nsCard(NS,o);}}}));
+  return Q.filter(q=>!q.avail||q.avail());}
+VIEWS.push(K.testView({sec:'mind',name:'the mind and nervous system',mc:mindMC,order:mindOrder,pick:mindPick,backToTests:()=>show('tests')}));
+
 const ORDER=['mind3d','nerves','neuron','ride','grow','honest','tests'];VIEWS.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
 let CUR=null,ROOT=null;const built=new Set();
 async function show(id){const v=VIEWS.find(x=>x.id===id)||VIEWS[0];if(!ROOT)return;
