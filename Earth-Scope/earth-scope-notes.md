@@ -70,7 +70,23 @@ Read this first in every Earth Scope session; update it at the end.
   - atmosp.physics.utoronto.ca (ICE-6G), noaadata.apps.nsidc.org (sea ice), gravis.gfz.de (GRACE) and ngdc.noaa.gov (magnetic pole): **approved** 2026-12-05 as one-time downloads.
     - NASA's own GRACE files need an Earthdata login, so GFZ was used instead.
   - Snow now uses GIBS (already approved), live, as `MODIS_Terra_L3_Snow_Extent_8Day` (z=2, 15 tiles, date "default"). Not on Phone quality.
-- Keep all controls in the sidebar (nothing over the globe). The right-click menu stays disabled on the canvas.
+- Keep all controls in the sidebar (nothing over the globe). Remaster 2026-12-17 exceptions, by Lane: the pop-up detail card, the volcano tour's eruption card and the "Did you know?" fact card may sit over the globe. The right-click menu stays disabled on the canvas.
+
+## Outside sites (remaster, approved by Lane 2026-12-17: "so impliment everything")
+Lane approved the whole list at once (the remaster prompt asked for one list instead of one at a time):
+- elevation.nationalmap.gov: USGS 3DEP LiDAR elevation, US only. Live, Balanced/Max only.
+- s3.amazonaws.com (elevation-tiles-prod): AWS terrain tiles fetched live where you zoom in. Live, Balanced/Max only.
+- coast.noaa.gov + noaa-nos-coastal-lidar-pds.s3.amazonaws.com: NOAA Digital Coast coastal LiDAR. One-time downloads for chosen coasts.
+- portal.opentopography.org: volcano LiDAR close-ups and key check. Live, only with Lane's own key.
+- www.gebco.net / download.gebco.net: GEBCO sonar seafloor. One-time.
+- tile.googleapis.com: Google Photorealistic 3D Tiles and key check. Live, only with Lane's own key.
+- cdn.jsdelivr.net: 3D Tiles viewer code (and newer three.js if needed), and the Anthropic SDK for Ask AI. Live, only when those features are used.
+- volcano.si.edu + webservices.volcano.si.edu: Smithsonian GVP eruption history and weekly alert snapshot. One-time.
+- volcanoes.usgs.gov: US volcano alert levels. Live.
+- coralreefwatch.noaa.gov: reef bleaching / heat stress. One-time dated snapshot.
+- sealevel.nasa.gov: satellite sea-level record. One-time.
+- www.ncei.noaa.gov: sea-surface temperature (OISST) and ocean heat records. One-time.
+- api.anthropic.com: Ask AI. Live, only when Lane presses Ask AI with his own key saved.
 
 ## Stage plan (Dec 2026 request)
 1. Moon: real LROC + LOLA surface, true orbit, tidal lock, 5.1° tilt, phase, earthshine, orbit line, Zoom to Moon, Moon tab (labels, Apollo 11–17, near/far side, grid, lookup), click info, fix "Moon not visible". **Done 2026-12-05.** Headless Edge test (phone-detail mode), no JS errors in these views:
@@ -137,6 +153,28 @@ The user asked to add it to the "Continental Drift lessons". None existed, so th
   - 8 polar lessons (including reversals and seafloor stripes) and an 8-question quiz (`quiz.polar`).
   - Fixed a stage A bug: the drift globe's Arctic sea-ice cap used colatitude by mistake and frosted most of the ocean.
   - Tested headless: no JS errors. Numbers: Sept 2026 is 4.81 M km² (−32% vs 1979); since 2002, Greenland −4,884 Gt and Antarctica −2,582 Gt, about 20.6 mm of sea level.
+
+## Remaster (Dec 17, 2026), branch earth-scope-remaster-tour-oceans. NOT committed or pushed: waiting for Lane's OK
+- Data lines in index.html are now at lines 287–292 (TERRAIN 287, IMG 288, BORDERS 289, VOLC 291, NOTABLE 292). Read near them with `cut -c`.
+- New data folders (one-time downloads):
+  - `volcano/gvp.json`: Smithsonian GVP, 1,209 volcanoes and 11,109 eruptions. Row: [vn,name,country,lat,lon,elev,type,last_start,last_end,ongoing,VEI,avg_gap,n1500,ntotal].
+  - `ocean-temp/`: NOAA OISST 30-day average 17 Nov–16 Dec 2026 (`sst-1440.png`, `sst-720.png` for Phone, `sst.json` with the pixel encoding), `history.json` (NCEI yearly sea temperature 1880–2025, ocean heat 0–700 m since 1955, 0–2000 m since 2005).
+  - `reefs/crw.json`: NOAA Coral Reef Watch, 214 reef stations, dated 2026-12-15.
+  - `facts/facts.json`: 1,008 sourced fun facts in 19 topics, plus 5 lessons and quizzes (oceans, volcanoes, earth, sun, moon).
+  - `terrain/gebco/0–7.png`: 8 seafloor areas (GEBCO via NOAA ERDDAP). `terrain/coast/0–5.png`: 6 coasts from NOAA coastal LiDAR (Charleston, Myrtle Beach, Miami, New Orleans, New York City, Honolulu). Both listed in `terrain/extra.json` and loaded as extra fine-detail places.
+  - Heights may now use the blue channel as a fraction of a metre (B/256). All older terrain PNGs have B=0.
+- `originals/index-original-2026-12-17.html`: untouched copy of the app before the remaster.
+- What changed in the app:
+  - Sidebar: Zoom ± and the Ocean/Drain pair removed; Drain is one button; Home goes to the Moon's near side; smaller Full daylight button; new Volcano Tour (T) and Fun fact (J) buttons. Tabs: Layers, Moon, Drift, Oceans, Settings. The old Details tab is gone: details open in the pop-up card.
+  - Pop-up detail card over the globe (green glow, X or tap-off closes it, one at a time), with a fitting fun fact, "Another fact" and "Lessons & quiz".
+  - Volcano tour: 25 stops, card with last eruption, alert level (USGS live for US volcanoes) and average time between eruptions marked as an estimate; close aerial view then pull-out; smoke, ash, steam, boulders and glow scaled by Quality. Back / Play / Next / End, pinned to the bottom of the card.
+  - Oceans tab: sea temperature (reversed rainbow: blue = hot, red = cold, or difference from normal), 17 currents with moving arrows (warm blue, cold red), 214 reef pins with bleaching alert colours, sea-level slider 0–70 m with flooded coasts, NASA/NOAA sea level and ocean heat numbers with charts, lessons and quiz.
+  - Axis line, orbit line, Sun arrow, overhead-Sun marker, season buttons and a year slider.
+  - Zoom detail: live AWS terrain tiles and USGS 3DEP LiDAR (US), OpenTopography (with key), Google Photorealistic 3D Tiles (with key, own canvas with a newer three.js). Falls back quietly to the built-in terrain.
+  - Settings: API keys for Google, OpenTopography and Ask AI (Anthropic): Save, Clear, eye button, status. Stored only in this browser (localStorage). "Did you know?" pop-ups Often / Sometimes / Off, Reset seen facts.
+  - Search bar at the bottom of the Layers tab: free search of everything in the app (places, volcanoes, reefs, currents, Moon, Apollo, facts, coordinates). Ask AI (claude-opus-5-5, streaming) only with Lane's own key.
+- Status 2026-12-17: everything is built. The computer crashed at 2:07 PM during final tests (driver power-state crash while going to sleep, see CLAUDE-SYNC Lessons). Final tests rerun by a new session. Next: show Lane, wait for his OK, then delete `__test.html` and `__phone.html` before any commit.
+- Testing on this laptop: only 3.7 GB of memory. Run one headless Edge at a time, at 700×500 with the phone settings. Don't leave a long test running while the laptop may go to sleep.
 
 ## Testing
 - Headless Edge needs a local server, because the textures are fetched: `python -m http.server 8765` in `Earth-Scope/`.
