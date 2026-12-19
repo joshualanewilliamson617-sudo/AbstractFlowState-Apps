@@ -4,13 +4,13 @@ Branch `claude-code/earth-scope-complete`, cut from the remaster plus Run 1 (c19
 Nothing goes to GitHub or main until Lane says OK.
 
 ## State (2026-12-19)
-- Phase 0 audit done. Building has NOT started.
-- Waiting on open question 1.
+- Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
+- index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
+- Next: 1.8 once Lane answers, then Section 2.
+- The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
 
 ## Open questions
-1. **Single file.** The prompt says the app is one HTML file. It is not: index.html (9.5 MB) loads about 190 MB of data from folders beside it (terrain 170, moon 12, earth 5.5, drift 1.2, the rest about 1).
-   Recommended: put everything needed into the one file, so it works alone, and keep the folders as optional sharper detail when online. Rough guess about 20-25 MB, not measured.
-   Alternative: drop the folders completely; saved sharp terrain and 8k maps would be lost, which weakens existing features.
+1. Answered: one file that works alone, folders kept as optional sharper detail (Lane, 2026-12-19).
 2. 1.8: which view replaces the Ocean button. Ask when that item is reached.
 
 ## Decisions
@@ -18,6 +18,28 @@ Nothing goes to GitHub or main until Lane says OK.
 - Education is enough for satellites; they need not be live (Lane).
 - The pop-up card, tour card and "Did you know?" card may sit over the globe (Lane, 2026-12-17).
 - Only one headless Edge at a time: the laptop has 3.7 GB of memory and crashed under test load on 2026-12-17.
+
+- Lane asked for undersea fiber optic lines and animal locations for all known species (2026-12-19).
+- Cables use OpenStreetMap (ODbL), not TeleGeography: its map data is sold under a paid licence, so it is not used. Coverage is partial and the app says so.
+- Animals: 1,822,234 accepted animal species in the GBIF backbone cannot be stored on a phone, so sighting maps load live from GBIF, one species at a time. Fossils and captive animals are left out. Everyday names come from iNaturalist because GBIF's name search did not find the tiger for "tiger".
+- The quizzes' questions were deleted; the lessons stay.
+- Backups before each section are kept in Earth-Scope/originals/ on this laptop but not committed, because git already holds the same version and each copy is 10-15 MB.
+- After changing any packed file run `python tools/earth-scope/embed.py` from the repo root.
+
+## Section 1 results
+| Item | State | Notes |
+|---|---|---|
+| 1.1 Satellites | BLOCKED | CelesTrak times out (below). Modelled dots stay; Lane said education is enough |
+| 1.2 Moon | FIXED | Cause: the camera could only aim at the ground. Tilting past the limit now lifts the view to the sky (`state.look`), and zoom-out goes to 330 Earth radii so Earth and Moon both fit. From 36 places the Moon can be framed from 34; Earth is in the way for the other 2 |
+| 1.7, 1.11, touch size | FIXED | 0 controls under 44 px in all five tabs; a phone held sideways gets the drawer |
+| 1.8 Ocean button | WAITING | Lane to choose |
+| 1.9 Facts and quizzes | FIXED | 1,008 facts drawn, 0 repeats, then says they are all seen |
+| Space key, tour button, currents from search, controller menu | FIXED | each rerun in the app |
+| Single file | DONE | run with no folders and all network blocked, over http and from file:// |
+| Cables | DONE | 1,149 cables or pieces, 404 named, 246,268 km, from an Overpass query on 2026-12-19 |
+| Animals | DONE | tiger, monarch by scientific name, nonsense name, all animals, clear, and offline message all run |
+
+Still not tested: real phone, real controller, real fingers, frame rate.
 
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.

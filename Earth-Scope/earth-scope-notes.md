@@ -222,3 +222,7 @@ The user asked to add it to the "Continental Drift lessons". None existed, so th
   - The Merdith model has many small terranes, so the lines are busy inside continents. Turn them off for a clean view.
 - **Tested:** headless (no JS errors, all three colour modes rendered), plus sidebar screenshots at 390px phone width and 1200px desktop.
   - Headless Edge won't go narrower than about 500px, so phone layout checks put the page in a 390px iframe.
+
+## Completion build (2026-12-19, branch claude-code/earth-scope-complete)
+The working plan, decisions, blocked sites and test results are in `docs/earth-scope-plan.md`. Read that first.
+New outside sites used by the app: api.gbif.org (animal sightings), api.inaturalist.org (everyday animal names). No longer used: cdnjs and Google Fonts (both are packed in the file).

@@ -1,5 +1,11 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, Section 1
+- index.html now works alone and offline (15 MB); folders are optional sharper detail. Packed by tools/earth-scope/embed.py.
+- New: Internet cables (Oceans tab, OpenStreetMap) and Animals (Layers tab, live from GBIF).
+- Fixed: the Moon can be looked at from Earth by tilting up; facts never repeat; Space presses buttons; tour button lights; currents open from search; controller can use the menu; every sidebar control is at least 44 px; sideways phones get the drawer; clearer offline messages.
+- Removed: all quizzes (asked for).
+
 ## Dec 19, 2026: Run 1, repairs and controls
 Branch `claude-code/earth-scope-runs`, from e47da62. Not committed or pushed.
 - Moon marker stays on screen at the edge, so the Moon can always be found.
