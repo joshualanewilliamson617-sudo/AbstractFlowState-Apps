@@ -300,7 +300,7 @@ const state={
   lat:34.95,lon:-81.93,dist:3.2,heading:0,tilt:0,          // camera target + orbit
   exag:20, sea:0, seaTarget:0, sunMode:true, grid:false, borders:true, labels:true,
   volc:true, eruptAll:false, sats:true, orbits:true, night:true, atmo:true, moon:true,
-  speed:1, auto:true, simT:Date.now(),
+  speed:1, auto:true, simT:Date.now(), freeSpin:false,   // freeSpin: let the view roll over a pole instead of stopping at it
   body:"earth",                                              // what the camera orbits: "earth" or "moon"
   moonClose:false, moonLabels:true, apollo:true, moonGrid:false, moonOrbit:true, moonRelief:2
 };
@@ -651,28 +651,49 @@ const GROUPS={station:{c:[1,.45,.38],s:6.5},science:{c:[1,.85,.5],s:4.5},starlin
 function addSat(o){const a=o.a,n=Math.sqrt(MU/(a*a*a));const raanDot=-1.5*n*J2*Math.pow(RE/(a*(1-(o.e||0)**2)),2)*Math.cos(o.i*D2R);
   SATS.push(Object.assign({e:0,argp:0,M0:0,raan0:0},o,{n,raanDot}));}
 const alt=km=>RE+km;
+// What each kind of satellite is for, why it flies where it does, and where the orbit figures were published: [why, source, year]
+const CAT="NASA Earth Observatory, Catalog of Earth Satellite Orbits";
+const SATEDU={
+  ISS:["A laboratory where crews live and work. It flies low so spacecraft can reach it, but the thin air up there slows it, so it needs regular boosts.","NASA; height from CelesTrak orbit data","2025 / Dec 2026"],
+  Tiangong:["China's crewed laboratory. Like the ISS it flies low, so crews and cargo can reach it.","CelesTrak orbit data","Dec 2026"],
+  Hubble:["It sees clearly because it is above the air, not because it is closer to the stars. Thin air is slowly pulling it down.","NASA Science, Hubble FAQs (height); tilt: source not recorded","2022; tilt year not known"],
+  landsat:["It photographs land. Its Sun-synchronous orbit crosses each place at about the same local time, so pictures from different dates have matching light.","NASA Landsat Science","2021"],
+  sentinel:["It photographs land and coasts. Its Sun-synchronous orbit crosses each place at about the same local time, so pictures from different dates can be compared.","eoPortal (ESA)","2026"],
+  eos:["It studies land, sea and air. Its Sun-synchronous orbit keeps the light the same from day to day. This is the orbit it was designed for.",CAT,"2009"],
+  noaa20:["It feeds weather forecasts. A near-polar orbit lets it see the whole Earth as the planet turns underneath.","eoPortal (ESA)","2025"],
+  npp:["It feeds weather and climate records. A near-polar orbit lets it see the whole Earth as the planet turns underneath.","not known","not known"],
+  starlink:["Internet from space. Flying low keeps the delay short, but each satellite sees only a small area, so it takes thousands. These dots follow the first plan approved in the U.S. (4,408 satellites), not today's count.","U.S. Federal Communications Commission, FCC 21-48","2021"],
+  oneweb:["Internet from space. It flies higher than Starlink, so each satellite covers more ground and fewer are needed. Near-polar orbits reach the far north and south.","eoPortal (ESA)","2025"],
+  iridium:["Phones and data anywhere on Earth. Its planes meet near the poles, and the satellites pass signals to one another.","eoPortal (ESA)","2026"],
+  gps:["Finding your position. At this height a satellite circles in about 12 hours, so it repeats the same path over the ground every day.",CAT+" (height, period); tilt and planes: source not recorded","2009; tilt year not known"],
+  galileo:["Europe's navigation system. Its steeper tilt gives good coverage near the poles.","European Space Agency","2026"],
+  glonass:["Russia's navigation system. Its steep tilt suits Russia's far-north location.","GLONASS Information and Analysis Centre","not known (read 2026)"],
+  beidou:["China's navigation system. These are its medium-height satellites; it also uses some much higher ones.","ESA Navipedia","2014"],
+  geo:["It circles once for each turn of the Earth, so it seems to hang still over one spot on the equator. That suits weather watching and TV.",CAT,"2009"],
+  molniya:["A stretched orbit. The satellite moves slowly at the high end, so it spends most of its time over the far north, which geostationary satellites see poorly.",CAT,"2009"]};
+function satEdu(s){const n=s.name;return SATEDU[n]||SATEDU[s.group]||SATEDU[n.startsWith("Landsat")?"landsat":n.startsWith("Sentinel")?"sentinel":n==="NOAA-20"?"noaa20":n==="Suomi NPP"?"npp":n.startsWith("GPS")?"gps":n==="Galileo"?"galileo":n==="GLONASS"?"glonass":n.startsWith("BeiDou")?"beidou":"eos"];}
 // crewed stations and notable LEO
 addSat({name:"ISS",group:"station",a:alt(418),i:51.64,raan0:40,M0:10,label:true,info:"International Space Station · ~418 km · 51.6° · one orbit every ~92 min"});
-addSat({name:"Tiangong",group:"station",a:alt(385),i:41.47,raan0:170,M0:200,label:true,info:"Chinese space station · ~385 km · 41.5°"});
-addSat({name:"Hubble",group:"science",a:alt(530),i:28.47,raan0:300,M0:90,label:true,info:"Hubble Space Telescope · ~530 km · 28.5°"});
-[["Landsat 9",705,98.2,100],["Landsat 8",705,98.2,280],["Sentinel-2A",786,98.57,40],["Sentinel-2B",786,98.57,220],["Terra",705,98.2,60],["Aqua",705,98.2,250],
- ["NOAA-20",824,98.7,120],["Suomi NPP",824,98.7,300]].forEach(([nm,h,i,m],k)=>addSat({name:nm,group:"science",a:alt(h),i,raan0:15+k*3,M0:m,label:false,info:`${nm} · Sun-synchronous orbit · ~${h} km · ${i}°`}));
+addSat({name:"Tiangong",group:"station",a:alt(390),i:41.47,raan0:170,M0:200,label:true,info:"Chinese space station · ~390 km · 41.5°"});
+addSat({name:"Hubble",group:"science",a:alt(483),i:28.47,raan0:300,M0:90,label:true,info:"Hubble Space Telescope · ~483 km, slowly sinking · 28.5°"});
+[["Landsat 9",705,98.2,100],["Landsat 8",705,98.2,280],["Sentinel-2A",786,98.6,40],["Sentinel-2B",786,98.6,220],["Terra",705,98.2,60],["Aqua",705,98.2,250],
+ ["NOAA-20",833,98.75,120],["Suomi NPP",824,98.7,300]].forEach(([nm,h,i,m],k)=>addSat({name:nm,group:"science",a:alt(h),i,raan0:15+k*3,M0:m,label:false,info:`${nm} · Sun-synchronous orbit · ~${h} km · ${i}°`}));
 // Starlink shells (structure from filings; positions modeled)
-[[550,53.0,72,22],[540,53.2,72,22],[570,70,36,20],[560,97.6,6,58]].forEach(([h,i,P,S])=>{for(let p=0;p<P;p++)for(let s=0;s<S;s++)
-  addSat({name:"Starlink",group:"starlink",a:alt(h),i,raan0:360*p/P,M0:360*s/S+p*(360/S)*0.37,info:`Starlink shell · ${h} km · ${i}° · ${P}×${S} satellites`});});
-for(let p=0;p<12;p++)for(let s=0;s<49;s++)addSat({name:"OneWeb",group:"oneweb",a:alt(1200),i:87.9,raan0:p*15.2,M0:360*s/49+p*3,info:"OneWeb · 1,200 km · 87.9° · 12 planes"});
-for(let p=0;p<6;p++)for(let s=0;s<11;s++)addSat({name:"Iridium NEXT",group:"iridium",a:alt(781),i:86.4,raan0:p*31.6,M0:360*s/11+p*16,info:"Iridium NEXT · 781 km · 86.4° · 6 planes × 11"});
+[[550,53.0,72,22],[540,53.2,72,22],[570,70,36,20],[560,97.6,6,58],[560,97.6,4,43,30]].forEach(([h,i,P,S,off=0])=>{for(let p=0;p<P;p++)for(let s=0;s<S;s++)
+  addSat({name:"Starlink",group:"starlink",a:alt(h),i,raan0:360*p/P+off,M0:360*s/S+p*(360/S)*0.37,info:`Starlink shell · ${h} km · ${i}° · ${P}×${S} satellites`});});
+for(let p=0;p<12;p++)for(let s=0;s<49;s++)addSat({name:"OneWeb",group:"oneweb",a:alt(1200),i:87.9,raan0:p*15.2,M0:360*s/49+p*3,info:"OneWeb · about 1,200 km · near-polar (about 87°) · 12 planes"});
+for(let p=0;p<6;p++)for(let s=0;s<11;s++)addSat({name:"Iridium NEXT",group:"iridium",a:alt(780),i:86.4,raan0:p*31.6,M0:360*s/11+p*16,info:"Iridium NEXT · 780 km · 86.4° · 6 planes × 11"});
 // navigation constellations
-for(let p=0;p<6;p++)for(let s=0;s<5;s++)addSat({name:"GPS "+"ABCDEF"[p]+(s+1),group:"gnss",a:26560,i:55,raan0:p*60,M0:s*72+p*15,orbit:s===0,info:"GPS · 20,180 km · 55° · semi-synchronous, 2 orbits per sidereal day"});
+for(let p=0;p<6;p++)for(let s=0;s<5;s++)addSat({name:"GPS "+"ABCDEF"[p]+(s+1),group:"gnss",a:26560,i:55,raan0:p*60,M0:s*72+p*15,orbit:s===0,info:"GPS · about 20,200 km · 55° · semi-synchronous, 2 orbits per sidereal day"});
 for(let p=0;p<3;p++)for(let s=0;s<8;s++)addSat({name:"Galileo",group:"gnss",a:29600,i:56,raan0:p*120+10,M0:s*45+p*15,orbit:s===0,info:"Galileo · 23,222 km · 56°"});
-for(let p=0;p<3;p++)for(let s=0;s<8;s++)addSat({name:"GLONASS",group:"gnss",a:25510,i:64.8,raan0:p*120+40,M0:s*45+p*15,orbit:s===0,info:"GLONASS · 19,130 km · 64.8°"});
-for(let p=0;p<3;p++)for(let s=0;s<8;s++)addSat({name:"BeiDou MEO",group:"gnss",a:27906,i:55,raan0:p*120+70,M0:s*45+p*15,orbit:s===0,info:"BeiDou-3 MEO · 21,528 km · 55°"});
+for(let p=0;p<3;p++)for(let s=0;s<8;s++)addSat({name:"GLONASS",group:"gnss",a:RE+19100,i:64.8,raan0:p*120+40,M0:s*45+p*15,orbit:s===0,info:"GLONASS · 19,100 km · 64.8°"});
+for(let p=0;p<3;p++)for(let s=0;s<8;s++)addSat({name:"BeiDou MEO",group:"gnss",a:27878,i:55,raan0:p*120+70,M0:s*45+p*15,orbit:s===0,info:"BeiDou MEO · about 21,500 km · 55°"});
 // geostationary (station longitudes)
-[["GOES-19 (East)",-75.2],["GOES-18 (West)",-137.0],["Meteosat-10",0],["Meteosat-9 (IODC)",45.5],["Himawari-9",140.7],["Fengyun-4B",105],["INSAT-3DR",74],
+[["GOES-19 (East)",-75.2],["GOES-18 (West)",-137.0],["Meteosat-12",0],["Meteosat-9 (IODC)",45.5],["Himawari-9",140.7],["Fengyun-4B",105],["INSAT-3DR",74],
  ["Elektro-L 3",76],["GEO-KOMPSAT-2A",128.2],["Astra 1 cluster",19.2],["Hot Bird",13],["Eutelsat 7",7],["Intelsat 35e",-34.5],["SES-14",-47.5],["Inmarsat-4 F3",-98],
  ["DirecTV cluster",-101],["SiriusXM-8",-85.2],["TDRS-12",-41],["Arabsat 6A",30.5],["ChinaSat 9B",101.4],["JCSAT-17",136],["Optus D2",152],["Telstar 19V",-63],["Amazonas Nexus",-61]]
   .forEach(([nm,lon])=>addSat({name:nm,group:"geo",a:42164,i:0.05,geoLon:lon,info:`${nm} · geostationary · 35,786 km above ${Math.abs(lon)}°${lon<0?"W":"E"}`}));
-for(let k=0;k<6;k++)addSat({name:"Molniya-type",group:"molniya",a:26600,e:0.74,i:63.4,argp:270,raan0:k*60,M0:k*60,orbit:true,info:"Molniya orbit · 500 × 39,700 km · 63.4° · 12 h period, hangs over high latitudes"});
+for(let k=0;k<6;k++)addSat({name:"Molniya-type",group:"molniya",a:26600,e:0.722,i:63.4,argp:270,raan0:k*60,M0:k*60,orbit:true,info:"Molniya orbit · about 1,000 × 39,400 km · 63.4° · 12 h period, hangs over high latitudes"});
 
 const NS=SATS.length; const satPos=new Float32Array(NS*3), satCol=new Float32Array(NS*3), satSize=new Float32Array(NS);
 SATS.forEach((s,i)=>{const G=GROUPS[s.group];satCol.set(G.c,i*3);satSize[i]=G.s;});
@@ -929,7 +950,11 @@ const moonMark=mkLabel("Moon","moonmark",0,0,0,0,()=>enterMoon());moonMark.mark=
 const tmpV=new THREE.Vector3(),tmpW=new THREE.Vector3();
 let fly=null;
 const bodyR=()=>state.body==="moon"?MR:1;   // radius of the body the camera orbits, in Earth radii
-function clampState(){state.lat=Math.max(-89.9,Math.min(89.9,state.lat));state.lon=((state.lon+540)%360)-180;const R=bodyR(),moonV=state.body==="moon";
+function clampState(){
+  // Free spin: past a pole, come out the other side of it, turned round, still moving the same way on screen
+  if(state.freeSpin){const P=89.999;if(state.lat>P){state.lat=2*P-state.lat;state.lon+=180;state.heading+=180;}else if(state.lat<-P){state.lat=-2*P-state.lat;state.lon+=180;state.heading+=180;}
+    state.heading=((state.heading+540)%360)-180;}
+  state.lat=Math.max(state.freeSpin?-89.999:-89.9,Math.min(state.freeSpin?89.999:89.9,state.lat));state.lon=((state.lon+540)%360)-180;const R=bodyR(),moonV=state.body==="moon";
   state.dist=Math.max(moonV?0.0003:drift.on?0.05:0.0008,Math.min(moonV?70:95,state.dist));const dr=state.dist/R;const maxTilt=dr>1.5?20:dr>0.4?55:78;state.tilt=Math.max(0,Math.min(maxTilt,state.tilt));}
 function updateCamera(){clampState();const f=frameLL(state.lat,state.lon),hd=state.heading*D2R,tl=state.tilt*D2R;let P;
   if(state.body==="moon"){f.up.applyQuaternion(moonQ);f.east.applyQuaternion(moonQ);f.north.applyQuaternion(moonQ);P=moonSurf(state.lat,state.lon,0,tmpV);}
@@ -969,7 +994,7 @@ canvas.addEventListener("pointermove",e=>{const p=ptrs.get(e.pointerId);if(!p)re
 const endPtr=e=>{const wasClick=downAt&&!downAt.moved&&ptrs.size===1&&performance.now()-downAt.t<500;ptrs.delete(e.pointerId);
   if(wasClick){if(cardIsOpen)closeCard();else pick(e.clientX-SX,e.clientY-SY);}if(ptrs.size===0)downAt=null;};   // tapping off the pop-up card closes it
 canvas.addEventListener("pointerup",endPtr);canvas.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);downAt=null;});
-canvas.addEventListener("contextmenu",e=>e.preventDefault());
+canvas.addEventListener("contextmenu",e=>e.preventDefault());document.addEventListener("contextmenu",e=>e.preventDefault());   // no browser right-click menu anywhere in the app (Lane's rule)
 canvas.addEventListener("wheel",e=>{e.preventDefault();lastInput=performance.now();fly=null;state.dist*=Math.exp(e.deltaY*(e.ctrlKey?0.01:0.0012));},{passive:false});
 const keys=new Set();
 addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;const k=e.key.toLowerCase();keys.add(k);lastInput=performance.now();
@@ -1073,11 +1098,11 @@ function showVolcano(i){const lat=vLat[i],lon=vLon[i];let rows,title,kind,note,s
     note="One of "+VN.toLocaleString()+" volcanic features mapped worldwide; many are extinct cones. Use Erupt to animate every one.";}
   const html=dl(rows).replace("<dd></dd>",`<dd><span class="pill ${st}">${st==="mapped"?"mapped feature":st}</span></dd>`)+(note?`<p>${esc(note)}</p>`:"");
   openSheet(`<span>${esc(title)}<small>${esc(kind)}</small></span>`,html,"info");}
-function showSat(i){const s=SATS[i];const v=new THREE.Vector3(satWorld[i*3],satWorld[i*3+1],satWorld[i*3+2]);const r=v.length()*RE;const ll=toLL(v);
+function showSat(i){const s=SATS[i],edu=satEdu(s);const v=new THREE.Vector3(satWorld[i*3],satWorld[i*3+1],satWorld[i*3+2]);const r=v.length()*RE;const ll=toLL(v);
   const T=s.geoLon!==undefined?1436.07:2*Math.PI/s.n/60;
   showInfo(s.name,{station:"Crewed station",science:"Earth / space science",starlink:"Broadband constellation",oneweb:"Broadband constellation",iridium:"Phone / data constellation",gnss:"Navigation",geo:"Geostationary",molniya:"High-latitude coverage"}[s.group],
-    [["Altitude now",`${Math.round(r-RE).toLocaleString()} km`],["Over",fmtLL(ll.lat,ll.lon)],["Period",`${T.toFixed(1)} min`],["Speed",`${Math.sqrt(MU*(2/r-1/s.a)).toFixed(2)} km/s`]],
-    s.info+". Orbit modeled from published orbital elements; positions are illustrative, not live tracking.");}
+    [["Height",`${Math.round(r-RE).toLocaleString()} km`],["Over (in this model)",fmtLL(ll.lat,ll.lon)],["Period",`${T.toFixed(1)} min`],["Speed",`${Math.sqrt(MU*(2/r-1/s.a)).toFixed(2)} km/s`],["Source",edu[1]],["Year of data",edu[2]]],
+    s.info+". "+edu[0]+" Teaching model: the height, tilt and layout of the orbit are drawn from the source; where each dot is along its orbit is not live tracking."+(s.geoLon!==undefined?" "+(s.name.startsWith("GOES")?"Its position over the equator is from NOAA (2026).":"Its position over the equator is approximate; the source and year of that position are not known."):""));}
 
 /* ============================ coordinate lookup ============================ */
 let lastLookup="",pinLL=null;
@@ -1133,7 +1158,7 @@ $("erupt").onclick=()=>{state.eruptAll=!state.eruptAll;$("erupt").setAttribute("
 function goHome(){if(drift.on){drift.play=false;setDriftT(0);}if(TOUR.on)tourStop();enterMoon({lat:0,lon:0,dist:2.6*MR});toast("Home: the Moon's near side, the face we always see from Earth");}
 const SPEEDS=[1,60,600,3600,21600];let speedIdx=0;
 function setSpeed(d){speedIdx=Math.max(0,Math.min(SPEEDS.length-1,speedIdx+d));state.speed=SPEEDS[speedIdx];toast(`Time ×${state.speed.toLocaleString()}`);renderLayers(false);}
-const LAYERS=[["sunMode","Real sunlight (day/night)"],["night","City lights"],["grid","Hour grid"],["borders","Borders"],["labels","Labels"],["volc","Volcanoes"],["sats","Satellites"],["orbits","Orbit paths"],["moon","Moon"],["atmo","Atmosphere"],["auto","Auto-rotate"]];
+const LAYERS=[["sunMode","Real sunlight (day/night)"],["night","City lights"],["grid","Hour grid"],["borders","Borders"],["labels","Labels"],["volc","Volcanoes"],["sats","Satellites"],["orbits","Orbit paths"],["moon","Moon"],["atmo","Atmosphere"],["auto","Auto-rotate"],["freeSpin","Free spin (flip over the poles)"]];
 function toggle(k){state[k]=!state[k];if(k==="moon"&&!state.moon)leaveMoon(true);applyLayers();renderLayers(false);renderMoon(false);renderOceans(false);}
 function applyLayers(){const now=!drift.on;U.sunMode.value=state.sunMode?1:0;U.night.value=state.night?1:0;if(borders)borders.visible=state.borders&&now;if(earth)earth.visible=now;
   if(volcPts){volcPts.visible=state.volc&&now;activePlumes.visible=state.volc&&now;}if(allPlumes)allPlumes.visible=state.volc&&state.eruptAll&&now;
@@ -1311,7 +1336,16 @@ function updateLabels(){const show=state.labels;const onE=state.body==="earth"&&
   for(const L of LBL){let on=false;
     if(L.drift){on=drift.on&&show&&state.body==="earth"&&state.dist>=0.3;if(on){on=!!driftScene(L.drift,tmpV)&&facing(tmpV);}}
     else if(L.poleYear){on=onE&&show&&polar.pole&&!!polar.mag;if(on){dirLL(L.lat,L.lon,tmpV).multiplyScalar(1.006);tmpV.y*=FLAT;on=facing(tmpV);}}
-    else if(L.mark){on=state.moon&&state.body==="earth"&&mpx<40;if(on){tmpV.copy(moonW);on=!occluded(tmpV);}}
+    else if(L.mark){on=state.moon&&state.body==="earth"&&!drift.on&&mpx<40;let txt="Moon";
+      if(on){tmpV.copy(moonW);const p=project(tmpV),hid=occluded(tmpV);
+        if(hid||p.z>=1||p.x<0||p.x>VW-70||p.y<0||p.y>VH){      // off the screen, behind you or behind Earth: keep the marker at the edge, on the Moon's side
+          const c=_fc.copy(moonW).applyMatrix4(camera.matrixWorldInverse),h=Math.hypot(c.x,c.y)||1,ux=c.x/h,uy=-c.y/h;
+          const mw=L.e.offsetWidth||110,x0=mw/2+10,y0=60,k=Math.min((VW/2-x0)/Math.max(1e-6,Math.abs(ux)),(VH/2-y0)/Math.max(1e-6,Math.abs(uy)));
+          txt=hid?"Moon (behind Earth)":c.z>0?"Moon (behind you)":"Moon (this way)";
+          if(L.e.textContent!==txt)L.e.textContent=txt;
+          L.e.style.transform=`translate(${(VW/2+ux*k).toFixed(1)}px,${(VH/2+uy*k).toFixed(1)}px) translate(-50%,-50%)`;
+          if(!L.vis){L.e.style.display="";L.vis=true;}continue;}
+        if(L.e.textContent!==txt)L.e.textContent=txt;}}
     else if(L.moon){on=state.moon&&(L.cls==="apollo"?state.apollo:state.moonLabels)&&mpx>=L.minPx;
       if(on){moonSurf(L.lat,L.lon,0.002,tmpV);on=moonFacing(tmpV)&&!occluded(tmpV);}}
     else if(L.sat!==undefined){on=state.sats&&!drift.on&&satWorld[L.sat*3+0]!==0;if(on){tmpV.set(satWorld[L.sat*3],satWorld[L.sat*3+1],satWorld[L.sat*3+2]);on=!occluded(tmpV)&&!moonBlocks(tmpV);}}

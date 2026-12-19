@@ -176,6 +176,12 @@ The user asked to add it to the "Continental Drift lessons". None existed, so th
 - Status 2026-12-17: everything is built. The computer crashed at 2:07 PM during final tests (driver power-state crash while going to sleep, see CLAUDE-SYNC Lessons). Final tests rerun by a new session. Next: show Lane, wait for his OK, then delete `__test.html` and `__phone.html` before any commit.
 - Testing on this laptop: only 3.7 GB of memory. Run one headless Edge at a time, at 700×500 with the phone settings. Don't leave a long test running while the laptop may go to sleep.
 
+## Run System, Run 1 (Dec 19, 2026), branch claude-code/earth-scope-runs. NOT committed or pushed
+- Rollback copy: `originals/index-before-run1.html`. The 10-run plan: one run at a time, Lane says "next run" between; no push, no merge.
+- Satellites: Lane said they are for education and need not be live, so celestrak.org is not used (this laptop could not reach it anyway). They are a teaching model. `SATEDU` holds [why, source, year] for each kind; every card shows Source, Year of data and "Teaching model". Figures not traced to a source say so (Suomi NPP; tilt of Hubble and GPS; most geostationary positions). Starlink = all 4,408 in FCC 21-48. 5,205 dots in total.
+- Moon "disappearing": the camera always faces Earth, so the Moon was off-screen or behind the viewer (never on screen on an upright phone at normal zoom). The "Moon" marker now stays at the screen edge on the Moon's side: "this way", "behind you" or "behind Earth". Tap it to go to the Moon.
+- Free-spin switch (Layers) and no right-click menu anywhere.
+
 ## Testing
 - Headless Edge needs a local server, because the textures are fetched: `python -m http.server 8765` in `Earth-Scope/`.
 - Copy the page to `__test.html` with a harness:

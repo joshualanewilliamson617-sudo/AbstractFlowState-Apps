@@ -1,5 +1,11 @@
 # Earth Scope changelog
 
+## Dec 19, 2026: Run 1, repairs and controls
+Branch `claude-code/earth-scope-runs`, from e47da62. Not committed or pushed.
+- Moon marker stays on screen at the edge, so the Moon can always be found.
+- Satellite cards teach what each satellite is for and why it orbits there, with source and year. Orbit figures corrected to the sources; Meteosat-12 replaces Meteosat-10 at 0 degrees.
+- Free-spin switch over the poles; right-click menu off across the app.
+
 ## Dec 17, 2026: Earth Scope remaster (volcano tour, oceans, LiDAR, API key settings)
 Branch `earth-scope-remaster-tour-oceans`, from main at 9be4476. Not committed or pushed until Lane's OK.
 - Saved the untouched app as `originals/index-original-2026-12-17.html`.
