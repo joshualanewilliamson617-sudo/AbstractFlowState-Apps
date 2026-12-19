@@ -1,0 +1,130 @@
+# Earth Scope completion plan
+
+Branch `claude-code/earth-scope-complete`, cut from the remaster plus Run 1 (c193907), not from main. App file: `Earth-Scope/index.html`.
+Nothing goes to GitHub or main until Lane says OK.
+
+## State (2026-12-19)
+- Phase 0 audit done. Building has NOT started.
+- Waiting on open question 1.
+
+## Open questions
+1. **Single file.** The prompt says the app is one HTML file. It is not: index.html (9.5 MB) loads about 190 MB of data from folders beside it (terrain 170, moon 12, earth 5.5, drift 1.2, the rest about 1).
+   Recommended: put everything needed into the one file, so it works alone, and keep the folders as optional sharper detail when online. Rough guess about 20-25 MB, not measured.
+   Alternative: drop the folders completely; saved sharp terrain and 8k maps would be lost, which weakens existing features.
+2. 1.8: which view replaces the Ocean button. Ask when that item is reached.
+
+## Decisions
+- Start from remaster + Run 1 (Lane).
+- Education is enough for satellites; they need not be live (Lane).
+- The pop-up card, tour card and "Did you know?" card may sit over the globe (Lane, 2026-12-17).
+- Only one headless Edge at a time: the laptop has 3.7 GB of memory and crashed under test load on 2026-12-17.
+
+## Code map (line numbers at c193907)
+287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.
+
+Listeners: canvas pointerdown/move/up/cancel, wheel, contextmenu (984-998); document contextmenu (997, makes the canvas one redundant); window keydown/keyup/blur (1000-1008), gamepadconnected (1019), resize (331); labels capture click (1984) plus one click per label (888). Sidebar panes are rebuilt from HTML and rewired with onclick each time, so none were found bound to missing elements.
+Dead code: `closeSheet` (1077), `LIVE.last`/`LIVE.note` (2603), the unused arguments of `statusRows` (2192).
+
+## Bugs found
+| Where | Bug | How confirmed |
+|---|---|---|
+| 2266 | `renderLayers(false)` and the tour button's "on" state were swallowed by a comment, so the Volcano Tour button never lights up | ran it: button lit=false while touring |
+| 2099 | Opening a current from search sets the layer on but never builds it, so nothing is drawn | ran it: state=true, drawn=false |
+| 1001 | Space is always taken for auto-spin, so it cannot press a focused button | ran it: event swallowed, auto-spin changed |
+| 1020-1032 | A controller drives the globe but cannot reach the sidebar controls | ran it with a simulated controller: focus does not move |
+| 2045 | Facts start over when a topic runs out | ran it: 41 facts, 46 draws, 5 repeats |
+| 170-208 | 43 of 97 controls in Layers are under 44 px (at 412 px wide) | measured |
+| 1064 | A phone held sideways (800x360) counts as "wide", so the sidebar takes 340 px and leaves a 460 px globe | measured |
+| 2725-2757 | Draws every frame even when nothing moves | code |
+| 1000 | Shortcuts ignore typing boxes but not dropdown menus | code |
+
+## Checklist
+Confirmed = seen in the running app on 2026-12-19. Code = read only.
+
+### 1 Repairs and controls
+| Item | State | Evidence |
+|---|---|---|
+| 1.1 Satellites | PARTIAL | 5,205 modelled dots at published heights (676-696); no CelesTrak elements, no SGP4. Cards and highlight confirmed in Run 1 |
+| 1.2 Moon vanishing | PARTIAL | Cause: the camera is always aimed at Earth's surface (updateCamera 959-967), so the Moon leaves the frame. At the default distance it is in view for 1-5% of directions. Run 1 added an edge marker only |
+| 1.3 Free spin | WORKING | Confirmed in Run 1: 95 flips to 85 when on, stops at 89.9 when off |
+| 1.4 Context menu off | WORKING | Right-click confirmed blocked in Run 1; real long-press not tested |
+| 1.5 Zoom-out buttons gone | WORKING | None found in Run 1 |
+| 1.6 Home goes to Moon | WORKING | goHome 1158, confirmed in Run 1 |
+| 1.7 Small Full Daylight button | PARTIAL | Smaller and toggles, but 40 px minimum height, under the 44 px rule. N key: code |
+| 1.8 Ocean button replacement | MISSING | Needs Lane's choice |
+| 1.9 No quizzes, facts never repeat | BROKEN | Quizzes present in Drift, polar, Oceans, Layers and Moon; facts repeat. 1,008 facts, all with a source, 10 without a web link |
+| 1.10 Pop-up card and highlight | WORKING | Satellite, place, reef and volcano cards confirmed |
+| 1.11 Controls in sidebar | PARTIAL | Drawer confirmed at 360 and 412; sideways phone is wrong |
+| 1.12 Exact coordinates | WORKING | Decimal and DMS confirmed |
+| 1.13 Camptothec | WORKING | 895, confirmed in Run 1 |
+| 1.14 Every Layers button | PARTIAL | All 15 on/off buttons pass by scripted click; not by touch, and the place buttons not pressed one by one |
+
+### 2 Terrain
+| Item | State | Evidence |
+|---|---|---|
+| 2.1 Detail by zoom | PARTIAL | One regional and one fine patch with loading text and disposal (1400-1428); not a tile tree |
+| 2.2 3DEP, OpenTopography, LiDAR, AWS | PARTIAL | All four coded (2604-2644, extra.json); not exercised today, OpenTopography needs a key |
+| 2.3 GEBCO drained view | PARTIAL | Only a few saved places (5.1 MB); elsewhere ETOPO1/AWS |
+| 2.4 Google 3D | PARTIAL | Coded with on-screen credit (2652-2679); never tested with a key |
+| 2.5 Keys in Settings | WORKING | Both fields; message without a key: code |
+| 2.6 Resolution and source readout | PARTIAL | Readout shows grid size; source only on the tapped card |
+| 2.7 Measured vs estimated sea floor | PARTIAL | One general sentence (1094), not per spot |
+
+### 3 Moon and Sun
+| Item | State | Evidence |
+|---|---|---|
+| 3.1 LRO Moon | WORKING | True size and distance, tilt, tidal lock (819-840) |
+| 3.2 Orbit line | WORKING | 825-828 (code) |
+| 3.3 Phase from Pauline, SC | PARTIAL | Uses Spartanburg (307); position good to about a third of a degree |
+| 3.4 Axis, Sun arrow, overhead Sun | WORKING | Toggles pass; June solstice puts the Sun at 23.4 N |
+
+### 4 Volcanoes
+| Item | State | Evidence |
+|---|---|---|
+| 4.1 Frame the whole mountain | BROKEN | Fixed distances 0.0045 and 0.028 (2261, 2280), no footprint |
+| 4.2 Tour | PARTIAL | 25 stops, next, back, pause, exit confirmed; button does not light |
+| 4.3 Card facts | BROKEN | Shows the app's own "average time between eruptions", which the rules forbid; missing the "can't be predicted to a date" line |
+| 4.4 Active from far away | PARTIAL | Smoke, ash, boulders, quality scaling exist in the tour; not triggered by aerial distance |
+| 4.5 Drained view, all erupting | WORKING | Code plus earlier tests; not rerun today |
+
+### 5 Oceans
+| Item | State | Evidence |
+|---|---|---|
+| 5.1 Ocean facts | PARTIAL | Lessons exist; coverage of each listed subject still to be checked |
+| 5.2 Currents from real data | BROKEN | 17 hand-listed paths (2386), no published vectors |
+| 5.3 Reef pins | WORKING | 214 NOAA stations, card confirmed; old snapshot 2026-12-15 |
+| 5.4 Sea level slider | PARTIAL | Works; wording must sit on the control and name tides and storms |
+| 5.5 Temperature and sea level references | WORKING | Charts and period stated (code) |
+
+### 6 Time, ice, continents
+| Item | State | Evidence |
+|---|---|---|
+| 6.1 Seasons and past years | PARTIAL | Only the Sun changes; no snow line, sea ice or vegetation by date |
+| 6.2 Snow now | PARTIAL | Live NASA map (1778-1788); its date is not shown |
+| 6.3 Continental drift | WORKING | Merdith 2021, 0-250 million years, boundaries; confirmed at 250 |
+| 6.4 Red on deep blue | WORKING | Seen in screenshot; ocean 10,31,77 |
+| 6.5 Poles and ice loss | PARTIAL | NSIDC and GRACE confirmed; sits in the same tab as deep time, needs clearer separation |
+| 6.6 Ice age additions | WORKING | 20,000 years ago, sea -114 m confirmed |
+| 6.7 Checkered polar grid | WORKING | Grid toggle passes |
+
+### 7-12
+| Item | State | Evidence |
+|---|---|---|
+| 7 Coal | MISSING | no code |
+| 8 Precious metals | MISSING | no code |
+| 9 Forests | MISSING | no code |
+| 10 Cell towers | MISSING | no code, no OpenCelliD key field |
+| 11 Colours | PARTIAL | :root theme exists, but many colours are still written straight into CSS and JS |
+| Sources screen | MISSING | credits are scattered paragraphs |
+| 12 Verification | PARTIAL | Headless Edge runs the real page; 360, 412, 768, 1280 and 800x360 load with no errors and no sideways overflow |
+
+## Data source check (from this laptop, 2026-12-19)
+Answering: GVP, MRDS, Global Energy Monitor, FAO, Global Forest Watch, OpenCelliD, FCC tower file (38 MB), OSCAR page, NOAA ERDDAP, NSIDC, 3DEP, AWS tiles, GEBCO, GPlates, JPL Horizons, Coral Reef Watch, NASA GIBS. Answering is not the same as the data being downloadable without a login.
+
+Blocked:
+- https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=csv : curl 28, timed out
+- https://www.energyinst.org/statistical-review : HTTP 403
+- https://www.bgr.bund.de/EN/ : curl 6, name did not resolve
+
+## Not tested yet
+Real phone, real controller, real touch, frame rate, memory over time, anything needing a key, offline load, live terrain detail.
