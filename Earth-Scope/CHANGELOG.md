@@ -1,5 +1,11 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, 1.8 and Section 2
+- New "Earth + Moon" button (key B): both in one view at true size and distance. Drain moved to the top of the Oceans tab.
+- Drained oceans show live ship-sonar sea floor (GMRT, CC BY 4.0) when you zoom in.
+- Tapping the sea floor says whether ships measured that spot or it is filled in.
+- The terrain readout names its source. Live ground works without the folders beside the app.
+
 ## 2026-12-19: completion build, Section 1
 - index.html now works alone and offline (15 MB); folders are optional sharper detail. Packed by tools/earth-scope/embed.py.
 - New: Internet cables (Oceans tab, OpenStreetMap) and Animals (Layers tab, live from GBIF).

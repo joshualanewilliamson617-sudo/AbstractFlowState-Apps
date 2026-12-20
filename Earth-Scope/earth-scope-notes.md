@@ -225,4 +225,4 @@ The user asked to add it to the "Continental Drift lessons". None existed, so th
 
 ## Completion build (2026-12-19, branch claude-code/earth-scope-complete)
 The working plan, decisions, blocked sites and test results are in `docs/earth-scope-plan.md`. Read that first.
-New outside sites used by the app: api.gbif.org (animal sightings), api.inaturalist.org (everyday animal names). No longer used: cdnjs and Google Fonts (both are packed in the file).
+New outside sites used by the app: www.gmrt.org (ship-sonar sea floor), api.gbif.org (animal sightings), api.inaturalist.org (everyday animal names). No longer used: cdnjs and Google Fonts (both are packed in the file).

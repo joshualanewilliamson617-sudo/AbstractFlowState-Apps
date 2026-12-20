@@ -6,12 +6,12 @@ Nothing goes to GitHub or main until Lane says OK.
 ## State (2026-12-19)
 - Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
 - index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
-- Next: 1.8 once Lane answers, then Section 2.
+- 1.8 and Section 2 built and tested (2026-12-19). Next: Section 3 (Moon and Sun).
 - The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
 
 ## Open questions
 1. Answered: one file that works alone, folders kept as optional sharper detail (Lane, 2026-12-19).
-2. 1.8: which view replaces the Ocean button. Ask when that item is reached.
+2. Answered: "Earth + Moon" view (Lane, 2026-12-19).
 
 ## Decisions
 - Start from remaster + Run 1 (Lane).
@@ -32,7 +32,7 @@ Nothing goes to GitHub or main until Lane says OK.
 | 1.1 Satellites | BLOCKED | CelesTrak times out (below). Modelled dots stay; Lane said education is enough |
 | 1.2 Moon | FIXED | Cause: the camera could only aim at the ground. Tilting past the limit now lifts the view to the sky (`state.look`), and zoom-out goes to 330 Earth radii so Earth and Moon both fit. From 36 places the Moon can be framed from 34; Earth is in the way for the other 2 |
 | 1.7, 1.11, touch size | FIXED | 0 controls under 44 px in all five tabs; a phone held sideways gets the drawer |
-| 1.8 Ocean button | WAITING | Lane to choose |
+| 1.8 Ocean button | DONE | The button was labelled Drain. "Earth + Moon" (key B) takes its place; Drain is at the top of the Oceans tab, key O and controller B unchanged |
 | 1.9 Facts and quizzes | FIXED | 1,008 facts drawn, 0 repeats, then says they are all seen |
 | Space key, tour button, currents from search, controller menu | FIXED | each rerun in the app |
 | Single file | DONE | run with no folders and all network blocked, over http and from file:// |
@@ -40,6 +40,18 @@ Nothing goes to GitHub or main until Lane says OK.
 | Animals | DONE | tiger, monarch by scientific name, nonsense name, all animals, clear, and offline message all run |
 
 Still not tested: real phone, real controller, real fingers, frame rate.
+
+## Section 2 results
+| Item | State | Notes |
+|---|---|---|
+| 2.1 Detail by zoom | DONE | Three levels: world, regional, close patch; old patches released. Missing folders used to stop live terrain too; now they don't |
+| 2.2 3DEP, AWS, LiDAR, OpenTopography | DONE except key | 3DEP (Grand Canyon) and AWS (Everest area) loaded live. Below 25 km live ground replaces the saved 108 m places. OpenTopography untested: needs Lane's key |
+| 2.3 Drained sea floor | DONE | Live GMRT (CC BY 4.0) when drained and within 200 km; saved GEBCO places are the fallback. Chosen because GEBCO has no service a web page can call; wms.gebco.net did not resolve from this laptop |
+| 2.4 Google 3D | UNTESTED | Needs Lane's key |
+| 2.6 Source readout | DONE | Readout names the source as well as the grid size |
+| 2.7 Measured or estimated | DONE | Tapping the sea floor asks GMRT's sonar-only grid about that spot. Challenger Deep: measured. 40S 120W: not covered |
+
+Live terrain is off in Phone quality (it needs Balanced or Max); that was already so and is unchanged.
 
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.

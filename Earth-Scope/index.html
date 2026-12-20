@@ -244,7 +244,7 @@ input[type=range]{height:44px}.keyrow button,.lookup button,.sb-head button{min-
       <div class="num" id="feed">—</div>
     </section>
     <section class="ctrls" aria-label="Controls">
-      <button id="m-drain" aria-pressed="false" title="Drain the oceans to see the seafloor (O)">Drain</button>
+      <button id="duoBtn" title="Earth and the Moon together, true size and distance (B)">Earth + Moon</button>
       <button id="poles">Poles</button>
       <button id="erupt" aria-pressed="false">Erupt</button>
       <button id="homeBtn" title="Home is the Moon's near side (H)">Home: Moon</button>
@@ -272,6 +272,7 @@ input[type=range]{height:44px}.keyrow button,.lookup button,.sb-head button{min-
       <div id="df-body"></div>
     </section>
     <section class="pane" id="pane-oceans" role="tabpanel" aria-labelledby="tab-oceans" hidden>
+      <div class="layers" id="oc-top"><button id="m-drain" aria-pressed="false" title="Drain the oceans to see the seafloor (O)">Drain the oceans</button></div>
       <div id="oc-body"></div>
     </section>
     <section class="pane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
@@ -1013,7 +1014,7 @@ addEventListener("keydown",e=>{const tg=e.target.tagName;if(tg==="INPUT"||tg==="
   if((e.key===" "||e.key==="Enter")&&(tg==="BUTTON"||tg==="SUMMARY"||tg==="A"))return;   // let the focused control be pressed
   const k=e.key.toLowerCase();keys.add(k);lastInput=performance.now();
   if(k===" "){e.preventDefault();toggle("auto");toast(state.auto?"Auto-spin on":"Auto-spin off");}
-  if(k==="h")goHome(); if(k==="p")$("poles").click(); if(k==="v")$("erupt").click(); if(k==="l")toggleLayers();
+  if(k==="h")goHome(); if(k==="b")duoView(); if(k==="p")$("poles").click(); if(k==="v")$("erupt").click(); if(k==="l")toggleLayers();
   if(k==="c"){e.preventDefault();renderLayers();setTimeout(()=>$("lkIn").focus(),60);}
   if(k==="m")toggleMoonView(); if(k==="o")setDrain(!draining); if(k==="n")$("dayBtn").click(); if(k==="g")toggle("grid"); if(k==="escape"){if(!escCards())closeSide();}
   if(k==="t")tourToggle(); if(k==="]")tourStep(1); if(k==="[")tourStep(-1); if(k==="j")showFact();
@@ -1121,9 +1122,16 @@ function showPoint(lat,lon,name,note,extra=[]){const h=heightAt(lat,lon);const o
   const surf=h>=0?"Land / ice surface":(h<state.sea?`Ocean floor under ${Math.round(state.sea-h).toLocaleString()} m of water`:"Exposed ocean floor (drained)");
   showInfo(name||fmtLL(lat,lon),name?fmtLL(lat,lon):"Location",[...extra,["Elevation",fmtM(h)],["Surface",surf],["Local solar time",solarTime(lon)],["Hour band",`UTC${off>=0?"+":"−"}${Math.abs(off)} (15° meridian ${Math.abs(off*15)}°${off>=0?"E":"W"})`],
     ["Distance to Earth's centre",`${(RE*Math.sqrt(Math.cos(lat*D2R)**2+(FLAT*Math.sin(lat*D2R))**2)+h/1000).toFixed(1)} km`],
-    ["Elevation source",TER.d[1]&&detailH(TER.d[1],lat,lon)!==null&&(TER.d[1].kind==="live"||TERRAIN.hot[TER.d[1].hot].src)?(TER.d[1].kind==="live"?TER.d[1].src:TERRAIN.hot[TER.d[1].hot].src):TER.base!=="aws"?(h>=0?"ETOPO1 · SRTM space-shuttle radar":"ETOPO1 · satellite radar altimetry + ship sonar"):(h>=0?"AWS Terrain Tiles · SRTM shuttle radar and national surveys":"AWS Terrain Tiles · ETOPO1/GEBCO seafloor (satellite altimetry + ship sonar)")],
+    ...(h<0?[["Depth measured or estimated","Checking…"]]:[]),["Elevation source",TER.d[1]&&detailH(TER.d[1],lat,lon)!==null&&(TER.d[1].kind==="live"||TERRAIN.hot[TER.d[1].hot].src)?(TER.d[1].kind==="live"?TER.d[1].src:TERRAIN.hot[TER.d[1].hot].src):TER.base!=="aws"?(h>=0?"ETOPO1 · SRTM space-shuttle radar":"ETOPO1 · satellite radar altimetry + ship sonar"):(h>=0?"AWS Terrain Tiles · SRTM shuttle radar and national surveys":"AWS Terrain Tiles · ETOPO1/GEBCO seafloor (satellite altimetry + ship sonar)")],
     ["Grid cell here",terrainAt(lat,lon).cell],
-    ["Accuracy",h>=0?"Land: typically within ~15–30 m where the grid is fine; coarser grids read peaks lower than their true summits.":"Seafloor: surveyed by ships in places, estimated from satellite gravity elsewhere; true detail is often ~1–2 km even inside fine-detail areas."]],note);}
+    ["Accuracy",h>=0?"Land: typically within ~15–30 m where the grid is fine; coarser grids read peaks lower than their true summits.":"Seafloor: surveyed by ships in places, estimated from satellite gravity elsewhere; true detail is often ~1–2 km even inside fine-detail areas."]],note);
+  if(h<0)seafloorProof(lat,lon);}
+let proofSeq=0;
+async function seafloorProof(lat,lon){const me=++proofSeq;let msg;
+  try{const t=await gmrtTiff({s:lat-0.02,n:lat+0.02,w:lon-0.02,e:lon+0.02},"topo-mask",100),d=gmrtCell(t,lat,lon);
+    msg=Number.isFinite(d)?`Measured by ship sonar: ${fmtM(d)} (GMRT)`:"Not covered by GMRT's ship sonar map. The depth shown is filled in from GEBCO or ETOPO1, which mostly estimate it from satellite gravity between older ship soundings.";}
+  catch(e){msg="Not known right now. Checking needs an internet connection.";}
+  if(me!==proofSeq)return;const dt=[...$("popcard").querySelectorAll("dt")].find(e=>e.textContent==="Depth measured or estimated");if(dt)dt.nextElementSibling.textContent=msg;}
 function showVolcano(i){const lat=vLat[i],lon=vLon[i];let rows,title,kind,note,st;
   if(i>=VN){const v=NOTABLE[i-VN];title=v[0];kind=v[4]+" · "+v[5];st=v[6];rows=[["Position",fmtLL(lat,lon)],["Summit",fmtM(v[3])],["Status",""]];note=v[7];}
   else{title=VOLC.name[i]||"Unnamed volcanic feature";kind="Mapped volcano (OpenStreetMap)";st="mapped";rows=[["Position",fmtLL(lat,lon)],["Ground here",fmtM(heightAt(lat,lon))],["Status",""]];
@@ -1179,6 +1187,19 @@ let draining=false;
 function setDrain(on){draining=on;state.seaTarget=on?-11000:0;$("m-drain").setAttribute("aria-pressed",on);
   toast(on?"Draining the oceans…":"Refilling the oceans…");if(window.onSeaChange)onSeaChange();}
 $("m-drain").onclick=()=>setDrain(!draining);
+// Earth in the middle with the Moon beyond it, both true size and true distance. The camera stands on the far side of the Earth
+// from the Moon, turned just enough that the Moon clears the Earth and sits 70% of the way to the edge of the longer screen side.
+function duoView(){if(drift.on){drift.play=false;setDriftT(0);}if(TOUR.on)tourStop();leaveMoon(false);closeCard();
+  if(!state.moon)state.moon=true;state.auto=false;applyLayers();renderLayers(false);renderMoon(false);updateMoon();
+  const tall=VH>=VW,hv=Math.tan(camera.fov*D2R/2),half=Math.atan(tall?hv:hv*VW/VH),want=half*0.7,D=20,r=moonW.length(),m=moonW.clone().normalize();
+  let th=0;while(th<Math.PI/2&&Math.atan2(r*Math.sin(th),D+1+r*Math.cos(th))<want)th+=0.002;
+  const ax=new THREE.Vector3(0,1,0).cross(m).normalize(),side=tall?ax:ax.clone().cross(m).normalize();          // upright: Moon above; wide: Moon beside
+  const c=m.clone().negate().applyAxisAngle(side,th),ll=toLL(c),keep={lat:state.lat,lon:state.lon,dist:state.dist,tilt:state.tilt,heading:state.heading,look:state.look},f0=fly;
+  let best=1e9,hd=0;fly=null;for(let h=-180;h<180;h+=2){Object.assign(state,{lat:ll.lat,lon:ll.lon,dist:D,tilt:0,look:0,heading:h});updateCamera();const q=moonW.clone().applyMatrix4(camera.matrixWorldInverse);
+    const e=tall?Math.abs(q.x)+(q.y<0?1e3:0):Math.abs(q.y)+(q.x<0?1e3:0);if(e<best){best=e;hd=h;}}
+  Object.assign(state,keep);fly=f0;flyTo(ll.lat,ll.lon,D,0,hd);
+  toast(`Earth and the Moon, true size and distance · ${Math.round(r*RE).toLocaleString()} km apart now`);}
+$("duoBtn").onclick=duoView;
 let poleStep=0,poleReturn=null;
 $("poles").onclick=()=>{if(state.body==="moon")return moonPoles();poleStep=(poleStep+1)%3;if(poleStep===1){poleReturn={lat:state.lat,lon:state.lon,dist:state.dist};if(!state.grid)toggle("grid");flyTo(89.9,state.lon,2.4,0,0);toast("North Pole · 24 hour wedges");}
   else if(poleStep===2){flyTo(-89.9,state.lon,2.4,0,180);toast("South Pole · 24 hour wedges");}
@@ -1213,11 +1234,11 @@ function renderLayers(open=true){
   <div class="ctl"><label for="spd">Time speed</label><input id="spd" type="range" min="0" max="${SPEEDS.length-1}" step="1" value="${speedIdx}"><output id="spdO">×${state.speed.toLocaleString()}</output></div>
   <div class="layers"><button id="home">Home: Moon</button><button id="now">Time: now</button><button id="trueScale">True scale (1×)</button></div>
   <div class="keys"><b>Mouse</b> drag to move · right-drag or shift-drag to turn and tilt · wheel to zoom · click anything for details<br>
-  <b>Keys</b> WASD/arrows move · Q/E turn · R/F tilt · Z/X zoom · C coordinates · N full daylight · O drain · V erupt · G grid · P poles · H home (the Moon) · M Moon · T volcano tour ([ and ] step back / next) · J fun fact · Space auto-rotate<br>
+  <b>Keys</b> WASD/arrows move · Q/E turn · R/F tilt · Z/X zoom · C coordinates · N full daylight · O drain · V erupt · G grid · P poles · H home (the Moon) · B Earth and Moon together · M Moon · T volcano tour ([ and ] step back / next) · J fun fact · Space auto-rotate<br>
   <b>Controller</b> left stick move · right stick turn/tilt · RT/LT zoom · A inspect · B drain · X erupt · Y opens this menu (D-pad moves, left/right changes sliders, A presses, B backs out) · LB/RB time · D-pad up/down poles · D-pad left/right Moon<br>
   <b>Touch</b> drag to move · pinch to zoom · twist to turn · two-finger drag to tilt; keep tilting to look up at the sky and the Moon<br>
   <b>Sidebar</b> L opens Layers · Esc closes an open card first, then hides the sidebar · ‹ Controls brings it back</div>
-  <p class="keys">Elevation: AWS Terrain Tiles (Mapzen/Tilezen), real metres: land from the SRTM space-shuttle radar mission and national surveys, seafloor from ETOPO1/GEBCO (satellite altimetry and ship sonar). About 9.8 km worldwide, about 2.3 km when you zoom in, and about 108 m in the fine-detail places. NOAA ETOPO1 is the built-in fallback. Imagery: NASA Blue Marble (December 2004, 8k in Balanced and Max) & Black Marble (2016); when you zoom in on Balanced or Max, live NASA GIBS tiles (Blue Marble August 2004 and Black Marble 2016, down to ~500 m per pixel) load for just the area in view; seafloor shading from NASA shaded-relief bathymetry; Natural Earth coastlines and borders; OpenStreetMap volcano locations. Earth is drawn as the WGS-84 ellipsoid; satellites are at true distance and size, and so is the Moon unless you pick Close-up in the Moon tab.</p>${remasterLayersHTML()}`,"layers",open);remasterLayersWire();
+  <p class="keys">Elevation: AWS Terrain Tiles (Mapzen/Tilezen), real metres: land from the SRTM space-shuttle radar mission and national surveys, seafloor from ETOPO1/GEBCO (satellite altimetry and ship sonar). About 9.8 km worldwide, about 2.3 km when you zoom in, and about 108 m in the fine-detail places. Zoomed in on Balanced or Max, live ground comes from AWS and, in the US, USGS 3DEP; with the oceans drained, live sea floor comes from the Global Multi-Resolution Topography Synthesis (GMRT), Lamont-Doherty Earth Observatory, CC BY 4.0, Ryan et al. 2009. NOAA ETOPO1 is the built-in fallback. Imagery: NASA Blue Marble (December 2004, 8k in Balanced and Max) & Black Marble (2016); when you zoom in on Balanced or Max, live NASA GIBS tiles (Blue Marble August 2004 and Black Marble 2016, down to ~500 m per pixel) load for just the area in view; seafloor shading from NASA shaded-relief bathymetry; Natural Earth coastlines and borders; OpenStreetMap volcano locations. Earth is drawn as the WGS-84 ellipsoid; satellites are at true distance and size, and so is the Moon unless you pick Close-up in the Moon tab.</p>${remasterLayersHTML()}`,"layers",open);remasterLayersWire();
   $("ly-body").querySelectorAll("[data-k]").forEach(btn=>btn.onclick=()=>toggle(btn.dataset.k));
   $("ly-body").querySelectorAll("[data-q]").forEach(btn=>btn.onclick=()=>setQuality(btn.dataset.q));
   $("ly-body").querySelectorAll("[data-hot]").forEach(btn=>btn.onclick=()=>{const h=TERRAIN.hot[+btn.dataset.hot];leaveMoon(false);
@@ -1438,26 +1459,29 @@ async function updateDetail(now){
     else{const[hl,hw]=viewHalf(0.8,1.2,20),D=TER.d[0],need=vrect(lat,lon,hl*0.7,hw*0.7);
       if(!holds(D,need)||(D.dLat>hl*2*2.6&&D.dLat>3)){TER.busy=true;TER.status="loading detail…";const ppd=TERRAIN.r.ppd,r=vrect(lat,lon,hl,hw);
         const y0=Math.max(0,Math.floor((90-r.n)*ppd)),y1=Math.min(180*ppd,Math.ceil((90-r.s)*ppd)),x0=Math.floor((r.w+180)*ppd),x1=Math.ceil((r.e+180)*ppd);
-        setDetail(0,await buildRegional(x0,y0,x1-x0,y1-y0));}}
+        
+        if(now>(TER.noR||0))try{setDetail(0,await buildRegional(x0,y0,x1-x0,y1-y0));}catch(e){setDetail(0,null);TER.noR=now+60000;console.warn("regional terrain files not beside the app",e.message);}}}
     // fine-detail (~108 m) places
     let want=-1,need=null;
-    if(eye<450&&TERRAIN.hot){const[hl,hw]=viewHalf(0.9,0.12,1.0),v=vrect(lat,lon,hl*0.7,hw*0.7);
-      let best=1e9;TERRAIN.hot.forEach((h,i)=>{const c=clip(v,h);if(!c)return;const d=Math.hypot(lat-(h.s+h.n)/2,lon-(h.w+h.e)/2);if(d<best){best=d;want=i;need=c;}});
+    if(eye<450&&TERRAIN.hot&&now>(TER.noH||0)){const[hl,hw]=viewHalf(0.9,0.12,1.0),v=vrect(lat,lon,hl*0.7,hw*0.7);
+      let best=1e9;const sonar=state.sea<-100&&eye<200&&liveOK()&&!LIVE.fails.gm;   // drained and close: live ship sonar is sharper than the saved GEBCO places
+      const close=eye<25&&liveOK()&&!LIVE.fails.aws;   // very close: live ground is sharper than the saved 108 m places
+      TERRAIN.hot.forEach((h,i)=>{if(sonar&&/gebco/.test(h.file)||close&&/terrain\/h\//.test(h.file))return;const c=clip(v,h);if(!c)return;const d=Math.hypot(lat-(h.s+h.n)/2,lon-(h.w+h.e)/2);if(d<best){best=d;want=i;need=c;}});
       if(want>=0){const D=TER.d[1],h=TERRAIN.hot[want],ppd=hotPpd(h);
         const cap=1100/ppd,hl2=Math.min(hl,cap),hw2=Math.min(hw,cap);need=clip(vrect(lat,lon,hl2*0.7,hw2*0.7),h)||need;   // fine places (coastal LiDAR) load at most ~2,200 px across
         if(!(D&&D.hot===want&&holds(D,need))){const r=clip(vrect(lat,lon,hl2,hw2),h);
           if(r){TER.busy=true;TER.status="loading fine detail…";
             const x0=Math.max(0,Math.floor((r.w-h.w)*ppd)),y0=Math.max(0,Math.floor((h.n-r.n)*ppd));
             const W=Math.min(h.px[0]-x0,Math.ceil((r.e-h.w)*ppd)-x0),H=Math.min(h.px[1]-y0,Math.ceil((h.n-r.s)*ppd)-y0);
-            setDetail(1,await buildHot(want,x0,y0,W,H));}}}}
+            try{setDetail(1,await buildHot(want,x0,y0,W,H));}catch(e){want=-1;TER.noH=now+60000;console.warn("fine-detail file not beside the app",e.message);}}}}}
     if(want<0){const D=TER.d[1];
       if(eye<450&&liveOK()&&state.body==="earth"){const[hl,hw]=viewHalf(0.9,0.03,1.0),need=vrect(lat,lon,hl*0.7,hw*0.7);
-        if(!(D&&D.kind==="live"&&holds(D,need)&&D.dLat<=hl*2*2.6)){const r=vrect(lat,lon,hl,hw);
-          if(r.w>-180&&r.e<180){TER.busy=true;TER.status="loading live terrain…";try{setDetail(1,await buildLive(r));}catch(e){console.warn("live terrain",e.message);if(D&&D.kind!=="live")setDetail(1,null);}}}}
+        const dry=state.sea<-100;if(!(D&&D.kind==="live"&&D.dry===dry&&holds(D,need)&&D.dLat<=hl*2*2.6)){const r=vrect(lat,lon,hl,hw);
+          if(r.w>-180&&r.e<180){TER.busy=true;TER.status="loading live terrain…";try{const N=await buildLive(r,dry);N.dry=dry;setDetail(1,N);}catch(e){console.warn("live terrain",e.message);if(D&&D.kind!=="live")setDetail(1,null);}}}}
       else if(D)setDetail(1,null);}
   }catch(err){console.warn("terrain detail",err);TER.last=now+10000;}   // missing files or no connection: wait before trying again
   TER.busy=false;
-  TER.status=TER.d[1]?(TER.d[1].kind==="live"?`${TER.d[1].mpp} m · live`:`${Math.round(111320/hotPpd(TERRAIN.hot[TER.d[1].hot]))} m · ${TERRAIN.hot[TER.d[1].hot].name}`):TER.d[0]?`${(111.32/TERRAIN.r.ppd).toFixed(1)} km regional`:(TER.base==="aws"?`${(40075/TERRAIN.base.w).toFixed(1)} km`:"18 km (ETOPO1)");}
+  TER.status=TER.d[1]?(TER.d[1].kind==="live"?`${TER.d[1].mpp} m · ${TER.d[1].src.split(" (")[0]} (live)`:`${Math.round(111320/hotPpd(TERRAIN.hot[TER.d[1].hot]))} m · ${TERRAIN.hot[TER.d[1].hot].name}`):TER.d[0]?`${(111.32/TERRAIN.r.ppd).toFixed(1)} km · AWS/SRTM`:(TER.base==="aws"?`${(40075/TERRAIN.base.w).toFixed(1)} km · AWS/SRTM`:"18 km (ETOPO1)");}
 function terrainAt(lat,lon){const i1=detailH(TER.d[1],lat,lon)!==null,i0=detailH(TER.d[0],lat,lon)!==null;
   if(i1){if(TER.d[1].kind==="live")return{cell:`≈${TER.d[1].mpp} m (live: ${TER.d[1].src})`,lvl:2};const h=TERRAIN.hot[TER.d[1].hot];return{cell:`≈${Math.round(111320/hotPpd(h))} m (fine-detail area: ${h.name}${h.src?", "+h.src:""})`,lvl:2};}
   if(i0)return{cell:`≈${(111.32/TERRAIN.r.ppd).toFixed(1)} km N–S × ${(111.32/TERRAIN.r.ppd*Math.max(Math.cos(lat*D2R),0.01)).toFixed(1)} km E–W (regional detail)`,lvl:1};
@@ -2680,9 +2704,9 @@ async function readTiff(buf){const v=new DataView(buf),le=v.getUint16(0)===0x494
         else if(bps===32)val=fmt===2?bv.getInt32(o,le):bv.getUint32(o,le);else val=b[o];
         if(pred===2&&bps!==8){acc=c?acc+val:val;if(bps===16)acc=fmt===2?((acc<<16)>>16):acc&0xffff;val=acc;}
         if(X<W)out[Y*W+X]=val;}}}
-  return{W,H,data:out,nodata:T[42113]!=null?parseFloat(T[42113]):null};}
+  return{W,H,data:out,nodata:T[42113]!=null?parseFloat(T[42113]):null,scale:T[33550],tie:T[33922]};}
 const inUS=(lat,lon)=>(lat>24.3&&lat<49.5&&lon>-125.2&&lon<-66.8)||(lat>51&&lat<71.6&&lon>-170&&lon<-129.9)||(lat>18.8&&lat<22.4&&lon>-160.6&&lon<-154.7)||(lat>17.8&&lat<18.6&&lon>-67.4&&lon<-65.2);
-const LIVE={fails:{aws:0,dep:0,ot:0}};
+const LIVE={fails:{aws:0,dep:0,ot:0,gm:0}};
 // AWS terrain tiles (Terrarium PNG, Web Mercator) resampled onto a lat/lon grid
 async function awsGrid(r,W,H){const dLon=r.e-r.w;let z=Math.max(0,Math.min(14,Math.ceil(Math.log2(360/(256*dLon/W)))));
   const tx=lon=>(lon+180)/360*2**z,ty=lat=>{const s=Math.sin(lat*D2R);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*2**z;};
@@ -2708,7 +2732,14 @@ async function otGrid(r,W,H){const key=getKey("opentopo");if(!key)return null;co
   const out=new Float32Array(W*H);for(let j=0;j<H;j++){const sy=Math.min(t.H-1,Math.floor((j+0.5)/H*t.H));for(let i=0;i<W;i++){const sx=Math.min(t.W-1,Math.floor((i+0.5)/W*t.W));out[j*W+i]=t.data[sy*t.W+sx];}}
   const g={data:out,nodata:t.nodata,src:us?"OpenTopography · USGS 3DEP 10 m (LiDAR-based where flown)":"OpenTopography · Copernicus GLO-30 (30 m)"};OT.cache.set(ck,g);while(OT.cache.size>6)OT.cache.delete(OT.cache.keys().next().value);return g;}
 const nearVolcano=(lat,lon)=>NOTABLE.some(v=>Math.abs(v[1]-lat)<0.15&&Math.abs(v[2]-lon)<0.15/Math.max(.2,Math.cos(lat*D2R)))||TOUR_STOPS.some(v=>Math.abs(v.lat-lat)<0.15&&Math.abs(v.lon-lon)<0.15);
-async function buildLive(r){const cl=Math.max(0.2,Math.cos((r.s+r.n)/2*D2R)),dLat=r.n-r.s,dLon=r.e-r.w,N=Math.min(1024,Q().patch*4);
+// GMRT: Lamont-Doherty's sea floor synthesis (CC BY 4.0). "topo" = ship multibeam sonar, with GEBCO filling the gaps; "topo-mask" = only what ships measured.
+async function gmrtTiff(r,layer,m){const res=await fetch(`https://www.gmrt.org/services/GridServer?west=${r.w}&east=${r.e}&south=${r.s}&north=${r.n}&layer=${layer}&format=geotiff&mresolution=${Math.max(100,Math.round(m))}`);
+  if(!res.ok)throw new Error("GMRT "+res.status);const t=await readTiff(await res.arrayBuffer());if(!t.scale||!t.tie)throw new Error("GMRT grid has no position");return t;}
+const gmrtCell=(t,lat,lon)=>{const x=Math.floor((lon-t.tie[3])/t.scale[0]),y=Math.floor((t.tie[4]-lat)/t.scale[1]);return x<0||y<0||x>=t.W||y>=t.H?NaN:t.data[y*t.W+x];};
+async function gmrtGrid(r,W,H){const step=(r.n-r.s)*111320/Math.min(384,H),t=await gmrtTiff(r,"topo",step),out=new Float32Array(W*H);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++)out[j*W+i]=gmrtCell(t,r.n-(j+0.5)/H*(r.n-r.s),r.w+(i+0.5)/W*(r.e-r.w));
+  return{data:out,src:`GMRT ship sonar + GEBCO (≈${Math.round(t.scale[1]*111320)} m cells)`};}
+async function buildLive(r,dry){const cl=Math.max(0.2,Math.cos((r.s+r.n)/2*D2R)),dLat=r.n-r.s,dLon=r.e-r.w,N=Math.min(1024,Q().patch*4);
   const ppd=N/Math.max(dLat,dLon*cl);let H=Math.max(32,Math.round(dLat*ppd)),W=Math.max(32,Math.round(dLon*ppd*cl));W=Math.min(W,1024);H=Math.min(H,1024);
   let base=null,srcs=[];try{base=await awsGrid(r,W,H);srcs.push(base.src);LIVE.fails.aws=0;}catch(e){LIVE.fails.aws++;console.warn("live terrain (AWS)",e.message);}
   const data=base?base.data:new Float32Array(W*H).fill(NaN);
@@ -2717,8 +2748,10 @@ async function buildLive(r){const cl=Math.max(0.2,Math.cos((r.s+r.n)/2*D2R)),dLa
   if(state.otLidar&&getKey("opentopo")&&KEYSTAT.opentopo!=="bad"&&eye<60&&dLat<0.35&&nearVolcano(mid[0],mid[1])){
     try{const g=await otGrid(r,W,H);if(g)over(g);LIVE.fails.ot=0;}catch(e){LIVE.fails.ot++;console.warn("live terrain (OpenTopography)",e.message);}}
   else if(inUS(mid[0],mid[1])&&LIVE.fails.dep<4){try{const t=await depGrid(r,W,H);over(t,`USGS 3DEP (≈${Math.max(1,Math.round(dLat*111320/H))} m per cell, LiDAR where flown)`);LIVE.fails.dep=0;}catch(e){LIVE.fails.dep++;console.warn("live terrain (3DEP)",e.message);}}
+  if(dry&&LIVE.fails.gm<4){let wet=0;for(let i=0;i<W*H;i+=7)if(!(data[i]>=0))wet++;
+    if(wet*7>W*H*0.05)try{const g=await gmrtGrid(r,W,H);for(let i=0;i<W*H;i++)if(data[i]>=0||g.data[i]>=0)g.data[i]=NaN;over(g);LIVE.fails.gm=0;}catch(e){LIVE.fails.gm++;console.warn("live sea floor (GMRT)",e.message);}}
   let good=0;for(let i=0;i<W*H;i++)if(Number.isFinite(data[i]))good++;if(good<W*H*0.5)throw new Error("no live terrain here");
-  for(let i=0;i<W*H;i++)if(!Number.isFinite(data[i]))data[i]=detailH(TER.d[0],r.n-(Math.floor(i/W)+0.5)/H*dLat,r.w+(i%W+0.5)/W*dLon)??0;
+  for(let i=0;i<W*H;i++)if(!Number.isFinite(data[i]))data[i]=detailH(TER.d[0],r.n-(Math.floor(i/W)+0.5)/H*dLat,r.w+(i%W+0.5)/W*dLon)??baseHeight(r.n-(Math.floor(i/W)+0.5)/H*dLat,r.w+(i%W+0.5)/W*dLon);
   const [c,g]=mkCanvas(W,H),im=g.createImageData(W,H),p=im.data;
   for(let i=0;i<W*H;i++){const v=Math.max(0,Math.min(65535.99,data[i]+TERRAIN.offset)),iv=Math.floor(v);p[i*4]=iv>>8;p[i*4+1]=iv&255;p[i*4+2]=Math.min(255,Math.round((v-iv)*256));p[i*4+3]=255;
     data[i]=iv-TERRAIN.offset+p[i*4+2]/256;}
