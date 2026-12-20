@@ -1244,7 +1244,7 @@ function renderLayers(open=true){
   $("ly-body").querySelectorAll("[data-q]").forEach(btn=>btn.onclick=()=>setQuality(btn.dataset.q));
   $("ly-body").querySelectorAll("[data-hot]").forEach(btn=>btn.onclick=()=>{const h=TERRAIN.hot[+btn.dataset.hot];leaveMoon(false);
     flyTo((h.s+h.n)/2,(h.w+h.e)/2,0.014,45,0);toast(`Flying to ${h.name} · fine detail loads as you arrive`);if(!wide())closeSide();});
-  $("exag").oninput=e=>{state.exag=+e.target.value;$("exagO").textContent=state.exag+"× vertical";};
+  $("exag").oninput=e=>{VEXAG=null;state.exag=+e.target.value;$("exagO").textContent=state.exag+"× vertical";};
   $("sea").oninput=e=>{state.seaTarget=+e.target.value;$("seaO").textContent=(+e.target.value).toLocaleString()+" m";draining=state.seaTarget<-50;
     $("m-drain").setAttribute("aria-pressed",draining);if(window.onSeaChange)onSeaChange();};
   $("spd").oninput=e=>{speedIdx=+e.target.value;state.speed=SPEEDS[speedIdx];$("spdO").textContent="×"+state.speed.toLocaleString();};
@@ -1252,7 +1252,7 @@ function renderLayers(open=true){
   $("lkView").onclick=()=>{$("lkIn").value=`${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;$("lkIn").focus();};
   $("lkClear").onclick=()=>{pinLL=null;$("lkClear").hidden=true;toast("Pin removed");};
   $("home").onclick=goHome;$("now").onclick=()=>{state.simT=Date.now();speedIdx=0;state.speed=1;renderLayers();toast("Time reset to now");};
-  $("trueScale").onclick=()=>{state.exag=1;renderLayers();toast("True vertical scale: Everest is 0.14% of Earth's radius");};}
+  $("trueScale").onclick=()=>{VEXAG=null;state.exag=1;renderLayers();toast("True vertical scale: Everest is 0.14% of Earth's radius");};}
 $("homeBtn").onclick=goHome;$("autoBtn").onclick=()=>toggle("auto");
 $("dayBtn").onclick=()=>{toggle("sunMode");toast(state.sunMode?"Real sunlight: day and night follow the clock":"Full daylight: the whole Earth is lit");};
 let toastT=0;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200);}
@@ -2120,8 +2120,8 @@ function buildSearch(){const S=[];const add=(name,kind,go,extra="")=>S.push({nam
   OCEANS.forEach(o=>add(o[0],"Ocean",()=>{leaveMoon(false);flyTo(o[1],o[2],1.8);topicHint="oceans";selTarget=null;showInfo(o[0],"Ocean",[["Area",o[3]],["Mean depth",o[4]],["Deepest",o[5]]],o[6]);}));
   FEATS.forEach(f=>add(f[0],"Feature",()=>{leaveMoon(false);flyTo(f[1],f[2],Math.min(state.dist,.5));selTarget={ll:{lat:f[1],lon:f[2]}};showPoint(f[1],f[2],f[0],f[3]);}));
   const seen=new Set();
-  NOTABLE.forEach((v,j)=>{seen.add(norm(v[0]));add(v[0],"Volcano · "+v[5],()=>{leaveMoon(false);flyTo(v[1],v[2],0.03,35,0);showVolcano(VN+j);},v[5]);});
-  if(GVP.rows)GVP.rows.forEach(r=>{if(seen.has(norm(r[1])))return;add(r[1],`Volcano · ${r[2]}`,()=>{leaveMoon(false);flyTo(r[3],r[4],0.03,35,0);showGvp(r);},r[2]+" "+r[6]);});
+  NOTABLE.forEach((v,j)=>{seen.add(norm(v[0]));add(v[0],"Volcano · "+v[5],()=>{leaveMoon(false);volcFly(v[1],v[2]);showVolcano(VN+j);},v[5]);});
+  if(GVP.rows)GVP.rows.forEach(r=>{if(seen.has(norm(r[1])))return;add(r[1],`Volcano · ${r[2]}`,()=>{leaveMoon(false);volcFly(r[3],r[4]);showGvp(r);},r[2]+" "+r[6]);});
   MOON_FEATS.forEach(f=>add(f[0],f[1]+" · Moon",()=>showMoonFeature(f)));
   APOLLO.forEach(a=>add(a[0],"Apollo · "+a[4],()=>showApollo(a),a[4]+" "+a[5]));
   if(REEF.rows)REEF.rows.forEach(r=>add(r[0],"Coral reef station",()=>{leaveMoon(false);if(!state.reefs)setOceanLayer("reefs");flyTo(r[1],r[2],0.25,20,0);showReef(r);},"reef coral"+(/GBR/.test(r[0])?" great barrier reef":"")));
@@ -2202,7 +2202,7 @@ function wireSearch(){const inp=$("srchIn");if(!inp)return;
   drawAI();}
 
 /* ---------- volcano data: Smithsonian GVP (saved Dec 2026) + live USGS alert levels ---------- */
-// gvp.json rows: [vn,name,country,lat,lon,elev_m,type,last_start[y,m,d],last_end[y,m,d],ongoing,last_VEI,avg_gap_years,n_since_1500,n_total]
+// gvp.json rows: [vn,name,country,lat,lon,elev_m,type,last_start[y,m,d],last_end[y,m,d],ongoing,last_VEI,avg_gap_years (our own average, never shown),n_since_1500,n_total]
 const GVP={rows:null,byVn:new Map(),loading:null,date:""};
 function loadGvp(){if(!GVP.loading)GVP.loading=fetch(asset("volcano/gvp.json")).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
     GVP.rows=d.rows;GVP.date=d.downloaded||"";d.rows.forEach(r=>GVP.byVn.set(r[0],r));SIDX=null;}).catch(e=>console.warn("GVP data not loaded",e));return GVP.loading;}
@@ -2221,18 +2221,29 @@ function alertPill(u){const c=(u.color_code||"").toLowerCase(),lvl=(u.alert_leve
   return `<span class="alert ${cls}">${esc(u.alert_level||"Unassigned")} · ${esc(u.color_code||"—")}</span>`;}
 function statusRows(r){const rows=[];
   if(r){rows.push(["Last eruption",r[9]?`${fmtGvpDate(r[7])} and still going`:(r[8]&&r[8][0]!=null&&(r[8][0]!==r[7][0]||r[8][1]!==r[7][1])?`${fmtGvpDate(r[7])} to ${fmtGvpDate(r[8])}`:fmtGvpDate(r[7]))]);
-    rows.push(["Average time between eruptions",r[11]?`About every ${r[11]<2?r[11].toFixed(1):Math.round(r[11])} years (estimate)`:"Too few dated eruptions since 1500 to estimate"]);}
+  }
   else rows.push(["Last eruption","More than 12,000 years ago (not on the Smithsonian's list of volcanoes active since the last Ice Age)"]);
   return rows;}
+// When it could erupt next: only what an observatory or the scientists who forecast it have published, with the page and its date. No entry = "not known".
+const NEXT={
+ 332010:["Erupting in episodes since December 2024. The USGS posts a forecast window for the next lava fountains and changes it as the ground swells, so check its latest update.","USGS Hawaiian Volcano Observatory, volcano updates","https://www.usgs.gov/volcanoes/kilauea/volcano-updates","read 20 Dec 2026"],
+ 332020:["No date is forecast. Over the past 3,000 years it has sent out lava flows every 6 years on average, but the gap before 2022 was 38 years.","USGS, Mauna Loa frequently asked questions","https://www.usgs.gov/volcanoes/mauna-loa/frequently-asked-questions-about-mauna-loa-volcano","read 20 Dec 2026"],
+ 321050:["The USGS calls it the Cascade volcano most likely to erupt again in our lifetimes, and says the timing can't be forecast decades ahead.","USGS, Future Eruptions at Mount St. Helens","https://www.usgs.gov/volcanoes/mount-st.-helens/science/future-eruptions-mount-st-helens","3 Nov 2023"],
+ 322010:["About a 1 in 15 to 1 in 30 chance that lava-dome eruptions start near Crater Rock within 30 years, counted from 1997.","USGS Open-File Report 97-89","https://pubs.usgs.gov/of/1997/0089/pdf/of1997-0089.pdf","1997"],
+ 323010:["On average at least one eruption every 600 to 800 years over the last 10,000 years, but not on a regular timescale.","USGS, Hazards Summary for Mount Shasta","https://www.usgs.gov/volcanoes/mount-shasta/science/hazards-summary-mount-shasta","13 Nov 2023"],
+ 331021:["At the end of 2025 its forecasters expected an eruption before the end of 2026. In March and May 2026 they said it was not imminent, and in autumn 2026 that the swelling had picked up again.","Chadwick, Oregon State University, Axial Seamount forecast blog","https://axial.ceoas.oregonstate.edu/axial_blog.html","posts to 5 Dec 2026"],
+ yellowstone:["About a 0.001% chance of any eruption in a year, and the USGS says even that is probably too high for the near future.","USGS Yellowstone Volcano Observatory","https://www.usgs.gov/observatories/yvo/news/so-when-will-next-eruption-yellowstone-happen","4 Nov 2024"]};
+function nextHTML(r,name){const f=r&&NEXT[r[0]]||(/^yellowstone/i.test(name||"")?NEXT.yellowstone:null);
+  return `<dl><dt>When it could erupt next</dt><dd>${f?`${esc(f[0])} <small class="src"><a href="${esc(f[2])}" target="_blank" rel="noopener">${esc(f[1])}</a>, ${esc(f[3])}</small>`:"Not known. This app has no published forecast for it."}</dd></dl><p class="src">Nobody can predict an eruption to the exact date.</p>`;}
 function gvpRowsHTML(lat,lon,name){const id="gx"+Math.random().toString(36).slice(2,8);
   const fill=()=>{const box=$(id);if(!box)return;const r=gvpNear(lat,lon,name);if(!r&&!GVP.rows){box.innerHTML="";return;}
     const us=r?r[2]==="United States":/yellowstone/i.test(name||"");
-    let h=dl(statusRows(r));
+    let h=dl(statusRows(r))+nextHTML(r,name);
     if(us){const u=usgsFor(r&&r[0],r?r[1]:name);
       h+=`<dl><dt>USGS alert level (live)</dt><dd>${u?alertPill(u)+` <small class="src">since ${esc(u.sent_utc||"")} UTC</small>`:USGS.failed?"Couldn't load the live USGS alert right now":"Loading…"}</dd></dl>`;}
     else if(r)h+=`<dl><dt>Status (Smithsonian GVP)</dt><dd>${r[9]?'<span class="alert orange">Erupting</span>':"Not erupting now"} <small class="src">The USGS only rates US volcanoes</small></dd></dl>`;
-    h+=`<p class="src">Eruption history: Smithsonian Global Volcanism Program${GVP.date?` (saved ${esc(GVP.date)})`:""}${us?" · Alert: USGS Volcano Hazards Program":""}. "Average time" is a rough guide, not a forecast.</p>`;
-    box.innerHTML=h;};
+    h+=`<p class="src">Eruption history: Smithsonian Global Volcanism Program${GVP.date?` (saved ${esc(GVP.date)})`:""}${us?" · Alert: USGS Volcano Hazards Program":""}.${activeAt(lat,lon)?" The smoke, lava and rocks shown here are a simulation.":""}</p><div class="layers"><button type="button" data-fit="1">See the whole volcano</button></div>`;
+    box.innerHTML=h;box.querySelector("[data-fit]").onclick=()=>volcFly(lat,lon);};
   Promise.all([loadGvp(),loadUsgs()]).then(fill);setTimeout(fill,0);
   return `<div id="${id}"><p class="src">Loading eruption history…</p></div>`;}
 function showGvp(r){topicHint="volcanoes";selTarget={ll:{lat:r[3],lon:r[4]}};cardExtra=()=>gvpRowsHTML(r[3],r[4],r[1]);
@@ -2244,7 +2255,7 @@ const TOUR_STOPS=[
  {name:"Kīlauea",vn:332010,lat:19.406,lon:-155.283,fx:"erupt",hd:200,note:"One of the most active volcanoes on Earth. Its summit crater, Halemaʻumaʻu, has had dozens of lava-fountain episodes since December 2024. In Hawaiian tradition it is the home of Pele."},
  {name:"Mauna Loa",vn:332020,lat:19.475,lon:-155.608,fx:"steam",hd:120,note:"The biggest active volcano on Earth, about 75,000 cubic km of rock. It erupted in November and December 2022 after 38 quiet years."},
  {name:"Mount St. Helens",vn:321050,lat:46.2,lon:-122.18,fx:"steam",hd:180,note:"On 18 May 1980 its north side slid away in the largest landslide ever recorded, and a sideways blast flattened about 600 square km of forest. A lava dome grew in the crater from 2004 to 2008."},
- {name:"Yellowstone",vn:null,lat:44.43,lon:-110.67,fx:"steam",hd:0,note:"A supervolcano. Its last huge eruption was 631,000 years ago and its last lava flow about 70,000 years ago. Its heat now powers about 10,000 hot springs and geysers, about half of all the world's geysers."},
+ {name:"Yellowstone",vn:null,lat:44.43,lon:-110.67,km:42,fx:"steam",hd:0,note:"A supervolcano. Its last huge eruption was 631,000 years ago and its last lava flow about 70,000 years ago. Its heat now powers about 10,000 hot springs and geysers, about half of all the world's geysers."},
  {name:"Popocatépetl",vn:341090,lat:19.023,lon:-98.622,fx:"erupt",hd:250,note:"Its name means Smoking Mountain in Nahuatl. It stands 70 km from Mexico City and has erupted on and off since 2005."},
  {name:"Fuego",vn:342090,lat:14.473,lon:-90.88,fx:"erupt",hd:90,note:"One of Central America's most active volcanoes, with small explosions many times an hour. A pyroclastic flow in June 2018 killed at least 215 people."},
  {name:"Cotopaxi",vn:352050,lat:-0.677,lon:-78.436,fx:"steam",hd:0,note:"One of the world's highest active volcanoes, 5,911 m, capped with glaciers. When it erupts, melting ice can make deadly mudflows called lahars."},
@@ -2266,6 +2277,22 @@ const TOUR_STOPS=[
  {name:"Sakurajima",vn:282080,lat:31.593,lon:130.657,fx:"erupt",hd:0,note:"One of Japan's most active volcanoes. Ash often falls on Kagoshima, a city of about 600,000 people just across the bay."},
  {name:"Mount Fuji",vn:283030,lat:35.361,lon:138.728,fx:"none",hd:0,note:"Japan's highest mountain, 3,776 m. It last erupted in 1707, the Hōei eruption, which dropped ash on Edo, today's Tokyo."},
  {name:"Klyuchevskoy",vn:300260,lat:56.056,lon:160.642,fx:"erupt",hd:0,note:"The highest active volcano in Asia, about 4,750 m, in Russia's Kamchatka, and one of the most active."}];
+// How far out the mountain reaches, in km, read off the loaded ground heights: along 16 directions, where the slope over the next 4 km
+// falls under 2.3 degrees (or a third of the average slope so far), or the ground climbs again. Islands end at the sea. Only aims the camera, never shown as a fact.
+function footKm(lat,lon){const own=TOUR_STOPS.find(t=>t.km&&earthKm(t.lat,t.lon,lat,lon)<20);if(own)return own.km;   // a caldera has no cone to measure
+  const H=(a,b)=>Math.max(heightAt(a,b),state.seaTarget),cl=Math.max(.15,Math.cos(lat*D2R)),out=[];
+  for(let k=0;k<16;k++){const an=k*Math.PI/8,h=[];let top=-1e9,at=0;
+    for(let r=0;r<=64;r++){h.push(H(lat+Math.cos(an)*r/111.32,lon+Math.sin(an)*r/111.32/cl));if(r<=4&&h[r]>top){top=h[r];at=r;}}
+    let r=at+1;for(;r<=60;r++){const next=(h[r]-h[r+4])/4000,mean=(top-h[r])/((r-at)*1000);if(next<=0||next<Math.min(0.04,mean*0.35))break;}out.push(r);}
+  out.sort((a,b)=>a-b);return Math.max(4,Math.min(60,out[11]));}
+function fitDist(km,tilt){const v=Math.tan(camera.fov*D2R/2),t=Math.min(v,v*VW/VH);return km*(1.15/t+Math.sin(tilt*D2R))/RE;}   // Earth radii, so the foot fits the narrower screen side
+let VFIT=null,VEXAG=null;   // VEXAG: the relief setting to put back after a volcano close-up
+function volcFly(lat,lon,hd=0,tilt=35){const km=footKm(lat,lon);leaveMoon(false);
+  if(!TOUR.on&&state.exag>2){VEXAG=VEXAG??state.exag;state.exag=2;renderLayers(false);toast("Relief eased to 2× so the mountain keeps its shape");}
+  flyTo(lat,lon,fitDist(km,tilt),tilt,hd);VFIT={lat,lon,hd,tilt,km,t:performance.now(),at:0};}
+function volcFitStep(now){const f=VFIT;if(!f||fly)return;if(!f.at)f.at=now;if(lastInput>f.t){VFIT=null;return;}
+  if(!(TER.d[0]&&!TER.busy)&&now-f.at<4000)return;VFIT=null;const km=footKm(f.lat,f.lon);   // sharper ground has arrived: measure again and correct once
+  if(km/f.km>1.2||km/f.km<0.83)flyTo(f.lat,f.lon,fitDist(km,f.tilt),f.tilt,f.hd);}
 const TOUR={on:false,i:0,playing:true,t:0,phase:0,saved:null,seaSaved:null};
 function tourCardHTML(){const s=TOUR_STOPS[TOUR.i],r=s.vn?GVP.byVn.get(s.vn):null,us=r?r[2]==="United States":s.name==="Yellowstone";
   const nt=NOTABLE.find(v=>norm(v[0])===norm(s.name));
@@ -2277,9 +2304,9 @@ function tourCardHTML(){const s=TOUR_STOPS[TOUR.i],r=s.vn?GVP.byVn.get(s.vn):nul
   else if(r)alert=`<dt>Status (Smithsonian GVP)</dt><dd>${r[9]?'<span class="alert orange">Erupting</span>':"Not erupting now"} <small class="src">(the USGS only rates US volcanoes)</small></dd>`;
   return `<header><div><div class="step">Volcano tour · stop ${TOUR.i+1} of ${TOUR_STOPS.length}</div><h2>${esc(s.name)}<small>${esc(kind)}</small></h2></div>
    <button class="ov-x" id="tc-x" aria-label="End the tour">✕</button></header><div class="ov-body">
-   <dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v).replace("(estimate)",'<span class="est">(estimate)</span>')}</dd>`).join("")}${alert}${elev!=null?`<dt>Summit</dt><dd>${elev<0?fmtM(-elev)+" below sea level":fmtM(elev)}</dd>`:""}</dl>
+   <dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}${alert}${elev!=null?`<dt>Summit</dt><dd>${elev<0?fmtM(-elev)+" below sea level":fmtM(elev)}</dd>`:""}</dl>${nextHTML(r,s.name)}
    <p>${esc(s.note)}</p>
-   <p class="src">Sources: Smithsonian Global Volcanism Program${GVP.date?` (saved ${esc(GVP.date)})`:""}${us?"; USGS Volcano Hazards Program (live)":""}. Average time between eruptions is a rough estimate from past eruptions, not a forecast. Effects are a simulation.</p>
+   <p class="src">Sources: Smithsonian Global Volcanism Program${GVP.date?` (saved ${esc(GVP.date)})`:""}${us?"; USGS Volcano Hazards Program (live)":""}. Effects are a simulation.</p>
    <div class="tbar"><button type="button" id="tc-back" aria-label="Back one stop">⏮</button><button type="button" id="tc-play" aria-label="${TOUR.playing?"Pause":"Play"}">${TOUR.playing?"⏸":"▶"}</button><button type="button" id="tc-next" aria-label="Next stop">⏭</button><button type="button" id="tc-end" aria-label="End the tour">■</button></div></div>`;}
 function drawTourCard(){const c=$("tourcard");c.innerHTML=tourCardHTML();c.hidden=false;
   $("tc-x").onclick=$("tc-end").onclick=tourStop;$("tc-back").onclick=()=>tourStep(-1);$("tc-next").onclick=()=>tourStep(1);
@@ -2288,16 +2315,16 @@ function tourGo(i){const n=TOUR_STOPS.length;TOUR.i=((i%n)+n)%n;TOUR.t=0;TOUR.ph
   // sea: lower it only for the undersea stop, then put it back
   if(s.sea!=null){if(TOUR.seaSaved==null)TOUR.seaSaved=state.seaTarget;state.seaTarget=s.sea;}
   else if(TOUR.seaSaved!=null){state.seaTarget=TOUR.seaSaved;TOUR.seaSaved=null;}
-  fly=null;flyTo(s.lat,s.lon,0.0045,55,s.hd||0);buildFX(s.lat,s.lon,s.fx);drawTourCard();
+  fly=null;volcFly(s.lat,s.lon,s.hd||0,50);buildFX(s.lat,s.lon,s.fx);drawTourCard();
   Promise.all([loadGvp(),loadUsgs()]).then(()=>{if(TOUR.on&&TOUR_STOPS[TOUR.i]===s)drawTourCard();});}
 function tourStart(i=0){closeCard();dykHide();
-  if(!TOUR.on){TOUR.saved={exag:state.exag,auto:state.auto,volc:state.volc,sunMode:state.sunMode};TOUR.on=true;TOUR.playing=true;
+  if(!TOUR.on){TOUR.saved={exag:VEXAG??state.exag,auto:state.auto,volc:state.volc,sunMode:state.sunMode};TOUR.on=true;TOUR.playing=true;VEXAG=null;
     if(state.body==="moon")leaveMoon(false);if(drift.on){drift.play=false;setDriftT(0);}if(polar.mode&&window.polarSetMode)polarSetMode(null);
     state.auto=false;state.exag=2;state.sunMode=false;if(!state.volc)state.volc=true;applyLayers();   // full daylight, so the mountain and its smoke show even on the night side
     renderLayers(false);$("tourBtn").setAttribute("aria-pressed","true");
     if(!wide())closeSide();toast("Volcano tour: ⏸ pauses, ⏭ next, ⏮ back, ■ ends it");}
   tourGo(i);}
-function tourStop(){if(!TOUR.on)return;TOUR.on=false;disposeFX();$("tourcard").hidden=true;$("tourBtn").setAttribute("aria-pressed","false");
+function tourStop(){if(!TOUR.on)return;TOUR.on=false;VFIT=null;disposeFX();$("tourcard").hidden=true;$("tourBtn").setAttribute("aria-pressed","false");
   if(TOUR.seaSaved!=null){state.seaTarget=TOUR.seaSaved;TOUR.seaSaved=null;}
   const S=TOUR.saved||{};state.exag=S.exag??state.exag;state.auto=S.auto??state.auto;state.volc=S.volc??state.volc;state.sunMode=S.sunMode??state.sunMode;applyLayers();renderLayers(false);
   const s=TOUR_STOPS[TOUR.i];flyTo(s.lat,s.lon,0.6,0,0);toast("Volcano tour ended");}
@@ -2307,8 +2334,8 @@ $("tourBtn").onclick=tourToggle;
 let tourLastInput=0;
 function tourTick(now,dt){if(!TOUR.on)return;
   if(lastInput!==tourLastInput&&now-lastInput<200&&(ptrs.size||keys.size)){tourLastInput=lastInput;if(TOUR.playing){TOUR.playing=false;drawTourCard();}}  // the user took the controls: pause
-  if(!TOUR.playing||fly)return;TOUR.t+=dt;const s=TOUR_STOPS[TOUR.i];
-  if(TOUR.phase===0&&TOUR.t>7){TOUR.phase=1;flyTo(s.lat,s.lon,0.028,28,(s.hd||0)+40);}          // pull out to see the whole mountain
+  if(!TOUR.playing||fly||VFIT)return;TOUR.t+=dt;const s=TOUR_STOPS[TOUR.i];
+  if(TOUR.phase===0&&TOUR.t>9){TOUR.phase=1;flyTo(s.lat,s.lon,0.0045,55,(s.hd||0)+40);}          // whole mountain first, then in to the crater
   if(TOUR.t>18)tourGo(TOUR.i+1);}
 
 /* eruption effects: smoke, ash, steam, boulders, vent glow and flicker; particle counts scale with Quality */
@@ -2334,6 +2361,8 @@ void main(){
     else { hh=1300.0*t; hz=t*600.0*seed.z; sz=140.0+520.0*t; } }
   else if(type<3.5){   // boulders and lava bombs: ballistic arcs
     t=fract(time*0.2*(0.7+0.6*seed.y)+seed.x); float v=650.0+1000.0*seed.y; hh=4.0*t*(1.0-t)*v; hz=t*(250.0+1500.0*fract(seed.y*9.7)); sz=45.0+40.0*fract(seed.x*13.0); }
+  else if(type>4.5){   // lava fountain: a tight jet of glowing blobs that rises and falls back
+    t=fract(time*0.24*(0.8+0.4*seed.y)+seed.x); hh=4.0*t*(1.0-t)*(260.0+420.0*seed.y*(0.8+0.2*sin(time*0.9))); hz=t*(40.0+230.0*seed.z*seed.z); sz=70.0+70.0*fract(seed.x*17.0); }
   else {               // vent glow: hugs the crater and flickers
     t=fract(time*0.9*(0.6+0.8*seed.y)+seed.x); hh=40.0+160.0*seed.y*t; hz=280.0*seed.z; sz=260.0+320.0*seed.y; }
   vT=t; float m2u=max(exag,1.0)/6378137.0;
@@ -2353,25 +2382,42 @@ void main(){
   else if(vType<1.5){ col=mix(vec3(0.42,0.33,0.27),vec3(0.24,0.22,0.22),vT); a=s*0.55*(1.0-vT*vT)*smoothstep(0.0,0.05,vT); }
   else if(vType<2.5){ col=sub>0.5?vec3(0.82,0.93,1.0):vec3(0.96); a=s*(sub>0.5?0.7:0.38)*(1.0-vT); if(sub>0.5) a*=step(r,0.42)*0.6+0.4*smoothstep(0.5,0.3,r); }
   else if(vType<3.5){ col=mix(vec3(1.0,0.75,0.25),vec3(0.45,0.06,0.0),smoothstep(0.0,0.9,vT)); a=step(r,0.45)*(1.0-0.5*vT); col*=a; }
+  else if(vType>4.5){ col=mix(vec3(1.0,0.82,0.35),vec3(0.95,0.2,0.02),smoothstep(0.1,0.95,vT)); a=s*0.9*(1.0-0.4*vT); col*=a; }
   else { float fl=0.65+0.35*sin(time*13.0+vS*50.0)*sin(time*7.3+vS*21.0); col=vec3(1.0,0.42,0.08)*fl; a=s*0.55*(1.0-vT*0.6); col*=a; }
   gl_FragColor=vec4(col,a);
 }`});}
+// Outside the tour: the erupting volcano nearest the middle of the view starts up once the camera is within 800 km, well before the mountain fills the screen.
+let fxAt=0,ERUPTING=null;
+function eruptList(){if(!GVP.rows)return[];if(!ERUPTING){ERUPTING=GVP.rows.filter(r=>r[9]).map(r=>[r[3],r[4],"erupt"]);
+    TOUR_STOPS.forEach(t=>{const e=ERUPTING.find(v=>earthKm(v[0],v[1],t.lat,t.lon)<15);if(e){e[0]=t.lat;e[1]=t.lon;if(t.fx==="lake")e[2]="lake";}});}return ERUPTING;}
+const activeAt=(lat,lon)=>state.eruptAll||eruptList().some(v=>earthKm(v[0],v[1],lat,lon)<15);
+function autoFX(now){if(TOUR.on||now-fxAt<400)return;fxAt=now;const eye=state.dist*RE;if(VEXAG!=null&&!fly&&eye>1500){state.exag=VEXAG;VEXAG=null;renderLayers(false);}let best=null;
+  if(eye<800&&state.volc&&state.body==="earth"&&!drift.on){let bd=Math.max(25,eye*0.6);
+    for(const v of eruptList()){const d=earthKm(v[0],v[1],state.lat,state.lon);if(d<bd){bd=d;best=v;}}
+    if(!best&&state.eruptAll)for(let i=0;i<VT;i++){if(Math.abs(vLat[i]-state.lat)>8)continue;const d=earthKm(vLat[i],vLon[i],state.lat,state.lon);if(d<bd){bd=d;best=[vLat[i],vLon[i],"erupt"];}}}
+  if(!best){if(FX)disposeFX();return;}
+  const lv=heightAt(best[0],best[1])<state.sea-30?"sub":best[2];if(FX&&FX.lat===best[0]&&FX.lon===best[1]&&FX.level===lv)return;buildFX(best[0],best[1],lv);}
+let fxLast=0,fxMs=30,fxCut=1,fxCutAt=0;
+function fxScale(now){if(fxLast)fxMs+=(Math.min(400,now-fxLast)-fxMs)*0.08;fxLast=now;if(now-fxCutAt<1500)return;   // slow frames: draw fewer particles; fast again: bring them back
+  const c=fxMs>42?Math.max(0.2,fxCut*0.7):fxMs<24?Math.min(1,fxCut*1.25):fxCut;if(c!==fxCut){fxCut=c;fxCutAt=now;}
+  FX.objs.forEach(o=>{if(o.isPoints)o.geometry.setDrawRange(0,Math.ceil(o.geometry.attributes.seed.count*fxCut));});}
 function disposeFX(){if(!FX)return;for(const o of FX.objs){scene.remove(o);if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}}FX=null;}
 function buildFX(lat,lon,level){disposeFX();if(level==="none")return;
   const m={phone:1,balanced:2.5,max:5}[quality]||1;
-  const C={erupt:[150,110,40,46,30],lake:[50,0,60,14,44],steam:[0,0,110,0,0],sub:[0,0,170,0,0]}[level]||[0,0,0,0,0];
+  const C={erupt:[150,110,40,46,30,90],lake:[50,0,60,14,44,16],steam:[0,0,110,0,0,0],sub:[0,0,170,0,0,0]}[level]||[0,0,0,0,0,0];
   fxU.vll.value.set(lat,lon);fxU.sub.value=level==="sub"?1:0;
   const mk=(types,add)=>{let n=0;types.forEach(t=>n+=Math.round(C[t]*m));if(!n)return null;const seed=new Float32Array(n*4);let k=0;
     types.forEach(t=>{for(let j=0;j<Math.round(C[t]*m);j++){seed[k*4]=Math.random();seed[k*4+1]=Math.random();seed[k*4+2]=Math.random();seed[k*4+3]=t;k++;}});
+    for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));for(let q=0;q<4;q++){const w=seed[i*4+q];seed[i*4+q]=seed[j*4+q];seed[j*4+q]=w;}}   // mixed, so drawing only part of the list thins every kind alike
     const g=new THREE.BufferGeometry();g.setAttribute("seed",new THREE.BufferAttribute(seed,4));g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(n*3),3));
     const P=new THREE.Points(g,fxMat(add));P.frustumCulled=false;P.renderOrder=3;return P;};
-  const objs=[mk([0,1,2],false),mk([3,4],true)].filter(Boolean);
+  const objs=[mk([0,1,2],false),mk([3,4,5],true)].filter(Boolean);
   let glow=null;
   if(level==="erupt"||level==="lake"){const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d"),gr=g.createRadialGradient(64,64,0,64,64,64);
     gr.addColorStop(0,"rgba(255,190,90,1)");gr.addColorStop(.25,"rgba(255,110,30,.55)");gr.addColorStop(1,"rgba(255,60,0,0)");g.fillStyle=gr;g.fillRect(0,0,128,128);
     glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false,blending:THREE.AdditiveBlending,transparent:true}));glow.renderOrder=4;objs.push(glow);}
   objs.forEach(o=>scene.add(o));FX={objs,glow,lat,lon,level};}
-function fxStep(now){if(!FX)return;fxU.pxPerUnit.value=(VH*renderer.getPixelRatio()/2)/Math.tan(camera.fov*D2R/2);
+function fxStep(now){volcFitStep(now);autoFX(now);if(!FX){fxLast=0;return;}fxScale(now);fxU.pxPerUnit.value=(VH*renderer.getPixelRatio()/2)/Math.tan(camera.fov*D2R/2);
   const vis=state.body==="earth"&&!drift.on;FX.objs.forEach(o=>o.visible=vis);
   if(FX.glow&&vis){const h=heightAt(FX.lat,FX.lon);dirLL(FX.lat,FX.lon,FX.glow.position).multiplyScalar(1+(Math.max(h,state.sea)+120)*state.exag/6378137);FX.glow.position.y*=FLAT;
     const fl=0.7+0.3*Math.sin(now/90)*Math.sin(now/53),sz=(FX.level==="lake"?900:1500)*Math.max(state.exag,1)/6378137*(0.85+0.3*fl);FX.glow.scale.set(sz,sz,1);FX.glow.material.opacity=0.55+0.45*fl;}}

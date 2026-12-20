@@ -1,5 +1,10 @@
 # Earth Scope changelog
 
+## 2026-12-20: completion build, Section 4
+- Volcano cards and the tour show only published forecasts for the next eruption, with a link, or "Not known". The app's own averages were removed.
+- Flying to a volcano fits the whole mountain on screen; "See the whole volcano" button on its card.
+- Volcanoes that are erupting start smoking within 800 km, with lava fountains. Fewer particles are drawn when the device is slow.
+
 ## 2026-12-19: completion build, Section 3
 - The Moon's phase is now worked out for Pauline, South Carolina (was Spartanburg). Zoom to Moon opens a card with the phase and percent lit. Checked against NASA JPL Horizons.
 
