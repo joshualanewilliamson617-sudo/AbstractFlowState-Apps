@@ -2,6 +2,12 @@
 
 Read this first in every Earth Scope session; update it at the end.
 
+## State (2026-12-20)
+- Completion build Sections 1 to 12 done on branch `claude-code/earth-scope-complete`, not pushed. Details: `docs/earth-scope-plan.md`.
+- A new dataset needs a row in `SOURCES` (Settings, Sources screen). New colors go in `:root` only.
+- Drawing is on demand: anything new that moves by itself must be added to `drawGap()`, or it shows at 4 frames a second.
+- Recheck `NEXT` (Axial, Kilauea) before each release.
+
 ## Files
 - `index.html`: the whole app. It's about 9 MB because the Earth day/night/seafloor pictures, the height map and the country borders are embedded in it as `IMG`, `BORDERS`, `VOLC`, `NOTABLE` and `TERRAIN` on lines ~176–181. Never open those lines whole.
 - `terrain/`: Earth height tiles, pre-made from the AWS Terrain Tiles (s3.amazonaws.com):

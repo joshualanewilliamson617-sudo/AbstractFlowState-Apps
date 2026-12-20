@@ -220,6 +220,7 @@ canvas#g3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
   border:1px solid var(--sky-deep);border-radius:8px;min-height:44px;padding:0 10px;-webkit-user-select:text;user-select:text}
 .keyrow button{flex:none;font-family:var(--font);font-size:14px;min-height:44px;padding:0 10px}
 .keystat{font-size:12px;margin:0 0 4px}.keystat.ok{color:var(--ok)}.keystat.bad{color:var(--lava)}.keystat.none{color:var(--ink-dim)}
+.srcrow{border-top:1px solid var(--ink-faint);padding:8px 0 4px;font-size:13px;overflow-wrap:anywhere}.srcrow b{font-weight:normal;color:var(--text)}.srcrow dl{margin:4px 0 0}.srcrow a{color:var(--sky);display:inline-flex;align-items:center;min-height:44px}
 .keyhelp{font-size:12px;color:var(--ink-dim);margin:0 0 14px;line-height:1.4}
 .sresults{display:grid;gap:4px;margin:6px 0 10px}.sresults button{font-family:var(--font);font-size:13px;min-height:44px;text-align:left;padding:4px 10px;line-height:1.3}
 .sresults button small{display:block;color:var(--ink-dim);font-size:11px}
@@ -1511,7 +1512,10 @@ async function updateDetail(now){
       else if(D)setDetail(1,null);}
   }catch(err){console.warn("terrain detail",err);TER.last=now+10000;}   // missing files or no connection: wait before trying again
   TER.busy=false;
-  TER.status=TER.d[1]?(TER.d[1].kind==="live"?`${TER.d[1].mpp} m · ${TER.d[1].src.split(" (")[0]} (live)`:`${Math.round(111320/hotPpd(TERRAIN.hot[TER.d[1].hot]))} m · ${TERRAIN.hot[TER.d[1].hot].name}`):TER.d[0]?`${(111.32/TERRAIN.r.ppd).toFixed(1)} km · AWS/SRTM`:(TER.base==="aws"?`${(40075/TERRAIN.base.w).toFixed(1)} km · AWS/SRTM`:"18 km (ETOPO1)");}
+  TER.status=TER.d[1]?(TER.d[1].kind==="live"?`${TER.d[1].mpp} m · ${TER.d[1].src.split(" (")[0]} (live)`:`${Math.round(111320/hotPpd(TERRAIN.hot[TER.d[1].hot]))} m · ${TERRAIN.hot[TER.d[1].hot].name}`):TER.d[0]?`${(111.32/TERRAIN.r.ppd).toFixed(1)} km · AWS/SRTM`:(TER.base==="aws"?`${(40075/TERRAIN.base.w).toFixed(1)} km · AWS/SRTM`:"18 km (ETOPO1)");
+  // close in with no sharper ground because the network failed: say so once, and keep saying so in the readout
+  const cut=eye<450&&!TER.d[1]&&LIVE.fails.aws>0&&state.body==="earth"&&!drift.on;if(cut)TER.status+=" (couldn't reach live terrain)";
+  if(cut&&!TER.told)toast("Couldn't reach the live terrain. Showing the built-in map.");if(cut)TER.told=true;else if(TER.d[1])TER.told=false;}
 function terrainAt(lat,lon){const i1=detailH(TER.d[1],lat,lon)!==null,i0=detailH(TER.d[0],lat,lon)!==null;
   if(i1){if(TER.d[1].kind==="live")return{cell:`≈${TER.d[1].mpp} m (live: ${TER.d[1].src})`,lvl:2};const h=TERRAIN.hot[TER.d[1].hot];return{cell:`≈${Math.round(111320/hotPpd(h))} m (fine-detail area: ${h.name}${h.src?", "+h.src:""})`,lvl:2};}
   if(i0)return{cell:`≈${(111.32/TERRAIN.r.ppd).toFixed(1)} km N–S × ${(111.32/TERRAIN.r.ppd*Math.max(Math.cos(lat*D2R),0.01)).toFixed(1)} km E–W (regional detail)`,lvl:1};
@@ -2116,7 +2120,7 @@ const KEYSTAT={};
 function getKey(k){return recall("key."+k)||"";}
 function keyStatusText(k){const s=KEYSTAT[k]||(getKey(k)?"saved":"none");
   return {none:["none","Not added"],saved:["ok","Saved"],checking:["none","Saved · checking…"],ok:["ok","Saved · working"],bad:["bad","Key not working"],offline:["none","Saved · couldn't check it right now (no connection?)"]}[s];}
-async function checkKey(k){const key=getKey(k);if(!key){KEYSTAT[k]="none";return;}KEYSTAT[k]="checking";renderSettings(false);
+async function checkKey(k){const key=getKey(k),redraw=()=>{if(!$("srcBack"))renderSettings(false);};if(!key){KEYSTAT[k]="none";return;}KEYSTAT[k]="checking";redraw();
   try{let ok;
     if(k==="google"){const r=await fetch("https://tile.googleapis.com/v1/3dtiles/root.json?key="+encodeURIComponent(key));ok=r.ok?true:(r.status===400||r.status===401||r.status===403)?false:null;}
     else if(k==="opentopo"){const r=await fetch("https://portal.opentopography.org/API/globaldem?demtype=SRTMGL3&south=46.19&north=46.2&west=-122.19&east=-122.18&outputFormat=GTiff&API_Key="+encodeURIComponent(key));ok=r.ok?true:(r.status===401||r.status===403)?false:null;}
@@ -2124,7 +2128,7 @@ async function checkKey(k){const key=getKey(k);if(!key){KEYSTAT[k]="none";return
     else if(k==="anthropic"){const c=await aiClient();try{await c.models.list({limit:1});ok=true;}catch(e){ok=(e&&(e.status===401||e.status===403))?false:null;}}
     KEYSTAT[k]=ok===true?"ok":ok===false?"bad":"offline";}
   catch(e){KEYSTAT[k]="offline";}               // never log the key or the URL that holds it
-  renderSettings(false);if(k==="google"&&KEYSTAT[k]!=="ok"&&state.photo3d)photo3dOff();}
+  redraw();if(k==="google"&&KEYSTAT[k]!=="ok"&&state.photo3d)photo3dOff();}
 function renderSettings(open=true){
   const row=k=>{const K=KEYS[k],[cls,txt]=keyStatusText(k),has=!!getKey(k);
     return `<p class="sect">${esc(K.label)}</p><div class="keyrow"><input id="key-${k}" type="password" autocomplete="off" spellcheck="false" aria-label="${esc(K.svc)}" placeholder="${has?"•••••••• saved":"Paste your "+esc(K.svc)}">
@@ -2137,7 +2141,9 @@ function renderSettings(open=true){
   <p class="sect">"Did you know?" pop-ups</p>
   <div class="seg mseg" role="group" aria-label="How often fun facts pop up">${[["often","Often"],["sometimes","Sometimes"],["off","Off"]].map(([v,n])=>`<button data-dyk="${v}" aria-pressed="${v===freq}">${n}</button>`).join("")}</div>
   <p class="keyhelp" style="margin-top:6px">Often: about every 2 minutes. Sometimes: about every 5 minutes. Facts never repeat. Reset brings back the ones you have seen.</p>
-  <div class="layers"><button type="button" id="factReset">Reset seen facts</button></div>`,"settings",open);
+  <div class="layers"><button type="button" id="factReset">Reset seen facts</button></div>
+  <p class="sect">Where the data comes from</p>
+  <div class="layers"><button type="button" id="srcBtn">Sources</button></div>`,"settings",open);
   const body=$("st-body");
   body.querySelectorAll("[data-eye]").forEach(b=>b.onclick=()=>{const i=$("key-"+b.dataset.eye),show=i.type==="password";i.type=show?"text":"password";b.setAttribute("aria-pressed",show);});
   body.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{const k=b.dataset.save,v=$("key-"+k).value.trim();if(!v){toast("Paste a key first");return;}
@@ -2147,6 +2153,7 @@ function renderSettings(open=true){
   body.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>checkKey(b.dataset.check));
   body.querySelectorAll("[data-dyk]").forEach(b=>b.onclick=()=>{store("dyk",b.dataset.dyk);DYK.last=performance.now();renderSettings(false);
     toast(b.dataset.dyk==="off"?"Fun-fact pop-ups off":`Fun-fact pop-ups: ${b.textContent}`);});
+  $("srcBtn").onclick=showSources;
   $("factReset").onclick=()=>{Object.keys(FACTS.byTopic||{}).forEach(t=>{try{localStorage.removeItem("earthscope.seen."+t);}catch(e){}delete SEEN[t];});toast("Seen facts reset");};}
 
 /* ---------- fun facts: facts/facts.json, 1,000+ sourced facts by topic; never repeat until a topic is used up ---------- */
@@ -2218,6 +2225,7 @@ function buildSearch(){const S=[];const add=(name,kind,go,extra="")=>S.push({nam
   if(CAB.d&&state.cables)CAB.d.rows.forEach((r,i)=>{if(r[0])add(r[0],"Undersea cable",()=>{leaveMoon(false);const L=r[5][0],n=Math.floor(L.length/4)*2;let a=0,b=0;for(let j=0;j<=n&&j<L.length;j+=2){a+=L[j];b+=L[j+1];}flyTo(a/1000,b/1000,1.2);showCable(i);},"cable");});
   if(COAL.d){if(state.coalC)COAL.d.countries.forEach((c,i)=>add(c[0]+" coal reserves","Coal by country",()=>coalGo("coalC",i),"coal"));
     if(state.coalM)COAL.d.mines.forEach((m,i)=>add(m[0],`Coal mine · ${m[3]?m[3]+", ":""}${COAL.d.cn[m[1]]}`,()=>coalGo("coalM",i),m[3]+" "+m[2]+" coal mine"));}
+  add("Sources and licences","Settings",showSources,"credits data publisher licence license");
   if(FOR.d&&state.forP)FOR.d.rows.forEach((r,i)=>add(r[0]+" forest","Forest by country",()=>forGo(i),"forest trees"));
   if(TERRAIN)TERRAIN.hot.forEach(h=>add(h.name,"Fine-detail place · "+h.group,()=>{leaveMoon(false);flyTo((h.s+h.n)/2,(h.w+h.e)/2,0.014,45,0);toast(`Flying to ${h.name}`);}));
   TOUR_STOPS.forEach((s,i)=>add(s.name+" (tour stop)","Volcano tour stop "+(i+1),()=>tourStart(i),"tour"));
@@ -2245,7 +2253,7 @@ Be accurate. If you are not sure, say so. Use metric units with US units in brac
 If the answer is about one specific place on Earth or the Moon that the user could fly to, end with one last line in exactly this form:
 PLACE: name | latitude | longitude | earth
 (or "moon" at the end for the Moon; decimal degrees, north and east positive). Otherwise do not write a PLACE line.`;
-async function askAI(q){q=q.trim();const out=$("aiOut");if(!q||AI.busy)return;
+async function askAI(q){q=q.trim();const out=$("aiOut");if(!q){toast("Type a question first");return;}if(AI.busy)return;
   if(!getKey("anthropic")){out.hidden=false;out.innerHTML='<p>Add a key in Settings to turn this on.</p><div class="lk-row"><button type="button" id="aiSet">Open Settings</button></div>';$("aiSet").onclick=()=>{selectTab("settings");};return;}
   AI.busy=true;$("aiAsk").disabled=true;out.hidden=false;
   out.innerHTML=`<div class="ai"><div class="q">You: ${esc(q)}</div><div id="aiA">Thinking…</div></div>`;
@@ -3085,6 +3093,67 @@ function drawTow(){const o=$("towOut");if(!o)return;$("towF").setAttribute("aria
   if($("towMore"))$("towMore").onclick=()=>ocRun(ocNear().map(b=>OCID.boxes.get(b.id)).filter(b=>b&&b.more));}
 function wireTow(){if(!$("towF"))return;$("towF").onclick=()=>towSet(!state.towF);$("towO").onclick=()=>ocSet(!state.towO);drawTow();}
 
+/* ---------- Sources screen: every dataset, publisher, licence and date ---------- */
+// [dataset, publisher, licence or terms, saved date or "Live" or a note, link]; NK = the publisher states no licence, or the day was not recorded
+const NK="not known",EARLY="Nov 22, 2026 or earlier; exact day not known",PD="Public domain",NASA_="Free to use, no NASA endorsement";
+const SOURCES=[
+ ["Ground and sea floor",[
+  ["Terrain Tiles: world heights","Mapzen (Linux Foundation), on Amazon's open data; built from SRTM, GMTED2010, USGS 3DEP, ETOPO1 and national surveys","Open licences, credit required","Saved "+EARLY+". Live when you zoom in","https://registry.opendata.aws/terrain-tiles/"],
+  ["ETOPO1: built-in fallback heights","NOAA",PD,"Saved "+EARLY,"https://www.ncei.noaa.gov/products/etopo-global-relief-model"],
+  ["3DEP elevation, with LiDAR","US Geological Survey",PD,"Live, US only","https://www.usgs.gov/3d-elevation-program"],
+  ["GEBCO_2020 sea floor, 8 areas","GEBCO, through NOAA ERDDAP",PD+", credit required","Dec 17, 2026","https://www.gebco.net/"],
+  ["Coastal LiDAR, 6 US coasts","NOAA Digital Coast and the groups that flew each survey","No single licence stated. Not for navigation","Dec 17, 2026","https://coast.noaa.gov/digitalcoast/"],
+  ["GMRT ship-sonar sea floor","Lamont-Doherty Earth Observatory (Ryan and others, 2009)","CC BY 4.0","Live, when the ocean is drained","https://www.gmrt.org/"],
+  ["Volcano LiDAR and elevation","OpenTopography and the surveys it hosts","Set by each survey","Live, with your own key","https://opentopography.org/"],
+  ["Photorealistic 3D Tiles","Google","Google Maps Platform terms","Live, with your own key","https://developers.google.com/maps/documentation/tile"]]],
+ ["Maps and pictures",[
+  ["Blue Marble, December 2004","NASA Earth Observatory",NASA_,"Built-in map saved "+EARLY+". Sharper one Dec 5, 2026","https://earthobservatory.nasa.gov/features/BlueMarble"],
+  ["Black Marble night lights, 2016","NASA Earth Observatory",NASA_,"Built-in map saved "+EARLY+". Sharper one Dec 5, 2026","https://earthobservatory.nasa.gov/features/NightLights"],
+  ["Close-up pictures and snow now","NASA Global Imagery Browse Services (GIBS), part of NASA's ESDIS",NASA_,"Live","https://www.earthdata.nasa.gov/gibs"],
+  ["Coastlines, borders and country marker places","Natural Earth",PD,"Borders saved "+EARLY+". Marker places Dec 19, 2026","https://www.naturalearthdata.com/"],
+  ["Position of Pauline, South Carolina","US Geological Survey, Geographic Names",PD,"Dec 19, 2026","https://www.usgs.gov/tools/geographic-names-information-system-gnis"]]],
+ ["Moon, Sun and satellites",[
+  ["Moon color: LRO Camera (LROC)","NASA / Arizona State University, through NASA's Scientific Visualization Studio",NASA_,"Dec 5, 2026","https://svs.gsfc.nasa.gov/4720"],
+  ["Moon heights: laser altimeter (LOLA)","NASA, through its Scientific Visualization Studio",NASA_,"Dec 5, 2026","https://svs.gsfc.nasa.gov/4720"],
+  ["Sun and Moon positions","Worked out in the app, checked against JPL Horizons (NASA)",NASA_,"Checked in 2026","https://ssd.jpl.nasa.gov/horizons/"],
+  ["Satellite orbit heights","Each satellite's card names its source and year","Facts only","Teaching model, not live","https://earthobservatory.nasa.gov/features/OrbitsCatalog"]]],
+ ["Volcanoes",[
+  ["Volcanoes of the World","Global Volcanism Program, Smithsonian Institution","CC0","Dec 17, 2026","https://volcano.si.edu/"],
+  ["Extra volcano places","© OpenStreetMap contributors","ODbL","Saved "+EARLY,"https://www.openstreetmap.org/copyright"],
+  ["US volcano alert levels","USGS Volcano Hazards Program",PD,"Live","https://www.usgs.gov/programs/VHP"]]],
+ ["Oceans",[
+  ["OISST v2.1 sea temperature","NOAA NCEI",PD,"Dec 17, 2026","https://doi.org/10.25921/RE9P-PT57"],
+  ["Ocean temperature since 1880 and ocean heat","NOAA NCEI",PD,"Dec 17, 2026","https://www.ncei.noaa.gov/"],
+  ["Reef heat stress, Dec 15, 2026","NOAA Coral Reef Watch",PD+", credit asked","Dec 17, 2026","https://coralreefwatch.noaa.gov/"],
+  ["OSCAR surface currents, 2011 to 2014","Earth & Space Research / NASA PO.DAAC, through NOAA CoastWatch",NASA_,"Dec 19, 2026","https://doi.org/10.5067/OSCAR-03D01"],
+  ["Cables on the sea floor","© OpenStreetMap contributors","ODbL","Dec 19, 2026","https://www.openstreetmap.org/copyright"]]],
+ ["Ice, seasons and drift",[
+  ["Monthly snow cover and plant greenness","NASA, Terra satellite (MODIS)",NASA_,"Dec 19, 2026","https://neo.gsfc.nasa.gov/"],
+  ["Sea Ice Index, version 4","Fetterer and others, National Snow and Ice Data Center","Free to use, citation required","Dec 5 and Dec 19, 2026","https://doi.org/10.7265/a98x-0f50"],
+  ["GravIS RL06 ice-sheet mass (GRACE)","Sasgen and others, GFZ Data Services","CC BY 4.0","Dec 5, 2026","https://doi.org/10.5880/GFZ.GRAVIS_06_L3_ICE"],
+  ["ICE-6G_C ice age model","Peltier and others, 2015, University of Toronto",NK+"; the publisher asks for credit","Dec 5, 2026","https://www.atmosp.physics.utoronto.ca/~peltier/data.php"],
+  ["Magnetic north pole path (gufm1, IGRF)","NOAA NCEI",PD,"Dec 5, 2026","https://www.ncei.noaa.gov/products/geomagnetic-data"],
+  ["Plate model","Merdith and others, 2021, through the GPlates Web Service (EarthByte)","CC BY 4.0","Dec 5, 2026","https://zenodo.org/records/13635864"]]],
+ ["Life and forests",[
+  ["Animal sightings","GBIF.org and the museums and groups that share with it","Set by each group: CC0, CC BY or CC BY-NC","Live","https://www.gbif.org/"],
+  ["Everyday animal names","iNaturalist","Set by each contributor","Live","https://www.inaturalist.org/"],
+  ["Global Forest Resources Assessment 2025","Food and Agriculture Organization of the UN (FAO)","CC BY 4.0","Dec 19, 2026","https://fra-data.fao.org/"],
+  ["Global Forest Change v1.13","Hansen/UMD/Google/USGS/NASA, through Global Forest Watch","CC BY 4.0","Dec 19, 2026","https://www.globalforestwatch.org/"]]],
+ ["Mines and towers",[
+  ["Energiedaten 2026: coal by country","Federal Institute for Geosciences and Natural Resources (BGR), Germany",NK+"; used with credit","Dec 19, 2026","https://www.bgr.bund.de/"],
+  ["Global Coal Mine Tracker, August 2026","Global Energy Monitor","CC BY 4.0","Dec 19, 2026","https://globalenergymonitor.org/"],
+  ["Mineral Resources Data System, 2016 edition","US Geological Survey",PD,"Dec 19, 2026","https://mrdata.usgs.gov/mrds/"],
+  ["Antenna Structure Registration, Dec 13, 2026","US Federal Communications Commission","Public record","Dec 19, 2026","https://www.fcc.gov/wireless/data/public-access-files-database-downloads"],
+  ["Phone network cells","OpenCelliD","CC BY-SA 4.0","Live, with your own key","https://opencellid.org/"]]],
+ ["Facts, fonts and code",[
+  ["Fun facts and lessons","Each fact shows its own source","Facts only, with a link where there is one","Dec 17 and Dec 19, 2026",""],
+  ["Ask AI","Anthropic","Anthropic terms","Live, with your own key","https://www.anthropic.com/"],
+  ["Fonts: VT323 and Share Tech Mono","Their designers, through Google Fonts","SIL Open Font License","Dec 19, 2026","https://fonts.google.com/"],
+  ["three.js, the 3D engine","Three.js authors","MIT","Dec 19, 2026","https://threejs.org/"]]]];
+function showSources(){selectTab("settings");openSide();const b=$("st-body");
+  b.innerHTML=`<div class="layers"><button type="button" id="srcBack">‹ Back to Settings</button></div><p class="sect" id="srcTop" tabindex="-1">Sources</p><p class="keyhelp">Everything Earth Scope shows comes from these ${SOURCES.reduce((n,g)=>n+g[1].length,0)} sources. The date is the day it was saved into the app. "Live" means it is fetched while you use it. Some maps were made coarser or combined to fit on a phone.</p>${SOURCES.map(([t,r])=>`<p class="sect" style="margin-top:14px">${t}</p>${r.map(([n,p,l,d,u])=>`<div class="srcrow"><b>${esc(n)}</b>${dl([["From",p],["Licence",l],["Saved",d]])}${u?`<a href="${u}" target="_blank" rel="noopener">Open the source</a>`:""}</div>`).join("")}`).join("")}`;
+  $("srcBack").onclick=()=>renderSettings(false);$("srcTop").scrollIntoView({block:"start"});}
+
 /* ---------- sharper ground when you zoom in: live USGS 3DEP (US), AWS terrain tiles (everywhere), OpenTopography (own key),
    saved NOAA coastal LiDAR and GEBCO seafloor places, and Google's photo-real 3D view (own key). Any source that fails is skipped quietly. ---------- */
 Object.assign(state,{photo3d:false,otLidar:true});
@@ -3253,9 +3322,19 @@ function ensureAllPlumes(){if(allPlumes)return;const idx=[];for(let i=0;i<VT;i++
   requestAnimationFrame(loop);})();
 
 let last=performance.now();
-function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
-  state.simT+=dt*1000*state.speed;U.time.value=now/1000;
-  keyStep(dt);padStep(dt);stepFly(dt);
+// Draw on demand. Full rate while something moves or was just touched; every 33 ms for smoke, glow and currents; every 250 ms when nothing moves,
+// which also picks up anything that finished loading. Input is read on every screen refresh either way.
+let drawAt=0,drawSig="",busyAt=0,drawn=0;
+for(const e of["pointerdown","pointerup","wheel","keydown","click","input","change","resize"])addEventListener(e,()=>{busyAt=performance.now();},{capture:true,passive:true});
+function drawGap(now){const sig=[state.lat,state.lon,state.dist,state.heading,state.tilt,state.look,state.exag,state.sea,state.body,drift.on,drift.T,polar.ka,polar.year,VW,VH].join();
+  if(sig!==drawSig){drawSig=sig;busyAt=now;}
+  const spin=state.auto&&!fly&&now-lastInput>8000&&ptrs.size===0;
+  if(now-busyAt<500||spin||fly||ptrs.size||keys.size||state.sea!==state.seaTarget||state.speed!==1||state.eruptAll||FX||TOUR.on||drift.play||polar.playKa||polar.playYr||SEAS.samePlay||state.photo3d)return 0;
+  const earth=state.body==="earth"&&!drift.on;return earth&&(state.volc||state.currents&&CUR.group)?30:245;}   // 30 and 245: a little under 33 and 250 so a refresh is not missed
+function loop(now){requestAnimationFrame(loop);const din=Math.min(0.1,(now-last)/1000);last=now;
+  keyStep(din);padStep(din);stepFly(din);
+  if(now-drawAt<drawGap(now))return;const gap=Math.min(.5,(now-drawAt)/1000),dt=Math.min(.1,gap);drawAt=now;drawn++;
+  state.simT+=gap*1000*state.speed;U.time.value=now/1000;
   if(state.auto&&!fly&&now-lastInput>8000&&ptrs.size===0)state.lon+=dt*4*Math.min(1,state.dist/2/bodyR());
   // sea level easing (drain/fill animation)
   const ds=state.seaTarget-state.sea;if(Math.abs(ds)>0.5){state.sea+=Math.sign(ds)*Math.min(Math.abs(ds),Math.max(60,Math.abs(ds)*1.6)*dt);}else state.sea=state.seaTarget;
@@ -3283,8 +3362,7 @@ function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
   remasterStep(now,dt);
   renderer.render(scene,camera);photo3dStep();
   updateLabels();
-  if(now-hudT>120){hud();hudT=now;}
-  requestAnimationFrame(loop);}
+  if(now-hudT>120){hud();hudT=now;}}
 </script>
 
 </body>

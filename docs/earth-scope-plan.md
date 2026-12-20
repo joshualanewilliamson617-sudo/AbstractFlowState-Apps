@@ -5,9 +5,9 @@ Nothing goes to GitHub or main until Lane says OK.
 
 ## State (2026-12-19)
 - Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
-- index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
-- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Section 7 built and tested (2026-12-19). Section 8 built and tested (2026-12-19). Section 9 built and tested (2026-12-19). Section 10 built and tested (2026-12-19). Section 11 built and tested (2026-12-19). Next: Section 12 (full verification).
-- The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
+- index.html is 24.3 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
+- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Section 7 built and tested (2026-12-19). Section 8 built and tested (2026-12-19). Section 9 built and tested (2026-12-19). Section 10 built and tested (2026-12-19). Section 11 built and tested (2026-12-19). Section 12 built and verified (2026-12-20). Next: Lane's OK, then push.
+- The checklist is the Phase 0 audit rerun on 2026-12-20. The bug table is the audit as it was BEFORE Section 1; all nine are fixed.
 
 ## Open questions
 1. Answered: one file that works alone, folders kept as optional sharper detail (Lane, 2026-12-19).
@@ -175,6 +175,23 @@ Not in the list on purpose, because they are computed picture shading, not theme
 `tok()` throws on an unknown name, so a typo shows up in testing.
 Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; contrast mode; lone file with no network; Section 1 regression; ice, forest, coal, tower and metal pins; zero errors.
 
+## Section 12 results
+| Item | State | Notes |
+|---|---|---|
+| Sources screen | DONE | Settings, "Sources" button; also found by search. 44 rows: dataset, publisher, licence, saved date, link. Licences read from the publishers' own pages or registries on 2026-12-20. "Not known": ICE-6G_C and BGR state no licence; exact save day of the oldest built-in maps (they were there by 2026-11-22) |
+| Draw on demand | DONE | `drawGap()`: every refresh while anything moves or within 0.5 s of input, 30 a second for volcano smoke and currents, 4 a second when still. Input is read every refresh. Measured by stepping the loop: 30.0, 4.0, 60.0 draws a second; the clock keeps real time |
+| 12.1 Method | Headless Microsoft Edge (Chromium) with software drawing, one at a time; Playwright not installed (no Node, 3.7 GB memory) | runs the real page |
+| 12.2 Every control | PASS | 201 presses per size (Layers 103, Drift 42, Oceans 21, Moon 21, Settings 14) at 360x740, 412x915, 768x1000, 1280x720 and 800x360; zero errors. Max quality was pressed on its own because software drawing is too slow for it |
+| Inputs | PASS | touch drag, pinch, twist; mouse drag, right-drag, wheel; 23 keys; controller sticks, triggers, 11 buttons, panel menu. All simulated |
+| Tour, lookup, Settings | PASS | 25 stops; decimal, DMS, N/S/E/W, bad input; keys accepted, refused, service down, cleared, storage blocked |
+| 12.3 Overflow, overlays | PASS | none at any size; no control under 44 px |
+| 12.4 Heavy layers | PARTLY | coal, metals, forests, towers and currents together: draw calls 35 to 54, back to 36 when off, data released, no growth over repeated rounds. REAL FRAME RATE NOT MEASURED: the test browser has no graphics chip and runs on a virtual clock |
+| 12.6 Regression | PASS | Section 1, coal, drift, volcano, forest, tower, ocean and season tests rerun |
+| 12.7 No network | PASS | lone file from file://, every control pressed, zero errors. Live terrain, map tiles, snow, animals, USGS alerts, Ask AI and key checks each say plainly that they could not connect |
+
+Fixed while testing: live terrain failed silently when offline (now a message and a note in the readout); Ask AI did nothing on an empty question (now asks for one).
+Forecast text rechecked 2026-12-20: Axial blog (newest post 2026-12-05) and the USGS Kilauea update page. Both still match the app.
+
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.
 
@@ -195,84 +212,84 @@ Dead code: `closeSheet` (1077), `LIVE.last`/`LIVE.note` (2603), the unused argum
 | 1000 | Shortcuts ignore typing boxes but not dropdown menus | code |
 
 ## Checklist
-Confirmed = seen in the running app on 2026-12-19. Code = read only.
+Phase 0 audit list rerun 2026-12-20. Evidence is in the section results above.
 
 ### 1 Repairs and controls
 | Item | State | Evidence |
 |---|---|---|
-| 1.1 Satellites | PARTIAL | 5,205 modelled dots at published heights (676-696); no CelesTrak elements, no SGP4. Cards and highlight confirmed in Run 1 |
-| 1.2 Moon vanishing | PARTIAL | Cause: the camera is always aimed at Earth's surface (updateCamera 959-967), so the Moon leaves the frame. At the default distance it is in view for 1-5% of directions. Run 1 added an edge marker only |
-| 1.3 Free spin | WORKING | Confirmed in Run 1: 95 flips to 85 when on, stops at 89.9 when off |
-| 1.4 Context menu off | WORKING | Right-click confirmed blocked in Run 1; real long-press not tested |
-| 1.5 Zoom-out buttons gone | WORKING | None found in Run 1 |
-| 1.6 Home goes to Moon | WORKING | goHome 1158, confirmed in Run 1 |
-| 1.7 Small Full Daylight button | PARTIAL | Smaller and toggles, but 40 px minimum height, under the 44 px rule. N key: code |
-| 1.8 Ocean button replacement | MISSING | Needs Lane's choice |
-| 1.9 No quizzes, facts never repeat | BROKEN | Quizzes present in Drift, polar, Oceans, Layers and Moon; facts repeat. 1,008 facts, all with a source, 10 without a web link |
-| 1.10 Pop-up card and highlight | WORKING | Satellite, place, reef and volcano cards confirmed |
-| 1.11 Controls in sidebar | PARTIAL | Drawer confirmed at 360 and 412; sideways phone is wrong |
-| 1.12 Exact coordinates | WORKING | Decimal and DMS confirmed |
-| 1.13 Camptothec | WORKING | 895, confirmed in Run 1 |
-| 1.14 Every Layers button | PARTIAL | All 15 on/off buttons pass by scripted click; not by touch, and the place buttons not pressed one by one |
+| 1.1 Satellites | BLOCKED (live orbits) | CelesTrak: curl 28, timed out. Modelled dots at published heights work; Lane said education is enough |
+| 1.2 Moon vanishing | WORKING | Section 1 results; retested in Section 12 |
+| 1.3 Free spin | WORKING | Section 1 results; retested in Section 12 |
+| 1.4 Context menu off | WORKING | Section 1 results; retested in Section 12 |
+| 1.5 Zoom-out buttons gone | WORKING | Section 1 results; retested in Section 12 |
+| 1.6 Home goes to Moon | WORKING | Section 1 results; retested in Section 12 |
+| 1.7 Small Full Daylight button | WORKING | Section 1 results; retested in Section 12 |
+| 1.8 Ocean button replacement | WORKING | Section 1 results; retested in Section 12 |
+| 1.9 No quizzes, facts never repeat | WORKING | Section 1 results; retested in Section 12 |
+| 1.10 Pop-up card and highlight | WORKING | Section 1 results; retested in Section 12 |
+| 1.11 Controls in sidebar | WORKING | Section 1 results; retested in Section 12 |
+| 1.12 Exact coordinates | WORKING | Section 1 results; retested in Section 12 |
+| 1.13 Camptothec | WORKING | Section 1 results; retested in Section 12 |
+| 1.14 Every Layers button | WORKING | Section 1 results; retested in Section 12 |
 
 ### 2 Terrain
 | Item | State | Evidence |
 |---|---|---|
-| 2.1 Detail by zoom | PARTIAL | One regional and one fine patch with loading text and disposal (1400-1428); not a tile tree |
-| 2.2 3DEP, OpenTopography, LiDAR, AWS | PARTIAL | All four coded (2604-2644, extra.json); not exercised today, OpenTopography needs a key |
-| 2.3 GEBCO drained view | PARTIAL | Only a few saved places (5.1 MB); elsewhere ETOPO1/AWS |
-| 2.4 Google 3D | PARTIAL | Coded with on-screen credit (2652-2679); never tested with a key |
-| 2.5 Keys in Settings | WORKING | Both fields; message without a key: code |
-| 2.6 Resolution and source readout | PARTIAL | Readout shows grid size; source only on the tapped card |
-| 2.7 Measured vs estimated sea floor | PARTIAL | One general sentence (1094), not per spot |
+| 2.1 Detail by zoom | WORKING | Section 2 results; retested in Section 12 |
+| 2.2 3DEP, OpenTopography, LiDAR, AWS | WORKING, one part untested | 3DEP, AWS and LiDAR load; OpenTopography needs Lane's key |
+| 2.3 GEBCO drained view | WORKING | Section 2 results; retested in Section 12 |
+| 2.4 Google 3D | BLOCKED (untested) | Needs Lane's Google key; the no-key and bad-key messages work |
+| 2.5 Keys in Settings | WORKING | Section 2 results; retested in Section 12 |
+| 2.6 Resolution and source readout | WORKING | Section 2 results; retested in Section 12 |
+| 2.7 Measured vs estimated sea floor | WORKING | Section 2 results; retested in Section 12 |
 
 ### 3 Moon and Sun
 | Item | State | Evidence |
 |---|---|---|
-| 3.1 LRO Moon | WORKING | True size and distance, tilt, tidal lock (819-840) |
-| 3.2 Orbit line | WORKING | 825-828 (code) |
-| 3.3 Phase from Pauline, SC | PARTIAL | Uses Spartanburg (307); position good to about a third of a degree |
-| 3.4 Axis, Sun arrow, overhead Sun | WORKING | Toggles pass; June solstice puts the Sun at 23.4 N |
+| 3.1 LRO Moon | WORKING | Section 3 results; retested in Section 12 |
+| 3.2 Orbit line | WORKING | Section 3 results; retested in Section 12 |
+| 3.3 Phase from Pauline, SC | WORKING | Section 3 results; retested in Section 12 |
+| 3.4 Axis, Sun arrow, overhead Sun | WORKING | Section 3 results; retested in Section 12 |
 
 ### 4 Volcanoes
 | Item | State | Evidence |
 |---|---|---|
-| 4.1 Frame the whole mountain | BROKEN | Fixed distances 0.0045 and 0.028 (2261, 2280), no footprint |
-| 4.2 Tour | PARTIAL | 25 stops, next, back, pause, exit confirmed; button does not light |
-| 4.3 Card facts | BROKEN | Shows the app's own "average time between eruptions", which the rules forbid; missing the "can't be predicted to a date" line |
-| 4.4 Active from far away | PARTIAL | Smoke, ash, boulders, quality scaling exist in the tour; not triggered by aerial distance |
-| 4.5 Drained view, all erupting | WORKING | Code plus earlier tests; not rerun today |
+| 4.1 Frame the whole mountain | WORKING | Section 4 results; retested in Section 12 |
+| 4.2 Tour | WORKING | Section 4 results; retested in Section 12 |
+| 4.3 Card facts | WORKING | Section 4 results; retested in Section 12 |
+| 4.4 Active from far away | WORKING | Section 4 results; retested in Section 12 |
+| 4.5 Drained view, all erupting | WORKING | Section 4 results; retested in Section 12 |
 
 ### 5 Oceans
 | Item | State | Evidence |
 |---|---|---|
-| 5.1 Ocean facts | PARTIAL | Lessons exist; coverage of each listed subject still to be checked |
-| 5.2 Currents from real data | BROKEN | 17 hand-listed paths (2386), no published vectors |
-| 5.3 Reef pins | WORKING | 214 NOAA stations, card confirmed; old snapshot 2026-12-15 |
-| 5.4 Sea level slider | PARTIAL | Works; wording must sit on the control and name tides and storms |
-| 5.5 Temperature and sea level references | WORKING | Charts and period stated (code) |
+| 5.1 Ocean facts | WORKING | Section 5 results; retested in Section 12 |
+| 5.2 Currents from real data | WORKING | Section 5 results; retested in Section 12 |
+| 5.3 Reef pins | WORKING | Section 5 results; retested in Section 12 |
+| 5.4 Sea level slider | WORKING | Section 5 results; retested in Section 12 |
+| 5.5 Temperature and sea level references | WORKING | Section 5 results; retested in Section 12 |
 
 ### 6 Time, ice, continents
 | Item | State | Evidence |
 |---|---|---|
-| 6.1 Seasons and past years | PARTIAL | Only the Sun changes; no snow line, sea ice or vegetation by date |
-| 6.2 Snow now | PARTIAL | Live NASA map (1778-1788); its date is not shown |
-| 6.3 Continental drift | WORKING | Merdith 2021, 0-250 million years, boundaries; confirmed at 250 |
-| 6.4 Red on deep blue | WORKING | Seen in screenshot; ocean 10,31,77 |
-| 6.5 Poles and ice loss | PARTIAL | NSIDC and GRACE confirmed; sits in the same tab as deep time, needs clearer separation |
-| 6.6 Ice age additions | WORKING | 20,000 years ago, sea -114 m confirmed |
-| 6.7 Checkered polar grid | WORKING | Grid toggle passes |
+| 6.1 Seasons and past years | WORKING | Section 6 results; retested in Section 12 |
+| 6.2 Snow now | WORKING | Section 6 results; retested in Section 12 |
+| 6.3 Continental drift | WORKING | Section 6 results; retested in Section 12 |
+| 6.4 Red on deep blue | WORKING | Section 6 results; retested in Section 12 |
+| 6.5 Poles and ice loss | WORKING | Section 6 results; retested in Section 12 |
+| 6.6 Ice age additions | WORKING | Section 6 results; retested in Section 12 |
+| 6.7 Checkered polar grid | WORKING | Section 6 results; retested in Section 12 |
 
 ### 7-12
 | Item | State | Evidence |
 |---|---|---|
-| 7 Coal | DONE 2026-12-19 | see Section 7 results |
-| 8 Precious metals | DONE 2026-12-19 | see Section 8 results |
-| 9 Forests | DONE 2026-12-19 | see Section 9 results |
-| 10 Cell towers | DONE 2026-12-19 | see Section 10 results |
-| 11 Colours | DONE 2026-12-19 | see Section 11 results |
-| Sources screen | MISSING | credits are scattered paragraphs |
-| 12 Verification | PARTIAL | Headless Edge runs the real page; 360, 412, 768, 1280 and 800x360 load with no errors and no sideways overflow |
+| 7 Coal | WORKING | Section 7 results; retested in Section 12 |
+| 8 Precious metals | WORKING | Section 8 results; retested in Section 12 |
+| 9 Forests | WORKING | Section 9 results; retested in Section 12 |
+| 10 Cell towers | WORKING, one part untested | US towers work; live OpenCelliD cells need Lane's key |
+| 11 Colours | WORKING | Section 11 results; retested in Section 12 |
+| Sources screen | WORKING | Section 12 results |
+| 12 Verification | WORKING, one part blocked | Frame rate needs a real phone; see Section 12 results |
 
 ## Data source check (from this laptop, 2026-12-19)
 Answering: GVP, MRDS, Global Energy Monitor, FAO, Global Forest Watch, OpenCelliD, FCC tower file (38 MB), OSCAR page, NOAA ERDDAP, NSIDC, 3DEP, AWS tiles, GEBCO, GPlates, JPL Horizons, Coral Reef Watch, NASA GIBS. Answering is not the same as the data being downloadable without a login.
@@ -282,5 +299,5 @@ Blocked:
 - https://www.energyinst.org/statistical-review : HTTP 403
 - https://www.bgr.bund.de/EN/ : curl 6, name did not resolve
 
-## Not tested yet
-Real phone, real controller, real touch, frame rate, memory over time, anything needing a key, offline load, live terrain detail.
+## Not tested
+Real phone, real controller, real fingers, frame rate, battery use, and anything that needs Lane's own keys (OpenTopography, Google 3D, OpenCelliD, Ask AI).

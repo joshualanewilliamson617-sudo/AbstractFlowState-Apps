@@ -1,5 +1,11 @@
 # Earth Scope changelog
 
+## 2026-12-20: completion build, Section 12
+- New Sources screen in Settings: every dataset, who made it, its licence, the saved date and a link.
+- The app rests when nothing moves, to save battery.
+- Fixed: says so when live ground detail can't be reached; Ask AI asks for a question when the box is empty.
+- Every control tested at five screen sizes and with no network.
+
 ## 2026-12-19: completion build, Section 11
 - New look: deep sky blue panels with Earth Scope green (teal and turquoise) accents, brighter text for reading outdoors.
 - Every color now lives in one list at the top of the file.
