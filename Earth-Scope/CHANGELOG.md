@@ -1,5 +1,9 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, Section 9
+- New "Forests" part in Layers: tree cover in 2000 (green), tree cover lost 2001 to 2025 (pink), and forest by country.
+- Country cards show forest area since 1990, clearing, planted and untouched forest, and a bar for each year of loss.
+
 ## 2026-12-19: completion build, Section 8
 - New "Precious metal mines" part in Layers: 49,471 gold, silver and platinum-group mines from the US Geological Survey, with a card for each.
 - The panel says what the list misses: it is mostly US mines, and regular updates stopped in 2011.

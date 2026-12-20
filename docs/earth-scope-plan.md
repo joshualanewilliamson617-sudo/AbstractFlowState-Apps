@@ -6,7 +6,7 @@ Nothing goes to GitHub or main until Lane says OK.
 ## State (2026-12-19)
 - Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
 - index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
-- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Section 7 built and tested (2026-12-19). Section 8 built and tested (2026-12-19). Next: Section 9 (forestry).
+- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Section 7 built and tested (2026-12-19). Section 8 built and tested (2026-12-19). Section 9 built and tested (2026-12-19). Next: Section 10 (cell towers).
 - The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
 
 ## Open questions
@@ -132,6 +132,20 @@ Coordinates rounded to 0.001 degree (about 110 m).
 Not searchable by name: not in the prompt, and 49,000 names would slow the search box on a phone.
 Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720 with all coal and metal layers on together; lone file with no network; on/off twice with no texture growth; Section 1 and Section 7 regressions; zero errors.
 
+## Section 9 results
+| Item | State | Notes |
+|---|---|---|
+| Forest by country | DONE | FAO FRA 2025 bulk download (CC BY 4.0), 236 countries and areas: area 1990 to 2025, land share, primary, planted, deforestation 2020-2025. Sum 4,140,578 thousand ha against 4,140,217 in the printed report (the platform takes later country corrections). 42 are FAO desk studies and the card says so |
+| Satellite loss by country and year | DONE | Global Forest Watch tables gadm__tcl__iso_change and iso_summary, v20260424, 30% canopy, Hansen v1.13 (CC BY 4.0). World totals for 2020 and 2025 match the published ones. Note: the API's "latest" alias serves older tables (v20250515, v20240118), so the version is named |
+| World map of cover and loss | DONE | Global Forest Watch tiles, cover 2000 (v1.8) and loss 2001-2025 (v1.13), averaged to 2048x1024, 16 steps. Drawn in the globe shader (`U.forTex`, `U.forOn`) |
+
+Script: `tools/earth-scope/forests.py` -> `forests/forests.json` (0.05 MB) and `forests/forests.png` (0.39 MB).
+Aggregated for size: 30 m maps averaged to about 20 km squares. The tiles hold a brightness for how much changed, not an exact percentage, so the app only says "stronger color means more".
+No year-by-year map: at world zoom the tile's year value is a mix, so it is not used. Yearly figures are in the bars on the cards and panel.
+30 areas have no satellite row (Iceland, Greenland, Yemen and others): shown as "not known".
+The loss tile server answers 500 south of 66.5 S (Antarctica, no trees).
+Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; lone file with no network; memory freed on switch-off; Section 1 regression; zero errors.
+
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.
 
@@ -225,7 +239,7 @@ Confirmed = seen in the running app on 2026-12-19. Code = read only.
 |---|---|---|
 | 7 Coal | DONE 2026-12-19 | see Section 7 results |
 | 8 Precious metals | DONE 2026-12-19 | see Section 8 results |
-| 9 Forests | MISSING | no code |
+| 9 Forests | DONE 2026-12-19 | see Section 9 results |
 | 10 Cell towers | MISSING | no code, no OpenCelliD key field |
 | 11 Colours | PARTIAL | :root theme exists, but many colours are still written straight into CSS and JS |
 | Sources screen | MISSING | credits are scattered paragraphs |

@@ -8,7 +8,7 @@ from PIL import Image
 D = "Earth-Scope/"
 FILES = ["drift/ice6g.json", "drift/ice6g.png", "drift/plates.png", "drift/rotations.json", "ice/basins.png", "ice/grace.json",
          "ice/magpole.json", "ice/seaice-masks.png", "ice/seaice.json", "ocean-temp/sst-720.png", "ocean-temp/sst.json",
-         "ocean-temp/history.json", "reefs/crw.json", "seasons/seasons.json", "currents/oscar.json", "currents/oscar.bin", "volcano/gvp.json", "facts/facts.json", "cables/cables.json", "coal/coal.json", "metals/mrds.json.gz",
+         "ocean-temp/history.json", "reefs/crw.json", "seasons/seasons.json", "currents/oscar.json", "currents/oscar.bin", "volcano/gvp.json", "facts/facts.json", "cables/cables.json", "coal/coal.json", "metals/mrds.json.gz", "forests/forests.json", "forests/forests.png",
          "moon/color-2k.jpg", "moon/normal-2k.jpg", "moon/height-1k.png"] + ["seasons/seasons-%d.png" % y for y in range(2000, 2027)]
 
 # 1024x512 Moon heights: 2x2 block means of the LOLA grid, same 16-bit encoding (metres + 11000)
