@@ -78,6 +78,7 @@ Lane approved the whole list at once (the remaster prompt asked for one list ins
 - s3.amazonaws.com (elevation-tiles-prod): AWS terrain tiles fetched live where you zoom in. Live, Balanced/Max only.
 - coast.noaa.gov + noaa-nos-coastal-lidar-pds.s3.amazonaws.com: NOAA Digital Coast coastal LiDAR. One-time downloads for chosen coasts.
 - portal.opentopography.org: volcano LiDAR close-ups and key check. Live, only with Lane's own key.
+- opencellid.org: phone network cells near the view and key check. Live, only with Lane's own key.
 - www.gebco.net / download.gebco.net: GEBCO sonar seafloor. One-time.
 - tile.googleapis.com: Google Photorealistic 3D Tiles and key check. Live, only with Lane's own key.
 - cdn.jsdelivr.net: 3D Tiles viewer code (and newer three.js if needed), and the Anthropic SDK for Ask AI. Live, only when those features are used.
