@@ -1,5 +1,10 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, Section 8
+- New "Precious metal mines" part in Layers: 49,471 gold, silver and platinum-group mines from the US Geological Survey, with a card for each.
+- The panel says what the list misses: it is mostly US mines, and regular updates stopped in 2011.
+- Pins regroup faster when you move the globe.
+
 ## 2026-12-19: completion build, Section 7
 - New "Coal reserves" part in Layers: by country (98 countries, 2025 figures) and by mine (3,782 mines). Each has a card with the figure, unit, year and source.
 - Pins close together are grouped into one circle with a number. Tap it to zoom in.

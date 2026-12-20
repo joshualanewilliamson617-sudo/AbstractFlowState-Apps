@@ -6,7 +6,7 @@ Nothing goes to GitHub or main until Lane says OK.
 ## State (2026-12-19)
 - Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
 - index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
-- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Section 7 built and tested (2026-12-19). Next: Section 8 (precious metals).
+- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Section 7 built and tested (2026-12-19). Section 8 built and tested (2026-12-19). Next: Section 9 (forestry).
 - The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
 
 ## Open questions
@@ -117,6 +117,21 @@ Not done on purpose: no totals per coalfield. The tracker spells the same field 
 BGR's site shows no open licence; figures are used with credit.
 Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; lone file with no network; Section 1 regression; drift, volcano taps, group taps; zero errors.
 
+## Section 8 results
+| Item | State | Notes |
+|---|---|---|
+| Precious metal mines | DONE | USGS MRDS, https://mrdata.usgs.gov/mrds/mrds-csv.zip, edition 2016-03-15, public domain. 49,471 mines: gold 42,088, silver 28,158, platinum group 1,808 (a mine can have several). Buttons for each metal |
+| Card | DONE | name, commodities, status, country, state, county, place, source, edition, saved date; blanks say "not known" |
+| Coverage limits and age stated | DONE | Panel and cards: 85% of the mines are in the US; USGS ceased systematic updates in 2011 |
+| Pin speed | DONE | `PINS` keeps unit vectors per layer, so a regroup is one dot product per pin |
+
+Script: `tools/earth-scope/metals.py` -> `metals/mrds.json.gz` (0.5 MB, unpacked in the app with DecompressionStream).
+"Mine" here means dev_stat Producer or Past Producer. Left out and counted in the panel: 24,045 occurrences, 16,655 prospects, 8,977 unknown status, 1,031 processing plants. 380 exact duplicates (same name and place) dropped.
+Field prod_size not used: the USGS metadata says its meanings are "lost to history".
+Coordinates rounded to 0.001 degree (about 110 m).
+Not searchable by name: not in the prompt, and 49,000 names would slow the search box on a phone.
+Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720 with all coal and metal layers on together; lone file with no network; on/off twice with no texture growth; Section 1 and Section 7 regressions; zero errors.
+
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.
 
@@ -209,7 +224,7 @@ Confirmed = seen in the running app on 2026-12-19. Code = read only.
 | Item | State | Evidence |
 |---|---|---|
 | 7 Coal | DONE 2026-12-19 | see Section 7 results |
-| 8 Precious metals | MISSING | no code |
+| 8 Precious metals | DONE 2026-12-19 | see Section 8 results |
 | 9 Forests | MISSING | no code |
 | 10 Cell towers | MISSING | no code, no OpenCelliD key field |
 | 11 Colours | PARTIAL | :root theme exists, but many colours are still written straight into CSS and JS |
