@@ -7,6 +7,7 @@ Read this first in every Earth Scope session; update it at the end.
 - A new dataset needs a row in `SOURCES` (Settings, Sources screen). New colors go in `:root` only.
 - Drawing is on demand: anything new that moves by itself must be added to `drawGap()`, or it shows at 4 frames a second.
 - Recheck `NEXT` (Axial, Kilauea) before each release.
+- Memory (2026-12-20, tablet crash fix): `SMALLMEM` is true on phones and tablets and picks smaller maps in `QUAL` and smaller caches. To drop a zoom picture, first point its uniform at `blankTex`, then call `freeTex`; a disposed texture still plugged into a uniform is loaded again and leaks. Picture caches are trimmed by `trimCache`.
 - Tutorial (2026-12-20, Lane asked for it): `TUT_STEPS` holds the 12 steps. If a button it points at is renamed or removed, change that step's `hi`. Its card (#tutcard) is one more allowed exception to "no controls over the globe". First visit is remembered as `earthscope.tut` in the browser.
 
 ## Files

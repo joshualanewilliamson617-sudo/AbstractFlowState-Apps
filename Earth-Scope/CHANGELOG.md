@@ -1,5 +1,13 @@
 # Earth Scope changelog
 
+## 2026-12-20: tablet crash when zooming in
+- Lane reported the app crashing on a tablet when zooming in. Cause: it used more and more memory with every zoom, until the tablet closed it.
+- Fixed on every device: old zoomed-in pictures are now really let go. Before, a switched-off picture was loaded straight back and never freed.
+- Phones and tablets on Balanced now use the built-in 4k Earth map and 2k Moon, and keep fewer map pictures in memory. Live close-up detail is the same.
+- Max on a phone or tablet keeps the 8k daytime map, with a 4k Moon and 4k night lights. Computers keep all their sharp maps.
+- Tested with a tablet-size view at five places: graphics memory peaked at 272 MB (was 719 MB) and went back down after zooming out. Not yet tried on a real tablet.
+- The version before this fix is commit a2436f2.
+
 ## 2026-12-20: tutorial
 - New Tutorial: 12 short steps for turning, zooming, tilting, tapping, the controls panel, layers, draining the oceans, the Drift tab, the Moon and finding a place.
 - It opens by itself the first time, and from the Tutorial button (key U) any time. Any step can be skipped.

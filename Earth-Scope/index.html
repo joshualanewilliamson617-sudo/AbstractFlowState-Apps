@@ -359,14 +359,17 @@ const state={
 const HOME={lat:34.95,lon:-81.93,name:"Spartanburg, SC"};
 const SKYHOME={lat:34.8332,lon:-81.8723,name:"Pauline, South Carolina"};   // where the Moon is watched from; position: USGS Geographic Names (The National Map)
 const isMobile=matchMedia("(pointer:coarse)").matches||Math.min(innerWidth,innerHeight)<600;
+// Phones and tablets: the browser closes a page that uses too much memory, so these get smaller maps and smaller picture caches.
+// An iPad with a keyboard and trackpad calls itself a Mac with a mouse, so it is spotted by its touch screen.
+const SMALLMEM=isMobile||navigator.maxTouchPoints>1&&/Mac|Android/.test(navigator.userAgent);
 // Quality presets (Layers tab). Balanced is the default; the choice is remembered on this device.
 const QUAL={
   phone:{name:"Phone",pxr:1.25,seg:384,moonSeg:256,patch:128,earth:4,night:4,moon:2,tiles:0,aniso:4,
     about:"Lightest: built-in 4k Earth maps, 2k Moon, no live map tiles, fewer triangles. Use this if the app stutters or your phone gets warm."},
-  balanced:{name:"Balanced",pxr:isMobile?1.5:1.75,seg:isMobile?512:768,moonSeg:384,patch:isMobile?160:192,earth:8,night:4,moon:4,tiles:isMobile?4:6,aniso:8,
-    about:"8k Earth daytime map (~5 km per pixel), 4k Moon, and live NASA map tiles (down to ~500 m) when you zoom in."},
-  max:{name:"Max",pxr:2,seg:1024,moonSeg:512,patch:256,earth:8,night:8,moon:8,tiles:8,aniso:16,
-    about:"Sharpest: 8k day and night-lights maps, 8k Moon, a bigger patch of live tiles and the densest close-up mesh. Needs a decent graphics chip."}};
+  balanced:{name:"Balanced",pxr:SMALLMEM?1.5:1.75,seg:SMALLMEM?512:768,moonSeg:384,patch:SMALLMEM?160:192,earth:SMALLMEM?4:8,night:4,moon:SMALLMEM?2:4,tiles:SMALLMEM?4:6,aniso:8,
+    about:SMALLMEM?"Made to fit a phone or tablet's memory: built-in 4k Earth maps, 2k Moon, and live NASA map tiles (down to ~500 m) when you zoom in.":"8k Earth daytime map (~5 km per pixel), 4k Moon, and live NASA map tiles (down to ~500 m) when you zoom in."},
+  max:{name:"Max",pxr:2,seg:1024,moonSeg:512,patch:256,earth:8,night:SMALLMEM?4:8,moon:SMALLMEM?4:8,tiles:SMALLMEM?6:8,aniso:16,
+    about:SMALLMEM?"Sharpest: 8k daytime map, 4k Moon, a bigger patch of live tiles and the densest close-up mesh. Uses a lot of memory: if the app closes by itself, go back to Balanced.":"Sharpest: 8k day and night-lights maps, 8k Moon, a bigger patch of live tiles and the densest close-up mesh. Needs a decent graphics chip."}};
 let quality=(()=>{const q=recall("quality");return QUAL[q]?q:"balanced";})();
 const Q=()=>QUAL[quality];
 
@@ -390,11 +393,17 @@ function tex(src,opts={}){return new Promise((res,rej)=>loader.load(asset(src),t
   if(opts.exact){t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.NearestFilter;t.anisotropy=1;}
   t.wrapS=THREE.RepeatWrapping;res(t);},undefined,e=>rej(e)));}
 
+/* giving memory back: tablets count canvas and bitmap memory against the page until it is released by hand */
+function freeTex(t){if(!t)return;const c=t.image;t.dispose();if(c&&c.getContext)c.width=c.height=0;}
+function trimCache(C,max,mb){let sum=0;for(const p of C.values())sum+=p.mb||0;   // oldest pictures go first
+  while(C.size>max||sum>mb&&C.size>1){const k=C.keys().next().value,p=C.get(k);C.delete(k);sum-=p.mb||0;
+    p.then(b=>setTimeout(()=>{if(b.close)b.close();},0),()=>{});}}               // after anyone waiting on it has drawn it
+
 /* height lookup in JS (same encoding as the shader) */
 let HDATA=null,HW=0,HH=0;
 // ETOPO1 metres, packed as 16-bit (R = high byte, G = low byte) with a +11,000 m offset
 function decodeHeight(img){const c=document.createElement("canvas");HW=c.width=img.width;HH=c.height=img.height;
-  const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0);const d=g.getImageData(0,0,HW,HH).data;HDATA=new Float32Array(HW*HH);
+  const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0);const d=g.getImageData(0,0,HW,HH).data;HDATA=new Float32Array(HW*HH);c.width=c.height=0;
   for(let i=0;i<HW*HH;i++)HDATA[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-11000;}
 function baseHeight(lat,lon){if(!HDATA)return 0;const u=((lon+180)/360)*HW-0.5,v=((90-lat)/180)*HH-0.5;
   const x0=Math.floor(u),y0=Math.max(0,Math.min(HH-1,Math.floor(v))),y1=Math.min(HH-1,y0+1),fx=u-x0,fy=v-Math.floor(v);
@@ -1465,7 +1474,7 @@ function exactTex(src,repeat){const t=new THREE.Texture(src);t.generateMipmaps=f
 function loadImg(url){const C=TER.cache;if(C.has(url)){const v=C.get(url);C.delete(url);C.set(url,v);return v;}
   const p=fetch(asset(url)).then(r=>{if(!r.ok)throw new Error(url+" "+r.status);return r.blob();}).then(b=>
     window.createImageBitmap?createImageBitmap(b,{premultiplyAlpha:"none",colorSpaceConversion:"none"}):new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(b);}));
-  p.catch(()=>C.delete(url));C.set(url,p);while(C.size>40)C.delete(C.keys().next().value);return p;}
+  const trim=()=>trimCache(C,40,SMALLMEM?32:192);p.then(b=>{p.mb=b.width*b.height*4/1048576;trim();},()=>C.delete(url));C.set(url,p);trim();return p;}
 function decodeCanvas(c){const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,n=c.width*c.height,f=new Float32Array(n),o=TERRAIN.offset;
   for(let i=0;i<n;i++)f[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-o;return f;}
 function mkCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});g.imageSmoothingEnabled=false;return [c,g];}
@@ -1481,10 +1490,10 @@ const patches=[1,2].map(L=>{const m=new THREE.ShaderMaterial({uniforms:Object.as
   vertexShader:earthMat.vertexShader,fragmentShader:earthMat.fragmentShader});const mesh=new THREE.Mesh(new THREE.BufferGeometry(),m);
   mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);return mesh;});
 function setDetail(k,D){const n=k+1,old=TER.d[k];
-  if(!D){U[`d${n}On`].value=0;patches[k].visible=false;TER.d[k]=null;if(old&&old.tex)old.tex.dispose();return;}
+  if(!D){U[`d${n}On`].value=0;U[`d${n}Tex`].value=blankTex;patches[k].visible=false;TER.d[k]=null;if(old)freeTex(old.tex);return;}   // unplug it first, or the next frame loads it straight back
   U[`d${n}Tex`].value=D.tex;U[`d${n}Rect`].value.set(D.latS,D.lonW,D.dLat,D.dLon);U[`d${n}Size`].value.set(D.W,D.H);
   U[`d${n}In`].value.set(2.5*D.dLat/PATCH_N,2.5*D.dLon/PATCH_N);U[`d${n}On`].value=1;
-  patches[k].geometry.dispose();patches[k].geometry=patchGeom(D,PATCH_N);patches[k].visible=true;TER.d[k]=D;if(old&&old.tex)old.tex.dispose();}
+  patches[k].geometry.dispose();patches[k].geometry=patchGeom(D,PATCH_N);patches[k].visible=true;TER.d[k]=D;if(old&&old!==D)freeTex(old.tex);}
 async function buildRegional(x0,y0,W,H){const R=TERRAIN.r,ppd=R.ppd,cpx=R.chunk*ppd,[c,g]=mkCanvas(W,H),jobs=[];
   for(let cy=Math.floor(y0/cpx);cy<=Math.floor((y0+H-1)/cpx);cy++)for(let cr=Math.floor(x0/cpx);cr<=Math.floor((x0+W-1)/cpx);cr++){
     const cx=((cr%R.cols)+R.cols)%R.cols,sx=Math.max(x0,cr*cpx),ex=Math.min(x0+W,(cr+1)*cpx),sy=Math.max(y0,cy*cpx),ey=Math.min(y0+H,(cy+1)*cpx);
@@ -1541,7 +1550,7 @@ function terrainAt(lat,lon){const i1=detailH(TER.d[1],lat,lon)!==null,i0=detailH
   return TER.base==="aws"?{cell:`≈${(40075/TERRAIN.base.w).toFixed(1)} km N–S × ${(40075/TERRAIN.base.w*Math.max(Math.cos(lat*D2R),0.01)).toFixed(1)} km E–W (zoom in for more)`,lvl:0}
     :{cell:`${(18.5*Math.max(Math.cos(lat*D2R),0.01)).toFixed(1)} × 18.5 km (E–W × N–S)`,lvl:-1};}
 async function loadBase(){if(!TERRAIN)return;try{const img=await loadImg(TERRAIN.base.file);const[c]=mkCanvas(img.width,img.height);
-    c.getContext("2d").drawImage(img,0,0);decodeHeight(c);const t=exactTex(c,true);const old=U.hTex.value;U.hTex.value=t;
+    c.getContext("2d").drawImage(img,0,0);if(img.close)img.close();decodeHeight(c);const t=exactTex(c,true);const old=U.hTex.value;U.hTex.value=t;
     U.texel.value.set(1/c.width,1/c.height);U.hSize.value.set(c.width,c.height);if(old)old.dispose();TER.base="aws";TER.cache.delete(TERRAIN.base.file);
     TER.status=`${(40075/c.width).toFixed(1)} km`;}catch(e){console.warn("base terrain not loaded; using built-in ETOPO1",e);}}
 
@@ -1573,8 +1582,8 @@ const TLAY={day:{path:"BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/500
 const IMT={day:null,night:null,busy:false,last:0,cache:new Map(),status:"",fails:0};
 function tileImg(url){const C=IMT.cache;if(C.has(url)){const v=C.get(url);C.delete(url);C.set(url,v);return v;}
   const p=fetch(url,{mode:"cors"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();}).then(b=>createImageBitmap(b));
-  p.catch(()=>C.delete(url));C.set(url,p);while(C.size>96){const k=C.keys().next().value;const old=C.get(k);C.delete(k);old.then(b=>b.close&&b.close(),()=>{});}return p;}
-function clearImagery(){for(const k of["day","night"]){const M=IMT[k];if(M){M.tex.dispose();IMT[k]=null;}U[k==="day"?"iDayOn":"iNightOn"].value=0;}}
+  p.catch(()=>C.delete(url));C.set(url,p);trimCache(C,SMALLMEM?20:96,1e9);return p;}
+function clearImagery(){for(const k of["day","night"]){const M=IMT[k];const p=k==="day"?"iDay":"iNight";U[p+"On"].value=0;U[p].value=blankTex;if(M){freeTex(M.tex);IMT[k]=null;}}}
 async function buildMosaic(kind,z,r0,c0,N){const ts=288/2**z,nc=Math.round(360/ts),L=TLAY[kind],W=N*512,[c,g]=mkCanvas(W,N*512);g.imageSmoothingEnabled=true;
   const base=(kind==="day"?U.dayTex:U.nightTex).value.image,bw=base.width,bh=base.height;let fails=0;
   const jobs=[];
@@ -1585,8 +1594,8 @@ async function buildMosaic(kind,z,r0,c0,N){const ts=288/2**z,nc=Math.round(360/t
   const tx=new THREE.CanvasTexture(c);tx.anisotropy=Math.min(MAXANI,Q().aniso);tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;
   return{kind,z,r0,c0,N,latS:90-(r0+N)*ts,lonW:-180+c0*ts,dLat:N*ts,dLon:N*ts,W,tex:tx,fails,tiles:N*N};}
 function setMosaic(kind,M){const old=IMT[kind],p=kind==="day"?"iDay":"iNight";IMT[kind]=M;
-  if(M){U[p].value=M.tex;U[p+"Rect"].value.set(M.latS,M.lonW,M.dLat,M.dLon);U[p+"Size"].value.set(M.W,M.W);U[p+"On"].value=1;}else U[p+"On"].value=0;
-  if(old&&old!==M)old.tex.dispose();}
+  if(M){U[p].value=M.tex;U[p+"Rect"].value.set(M.latS,M.lonW,M.dLat,M.dLon);U[p+"Size"].value.set(M.W,M.W);U[p+"On"].value=1;}else{U[p+"On"].value=0;U[p].value=blankTex;}
+  if(old&&old!==M)freeTex(old.tex);}
 async function updateImagery(now){
   const N=Q().tiles;if(!N||IMT.busy||now-IMT.last<500)return;IMT.last=now;
   if(state.body!=="earth"){return;}
@@ -1604,7 +1613,7 @@ async function updateImagery(now){
       if(kind==="night"&&!wantNight){if(IMT.night)setMosaic("night",null);continue;}
       const M=IMT[kind];if(M&&M.z===z&&holds(M,need))continue;
       IMT.status="loading map tiles…";const nm=await buildMosaic(kind,z,r0,c0,N);
-      if(state.body!=="earth"||!Q().tiles){nm.tex.dispose();break;}
+      if(state.body!=="earth"||!Q().tiles){freeTex(nm.tex);break;}
       setMosaic(kind,nm);IMT.fails=nm.fails;}
   }catch(e){console.warn("map tiles",e);}
   IMT.busy=false;
@@ -1811,7 +1820,7 @@ const tokN=(n,a)=>rgba(...tokRGB(n),a),C_ICE=tokN("ice",230),C_LOST=tokN("lost",
   C_GAIN=tokN("gain",150),C_STEADY=tokN("ice",90),C_THIN=tokN("thin",165),C_HEAVY=tokN("lost",190),C_LGM=tokN("ice",235);
 async function imgData(url){const r=await fetch(asset(url));if(!r.ok)throw new Error(url+" "+r.status);
   const im=await createImageBitmap(await r.blob(),{premultiplyAlpha:"none",colorSpaceConversion:"none"});
-  const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,im.width,im.height);}
+  const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,im.width,im.height);c.width=c.height=0;im.close();return d;}
 const getJSON=u=>fetch(asset(u)).then(r=>{if(!r.ok)throw new Error(u+" "+r.status);return r.json();});
 async function loadLGM(){if(!polar.lgm){const[d,j]=await Promise.all([imgData("drift/ice6g.png"),getJSON("drift/ice6g.json")]);polar.lgm={d:d.data,sea:j.sea};}return polar.lgm;}
 async function loadModern(){if(polar.mod)return polar.mod;
@@ -2890,7 +2899,7 @@ async function lifeShow(o){const me=++LIFE.seq;LIFE.msg="Loading sightings…";d
     topicHint="life";selTarget=null;showInfo(o.name,o.name===o.sci?"Animal":o.sci,[["Recorded sightings with a location",total===null?"not known":total.toLocaleString()],["Source","GBIF.org and the museums and groups that share records with it"],["Fetched",LIFE.day]],
       total===0?"No records with a location have been shared with GBIF for this species. That does not mean it lives nowhere.":"Colored cells are places where it was recorded, redder where there are more records. Records cover many years. Blank places may just be places nobody has reported from, so this is not a full range map.");}
   catch(e){if(me!==LIFE.seq)return;LIFE.msg=e.message==="nomatch"?"GBIF has no matching species for that name.":"Couldn't load sightings. This needs an internet connection.";drawLife();}}
-function lifeOff(keep){if(LIFE.tex)LIFE.tex.dispose();LIFE.tex=null;U.lifeTex.value=blankTex;U.lifeOn.value=0;if(!keep){LIFE.seq++;Object.assign(LIFE,{key:0,name:"",sci:"",total:null,msg:""});drawLife();}}
+function lifeOff(keep){U.lifeTex.value=blankTex;freeTex(LIFE.tex);LIFE.tex=null;U.lifeOn.value=0;if(!keep){LIFE.seq++;Object.assign(LIFE,{key:0,name:"",sci:"",total:null,msg:""});drawLife();}}
 function lifeHTML(){return `<p class="sect">Animals</p><form class="lookup" id="lifeForm" autocomplete="off"><input id="lifeIn" type="search" spellcheck="false" aria-label="Animal name" placeholder="tiger, blue whale…" value="${esc(LIFE.q)}"><button type="submit">Find</button></form>
   <div class="layers"><button type="button" id="lifeAll">All animals</button><button type="button" id="lifeClr">Clear animals</button></div><div id="lifeOut" aria-live="polite"></div>`;}
 function drawLife(){const o=$("lifeOut");if(!o)return;
@@ -3218,7 +3227,7 @@ async function awsGrid(r,W,H){const dLon=r.e-r.w;let z=Math.max(0,Math.min(14,Ma
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const X=((x%2**z)+2**z)%2**z;
     jobs.push(loadImg(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${X}/${y}.png`).then(img=>g.drawImage(img,(x-x0)*256,(y-y0)*256),()=>{miss++;}));}
   await Promise.all(jobs);if(miss===nx*ny)throw new Error("AWS terrain tiles unavailable");
-  const d=g.getImageData(0,0,nx*256,ny*256).data,MW=nx*256,out=new Float32Array(W*H);
+  const d=g.getImageData(0,0,nx*256,ny*256).data;c.width=c.height=0;const MW=nx*256,out=new Float32Array(W*H);
   for(let j=0;j<H;j++){const lat=r.n-(j+0.5)/H*(r.n-r.s),py=Math.max(0,Math.min(ny*256-1,Math.floor((ty(lat)-y0)*256)));
     for(let i=0;i<W;i++){const lon=r.w+(i+0.5)/W*dLon,px=Math.max(0,Math.min(MW-1,Math.floor((tx(lon)-x0)*256))),o=(py*MW+px)*4;
       out[j*W+i]=d[o]*256+d[o+1]+d[o+2]/256-32768;}}
