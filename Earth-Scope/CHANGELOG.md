@@ -1,5 +1,10 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, Section 11
+- New look: deep sky blue panels with Earth Scope green (teal and turquoise) accents, brighter text for reading outdoors.
+- Every color now lives in one list at the top of the file.
+- Windows contrast themes no longer recolor the app.
+
 ## 2026-12-19: completion build, Section 10
 - New "Cell towers" part in Layers. US towers: 142,083 registered structures with height, year built and owner.
 - Cells worldwide: phone network cells near the middle of the view, using your own free OpenCelliD key from Settings.
