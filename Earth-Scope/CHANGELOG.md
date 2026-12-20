@@ -1,5 +1,8 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, Section 3
+- The Moon's phase is now worked out for Pauline, South Carolina (was Spartanburg). Zoom to Moon opens a card with the phase and percent lit. Checked against NASA JPL Horizons.
+
 ## 2026-12-19: completion build, 1.8 and Section 2
 - New "Earth + Moon" button (key B): both in one view at true size and distance. Drain moved to the top of the Oceans tab.
 - Drained oceans show live ship-sonar sea floor (GMRT, CC BY 4.0) when you zoom in.

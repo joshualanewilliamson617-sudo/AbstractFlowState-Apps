@@ -6,7 +6,7 @@ Nothing goes to GitHub or main until Lane says OK.
 ## State (2026-12-19)
 - Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
 - index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
-- 1.8 and Section 2 built and tested (2026-12-19). Next: Section 3 (Moon and Sun).
+- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Next: Section 4 (volcanoes): 4.1 framing, 4.3 remove the app-made eruption averages, 4.4 activity from a distance.
 - The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
 
 ## Open questions
@@ -52,6 +52,14 @@ Still not tested: real phone, real controller, real fingers, frame rate.
 | 2.7 Measured or estimated | DONE | Tapping the sea floor asks GMRT's sonar-only grid about that spot. Challenger Deep: measured. 40S 120W: not covered |
 
 Live terrain is off in Phone quality (it needs Balanced or Max); that was already so and is unchanged.
+
+## Section 3 results
+| Item | State | Notes |
+|---|---|---|
+| 3.1, 3.2 Moon and orbit line | ALREADY WORKING | unchanged |
+| 3.3 Phase from Pauline, SC | DONE | 34.8332 N, 81.8723 W, USGS place names service (gaz_id 1250040). Zoom to Moon opens a card with phase and percent lit |
+| 3.4 Axis, Sun arrow, overhead Sun | ALREADY WORKING | rerun |
+| Accuracy | CHECKED | Against JPL Horizons, 13 dates Dec 2026 to Dec 2027, worst error: 0.17 points of percent lit, 0.26 degrees of wobble, 745 km of distance |
 
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.
