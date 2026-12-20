@@ -1,5 +1,10 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, Section 7
+- New "Coal reserves" part in Layers: by country (98 countries, 2025 figures) and by mine (3,782 mines). Each has a card with the figure, unit, year and source.
+- Pins close together are grouped into one circle with a number. Tap it to zoom in.
+- With a coal layer on, search finds its countries, mines and coalfields.
+
 ## 2026-12-19: completion build, Section 6
 - New "Snow, ice and plants" button (Layers, Sun & seasons): real monthly maps from March 2000 to November 2026, saved in the app. Month slider, year slider, fast play, and the same month year after year.
 - The date is always shown in the readout, and each map says which month it is.

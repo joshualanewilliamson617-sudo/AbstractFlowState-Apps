@@ -6,7 +6,7 @@ Nothing goes to GitHub or main until Lane says OK.
 ## State (2026-12-19)
 - Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
 - index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
-- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Next: Section 7 (coal).
+- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Section 7 built and tested (2026-12-19). Next: Section 8 (precious metals).
 - The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
 
 ## Open questions
@@ -103,6 +103,20 @@ Limit: MODIS cannot see snow or plants in the polar night. Taps there say "Too d
 Found: this laptop runs a Windows contrast theme (red on black), so browsers repaint the app. Data colours, the pressed state and a solid sidebar are now kept under forced-colors. Everything else follows the user's theme. Revisit in Section 11.
 Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; lone file with no network from file://; Section 1 regression; zero errors. Memory: at most 3 years of maps are kept, all dropped on switch-off.
 
+## Section 7 results
+| Item | State | Notes |
+|---|---|---|
+| Reserves by country | DONE | BGR Energiedaten 2026 (published 2026-12-14, figures for 2025), sheets s. A-23 and s. A-30, German edition (the English 2026 file answers 404). 98 countries. Check: country rows add up to BGR's world line (hard 812,288 against 812,287 Mt, lignite 319,652 against 319,652) |
+| Reserves by mine, with coalfield | DONE | Global Energy Monitor, Global Coal Mine Tracker August 2026, CC BY 4.0, public API api.globalenergymonitor.org. 3,782 of 7,117 mines have a published reserve figure; the other 3,335 are left out and the panel says so. 589 have no year and show "not known" |
+| Country marker places | DONE | Natural Earth 1:50m label points (public domain) |
+| Shared pins (`PINS`) | DONE | One point cloud, at most 256 pins, grouped by zoom; freed on switch-off. Sections 8 and 10 should register layers in `PINS.L` |
+
+Script: `tools/earth-scope/coal.py` -> `coal/coal.json` (0.34 MB).
+Blocked again 2026-12-19: https://www.energyinst.org/statistical-review HTTP 403; https://www.eia.gov/international/data/world/coal-and-coke/coal-reserves HTTP 403. BGR, unreachable in the audit, now works with cookies on.
+Not done on purpose: no totals per coalfield. The tracker spells the same field several ways (Zhundong, Zhundong Coalfield, Xiheishan of Zhundong), so any sum would be wrong. The coalfield is on each card and in search.
+BGR's site shows no open licence; figures are used with credit.
+Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; lone file with no network; Section 1 regression; drift, volcano taps, group taps; zero errors.
+
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.
 
@@ -194,7 +208,7 @@ Confirmed = seen in the running app on 2026-12-19. Code = read only.
 ### 7-12
 | Item | State | Evidence |
 |---|---|---|
-| 7 Coal | MISSING | no code |
+| 7 Coal | DONE 2026-12-19 | see Section 7 results |
 | 8 Precious metals | MISSING | no code |
 | 9 Forests | MISSING | no code |
 | 10 Cell towers | MISSING | no code, no OpenCelliD key field |
