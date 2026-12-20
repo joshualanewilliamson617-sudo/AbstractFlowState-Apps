@@ -6,7 +6,7 @@ Nothing goes to GitHub or main until Lane says OK.
 ## State (2026-12-19)
 - Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
 - index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
-- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Next: Section 5 (oceans).
+- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Next: Section 6 (time, ice, continents).
 - The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
 
 ## Open questions
@@ -71,6 +71,20 @@ Live terrain is off in Phone quality (it needs Balanced or Max); that was alread
 | 4.5 Drained view, all erupting | RERUN OK | 8,596 volcano points |
 
 Long Valley was looked for and skipped: the USGS page address tried returned 404.
+
+## Section 5 results
+| Item | State | Notes |
+|---|---|---|
+| 5.1 Ocean facts | DONE | Five new lessons (oxygen, heat and carbon, climate and weather, food, coral loss) and 6 new facts, each from a page read 2026-12-19: NOAA NOS, NOAA Climate.gov, NOAA Ocean Exploration, Global Carbon Budget 2026 (preprint abstract), FAO SOFIA 2024, GCRMN 2025 report. 1,014 facts, 0 repeats |
+| 5.2 Moving currents | DONE | Arrows follow OSCAR v1 vectors (`tools/earth-scope/currents.py` -> `currents/oscar.bin`, `oscar.json`). 39 five-day maps, 2011-12-11 to 2014-09-26, month-balanced mean, 1/3 degree aggregated to 1 degree, no gap filled. Named-current lines stay hand drawn and the card says so; their uncited typed speeds were replaced by speeds from the dataset. Tapping the sea gives speed and direction. Arrays and GPU buffers are dropped on switch-off |
+| 5.3 Reef pins | RERUN OK | 214 stations, card with heat stress, DHW, date |
+| 5.4 Sea level slider | DONE | "Simple height check" statement sits right under the slider and is tied to it with aria-describedby |
+| 5.5 Temperature and sea level references | DONE | Sea level text now names its period (1993 to NASA's latest reading, checked 2026-12-17) |
+
+Dataset choice for 5.2: NOAA nesdisSSH1day is current (to 2026-12-02) but has only the slope-driven part of the flow. Averaged over 25 dates it ran the right way on fewer than 60% of points for the Canary, Brazil, California and Humboldt currents, and was wrong at coasts. OSCAR v1 includes wind drift and ran the right way on 69 to 100% of points for all 17 named currents, so the older data was chosen. OSCAR v2 (newer) needs a NASA Earthdata login.
+Blocked: NOAA AOML drifter climatology, https://www.aoml.noaa.gov/phod/gdp/mean_velocity.php and https://www.aoml.noaa.gov/ftp/pub/phod/lumpkin/drifter_climatology/ , HTTP 403. climate.gov ocean carbon uptake page, HTTP 403.
+Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; offline lone file from file://; Section 1 and Section 4 regressions; zero errors. Not measured: real frame rate (the test browser uses a virtual clock).
+Bugs found and fixed while testing: arrows near the globe's edge were cut in half (flat sprite against curved sea); a long address made the Oceans pane scroll sideways; a current's card opened from search before its data loaded said "not known".
 
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.

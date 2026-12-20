@@ -1,5 +1,11 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, Section 5
+- Ocean currents are now moving arrows that follow real measured flow (NASA OSCAR, average of Dec 2011 to Sep 2014). Tap the sea for speed and direction.
+- Current cards show measured speeds; the old typed-in speeds had no source and were removed.
+- Five new ocean lessons and six new facts, all sourced: oxygen, heat and carbon, climate and weather, food, coral loss.
+- The sea level slider says right under it what it does not model.
+
 ## 2026-12-20: completion build, Section 4
 - Volcano cards and the tour show only published forecasts for the next eruption, with a link, or "Not known". The app's own averages were removed.
 - Flying to a volcano fits the whole mountain on screen; "See the whole volcano" button on its card.
