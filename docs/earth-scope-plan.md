@@ -192,6 +192,16 @@ Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; contrast mode; lone file 
 Fixed while testing: live terrain failed silently when offline (now a message and a note in the readout); Ask AI did nothing on an empty question (now asks for one).
 Forecast text rechecked 2026-12-20: Axial blog (newest post 2026-12-05) and the USGS Kilauea update page. Both still match the app.
 
+## Tutorial (2026-12-20, asked for by Lane)
+| Item | State | Notes |
+|---|---|---|
+| 12-step tutorial | DONE | `TUT_STEPS`; opens on the first visit, Tutorial button or key U after that; touch, mouse or controller wording; full daylight while it runs; layers, sea, time and light are put back at the end |
+| Tests | PASS | every step done with simulated input at 360x740, 412x915, 768x1000, 1280x720 and 800x360, first visit, and with no network; the glowing control is never under the card |
+| Section 12 rerun | PASS | 202 presses per size, five sizes, plus no network: zero errors. Inputs 51 of 53 and lookup 60 of 61: the same 3 misses appear in the version before the tutorial (key R at full tilt looks up instead, LB at the slowest speed, and "95, 10" is read as 10 N 95 E) |
+
+A fully solid #tutcard background made the test browser draw a see-through strip beside the fact card, so it is 98% solid. Keep it that way.
+Forecasts rechecked 2026-12-20: USGS Kilauea update of 19 Dec and the Axial blog post of 5 Dec match the app.
+
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.
 

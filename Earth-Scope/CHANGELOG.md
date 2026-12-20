@@ -1,5 +1,10 @@
 # Earth Scope changelog
 
+## 2026-12-20: tutorial
+- New Tutorial: 12 short steps for turning, zooming, tilting, tapping, the controls panel, layers, draining the oceans, the Drift tab, the Moon and finding a place.
+- It opens by itself the first time, and from the Tutorial button (key U) any time. Any step can be skipped.
+- It shows touch, mouse or controller instructions to match what you are using, notices when you have done each step, and puts the globe back when you finish.
+
 ## 2026-12-20: completion build, Section 12
 - New Sources screen in Settings: every dataset, who made it, its licence, the saved date and a link.
 - The app rests when nothing moves, to save battery.

@@ -7,6 +7,7 @@ Read this first in every Earth Scope session; update it at the end.
 - A new dataset needs a row in `SOURCES` (Settings, Sources screen). New colors go in `:root` only.
 - Drawing is on demand: anything new that moves by itself must be added to `drawGap()`, or it shows at 4 frames a second.
 - Recheck `NEXT` (Axial, Kilauea) before each release.
+- Tutorial (2026-12-20, Lane asked for it): `TUT_STEPS` holds the 12 steps. If a button it points at is renamed or removed, change that step's `hi`. Its card (#tutcard) is one more allowed exception to "no controls over the globe". First visit is remembered as `earthscope.tut` in the browser.
 
 ## Files
 - `index.html`: the whole app. It's about 9 MB because the Earth day/night/seafloor pictures, the height map and the country borders are embedded in it as `IMG`, `BORDERS`, `VOLC`, `NOTABLE` and `TERRAIN` on lines ~176–181. Never open those lines whole.
