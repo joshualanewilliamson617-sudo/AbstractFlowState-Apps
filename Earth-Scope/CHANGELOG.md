@@ -1,5 +1,12 @@
 # Earth Scope changelog
 
+## 2026-12-19: completion build, Section 6
+- New "Snow, ice and plants" button (Layers, Sun & seasons): real monthly maps from March 2000 to November 2026, saved in the app. Month slider, year slider, fast play, and the same month year after year.
+- The date is always shown in the readout, and each map says which month it is.
+- "Snow now" shows the real dates of NASA's newest map. Without internet it uses the newest saved month.
+- Measured ice loss and the reconstructed deep past are now in two separate boxes.
+- With a Windows contrast theme on, map keys keep their colors and pressed buttons can be seen.
+
 ## 2026-12-19: completion build, Section 5
 - Ocean currents are now moving arrows that follow real measured flow (NASA OSCAR, average of Dec 2011 to Sep 2014). Tap the sea for speed and direction.
 - Current cards show measured speeds; the old typed-in speeds had no source and were removed.

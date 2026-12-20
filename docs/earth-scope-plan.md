@@ -6,7 +6,7 @@ Nothing goes to GitHub or main until Lane says OK.
 ## State (2026-12-19)
 - Phase 0 audit done. Section 1 built and tested (2026-12-19), plus two layers Lane added: undersea cables and animals.
 - index.html is 15.07 MB and works alone, offline and opened straight from disk. The folders beside it are optional sharper detail.
-- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Next: Section 6 (time, ice, continents).
+- 1.8 and Section 2 built and tested (2026-12-19). Section 3 built and tested (2026-12-19). Section 4 built and tested (2026-12-20). Section 5 built and tested (2026-12-19). Section 6 built and tested (2026-12-19). Next: Section 7 (coal).
 - The checklist and bug table below are the audit as it was BEFORE Section 1; see "Section 1 results" for what changed.
 
 ## Open questions
@@ -85,6 +85,23 @@ Dataset choice for 5.2: NOAA nesdisSSH1day is current (to 2026-12-02) but has on
 Blocked: NOAA AOML drifter climatology, https://www.aoml.noaa.gov/phod/gdp/mean_velocity.php and https://www.aoml.noaa.gov/ftp/pub/phod/lumpkin/drifter_climatology/ , HTTP 403. climate.gov ocean carbon uptake page, HTTP 403.
 Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; offline lone file from file://; Section 1 and Section 4 regressions; zero errors. Not measured: real frame rate (the test browser uses a virtual clock).
 Bugs found and fixed while testing: arrows near the globe's edge were cut in half (flat sprite against curved sea); a long address made the Oceans pane scroll sideways; a current's card opened from search before its data loaded said "not known".
+
+## Section 6 results
+| Item | State | Notes |
+|---|---|---|
+| 6.1 Seasons, past years, fast play | DONE | "Snow, ice and plants" in Sun & seasons. 321 months, 2000-03 to 2026-11: MODIS Terra monthly mean snow cover and monthly NDVI (NASA GIBS WMS, decoded with the published colour maps), NSIDC G02135 v4 monthly extent, both poles. `tools/earth-scope/seasons.py` -> `seasons/`. Month and year sliders, a year in 60 s or 12 s, same month every year. The map's own month is always written in the panel and the readout, and the clock now shows the date |
+| 6.2 Snow now | DONE | Newest 8-day map from Aqua or Terra; its real date comes from NASA's Layer-Time-Actual header. Offline, on Phone quality or when a piece fails: the newest saved month, labelled as such |
+| 6.3 Continental drift | RERUN OK | Merdith 2021, plate lines, slider to 250 Ma |
+| 6.4 Red on deep blue | RERUN OK | Screenshot at 250 Ma |
+| 6.5 Ice loss apart from deep time | DONE | Two framed boxes: "Ice loss today, measured" (NSIDC, GRACE) and "Ice in the deep past, reconstructed" |
+| 6.6 Ice age | RERUN OK | 20,000 years ago, sea -114 m |
+| 6.7 Polar 24-hour grid | RERUN OK | Toggled in the Section 1 regression; code unchanged |
+
+Published gaps, shown as missing and never filled: snow 2000-08, 2001-06, 2002-03, 2003-12, 2016-02, 2022-10; plants 2025-04.
+Aggregated for size: snow, plants and ice to 1 degree squares (0.5 degree for 2025 and 2026), snow in 5 steps, greenness in 7 steps. Full 0.5 degree for all years would have added about 13 MB.
+Limit: MODIS cannot see snow or plants in the polar night. Taps there say "Too dark for the satellite to see" (noon Sun under 5 degrees).
+Found: this laptop runs a Windows contrast theme (red on black), so browsers repaint the app. Data colours, the pressed state and a solid sidebar are now kept under forced-colors. Everything else follows the user's theme. Revisit in Section 11.
+Tested: 360x740, 412x915, 768x1000, 800x360, 1280x720; lone file with no network from file://; Section 1 regression; zero errors. Memory: at most 3 years of maps are kept, all dropped on switch-off.
 
 ## Code map (line numbers at c193907)
 287-292 data constants; 296-318 state, quality presets; 320-331 renderer, resize; 340-359 height lookup; 371-521 Earth shader; 523-644 atmosphere, borders, volcano points, plumes; 646-746 satellites; 748-865 Sun, Moon; 867-947 labels; 949-980 camera; 982-1032 pointer, wheel, keys, gamepad; 1034-1060 picking; 1062-1105 sidebar, cards, storage; 1107-1143 lookup; 1145-1204 controls, Layers tab; 1205-1311 Moon tab; 1314-1357 readouts, labels; 1359-1437 terrain patches; 1439-1502 quality, NASA tiles; 1504-1709 drift; 1711-1930 polar; 1936-1989 card and highlight; 1991-2032 Settings keys; 2034-2084 facts, quizzes; 2086-2172 search, Ask AI; 2174-2209 GVP, USGS; 2211-2346 tour, effects; 2348-2514 oceans; 2516-2565 Sun and seasons; 2567-2650 live terrain; 2652-2679 Google 3D; 2681-2757 glue, boot, main loop.
