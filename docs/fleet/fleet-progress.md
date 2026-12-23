@@ -3,7 +3,7 @@
 - **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
 - **Last finished app or step:** fix batch 1: Core 83, Core 43, Vitals, Prism Byte, Apex Prism solo
 - **Next app or step:** push batch 1, then fleet/fix-batch-2
-- **Updated:** 2026-12-23 05:40 EST
+- **Updated:** 2026-12-23 05:50 EST
 
 ## How to pick up after a crash
 
@@ -27,7 +27,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Apex Prism (solo copy) | yes | minor problems | yes (two-finger ring) | no | Core 83 group; `Apex-Prism-solo.html`; 1 problem; same as the locked original today |
 | Burn-Out | yes | minor problems | no | no | installable app; `burn-out-pwa/`; 1 problem (service worker wipes other apps' offline copies); game code shared with Burn-Out.html |
 | Oil Wheel | yes | minor problems | no | no | installable app; `oil-wheel-pwa/`; 1 problem (same service worker fault); game code shared with oil-wheel.html |
-| Star Atlas | yes | minor problems | no | no | installable app; `star-atlas-pwa/`; 11 problems, 1 needs Lane; same service worker fault as the other two |
+| Star Atlas | yes | minor problems | yes (10 fixes; duplicate sky rows wait for Lane) | no | installable app; `star-atlas-pwa/`; 11 problems, 1 needs Lane; same service worker fault as the other two |
 | Idea Verdict | yes | minor problems | no | no | paid tool; `Idea-Verdict.html`; 3 problems, all need Lane (email box promise, unused description, no payment) |
 | Gift Box Unblocker | yes | minor problems | no | no | ask Lane; `Gift-Box-Unblocker.html`; 5 problems, 2 need Lane (AI parts only work inside claude.ai) |
 | Vextrix Nexus | yes | minor problems | no | no | ask Lane; `Vextrix-Nexus.html`; 14 problems, 1 needs Lane (API key in backup file) |

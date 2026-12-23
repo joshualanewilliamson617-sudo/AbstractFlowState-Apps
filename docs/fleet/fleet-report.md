@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 05:40 EST
+- **Written:** 2026-12-23 05:50 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -19,7 +19,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Apex Prism (solo copy) | `Apex-Prism-solo.html` | minor problems | 1 | yes (two-finger ring) |
 | Burn-Out | `burn-out-pwa/` | minor problems | 1 | not fixed yet |
 | Oil Wheel | `oil-wheel-pwa/` | minor problems | 1 | not fixed yet |
-| Star Atlas | `star-atlas-pwa/` | minor problems | 11 | not fixed yet |
+| Star Atlas | `star-atlas-pwa/` | minor problems | 11 | yes (10 fixes; duplicate sky rows wait for Lane) |
 | Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | not fixed yet |
 | Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | not fixed yet |
 | Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | not fixed yet |
@@ -619,6 +619,16 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "fixed widths of 480px or more: 2": both are `@media (min-width:720px)` rules, not widths.
 - "user-scalable=no": on purpose; the app does its own pinch zoom.
 - "written/read l:k": the storage goes through one small helper (lines 1246 to 1265); the real key names are listed above.
+
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (only the items left for Lane remain; no known fault that stops anything working).
+- **Fixed (10):** problem 1 (`sw.js` line 29, deletes only its own `star-atlas-` caches), 2 (`recomputeFrame();` line 2219), 3 (empty Time box guard, line 2196), 4 (`px` cleared, lines 1098 and 1134), 5 (Moon phase limits, line 1548), 6 (year padded, line 1680), 7 (bad "M 4" row deleted, line 307; the Layers count now reads 139), 9 (`var(--dim)`, line 1733), 10 (`showMine` saved, line 1274), 11 (tab icon link, line 14).
+- **Checked against:** Moon words against the lit fraction (1 - cos(angle))/2 in python; M4 against its known place (RA 16h 23m 35s = 245.9 degrees, Dec -26.5) and M42 (RA 83.82 degrees).
+- **Service worker:** cache name left at `star-atlas-v7`. The page is network first (README lines 98 to 105), so installed copies get the new page when next opened online.
+- **Left:** problem 8 (nine duplicate deep-sky rows) needs Lane. Everything under "Could not be proven by reading" is unchanged. The leftovers list is unchanged (none removed: all harmless, and the "gibbous twice" one went away with problem 5).
+- **Tests:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems, `favicon-32.png` exists; `--js sw.js` ok. `fleet_run.py` at 390 and at 1280x800: 0 errors, same as the untouched original (0 and 0). The fixes were checked by reading and by python, not by tapping in a browser.
+- **History:** `docs/fleet/history/star-atlas-pwa/` (ORIGINAL.md, original/index.html, original/sw.js, CHANGELOG.md).
 
 ## Idea Verdict
 
