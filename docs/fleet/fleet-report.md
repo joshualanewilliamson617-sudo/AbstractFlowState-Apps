@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 05:31 EST
+- **Written:** 2026-12-23 05:40 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -13,10 +13,10 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 |---|---|---|---|---|
 | Core 83 | `Core-83.html` | minor problems | 8 | yes (4 fixes; 4 items wait for Lane) |
 | Core 43 | `core-43/` | minor problems | 4 | yes (4 fixes; nothing left for Lane) |
-| Core 83 Vitals | `Core-83-Vitals.html` | minor problems | 4 | not fixed yet |
-| Prism Byte | `Apex-Prism.html` | minor problems | 4 | not fixed yet |
-| Prism Byte (the copy Core 83 opens) | `apex-prism/index.html` | minor problems | 4 | not fixed yet |
-| Apex Prism (solo copy) | `Apex-Prism-solo.html` | minor problems | 1 | not fixed yet |
+| Core 83 Vitals | `Core-83-Vitals.html` | minor problems | 4 | yes (3 fixes; Refilled number waits for Lane) |
+| Prism Byte | `Apex-Prism.html` | minor problems | 4 | yes (Tap It, two-finger ring, Bit Echo; clocks wait for Lane) |
+| Prism Byte (the copy Core 83 opens) | `apex-prism/index.html` | minor problems | 4 | yes (same file as Apex-Prism.html) |
+| Apex Prism (solo copy) | `Apex-Prism-solo.html` | minor problems | 1 | yes (two-finger ring) |
 | Burn-Out | `burn-out-pwa/` | minor problems | 1 | not fixed yet |
 | Oil Wheel | `oil-wheel-pwa/` | minor problems | 1 | not fixed yet |
 | Star Atlas | `star-atlas-pwa/` | minor problems | 11 | not fixed yet |
@@ -304,6 +304,21 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 - Saving: all six keys are read and written inside try/catch, and read as numbers with 0 as the fallback. No JSON.parse anywhere.
 - Home page: `index.html` line 63 links "Prism Byte" to `Apex-Prism.html`, which exists.
 
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (only items that wait for Lane are left).
+- **Fixed:**
+  - Problem 1, Tap It square 0 after a slide: fixed (lines 1775 to 1777). Proven with a temp-copy test.
+  - Problem 2, two fingers leaving a ring stuck: fixed in both halves (Apex: lines 885, 894, 897, 900, 933; Byte: lines 1723, 1726, 1729, 1764). Proven with a temp-copy test that sends made-up pointer events. One small difference from the fix written above: the second finger is turned away with `if (drag && !e.isPrimary) return;`, not `if (drag) return;`, so a drag whose lift was never seen cannot lock the pyramid for good.
+  - Problem 3, Bit Echo playing while its section is closed: fixed (lines 1904 to 1907). Proven with a temp-copy test.
+- **Left:**
+  - Problem 4, clocks counting the other section's time: needs Lane. Not changed.
+  - The script error when New game is pressed while another finger slides a ring (now line 929): real, no lasting harm, no fix was written for it, left.
+  - The unused CSS and unused function inputs in the notes: left.
+- **Checks:** fleet_check: 3 of 3 script blocks parse clean, 0 tag problems. fleet_run at 390 and at 1280x800: 0 errors, same as the untouched original (0 and 0).
+- **Both copies:** `apex-prism/index.html` was made identical to the fixed `Apex-Prism.html` again (`cmp`: no difference, 114,938 bytes).
+- **Original kept:** `docs/fleet/history/apex-prism/original/` holds the untouched file under both paths. Changes logged in `docs/fleet/history/apex-prism/CHANGELOG.md`. The locked backups in `apex-prism/originals/` were not touched.
+
 ## Prism Byte (the copy Core 83 opens)
 
 - **Path:** `apex-prism/index.html`
@@ -332,6 +347,14 @@ The same four as `Apex-Prism.html`, at the same line numbers. Each fix must go i
 
 - The same as `Apex-Prism.html`: viewport "MISSING" (it is on line 1, unquoted); 22 buttons wired by `data-` attributes; `bytePyr_` + mode read on line 1258 and written on line 1289; "todo" matched inside the name `toDoz`; 19 function names twice in two closed scripts; six `min-width` rules; `<title>` after `<body>`.
 - The word "brain" is not in the file.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (the same file as `Apex-Prism.html`, so the same status).
+- Problems 1, 2 and 3 are fixed. The fixes were made and tested in `Apex-Prism.html`, then that file was copied over this one. `cmp Apex-Prism.html apex-prism/index.html`: no difference (114,938 bytes).
+- **Left:** problem 4 (the clocks), needs Lane. Nothing in `Core-83.html` was touched.
+- **Checks on this copy:** fleet_check: 3 of 3 script blocks parse clean, 0 tag problems. fleet_run at 390 and at 1280x800: 0 errors, same as the original.
+- Details and the kept original: `docs/fleet/parts/apex-prism.report.md` and `docs/fleet/history/apex-prism/`.
 
 ## Apex Prism (solo copy)
 
@@ -363,6 +386,15 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - `<title>` and `<meta>` on lines 2 and 3 come after `<body>` opens on line 1; browsers still use them.
 - `drag` (line 696) is used in `draw` above it; `draw` only runs later.
 - Saving: `apexMemBest` is read on line 239 and written on line 373, both in try/catch, read as a number with 0 as the fallback.
+
+## After the fix (2026-12-23)
+
+- **Status now:** clean.
+- **Fixed:** problem 1, two fingers leaving a ring stuck (lines 698, 707, 710, 713, 746). The same change as in `Apex-Prism.html`. Proven with a temp-copy test that sends made-up pointer events (original: ring stuck, 0 stones answering; fixed: ring settled, 28 answering).
+- **Was it right to edit this file:** yes. `apex-prism/CHANGELOG.md` says this solo copy is the editable one and the files in `apex-prism/originals/` are the locked backups. The locked backup was not touched; this file now differs from it by these 5 lines.
+- **Left:** the script error when New game is pressed while another finger slides a ring (now line 742): real, no lasting harm, no fix was written for it, left.
+- **Checks:** fleet_check: 1 of 1 script blocks parse clean, 0 tag problems. fleet_run at 390 and at 1280x800: 0 errors, same as the untouched original (0 and 0).
+- **Original kept:** `docs/fleet/history/apex-prism-solo/original/Apex-Prism-solo.html`. Changes logged in `docs/fleet/history/apex-prism-solo/CHANGELOG.md`.
 
 ## Burn-Out (installable)
 
