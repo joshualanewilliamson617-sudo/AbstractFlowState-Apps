@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-22 22:09 EST
+- **Written:** 2026-12-22 22:16 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -243,4 +243,64 @@
 - **Needs from the internet:** nothing. No library, font, API or data is loaded. The tilt sensor only works when the page comes from an https address (or localhost); from a plain file the Flip button and keys still work.
 - **Notes file:** `oil-wheel-pwa/README.md`. It lists what each file is for, the controls, and how to put the folder online. It has no to-do list.
 - **Tour:** no. The start card explains the game in words, but there is no step-by-step tour.
+
+## Star Atlas (installable)
+
+- **Path:** `star-atlas-pwa/` (entry `star-atlas-pwa/index.html`, with `sw.js`, `manifest.webmanifest`, 5 icon pictures, `README.md`, `HOW-TO-USE.md`)
+- **What it is:** a star atlas that shows the real sky for a place and a time, follows the phone when you hold it up, and lets you draw and name your own constellations.
+- **What it does:**
+  - **Welcome screen** (first open only): "Allow and begin" asks for motion and location, then starts the tour. "Not now, pick a city instead" opens the Sky tab.
+  - **Sky drawing:** 10,109 real stars (HYG catalogue) in their real colours, the Milky Way in 5 shades, the Sun, the Moon at its true phase, 7 planets, 140 deep-sky objects, 13 meteor showers with shooting stars near a peak, a horizon with compass letters, and an optional grid.
+  - **Top strip:** the place name, latitude, longitude, date, time and (in Looking view) the direction and height you are aimed at.
+  - **Three views (top right):** Looking (the patch of sky in front of you), Whole sky (the full dome as one round chart), Star map (roam the whole sphere).
+  - **Round target button (bottom right):** turns phone tracking on and off. With it on, the view follows where the phone points.
+  - **Padlock button:** shows only while tracking. Freezes your aim; the sky keeps turning.
+  - **Tap anything:** a card at the bottom names the star, planet or deep-sky object, its brightness, which way to turn, and how far up or down it is. Arrows step through things that sit close together. The X closes it.
+  - **See through the Earth:** things below the horizon are still drawn, dimmed. With "Draw the Earth" on, real coastlines are drawn under your feet, a "straight down" label names the nearest of 125 places, and a small globe (bottom left) shows where you stand, day and night, and which way you point.
+  - **Sky tab:** Use my location; Point the phone at the sky; 11 place chips; latitude and longitude boxes; date, time and year boxes (negative year for BC); Now; time flow (Live, Frozen, 10 min/s, 1 hr/s, 1 day/s, 1 month/s); the walkthrough button; Steadiness (Locked, Balanced, Quick); "Let the compass correct drift"; "Correct for magnetic declination" (shows the local value); "Align on a bright object" (put the crosshair on something you can see and tap its name); "Clear manual alignment" (only when one is set); the 5 nearest meteor showers, each with a Go button that jumps to its peak night.
+  - **Cultures tab:** 20 sky cultures (1,378 figures in all), a switch for the historical figures, a switch for your own, and for 12 of the cultures a button that sets the sky to that culture's era.
+  - **Draw tab:** tap star to star to pull lines, then "Name it". The figure is tied to those stars.
+  - **Layers tab:** a faintest-star slider (magnitude 2 to 6.6) and 10 switches: Milky Way; Sun, Moon and planets; Draw the Earth; See through the Earth; Deep sky; Meteor showers; Names; Horizon and compass; Coordinate grid; Red light (turns the whole app red to keep night vision).
+  - **Gallery tab:** your saved constellations with Publish and Delete, a name box to sign your work, and a gallery list with "Add to my sky". No gallery server is connected (the two settings are blank), so "publish" keeps the figure on this device only, and the app says so.
+  - **Native bridge:** `window.__skyNative` lets a phone-app shell feed in the aim. Nothing in this folder uses it.
+- **On a phone:** drag with one finger to look around (dragging turns tracking off), pinch with two fingers to zoom, tap to identify. Uses the motion sensors and compass (asks first on iPhone), GPS for the location, and a short vibration on taps. No camera. Installs to the home screen and then opens full screen. Needs HTTPS for the sensors.
+- **On a desktop:** drag with the mouse, mouse wheel to zoom, click to identify. Keys: `+` or `=` zoom in, `-` zoom out, `Esc` closes the panel, the card and drawing. On wide screens the card and the tour box sit at the right.
+- **What it saves:** in localStorage (or in Claude artifact storage when the page runs inside a Claude artifact):
+  - `atlas:mine`: your constellations (name, the star pairs, when made, who it came from, published or not).
+  - `atlas:prefs`: 23 settings (place, culture, faintest star, the layer switches, red light, view, alignment, steadiness and so on). The "My constellations" switch is not among them.
+  - `atlas:author`: the name you sign with.
+  - `atlas:seen`: "1" once the welcome screen has been passed.
+  - `atlas:tour`: "1" once the tour has been finished or skipped.
+  - `gal:<time>-<random>`: one entry per figure you published on this device.
+  - The service worker keeps an offline copy of the app in the cache `star-atlas-v7`.
+- **Needs from the internet:**
+  - Google Fonts (Spectral and Barlow Semi Condensed), loaded without blocking. With no connection the app uses the device's own fonts; after one online visit the service worker keeps the fonts.
+  - Supabase for a shared gallery, only if the two blank settings on line 313 are filled in. They are blank, so nothing is sent.
+  - Nothing else. The stars, the cultures, the coastlines and the magnetic model are all inside `index.html`. After the first online visit the whole app opens with no connection.
+- **Notes file:** `star-atlas-pwa/README.md` and `star-atlas-pwa/HOW-TO-USE.md`.
+  - README, still to do: connect Supabase if the gallery should be shared (and add rate limits or moderation first); refresh the magnetic model (WMM2020, valid to 2025, now stretched); "add a visible credits screen before you ship" (the app has no credits screen); read the data licences before selling (some are share-alike).
+  - HOW-TO-USE is the user guide in writing. It lists nothing still to do.
+- **Tour:** yes. A 7-step guided walkthrough with a spotlight on the real control and a text box with dots, Skip and Next/Done. It runs once on first launch and can be replayed from Sky, "How this works, short walkthrough".
+
+## Idea Verdict
+
+- **Path:** `Idea-Verdict.html`
+- **What it is:** a one-page form that takes a product idea and gives back a "go, pivot or pass" verdict with a buyer profile, shown behind a $9 unlock button that is free in this build.
+- **What it does:**
+  - **Screen 1, "File your idea":** a form with the idea name, a one or two sentence description, a category (9 choices), your price in dollars, your guess at who buys it, where you will sell (4 tick chips: own website, marketplace, social media, in person), how far along you are (3 choices), launch budget (3 choices), an email box, and the button "Get my verdict". A name and a price above zero are required; a missing one shows a red line and puts the cursor in that box.
+  - **How the verdict is made:** all of it is worked out inside the page. Each category has a fixed set of built-in figures (age, income, gender, where buyers live, where they shop, usual price range, demand, competition, a buyer type). The code comment on line 303 calls them "illustrative figures for a demo engine, not live market data". The figures are nudged a few points by a number made from the name, category and price, so the same entry always gives the same answer. Four scores (demand, room to compete, price fit, reach) are mixed into one score out of 100: 68 or more is GO, 50 to 67 is PIVOT, under 50 is PASS.
+  - **Screen 2, the docket:** the idea name, a case number, a box that says "Verdict sealed", one free line (the strongest age group and its share), and then the full report, blurred, with the words "Sealed, unlock to read" on top: scorecard, your real buyer, age, household income, gender split, where they live, where they shop, price fit with a small scale, risks, next moves.
+  - **The paywall:** a dark bar that stays at the bottom of the screen. It shows "$9" with "$29" crossed out, "One-time", and the button "Unlock verdict". Under it: "Demo mode: unlocking is free here. Connect a payment link to charge for real."
+  - **What "Unlock verdict" really does:** it takes the blur off, stamps GO, PIVOT or PASS in the box with a short slam animation, and hides the price bar and the demo line. Nothing else. No payment page opens, no card is asked for, no money moves. There is no payment code and no payment link anywhere in the file.
+  - **What "demo mode" means:** only that sentence on the page. There is no switch for it in the code. The page has one way of working, and that way is free.
+  - **The lock is only a blur:** the full report is already written into the page before the button is tapped.
+  - **The email box:** labelled "Email for your verdict copy". No script reads it. It is not sent, not saved and not shown again. No copy of the verdict is emailed.
+  - **The description box:** it is read when the form is sent, then not used for anything.
+  - **"File another idea":** goes back to an empty form.
+- **On a phone:** the page is one column; the paired boxes stack under 620 px; the price bar sticks to the bottom; everything works by tap. No gestures and no sensors.
+- **On a desktop:** the same page, at most 760 px wide. Tab and Enter work as in any form. No key shortcuts. Follows the computer's dark or light setting.
+- **What it saves:** nothing. No localStorage, no file, no cookie. A reload clears everything.
+- **Needs from the internet:** Google Fonts (Big Shoulders Display and Source Serif 4). With no connection the page still works and uses the device's own fonts. Nothing is sent anywhere.
+- **Notes file:** none.
+- **Tour:** no.
 

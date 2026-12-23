@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup
-- **Last finished app or step:** Oil Wheel installable (described and tested)
-- **Next app or step:** Star Atlas (star-atlas-pwa/)
-- **Updated:** 2026-12-22 22:09 EST
+- **Last finished app or step:** Idea Verdict (described and tested)
+- **Next app or step:** Gift Box Unblocker
+- **Updated:** 2026-12-22 22:16 EST
 
 ## How to pick up after a crash
 
@@ -27,8 +27,8 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Apex Prism (solo copy) | yes | minor problems | no | no | Core 83 group; `Apex-Prism-solo.html`; 1 problem; same as the locked original today |
 | Burn-Out | yes | minor problems | no | no | installable app; `burn-out-pwa/`; 1 problem (service worker wipes other apps' offline copies); game code shared with Burn-Out.html |
 | Oil Wheel | yes | minor problems | no | no | installable app; `oil-wheel-pwa/`; 1 problem (same service worker fault); game code shared with oil-wheel.html |
-| Star Atlas | no | no | no | no | installable app; `star-atlas-pwa/` |
-| Idea Verdict | no | no | no | no | paid tool; `Idea-Verdict.html`; paywall is in demo mode |
+| Star Atlas | yes | minor problems | no | no | installable app; `star-atlas-pwa/`; 11 problems, 1 needs Lane; same service worker fault as the other two |
+| Idea Verdict | yes | minor problems | no | no | paid tool; `Idea-Verdict.html`; 3 problems, all need Lane (email box promise, unused description, no payment) |
 | Gift Box Unblocker | no | no | no | no | ask Lane; `Gift-Box-Unblocker.html` |
 | Vextrix Nexus | no | no | no | no | ask Lane; `Vextrix-Nexus.html` |
 | Canvas Drop | no | no | no | no | ask Lane; `canvas-drop.html` |
