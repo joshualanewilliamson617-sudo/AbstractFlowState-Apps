@@ -1,11 +1,11 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-22 22:25 EST
+- **Written:** 2026-12-22 22:35 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
-- **Apps tested:** 12 of 79
-- **Clean:** 0. **Minor problems:** 12. **Broken:** 0.
+- **Apps tested:** 15 of 79
+- **Clean:** 0. **Minor problems:** 14. **Broken:** 1.
 
-Not tested yet: Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script.
+Not tested yet: Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script.
 
 ## Summary
 
@@ -23,6 +23,9 @@ Not tested yet: Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3,
 | Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | not fixed yet |
 | Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | not fixed yet |
 | Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | not fixed yet |
+| Canvas Drop | `canvas-drop.html` | minor problems | 5 | not fixed yet |
+| Lapse 369 | `lapse-369.html` | broken | 7 | not fixed yet |
+| Paint Lapse | `paint-lapse.html` | minor problems | 7 | not fixed yet |
 
 ## Every app
 
@@ -684,4 +687,161 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "touch events: 0, pointer events: 0, mouse events: 0": everything is buttons and form fields on `click`, `change`, `input` and `keydown`.
 - "fixed widths of 480px or more: 3": all three are `min-width` media rules for wide screens.
 - "inline handlers: 1": `closeSettings()` on the Cancel button; the function exists.
+
+## Canvas Drop
+
+- **Path:** `canvas-drop.html`
+- **Status:** minor problems
+- **Read:** all 1057 lines, with the Read tool, in seven pieces. Nothing stepped over. No line is longer than 3000 characters (checked first with python; the script lines are dense, 94,508 characters in 676 lines, and were all read).
+- **Script check:** pass. `fleet_check.py canvas-drop.html`: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice. The app finds elements with its own `$("#id")` helper, which the checker does not follow, so ids were checked with a python pass: 128 ids asked for; the 9 not found as plain text are all built at run time (`bS`, `bO`, `lyO` and their value labels by `sliderRow`, `lL0..2` / `lU0..2` by a counter, `v-` plus the view name) and exist.
+- **Controls checked:** 56 fixed ones in the page (9 links, 27 buttons, 14 inputs, 2 drop-downs, 1 text box, 2 labels that act as buttons, the drawing canvas) and about 40 kinds built by script (category chips, feed pieces, artist rows, hearts, detail sheet buttons, report reasons, artist preview, edit piece, portfolio, edit page, review lists, confirm sheet, brush / shape / fill / symmetry / color / layers / drawing-menu / saved-drawings sheets), plus 17 key shortcuts (Escape, Up, Down, Enter, Space on a piece, Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y, Ctrl+S, hold Space, B, E, G, I, U, [, ], 0), the mouse wheel, middle/right drag and the two-finger pinch. Every one has working code behind it. One of them ("Back up") cannot do its job on the GitHub page (problem 1), and two tiles are placeholders (problem 2).
+
+### Problems
+
+1. **"Back up" does nothing on the GitHub page** (lines 475 to 479 and 757 to 759, sure): files are saved through `window.claude.use("downloads")`, a helper that only exists when the page is opened inside claude.ai. On the plain GitHub page it is missing, so "Back up" packs the backup and then only shows "Saving files isn't available in this view". No file is made, so "Restore backup" has nothing to restore from. "Export PNG" in Studio (line 1035) falls back to showing the picture with "Press and hold the image, then choose to save or download it", which works on a phone; on a desktop it needs a right-click, which the words do not say. **Fix:** in `saveFile` (line 478/479), when the helper is missing, make a plain browser download: create an `<a>` with `download=name` and `href=URL.createObjectURL(data)`, click it, then revoke the URL. Keep the claude.ai path as it is and keep the picture sheet as the last fallback. This makes both buttons work everywhere and changes no look.
+2. **Two "Coming later" tiles in Tools** (lines 348 and 349, sure, needs Lane): "CP3 3D modeler" and "Paint Time Lapse" are greyed tiles that cannot be tapped. Both apps already exist in this repo (`CP3.html`, `paint-lapse.html`, also `lapse-369.html`). **Fix:** Lane's choice: (a) turn the two tiles into links to those pages, or (b) leave them as they are until the tools are joined to Canvas Drop for real. Nothing else depends on them.
+3. **The backup does not hold Studio drawings** (line 757/758, possible, needs Lane): the backup takes settings, artists, posts and their pictures. The saved drawings (`drafts` store) are left out, and the page does not say so; the line above the button reads "Everything is saved on this device". Someone who backs up, clears the browser and restores loses every Studio drawing that was not posted. Also the `settings` in the file are written but never read back on restore (line 760 to 765). Marked possible because it may be meant. **Fix:** Lane's choice: (a) add the drawings to the backup and restore (bigger file), or (b) add a few words by the button, for example "Posts and pages only. Studio drawings are not in the backup."
+4. **Slow storage start can split the data in two** (line 436, possible): `idbOpen` gives up after 4 seconds and the app starts in memory mode, but if the database then opens late, line 436 still sets `DB.db`. From then on reads and writes go to the real database while the posts on screen point at pictures held in memory, so pictures go blank and new posts mix with the old data. Only on a very slow or busy device; could not be proven by reading alone. **Fix:** in `r.onsuccess` only keep the database when the wait has not already ended: `r.onsuccess=()=>{if(done){r.result.close();return}DB.db=r.result;fin(true)}`.
+5. **A hand-typed broken address stops the page** (line 562, possible): `decodeURIComponent(location.hash…)` throws on an address such as `canvas-drop.html#%`. At start the setup screen is already gone by then, so the page shows the bars and an empty middle. No button in the app makes such an address. **Fix:** wrap the decode in try/catch and fall back to "explore".
+
+### Leftovers (no effect for the person using the app)
+
+- Line 659: `studioBlob` is declared and never used; `pendingFromStudio` is set (664, 665, 952) and never read.
+- Line 967: `old` is made and never used; the `ST.size=12 … ST.size=save` swap on 969/975 changes nothing the loop reads.
+- Line 549: the `else` branch of `seed()` can never run; `seed` is only called as `seed(true)` (line 1049).
+- Lines 14 to 16: the `data-theme` colour rules are never used; no code sets `data-theme`. Light and dark still follow the device setting.
+- Line 307: the id `pDropTxt` is never used.
+- No `console.log`, no commented-out code blocks, no duplicate functions, no "TODO", no lorem ipsum.
+
+### Checked and fine
+
+- Loads: one script block and one style block, both closed. The script sits at the end of the body, after every element. Outside files: Google Fonts only. No path points to this laptop.
+- Script order: `route()` reads `ST` (line 566, 662) which is declared later (line 768), and `pushU` reads `lyrRefresh` (declared line 1011). Both only run after the whole script has run (`init()` is the last line), so nothing is read too early.
+- Every function called exists. Confirm sheets (`ask`) replace the open sheet and settle their promise once, whichever way they close.
+- Saving: `cd-studio` is written (line 922) and read (line 923) with the same name, inside try/catch, and every value is checked for type before use. Database reads at start sit in try/catch (line 1047/1048); settings are checked field by field. The restore reads the file inside try/catch and checks its shape (line 760); restored artists, links and post status are cleaned before use.
+- Safety of text: everything typed by a person goes through `esc()` before it is put in the page; links must be `https:` (`safeUrl`); the blur picture must be a real image data address (`safeData`).
+- Phone: viewport tag present; the canvas uses pointer events (touch, pen and mouse) with `touch-action:none`; the color square and hue strip use pointer events; buttons are 44 px; safe-area padding; a sideways-phone layout.
+- Honest wording: the Review note (line 341) and the share box (line 700) say plainly that this is one device only and that a web link comes later. These are not empty placeholders.
+- The home page links it as `canvas-drop.html` (repo `index.html` line 109), same letters.
+- The word "brain" is not in the file.
+- Tour: none.
+- Inside claude.ai versus GitHub: the only host feature used is the downloads helper (line 475). Everything else (feed, posting, portfolio, review, studio, saving in the browser) is plain browser code and works the same on GitHub.
+
+### Checker flags that turned out fine
+
+- "ids asked for: 1": the checker does not follow `$("#id")`; ids were checked by hand as written above.
+- Lines 838, 860, 873 and 879 listed under "Leftovers and placeholders": these are the function `toDoc` and its calls; the checker matched the letters "toDo" as a to-do note. They are real code.
+- "fixed widths of 480px or more: 4": all four are `min-width` media rules that change the layout on wide screens; none forces a width on a phone.
+- "touch events: 0, mouse events: 0": the app uses pointer events (12) and clicks, which cover touch, pen and mouse.
+- "JSON.parse on lines 760, 923": both are inside try/catch with a fallback.
+- "web hosts named inside scripts: https://www.youtube.com": the owner's sample profile link (line 523), shown as a link pill; nothing is loaded from it.
+- "showSaveFilePicker/download links: 0": true, and that is problem 1.
+
+## Lapse 369
+
+- **Path:** `lapse-369.html`
+- **Status:** broken (on the plain GitHub page the preview is covered and the video cannot be saved; see problems 1 and 2. Both are small fixes.)
+- **Read:** all 679 lines, with the Read tool, in three pieces. Nothing stepped over. No line is longer than 3000 characters (checked first with python).
+- **Script check:** pass. `fleet_check.py lapse-369.html`: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice. The app finds elements with its own `$('#id')` helper, which the checker does not follow ("ids asked for: 0"), so every id was checked by hand while reading: all ids the script asks for exist in the page (the four crop sliders `cr0` to `cr3` are built by script and found by `data-cr`).
+- **Controls checked:** 42 fixed ones in the page (29 buttons, 4 study links, 7 inputs of which 3 are hidden file pickers, the timeline strip, the tap on the preview) and 9 kinds built by script (3 pattern chips plus the "Custom" status chip, 10 stepper buttons, per-moment jump / −5 / +5 / ✕, 4 shape chips, 2 fit chips, 2 size chips, 4 crop sliders), plus 3 key shortcuts (Space, Left, Right). Every one has working code behind it. On the GitHub page 3 of them are blocked by the cover of problem 1 (the two start-screen buttons and the tap on the preview) and 1 cannot do its job (Save video, problem 2).
+
+### Problems
+
+1. **Things meant to be hidden are not hidden, so a dark "Working…" cover sits on the preview all the time** (lines 27, 31, 33, 65 with 135, 136, 179, 262, 265; sure, by reading; not run in a browser): the page hides things with the `hidden` attribute, but its own CSS gives those same things a `display` value (`#busy`, `#empty` and `#bigplay` are `display:grid`, every `.btn` is `display:inline-flex`). A page's own `display` rule beats the browser's built-in rule for `hidden`, and the only rule the page adds is for `.panel[hidden]` (line 59). What the person gets on the GitHub page:
+   - The busy cover (`#busy`, 78% dark, "Working…" and later the last busy words such as "Looking through the recording…") is over the preview from the start and never leaves. The preview can only be seen dimly through it.
+   - It lies on top of the start screen, so "Load drawing video" and "Try the demo drawing" there cannot be tapped (the same buttons in the Source tab still work), and tapping the preview to play does nothing.
+   - The "Bring in a drawing" words and the big round Play button stay on the picture after a recording is loaded.
+   - "Remove" (finished picture), "Cancel" (export) and "Save video" show all the time, even when there is nothing to remove, cancel or save. Pressing them then does nothing.
+   - Things that do hide correctly: the tab panels, the pop-up line, the snapshot box, the progress bar and the result player.
+   Unclear from the code: whether the claude.ai host adds a rule of its own that hid these when Lane used it there. **Fix:** one CSS line in the style block: `[hidden]{display:none!important}`. Nothing else changes.
+2. **"Save video" cannot save on the GitHub page, and the words point the wrong way** (lines 608, 611, 613, 614; sure): saving goes through `window.claude.use('downloads')`, which only exists inside claude.ai. On the GitHub page it is missing, so after an export the page says "Saving files is not available in this view. Open this page in Claude on the web or in the Claude app to save it." and the button only repeats that. The finished video does play in the page; on a desktop the player's own menu may offer a download, on a phone there is no sure way to get the file. **Fix:** when the helper is missing (`dl===null`), let "Save video" do a plain browser download: an `<a>` with `download="lapse369-<stamp>.<ext>"` and `href=outURL`, clicked by script; and drop the "open in Claude" line in that case. The claude.ai path stays as it is.
+3. **The settings stay live while a video is being exported** (lines 573, 599 to 610, possible): each frame of the export reads the plan, the look settings and the loaded recording as they are at that moment. If the person changes a number, adds or removes a moment, presses "Find slow moments", changes the crop or loads another recording while the export runs (it can take minutes), the rest of the video is built from the new settings and the file comes out mixed or with the wrong length. Just switching tabs is safe. Marked possible because it needs the person to change something mid-export. **Fix:** at the start of `doExport` set `inert` on the four other panels and the Source buttons, and take it off in the `finally` on line 610.
+4. **After loading, the big Play button does not come up and the small one can show the wrong icon** (line 442, sure, small; seen only once problem 1 is fixed): `setSource` sets `playing=false` by hand and never calls `setPlaying(false)`, which is the only place that shows the big Play button and resets the Play/Pause icon. So after a load the big button stays away until the first pause, and if a load happens while the old one was playing the small button keeps showing "pause" although nothing plays. One tap puts it right. **Fix:** in `setSource`, replace `playing=false` with a call to `setPlaying(false)` after `S.src=s`.
+5. **"Export video" does nothing and says nothing when no recording is loaded** (line 600, sure, small): the other buttons say "Load a recording first." **Fix:** in the `#go` handler, show the same line when `S.src` is empty.
+6. **Colours need a newer browser** (line 12, possible): every colour is set with the CSS `light-dark()` function, which older browsers do not know (roughly: Chrome and Edge before 123, iPhone Safari before 17.5). There the page falls back to plain default colours: no card or page background, default text colour, flat buttons. It still works. Could not be proven here without such a browser. **Fix:** add an `@supports not (color:light-dark(#000,#fff))` block that sets the same variables to the light values, with a `prefers-color-scheme:dark` block for the dark ones.
+7. **Saved settings are not shape-checked** (line 299, possible, very unlikely): the saved text is parsed inside try/catch, but if the stored `look.crop` were ever not a list, line 299 would throw and the whole page would stop. The app itself always writes a list, so this needs damaged storage. **Fix:** use the saved crop only when `Array.isArray(...)` and its length is 4.
+
+### Leftovers (no effect for the person using the app)
+
+- Line 384: the helper `once` is defined and never used.
+- Line 674: `window.__lapse` is a test hook left in the page.
+- Line 13: the `data-theme` rules are never used; no code sets `data-theme`.
+- Lines 106 and 107: CSS for `details` and `summary`, and `select` in line 16, but the page has none of these.
+- Line 345: `cropRect(src,img)` never uses its second input.
+- Lines 387, 395: the temporary addresses made for loaded videos and pictures are never released; they go when the page is closed.
+- No `console.log`, no commented-out code, no duplicate functions, no "TODO", "coming soon" or empty tab.
+
+### Checked and fine
+
+- Loads: one script block and one style block, both closed; the script is at the end of the body, after every element. Outside files: Google Fonts only. No path points to this laptop.
+- The four study links (lines 199 to 202) were opened once from here: the Stanford PDF (Fei-Fei and others, 2007), the arXiv page (an eye-tracking study of people looking at paintings, 2016) and the PMC article (Carbon, 2017, with the 17 s and 25 s figures) all answer and match what the page says. The University of Arizona page refused an automatic visit (error 403), so it could not be confirmed here; it may still open in a normal browser.
+- Every function called exists. Names are all declared before they are used at run time.
+- The plan maths was traced: moments that overlap are pushed back to follow each other, short gaps play at the slow-moment speed instead of a fast run, and each fast run's top speed is set so the run takes exactly the "Fast run" time.
+- The MP4 writer (lines 542 to 571) was read box by box (ftyp, moov, mvhd, trak, tkhd, mdia, mdhd, hdlr, minf, vmhd, dinf, stbl, stsd with avc1 and avcC, stts, stss, stsc, stsz, stco, mdat): sizes, order and the offset to the video data are right; width and height are always even. If the encoder gives no setup data or frames come out of order, it falls back to canvas recording.
+- Cancel works in both export paths. A second export cannot start while one runs.
+- Saving: `lapse369.v1` is written (line 300) and read (line 298) with the same name; the read has try/catch and defaults; missing fields fall back to the built-in values. The second `JSON.parse` (line 656) reads undo text the page made itself.
+- Text from file names goes through `esc()` before it is put in the page; the corner text is only drawn on the canvas.
+- Phone: viewport tag; the strip uses pointer events with `touch-action:none`; all buttons are at least 44 px; cards fall to one column.
+- Inside claude.ai versus GitHub: the only host feature is the downloads helper (line 611). Loading, planning, preview and export are plain browser code.
+- The home page links it as `lapse-369.html` (repo `index.html` line 111), same letters.
+- The word "brain" is not in the file.
+- Tour: none.
+
+### Checker flags that turned out fine
+
+- "ids asked for: 0": the checker does not follow `$('#id')`; ids were checked by hand.
+- "Saving: written `l:KEY`, read `l:KEY`": the checker saw the variable name. The real key is `lapse369.v1` (line 296).
+- "touch events: 0, mouse events: 0": the strip uses pointer events; everything else is `onclick`, which covers touch and mouse.
+- "addEventListener calls: 4; .onclick= style: 43": handlers are set with `.onclick`, `.onchange`, `.oninput` and `.onpointer…`; all were traced.
+- "JSON.parse on lines 298, 656": 298 has try/catch and a default (but see problem 7 for the shape); 656 parses the page's own undo text.
+- "@media rules: 1": the layout uses auto-fit grids and `min()` sizes instead of media rules; nothing has a fixed width.
+
+## Paint Lapse
+
+- **Path:** `paint-lapse.html`
+- **Status:** minor problems
+- **Read:** 3015 lines in the file. Read with the Read tool: lines 1 to 420 and 2176 to 3015 (1260 lines: all of the page, all of the CSS and all 828 lines of the app's own script). Stepped over: lines 421 to 2175 (1755 lines), which are the middle of the embedded mp4-muxer 5.2.2 library (script block 1, lines 278 to 2183). It is not minified, so to be sure it is the plain library and was not changed, the block was compared line by line with the public mp4-muxer 5.2.2 build (fetched once to the temp folder, then deleted): it is identical except for the one-line licence banner added at line 278. No line is longer than 3000 characters (checked first with python).
+- **Script check:** pass. `fleet_check.py paint-lapse.html`: 2 of 2 script blocks parse clean, 0 tag problems, 0 ids asked for but missing (29 asked, 39 defined), no id used twice.
+- **Controls checked:** 18 fixed ones in the page (3 buttons, 1 download link, 12 inputs: speed number, speed slider, 3 shape choices, 4 piece-length choices, 3 tick boxes; 2 fold-outs) and 6 speed buttons built by script, plus the Enter key in the speed box and the result player's own controls. Every one has working code behind it. "Shape" has no effect at Real time (problem 3).
+
+### Problems
+
+1. **Two recordings started in the same minute overwrite each other** (lines 2275 to 2278, 2457, 2458, 2795; sure): file names are built from the date and the hour and minute only, and the piece counter starts again at 001 for every recording. Record a short test, stop, press "Record another" inside the same clock minute, and the new recording is written over the first file with no warning. **Fix:** add the seconds to `stamp()` (line 2277), so every recording gets its own name.
+2. **Choosing "Real time" in the middle of a time-lapse shows words that are not true** (lines 2380 to 2385 and 2400 to 2405, sure, small): the code comment says crossing into real time would need the other recording engine, but line 2384 lets the speed go to 1 anyway. The frame grabber then carries on at 1× with no sound, while the line under the slider says sound is being recorded with the browser's own recorder, and the badge says "Recording at real time". **Fix:** on line 2384 keep the speed at 2 or more when a time-lapse is running (`speed = wasOne ? clampSpeed(Math.max(2, x)) : Math.max(2, speed)`), and show a status line like the one on line 2377: "Real time can only be chosen before you start."
+3. **"Shape" does nothing at Real time, and the page does not say so** (lines 2557, 2581 to 2587, 217; sure, small): Square and Vertical 9:16 are only used by the time-lapse engine. At Real time the browser's recorder saves the picture as captured. The other two options are marked "(time-lapse only)"; Shape is not. **Fix:** change the legend on line 217 to "Shape (time-lapse only)".
+4. **The steps name buttons that read differently on the page** (lines 244, 251, 254 with 2441, 2447; sure, small): step 5 says "press Stop and make MP4", but the button reads "Stop and save" (line 2447 replaces the first label before it is ever shown). Step 2 says "Press Start recording and choose a folder", but at that point the button reads "Choose a folder". **Fix:** change the two step lines to the labels the buttons really show (or change line 2447 to "Stop and make MP4"). Words only.
+5. **A full drive does not end the recording, though the help text says it does** (lines 271, 1475, 2535 to 2545, 2708 to 2731; possible): at Real time a failed write is logged and remembered in `failure`, but nothing looks at `failure` until Stop is pressed, so the recording carries on with nothing being saved. In a time-lapse the library's file writes are not checked at all until the piece is closed. The Session log does show the error at Real time. Marked possible because what the browser does on a full drive could not be tried here. **Fix:** in `checkHealth` (line 2709) add `if (failure) { setStatus('Saving stopped: ' + (failure.message || failure), true); finish(); return; }`. This covers Real time; for time-lapse the same check catches encoder errors, and a drive error still shows when the piece closes.
+6. **Pressing Stop at the very moment a new piece starts at Real time can leave an empty last file** (lines 2517 to 2525, 2719, 2870 to 2891; possible): at Real time the change to a new piece is started by the 15-second watchdog and is not waited for. If Stop lands inside that short change, the closing code and the piece change run together; a new empty file can be opened after the stream has stopped, and the result player then shows that empty file. The earlier pieces are fine. Needs exact timing, so marked possible. **Fix:** at the top of `finish`, after setting the state, wait while `rolling` is true (for example a short loop with `await new Promise(r => setTimeout(r, 50))`).
+7. **If a browser only has the single-file save picker, every new piece would overwrite the one before** (lines 2244, 2462 to 2464, 2674, 2794, 3004 to 3007; possible): in "file" mode all pieces use the same file, and the piece-length choice is only switched off in "memory" mode. After the first piece length (1 hour by default) the file would be opened again and start from empty. Edge and Chrome on a computer have the folder picker, so today this mode is not reached; no browser is known that has one picker without the other. **Fix:** line 2794: `segmentMs = mode === 'folder' ? getSegment() : 0;` and grey out the piece-length choices when `mode !== 'folder'` (line 3004).
+
+### Leftovers (no effect for the person using the app)
+
+- Line 2912: one `console.error` in the save-failed path. It only fires on a real error.
+- Lines 244 and 181: the first labels "Stop and make MP4" and "Download MP4" are replaced by script before they are shown.
+- No `console.log`, no commented-out code blocks, no duplicate functions, no unused variables found in the app script, no "TODO", "coming soon" or empty part.
+
+### Checked and fine
+
+- Loads: two script blocks and one style block, all closed; scripts are at the end of the body. Outside files: Google Fonts only. No path points to this laptop ("C:\Videos" in the help text is advice for the person, not a path the page opens).
+- No `window.claude` or `window.storage`: nothing here depends on claude.ai. Screen sharing, the folder picker, the video encoder and the browser recorder are plain Edge / Chrome features, and the GitHub page is https, which they need.
+- Every function called exists; every element the script asks for exists (the checker's id helper check agrees: 29 asked, none missing).
+- Start: first press picks the folder, second press picks the window; cancelling either gives a clear line and leaves the app ready. An unsaved video is protected by a "start a new recording?" question and by the browser's leave-page question.
+- Time-lapse path traced: frames are read one at a time; frames that come too early are dropped; short gaps are padded, long ones counted as skipped; still frames are skipped when the box is ticked; a new piece closes the old encoder and file before the next opens; the 3-second hold is added at the end; Stop waits for the reader to finish before closing.
+- Real-time path traced: data is written in order through one queue; Pause and Resume reach the recorder; the watchdog ends the recording if sharing stops or the recorder stops by itself.
+- Saving: sessionStorage `paint-lapse` is written (line 2291) and read (line 2300) with the same name; the read has try/catch and checks the shape before use; the write is inside try/catch because storage can be off for local files.
+- Text put in the page from file and folder names uses `textContent`.
+- Phone: viewport tag; one column under 920 px; the page tells phone users it needs a computer, and the main button is greyed out.
+- The home page links it as `paint-lapse.html` (repo `index.html` line 112), same letters.
+- The word "brain" is not in the file.
+- Tour: none.
+
+### Checker flags that turned out fine
+
+- "controls whose id never appears in any inline script: 7" (`shSource`, `shSquare`, `shVertical`, `seg15`, `seg30`, `seg60`, `seg0`): they are read by name, with `input[name="shape"]:checked` (line 2260) and `input[name="seg"]:checked` (line 2261), and greyed out by name on line 3005.
+- "links that go nowhere: line 181 `<a id="download" href="#">`": it is inside the hidden result box and gets its real address and file name in `showResult` (lines 2929 to 2931) before it is shown.
+- "web hosts named inside scripts: github.com, stackoverflow.com, wiki.multimedia.cx": comments inside the mp4-muxer library; nothing is loaded from them.
+- "touch events: 0, pointer events: 0, mouse events: 0": everything is buttons, radio choices, tick boxes and two range/number inputs, all on `click`, `input` and `change`.
+- "JSON.parse on line 2300": inside try/catch with a null default.
+- "console.error: 1": line 2912, error path only.
+- "showSaveFilePicker/download links: 3": the single-file picker (line 2739), and the download link's address and name (lines 2929, 2930).
 

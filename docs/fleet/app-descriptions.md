@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-22 22:25 EST
+- **Written:** 2026-12-22 22:35 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -389,4 +389,100 @@
 - **Needs from the internet:** Google Fonts (Inter and JetBrains Mono); with no connection the page uses the device's fonts and everything still works. Optional: `api.anthropic.com` for the two AI buttons, only with the person's own key; with no connection those two show "Refine failed" or "AI suggestions failed" and the rest carries on. "Open <model>" buttons link out to midjourney.com, civitai.com, gemini.google.com, meta.ai, chatgpt.com, sora.com and runwayml.com. The "key built in" copy reads the page's own address once.
 - **Notes file:** none.
 - **Tour:** no.
+
+## Canvas Drop
+
+- **Path:** `canvas-drop.html`
+- **What it is:** a phone-first art gallery and portfolio app with a built-in drawing studio; everything lives on the one device, there is no server and no other real users yet.
+- **Paid tool or not (what the code holds):** no price to use it, no payment step, no login, no outside AI or API call. "Owner" and "Guest artist (test)" is a plain switch in Tools, not a login. A post can carry a "For sale" label, a price text and a "How buyers get it" text; these are only words on the post, there is no checkout.
+- **What it does:**
+  - **Top bar:** the Canvas Drop name (goes to Explore), a pill that says "Owner" or "Guest test" (goes to Tools), and a sliders icon (goes to Tools).
+  - **Bottom tabs:** Explore, Studio, Post, Portfolio, Review. Review shows a red count of posts waiting or reported. As a guest the Review tab is hidden and the bar has four tabs. On a phone held sideways the tabs become a rail on the left.
+  - **First start:** a "Setting up Canvas Drop…" screen while it draws 15 sample pieces (glow line art, fire bowl, wood slab, mosaic, sunset painting, shape prints, weave) and makes 6 artists: the owner "AbstractFlowState" and 5 marked "Sample artist". One sample piece starts in the review list.
+  - **Explore (the feed):** shows approved, not-reported posts, newest first.
+    - Layout button (top right) steps through Split swipe (two pieces per swipe; side by side when the screen is wide), Full swipe (one piece per swipe) and Grid.
+    - Search button opens a search box (title, medium, category, tags, artist name or handle); tapping it again closes and clears it.
+    - Chips: All, Following, and one for each category that has posts.
+    - A small label counts "Swipe 2 · 4 of 14 seen".
+    - Each piece: tap it to open the detail sheet; tap the artist row for the artist preview (not in Grid); heart button to like.
+  - **Detail sheet:** the full picture with Fit, 2× and 4× buttons (double-click also zooms to 2×), title, artist, "For sale / Open for commissions" line with price, facts (category, medium, size, year, getting it), the story, tags. Buttons: like with count, Report (other people's posts), Edit, "Use as cover" and Delete (your own posts), "Take down" (owner, on other people's posts).
+  - **Report sheet:** six reasons, "Send report". The post is hidden at once and goes to the Review list.
+  - **Artist preview sheet:** name, handle, bio, piece and like counts, three best pieces, Follow / Following (or "Edit my page" for yourself), "Full portfolio".
+  - **Post:** choose a photo or image, or "Use my Studio drawing" (shown once you have drawn). Fields: Title, Category (10 kinds), Year, Medium or materials, Size, About this piece, Tags, Availability (Not for sale, For sale, Open for commissions), Price, How buyers get it. A rules box with a tick box "I made this and it follows these rules". "Post to Canvas Drop". The owner's posts go straight to the feed; a guest's posts (and the owner's, if that setting is on) wait in Review. The original file is kept whole; the feed uses a smaller copy (longest side 960).
+  - **Portfolio:** cover picture, round initial, name, handle, bio, link pills (https only, open in a new tab), piece count, and the pieces in Masonry, Square grid or Showcase layout. Your own page also has "Edit page", a "Check my portfolio out at Canvas Drop" box with a Copy button (copies one line of text with your handle; the box says a web link comes once Canvas Drop is online), and tags on pieces that are waiting or reported. Other artists' pages have Follow.
+  - **Edit your page sheet:** name, handle (letters, numbers, underscore; must be unique), bio, three links, page color (10 swatches or any color), work layout, cover piece.
+  - **Edit piece sheet:** every field of the post can be changed.
+  - **Review (owner only):** three lists, Waiting, Reported and Not approved, each with a count. Buttons: Approve / Decline, "Keep it up" / "Take down", Restore / "Delete for good". Tapping a thumbnail opens the piece. A tick box "Hold my own posts for review too". A note says posts and reviews are on this device only and what is needed before going public.
+  - **Tools and settings:** a Studio tile; two greyed tiles "CP3 3D modeler · Coming later" and "Paint Time Lapse · Coming later" (not tappable); Feed layout (three buttons); Viewing as (Owner / Guest artist (test)); Your data: a line that says how much space is used, "Back up", "Restore backup", "Remove sample art".
+  - **Studio (drawing):**
+    - Top bar: Undo, Redo, the drawing's name (opens the Drawing menu), Zoom out, zoom percent, Zoom in, Fit, Layers, the Drawing menu, Post.
+    - Two upright sliders on the canvas: brush size (1 to 200) and opacity (1 to 100).
+    - Tool bar: Brush, Eraser, Fill, Color picker, Shapes, Symmetry, Color. Tapping the tool you are already on opens its options.
+    - Brushes: Pen, Ink, Pencil, Marker, Airbrush, Glow, with Size, Opacity, Smoothing and "Use stylus pressure for size".
+    - Shapes: Line, Rectangle, Ellipse, Polygon (3 to 16 sides), Outline or Filled, "Keep it even" (squares, circles, lines snap to 15 degree steps).
+    - Fill: fills the tapped area on the current layer; "Gap tolerance" slider.
+    - Symmetry: Off, Mirror, Radial, Kaleido, with "Radial copies" 2 to 24; dashed guide lines show on the canvas.
+    - Color: a color square, a hue strip, a hex box, 12 palette colors and up to 10 recent colors.
+    - Layers: pick, hide/show, rename, opacity, Add, Duplicate, Up, Down, Merge down, Clear, Delete, and Paper (White, Black, Transparent).
+    - Drawing menu: Name, "Save drawing", "Open saved" (list with Open and Delete), "Export PNG", "Post it", and five new canvas sizes (Square 2048, Post 4:5 1600×2000, Logo 1024, Wide 1920×1080, Phone 1080×1920). Up to 40 undo steps.
+    - The drawing saves itself when you leave Studio or hide the page, and opens again next time.
+- **On a phone:** built for it. One finger draws; two fingers zoom and move the canvas; once a stylus has been used, one finger moves the canvas and the stylus draws (with pressure). The feed swipes with snap. Sheets slide up from the bottom. Safe-area padding for notches. Sideways: tabs and the tool bar move to the left side.
+- **On a desktop:** mouse draws; wheel zooms; middle or right button drag, or holding Space, moves the canvas. Keys in Studio: Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Ctrl+S save, B brush, E eraser, G fill, I picker, U shapes, [ and ] brush size, 0 fit. In the feed: Up and Down arrows swipe, Enter or Space opens the focused piece. Escape closes any sheet. Sheets show in the middle on big screens.
+- **What it saves:**
+  - localStorage `cd-studio`: Studio settings (brush, shape, size, opacity, smoothing, pressure, color, symmetry and its count, polygon sides, filled, keep-even, fill tolerance, recent colors).
+  - IndexedDB database `canvasdrop` with four stores: `posts` (each post), `blobs` (original pictures and feed copies), `kv` (`settings`: role, hold-own-posts, feed layout, follows; `artists`; `lastProj`: the drawing to reopen), `drafts` (Studio drawings, layer by layer, with a small preview).
+  - Files: "Back up" makes `canvas-drop-backup-<date>.json` (settings, non-sample artists and posts with their pictures; Studio drawings are not in it). "Export PNG" makes `<drawing name>.png`. Both go through a save helper that only exists inside claude.ai (see the report).
+  - If the device will not open the database, it runs from memory and says "Saving is off in this view…".
+- **Needs from the internet:** only Google Fonts (Inter and Syne). With no connection the page uses the device's own fonts and everything else works. No data is sent anywhere. The owner's sample page has one outside link (YouTube @AbstractFlowState).
+- **Notes file:** none.
+- **Tour:** no. Studio shows one hint line for 6 seconds ("Two fingers zoom and move. With a stylus, one finger moves the canvas.").
+
+## Lapse 369
+
+- **Path:** `lapse-369.html`
+- **What it is:** a phone-first time-lapse editor for drawing and painting recordings: it races through the work, slows to real speed on chosen moments, ends on the finished picture, and builds a video file.
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. All the work is done in the browser; the video never leaves the device.
+- **What it does:**
+  - **Preview stage (top):** shows the planned video. Tap the picture, the round Play button, or press Space to play and pause. "Back to start" button. A clock ("0:12 / 0:45") and a speed read-out ("Real speed · Strokes", "24× speed", "Finished picture", "Hook").
+  - **Empty start screen:** "Bring in a drawing" with "Load drawing video" and "Try the demo drawing".
+  - **Timeline strip:** one block per part of the video. Orange stripes are fast runs (label shows the speed-up), blue blocks play at real speed (label says Strokes, Black & white or Color), white is the finished picture ("Reveal"), grey is the opening "Hook". Drag on it to move through the video; Left and Right arrows move 1 second when it has focus. A line under it sums up the plan.
+  - **Source tab:** "Load video" (any video the browser can play), "Load snapshots" (two or more pictures, sorted by name; one picture alone is taken as the finished picture), "Demo drawing" (a built-in 10 minute pretend recording of a geometry drawing). With snapshots, a "Time per snapshot" stepper (0.25 s to 60 s). "Finished picture": "Load picture" and "Remove"; the video ends on it with a white flash.
+  - **Rhythm tab:** three pattern chips ("3 · 6 · 9 beats", "Fast 3 · slow 6 · reveal 9", "Punchy 2 · 4 · 6") and a "Custom" chip that only lights up when the numbers are your own. Five steppers: Slow moment (1 to 20 s), Fast run (1 to 30 s), Final reveal (1 to 30 s), Slow-moment speed (0.25× to 4×), Speed ramp (0 to 2 s). A switch "Open with a 1 second flash of the finished picture". A card "Why 3 seconds of real speed" with five facts and four links to studies.
+  - **Slow moments tab:** the stage switches to the raw recording with the crop frame drawn on it. A scrub slider for the raw recording, a small track showing where the moments sit, three buttons to drop a moment at the scrub point ("+ Strokes", "+ Black & white", "+ Color"), a list of moments (tap the time to jump there, −5, +5, ✕), "Undo" (up to 40 steps) and "Clear all". "Find them for me": a "Target length" stepper (10 to 180 s) and "Find slow moments", which looks through 40 points of a video (60 for the demo or snapshots) for busy drawing, the black and white stage and the moment color goes on. This also runs by itself each time a source is loaded.
+  - **Look tab:** shape (9:16 vertical, 1:1 square, 16:9 wide, Original), fit ("Fit, blurred edges" or "Fill and crop"), size (720p or 1080p), a "Speed tag on the video" switch, a "Corner text" box (40 letters), four crop sliders (Left, Top, Right, Bottom, 0 to 45%) and "Reset crop".
+  - **Export tab:** "Export video" builds the video frame by frame at 30 frames a second, with a progress bar and time left, and "Cancel". Where the browser has a video encoder it writes an H.264 MP4 itself; otherwise it records the canvas (MP4 or WebM). When done it shows the video in a player and a "Save video" button.
+- **On a phone:** built for it: big buttons, a sticky tab bar, the strip and sliders work by touch, cards stack in one column.
+- **On a desktop:** same page, cards side by side. Keys: Space plays and pauses (not while typing in a box); Left and Right arrows on the timeline strip.
+- **What it saves:** localStorage `lapse369.v1`: the rhythm numbers (pattern, fast, slow, reveal, speed, ramp, target length, hook switch) and the look (shape, fit, crop, speed tag, corner text, size). The loaded recording, the moments and the finished video are not kept. File: `lapse369-<date>-<time>.mp4` or `.webm`, through a save helper that only exists inside claude.ai (see the report).
+- **Needs from the internet:** only Google Fonts (Inter and Syne); with no connection it uses the device's fonts and everything works. Four links to study pages open in a new tab.
+- **Notes file:** none.
+- **Tour:** no. The empty screen and a pop-up line after loading ("Slow moments placed. Press play, or change them under Slow moments.") are the only guidance.
+
+## Paint Lapse
+
+- **Path:** `paint-lapse.html`
+- **What it is:** a screen recorder for a computer that turns a painting session (in Paint or any window) into a time-lapse video file, or a normal-speed recording with sound.
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is uploaded; the video is made in the browser and written straight to a folder on the computer. It does not use any claude.ai host feature, so it works the same on the GitHub page.
+- **What it does:**
+  - **Preview box (left):** shows the shared window live while recording, with a badge "Recording at 30×" or "Paused". Before that it says "The window you share will show up here."
+  - **Result (left, after stopping):** a player with the finished video, a button ("Save a copy" when it is already in the folder, "Download video" when it was held in memory), a line with video length, recording length, size and picture size, and a list of file names when the recording was split into pieces.
+  - **Two clocks (right):** "painting time" and "video length". A note line under them tells how much still time was skipped, how long the shared window sent nothing, and how many pieces are already saved.
+  - **Speed:** a number box (1 to 1000), a slider (1× to 1000× on a stepped scale) and six quick buttons: Real time, 10×, 30×, 60×, 120×, 300×. A line under it says how often a frame is grabbed and how long and how big an hour of painting becomes. At "Real time" the browser's own recorder is used and sound is kept; at any other speed frames are grabbed and there is no sound. Speed can be changed while a time-lapse is recording; it stays fixed during a real-time recording.
+  - **Shape:** As captured (fitted inside 1920×1080, or 1080×1920 for a tall window), Square (1080×1080), Vertical 9:16 (1080×1920). The picture is fitted with black bars, not cut.
+  - **Start a fresh file every:** 15 min, 30 min, 1 hour, or One long file. Each finished piece is a full video file in the folder.
+  - **Three tick boxes:** keep the tab awake with a silent tone; skip stretches where nothing on screen changes (time-lapse only); hold the finished painting for 3 seconds at the end (time-lapse only).
+  - **Main button:** first press reads "Choose a folder" and opens the folder picker; after that it reads "Start recording" and opens the browser's share picker; after a recording it reads "Record another".
+  - **Pause / Resume** and **Stop and save** show while recording.
+  - **A line that names the save folder**, a status line, a 5-step how-to list, a fold-out "Session log" (time-stamped lines: started, writing which file, still going every 2 minutes, tab went to the background, the browser froze this tab, and so on) and a fold-out "If a recording stops on its own" with eight tips (do not save into OneDrive, how to catch sound, sleeping tabs, keep plugged in, free space).
+  - **After a crash or reload during a recording:** a banner says a recording was running, how many pieces were finished, and points to the Session log.
+  - **Leaving the page** while recording, or with an unsaved video, brings up the browser's "leave site?" question.
+- **On a phone:** the page fits (one column under 920 px wide), but phones cannot share their screen this way, so a notice says "This recorder needs Microsoft Edge or Google Chrome on a computer" and the main button is greyed out.
+- **On a desktop:** mouse and keyboard. Needs Edge or Chrome. Enter in the speed box confirms the number. No other key shortcuts.
+- **What it saves:**
+  - sessionStorage `paint-lapse` (this tab only): whether a recording is running, the time, the names of the pieces, and the last 80 log lines. Used only for the "was interrupted" banner.
+  - Files: `paint-lapse-<date>-<hour and minute>-001.mp4`, `-002.mp4` and so on in the chosen folder (`.webm` at real speed if the browser cannot record MP4). Without folder access the video is held in memory (up to about 1.4 GB) and offered as a download.
+  - No localStorage. Settings (speed, shape, piece length, tick boxes) are not remembered.
+- **Needs from the internet:** only Google Fonts (Manrope); with no connection it uses the device's font. The MP4 writing library (mp4-muxer 5.2.2) is inside the file. The page must be opened over https or from a file for screen sharing to be allowed.
+- **Notes file:** none of its own. `lag-list.md` line 53 has one line: no animation, but screen recording itself uses a lot of power.
+- **Tour:** no. A 5-step list and a troubleshooting fold-out are on the page.
 

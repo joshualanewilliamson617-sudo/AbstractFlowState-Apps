@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup
-- **Last finished app or step:** Vextrix Nexus (described and tested)
-- **Next app or step:** Canvas Drop
-- **Updated:** 2026-12-22 22:25 EST
+- **Last finished app or step:** Paint Lapse (described and tested)
+- **Next app or step:** Photo Bench
+- **Updated:** 2026-12-22 22:35 EST
 
 ## How to pick up after a crash
 
@@ -31,9 +31,9 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Idea Verdict | yes | minor problems | no | no | paid tool; `Idea-Verdict.html`; 3 problems, all need Lane (email box promise, unused description, no payment) |
 | Gift Box Unblocker | yes | minor problems | no | no | ask Lane; `Gift-Box-Unblocker.html`; 5 problems, 2 need Lane (AI parts only work inside claude.ai) |
 | Vextrix Nexus | yes | minor problems | no | no | ask Lane; `Vextrix-Nexus.html`; 14 problems, 1 needs Lane (API key in backup file) |
-| Canvas Drop | no | no | no | no | ask Lane; `canvas-drop.html` |
-| Lapse 369 | no | no | no | no | ask Lane; `lapse-369.html` |
-| Paint Lapse | no | no | no | no | ask Lane; `paint-lapse.html` |
+| Canvas Drop | yes | minor problems | no | no | ask Lane; `canvas-drop.html`; 5 problems, 2 need Lane; Back up makes no file outside claude.ai |
+| Lapse 369 | yes | broken | no | no | ask Lane; `lapse-369.html`; 7 problems; a Working cover blocks the start screen and Save video cannot save on the GitHub page |
+| Paint Lapse | yes | minor problems | no | no | ask Lane; `paint-lapse.html`; 7 problems, none need Lane |
 | Photo Bench | no | no | no | no | ask Lane; `Photo-bench.html` |
 | Analyzer | no | no | no | no | ask Lane; `Analyzer.html` |
 | CP3 | no | no | no | no | ask Lane; `CP3.html` |
