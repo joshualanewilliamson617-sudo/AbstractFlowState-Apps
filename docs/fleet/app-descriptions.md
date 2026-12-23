@@ -1,0 +1,1459 @@
+# What every app is and does
+
+- **Written:** 2026-12-23 03:15 EST
+- Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
+- Order: money-first, the same order as docs/fleet/fleet-progress.md.
+
+## Core 83
+
+- **Path:** `Core-83.html`
+- **What it is:** Lane's business command app: one page with eight layers where an AI helper named Core 83 briefs him each day, runs research with a swarm of bots, tracks his businesses, actions and projects, and keeps his images, notes and ideas.
+- **What it does:**
+  - **Opening screen:** Apex Prism (Lane's game) shows first in its own frame, loaded from `apex-prism/index.html`. The "Open Core 83" button closes it.
+  - **Top bar:** the Core 83 emblem and hourglass drawing. Tapping it opens a short briefing: done today, left today, tomorrow, paused projects, research, a box to file an idea, Hear it, Open today, Short summary (text to copy and paste to Claude), and a tick box to read it aloud each time.
+  - **Layer 01, Today:** the daily brief (date, affirmation, quote, check-in, schedule, top 3, leadership skill, yesterday, habits, five words, a question, Listen, Short, Refresh, Evening wrap-up); the workflow panel; the schedule (add, edit, start, plan the week); next actions (add, start, done, skip, void with a reason, give a day, notes, Tidy the queue); check-ins (Run a check-in now, history); numbers and divisions with the hive map of partners; a next-step bar; panels can be folded or hidden.
+  - **Layer 02, Business:** business pills (add, delete), the hive map, partners with ledgers and ask boxes, clients (stages, follow-ups, drafts), assets (build and plan), meetings (short and long), history, Ben's desk, and the "Build a website for business" button that opens Core 43 in a full-screen frame from `core-43/index.html` (Back, Reload, Copy business info).
+  - **Layer 03, Autonomous:** topics Core 83 researches on its own each day (add, turn on or off, run, stop, open, delete).
+  - **Layer 04, Research:** four tabs. Swarm: type a mission, pick a section and mode, attach files, Run, Conclude, Stop; a map of the mind and its twelve bots; a run log; the readout with scores, findings, Dig deeper, Save to notes, Make prediction, Listen; engine bay with check lights, fixes and run settings; quick search. Gather: pull findings together across sections. Sessions: past runs (search, open, rerun, delete). Predictions: log, check, mark true, false or partial.
+  - **Layer 05, Road Map:** projects (status, priority, next step, due date, predictions, ask Core 83), a calendar by year, month and day, a full day page (which business the day is for, must-completes, schedule, habits, actions, ideas, research), the week view with "Where you can do better", Review my days, and weekly hours.
+  - **Layer 06, Gallery:** four tabs. Images: make an image with Canva, upload, folders, star, rename, move, delete, a viewer with previous and next, Resize/Crop, Ask Core 83, Use in research, Download. Merch print: put one design on 23 product sizes (shirts, mugs, stickers, cards, banners and more), lift a background color, place and scale by drag or sliders, save a print-ready PNG, a mockup, or a ZIP pack. Draw: pen, pencil, marker, eraser, fill, text, shapes, symmetry and mirror, paper types, zoom and rotate, undo and redo, replay, save a timelapse video, save to Gallery, send to Core 83 or to a note. Notes: Recent, Saved and your own note sessions, a small text editor with formatting, pin to top, search, move, make a note into an action.
+  - **Layer 07, Memory:** Learned (a lesson page for each day, write a day, hear it; Cells, small saved knowledge cards with search, pin and copy) and Vault (checks Core 83's answers, audit level, rules it learned, weekly scan, locked decisions).
+  - **Layer 08, Filing:** the idea file. File an idea or a research request, search, run research on it, set follow-ups, remove.
+  - **Core 83 chat:** a floating bubble (drag it anywhere) that opens the talk panel: type or speak, attach an image, hear answers read aloud, conversation mode, chat sessions with write-ups, Profile (his foundation and an interview), and Settings (voice, speed, pitch, light or dark, hidden panels, voice and mic checks).
+  - **Live window:** a "Live" button that shows what the swarm is doing right now as cards.
+  - **Pages still in the file that cannot be opened now:** the saved research findings page, the Theous plan page, the old Path page (builder checklist, build list, Core 83 build roadmap), and the "Plan my day" panel. See the report.
+- **On a phone:** the eight layers become a bottom bar with Lane's own labels and icons. Everything stacks in one column. Buttons are finger sized. The draw page takes finger or pen, with two-finger pinch to zoom and rotate. Pinned notes move by hold and slide. The chat opens from the floating bubble; double-tap the emblem to pause speech, hold to stop.
+- **On a desktop:** the layers sit in a bar with tabs under it. On wide screens (1100 px and up) the chat stays docked at the side. Mouse wheel zooms the drawing. Keys: Enter sends or adds in most boxes, Ctrl+Enter runs a mission, saves a note, files an idea or makes an image, Escape closes boxes and overlays, Left and Right arrows move through gallery images, arrow keys nudge a merch design, Alt+V turns the mic on.
+- **What it saves:**
+  - Inside Claude, everything goes into the artifact's own database through one `Store`. Outside Claude the same keys go into the browser's localStorage with `swarm:` in front.
+  - Store keys: `sections`, `sessions`, `s_<id>`, `att_<id>`, `bench_<engine>`, `engineChecks`, `sourceRatings`, `researchStd`, `researchCfg`, `webCache` (research); `autonomous`, `ideaFile`, `refs`, `refFolders`, `predictions`, `predsArchive`, `lessons`, `path`, `appIdeas`, `theous`; `foundation`, `ownerFacts`, `voice`; `bizIndex`, `biz_<id>`, `clients_<id>`, `metrics_<id>`, `meetIdx_<id>`, `mt_<id>`, `desk_<who>`, `hivePos`, `decisions`; `chatIndex`, `chatCurrent`, `chat_<id>`, `talksMigrated`; `actions`, `projects`, `wins`, `autoCfg`, `autoIdx`, `ar_<id>`, `inbox`, `recsLog`, `wfHidden`; `schedule`, `calendar`, `day_<day>`, `rhythm`, `routine`, `dayReview`; `brief_<day>`, `lastBriefing`, `lastBriefingAt`, `wrap_<day>`, `quotesSeen`, `affSeen`, `vocabSeen`, `c83Open`; `learnIdx`, `learn_<day>`, `learnHidden`, `learnHide1021`, `cellsMeta`, `cells_<month>_<n>`; `vaultLog`, `vaultRules`, `vaultScan`, `vaultScanDue`, `vaultCfg`; `gallery`, `galFolders`, `gtxt_<id>`, `drawDraft`, `notes`, `merchCfg`. Old keys read once and moved: `convo`, `archive`.
+  - Straight to localStorage on this device: `c83theme` (light or dark), `c83fold` (which panels are folded), `c83hide` (which panels are hidden), `c83bubble` (where the chat bubble sits), `core43-theme` (passes light or dark to Core 43).
+  - Files: images are kept in Claude's file storage (small ones as text when that is missing). Downloads: images, drawings, a timelapse video, print PNGs, mockups, and a merch ZIP.
+- **Needs from the internet:**
+  - Claude itself: the AI answers, the database, file storage and downloads all come from the Claude artifact frame. Opened outside Claude, the page still loads and shows saved data from localStorage, but the AI buttons are off and say to open Core 83 inside Claude.
+  - Claude connectors for live data: Parallel Search (web search and page fetch), Exa, Wolfram, USAFacts, Twelve Data, Google Drive, vidIQ, and Canva (image making). With a connector missing, that feature shows a plain message and the rest works.
+  - Google Fonts (Michroma, Inter, Inter Tight, JetBrains Mono). With no connection the page uses the device's own fonts.
+  - Speech: reading aloud uses the device's voices. Voice typing uses the browser's speech service, which needs a connection in most browsers.
+  - Two folders beside the file: `apex-prism/index.html` (the opening game) and `core-43/index.html` (the website builder). If Core 43's folder is missing, the app says so and gives a link to Core 43 on its own.
+- **Notes file:** none.
+- **Tour:** no. (The Apex Prism opening screen is a game, not a tour.)
+
+## Core 43
+
+- **Path:** `core-43/` (folder app; entry page `core-43/index.html`; also `frame.html`, `preview/looks.html`, `sw.js`, `manifest.webmanifest`, 5 css files, 56 script files in `js/`, tests in `tests/`)
+- **What it is:** Lane's website-builder and lead tracker for his AbstractFlowState web business: it keeps leads, takes in a client's business info, builds a client website from it, previews it, and exports it as a file.
+- **What it does:**
+  - **Shell:** top bar with the emblem, the page name, a save light, a Save button (only when autosave is off) and a light/dark button. A side rail on wide screens and a bottom tab bar on phones, both with Home, Leads, Projects, Style kits, My profile and Settings. The Leads item shows a count of follow-ups that are due.
+  - **Home:** counts of leads and projects, follow-up reminders in three lists (overdue, today, this week), "Add all to calendar", recent project cards, the packages list, and New project.
+  - **Leads list:** loads the 90 Spartanburg research leads that ship with the app, or imports a CSV file, with a preview of every change before it is saved. Status pills, a Filters box (search, category, area, status, follow-up, score from/to, sort, 6 "gap" pills), views for Active / Not in latest import / Deleted, Clear filters, Export CSV, Show more, Add lead by hand.
+  - **Lead page:** contact info, the gaps found for that business, status with a dated history, notes that save as you type, a follow-up date, time and "what to do", 5 quick-set buttons, Done, a Google Calendar link and a .ics calendar file, an outreach draft (built-in template, or written by Claude), Copy, Edit info, Delete with undo, Restore, and Start project from this lead.
+  - **Projects:** list with search, category filter, sort, Active / Archived / Trash views, New project, Import project (.json), and per card Duplicate, Archive, Delete (with undo), Restore and Delete forever.
+  - **Project workspace:** Undo and Redo (buttons and Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y), Rename, a link to the lead, five tabs, and a live preview of the site beside them.
+    - **Info tab:** a 10-step guided intake (Basics, Location, Services & prices, Hours, About & team, FAQs, Testimonials, Social, What they need, Photos) with Back / Next, a progress bar, "Paste notes" (sorts pasted text into the right fields and shows a review list first), "Import file", logo and main photo upload, a photo gallery with drag and drop, and AI buttons for tagline, about text, service descriptions and FAQs (each shows a review box first, and each has a no-key template version).
+    - **Style tab:** pick one of the style kits for the site, dark mode switch, "Customize for this client", "Edit kit".
+    - **Pages tab:** add a page from 9 page templates, show / settings / sections / move / copy / delete per page, header switches, footer note, custom CSS box.
+    - **Sections tab:** pick a page, add a section from the section list, drag a section by its grip (or arrow keys) to reorder, choose its layout, show or hide it, open its settings (words, photo, link, items, events, extra contact-form questions, custom HTML, look, where it shows), view it, remove it with undo, copy its HTML.
+    - **Export tab:** site address, credit-link switch, Google result preview with title and description boxes and length meters, a health check list, Download .html (one self-contained file), Download .zip, Copy HTML, Copy one section's HTML, Project .json, Project .csv.
+    - **Preview:** Desktop / Tablet / Phone sizes, Rotate, and "Tap to edit" (tap words in the preview to change them; Enter saves, Escape leaves). The preview runs in a locked-down frame (`frame.html`).
+  - **Style kits:** 21 starter kits plus Lane's own. Kit editor: name, 7 colors (and 7 dark-mode colors) with color pickers and hex boxes, fonts, weight, letter case, spacing, corner roundness slider, button style, shadow, image style, colors from a logo or photo, "Suggest with AI", a contrast check with one-tap Fix buttons, Duplicate, Export, Import, Reset or Delete.
+  - **My profile:** four tabs. Details (name, business, logo, phone, email, area, website), Signature (draw with finger or mouse, or type in one of 3 styles), Payment details, Packages & prices (the research packages, editable, reorder, archive, add-ons, New package, Restore research defaults).
+  - **Settings:** four tabs. App (Dark / Light / Match device, autosave switch, credit-link default), Backups (Download backup, Restore from file with Merge or Replace everything, snapshot frequency, how many to keep, Take a snapshot now, Restore a snapshot), AI assist (API key box with hold-to-show, Save key, Test key, Remove key, on/off, model, effort), Services & costs (a list of 10 outside services with cost notes and a link to the setup guide; all but AI say they connect in a later phase).
+  - **Look options page (`preview/looks.html`):** a stand-alone Phase 0 page that shows three looks (A, B, C) with a Light mode button, jump links, a "Simulate saving" button per look, and a live contrast table. It is not linked from the app. Its Publish / Preview / Cancel buttons are only samples of the button style and do nothing.
+  - **Inside Core 83:** Core 83 opens `core-43/index.html` in a frame and sets the shared theme key first, so both use the same light/dark choice.
+- **On a phone:** the side rail is replaced by a bottom tab bar; grids drop to one column; dialogs slide up as sheets; the workspace shows either the editor or the preview with an Edit / Preview switch; small buttons grow to 44px on touch screens; the signature pad and the section drag grip use pointer events and block page scrolling while in use.
+- **On a desktop:** side rail (icons only under 1100px wide), editor and preview side by side from 1250px wide, hover states, keyboard shortcuts for undo and redo, arrow keys on the drag grip, a skip link.
+- **What it saves:**
+  - localStorage `core43-theme`: `dark`, `light` or `system` (shared with Core 83).
+  - sessionStorage `core43-lead-filters`: the Leads list filters, for this browser tab only.
+  - IndexedDB database `core43` with stores `kv` (keys `settings`, `profile`, `packagesSeeded`, `lastExportAt`, `secrets`), `packages`, `projects`, `kits`, `assets` (pictures), `snapshots` (automatic backups) and `leads`.
+  - The AI key stays on the device and is left out of backups and snapshots.
+  - Files it downloads: site .html, site .zip, project .json, project .csv, kit .json, leads .csv, .ics calendar files, full backup .json.
+  - A service worker cache named `core43-v2-phase2` holds the app's own files for offline use.
+- **Needs from the internet:**
+  - Nothing to run. Fonts, icons and all scripts are in the folder; after the first load the service worker serves the app offline.
+  - Optional: the Anthropic (Claude) API, only when Lane saves his own key in Settings; the Claude library is a local file loaded on demand. With no key or no connection the AI buttons use built-in templates or show an error message.
+  - Optional: Google Calendar link (opens a web page), the "Setup guide and costs" links (GitHub page for `SERVICES.md`).
+  - Built client sites can hold a Google Maps frame, a YouTube or Vimeo video and outside links; these need a connection for the site's visitor, not for the app.
+  - `preview/looks.html` loads its fonts from Google Fonts; with no connection it still works with the device's own fonts.
+- **Notes file:** `core-43/PROGRESS.md`, `PLAN.md`, `SPEC.md`, `SERVICES.md`.
+  - PROGRESS.md says Phases 0, 1 and 2 are done ("Phase 2 pending review fixes") and it is waiting on Lane's logo file (the emblem is a stand-in).
+  - Next by the notes: Phase 3 Editor ("Ask Lane the Phase 3 question first"). The code in the repo already holds Phase 3 parts (pages tab, drag to reorder, tap to edit, undo/redo, custom HTML and CSS, zip export), so PROGRESS.md is behind the code.
+  - Still to do by PLAN.md: the rest of Phase 3 (per-element overrides, nav editor) and Phase 4 (store, cart, booking, blog, sitemap, Google Business helper), Phase 5 selling (pitch deck, proposals, more file types to import), Phase 6 backend and own web address, Phase 7 publishing, Phase 8 chat and follow-up, Phase 9 contracts and billing, Phase 10 client login, Phase 11 reviews, reports and analytics (ask Lane the analytics question first), Phase 12 API and backups, Phase 13 polish.
+  - Known issues in the notes: the bundled leads CSV is a copy of the research file and must be re-copied if the research changes; imported projects drop custom CSS and the form address on purpose; GitHub Pages status was not checked.
+- **Tour:** no.
+
+## Core 83 Vitals
+
+- **Path:** `Core-83-Vitals.html`
+- **What it is:** a one-screen energy board that shows Lane's own energy next to Core 83's energy (83 units a day) on a drawing of a body, and keeps a log of the programs that ran.
+- **What it does:**
+  - **Header:** the title, "First session" or "Last session … ago", a line that says "Saved on this device" or "Synced to your account", and a STANDBY / LIVE badge (LIVE while a program is running).
+  - **Body // Node map:** a canvas drawing of a human figure. The fill height is your energy. The ring of 83 ticks on the chest is the core energy. Eight small nodes (Crown, Brow, Temple, Throat, Gut, Right hand, Left hand, Feet) stand for the eight programs. A node lights up when its program ran since the last check, and spins with dots moving to the chest while it runs. A legend sits under it. The drawing is not tappable.
+  - **Core energy:** a big number out of 83, the same number as seven binary boxes (64 32 16 8 4 2 1) and a 7-digit binary string, a bar, and a line saying how long until full. It refills 1 unit every 17 min 21 s. It turns orange under 13.
+  - **Your energy:** a big number out of 83 with the same binary boxes, a slider "Set your level" (0 to 83), a text box "One line on how you feel" (80 letters at most), and a "Check in" button that saves the level, the time and the note.
+  - **Programs:** eight rows, each with a name, a body spot, a cost and a "Run" button: Research Swarm (21), Predictions (13), Memory Recap (3), Cortana's Daily Brief (8), Vault Check (5), E's Office (8), Build CMD (3), Your Next Actions (2). Run takes the cost off the core energy, shows "Running" for 2.6 seconds, then writes the run to the log. The button is off when there is not enough core energy. The programs do not open or start anything else; the page only counts energy.
+  - **Since last check:** three numbers (Runs, Spent, Refilled), a list of runs since the last check (time, name, who ran it, a note if it has one, cost), a count of all runs ever, and a "Mark all seen" button that clears the list and starts a new "since" time.
+  - A small message pops up at the bottom after each action.
+  - The numbers redraw every 30 seconds.
+- **On a phone:** the body map goes on top and the meters, programs and log stack under it in one column (under 860 px wide; the two meters stack under 520 px). Everything works by tap; the slider drags by finger. It keeps clear of the notch and home bar.
+- **On a desktop:** body map on the left, meters, programs and log on the right. Mouse clicks and the slider. No key shortcuts.
+- **What it saves:**
+  - localStorage `core83-vitals-v1`: one record with the core energy and when it was last worked out, the "seen" time, the last time the page was opened, the last 300 runs (program, cost, time, who), your last check-in (level, time, note) and the last 60 check-ins.
+  - Inside a Claude artifact only: the same record is also kept in the artifact's database at `core83/vitals`, so it follows the account. When the cloud copy exists it replaces the copy on the device. Opened from the apps page there is no Claude database, so it stays on the device.
+- **Needs from the internet:** Google Fonts (Michroma, JetBrains Mono, Instrument Sans). With no connection the page uses the device's own fonts and everything still works. The cloud copy needs Claude; without it the page says "Saved on this device".
+- **Notes file:** none.
+- **Tour:** no.
+
+## Prism Byte
+
+- **Path:** `Apex-Prism.html`
+- **What it is:** two pyramid puzzle games in one file: Apex Prism (a three-sided pyramid of black and white stones) and Byte Pyramid (a four-sided pyramid of 20 bits that reads as a base-12 number and a character).
+- **What it does:**
+  - **Two sections, one shown at a time.** The page opens on Apex Prism. "Byte Pyramid ▶" opens the Byte Pyramid section; "◀ Apex Prism" goes back. Each switch scrolls to the top. The tab title is "Prism Byte".
+  - **Apex Prism, the pyramid:** a 3D pyramid drawn on a canvas, with rings of 5, 4, 3 and 2 stones per side (42 stones) and a point (the apex). Drag a ring sideways to slide its stones around; drag the background to turn the view; tap for the tap modes.
+  - **Apex mode, Beat the clock:** each ring has a hidden pattern. Slide the top ring until every stone is right, then it locks and the next ring down opens. Crack all four before the time runs out (Easy 3:00, Medium 2:00, Hard 1:15).
+  - **Apex mode, Turn mode:** the same game with a turn limit and no clock (Easy 40, Medium 28, Hard 18).
+  - **Apex mode, Memory Flash:** the whole pattern shows for a few seconds, then every ring spins away. Slide the rings back from memory within a move limit. Each round shows it for less time. The best round is saved.
+  - **Apex mode, Flip:** tap a stone to flip it and the stones touching it. Make all 42 stones one color. Shows par, taps, a black and white count, and "Restart this puzzle".
+  - **Apex mode, Calm:** a small pyramid (two rings and the point). Every tap flips everything, with a soft tone. Has a "Sound on / off" button.
+  - **Pattern buttons (clock and turn modes):** "Hidden cipher" (random hidden pattern) or "Alternating" (a checker pattern shown on the map).
+  - **Difficulty buttons:** Easy, Medium, Hard (hidden in Calm).
+  - **New game, Reset view, Auto-spin on/off.**
+  - **Side cards (shown by mode):** OPEN RING (how many stones are right, "◀ Slide" and "Slide ▶" buttons); ROUND (Memory Flash round, best, time bar); FLIP; CALM; BLACK vs WHITE (points per move for each color; each slide scores stones moved × steps × ring rating); THE PATTERN (a flat map of the apex and rings, with "?" until a ring is cracked); THE APEX ("Call black" / "Call white" to guess which color wins the apex; the leader takes it when the bottom ring locks, a tie splits it).
+  - **Chips at the top:** state (READY, PLAYING, CRACKED, GAME OVER and so on), time, and moves or turns. A message box under the cards says what just happened. A yellow banner pops up on win or loss.
+  - **Byte Pyramid, the pyramid:** four sides. The bottom ring has 12 squares (three colored groups of 4 = three base-12 digits). The middle ring has 8 squares (one byte, read in ASCII and in EBCDIC). Black = 1, white = 0. A dot and "START" mark where reading begins. The point lights gold when both rings are right.
+  - **Byte mode, Challenge:** 8 rounds. The right bits are already on the rings but rotated. Slide each ring until it reads the target number and character. A ring that reads right locks green. Timed; the best total time is saved. "Hidden key" shows only how many bits are right; "Open key" shows the targets.
+  - **Byte mode, Free play:** tap squares to flip bits, slide rings, watch the readings. "Clear bits" sets all to white. The point lights when all three digits are valid and the byte is a printable character in both codes.
+  - **Byte mode, Tap It:** follow calls against a draining clock: TAP IT (hit the glowing square), SLIDE IT (drag the glowing ring), SPIN IT (turn the named face to the front). Hits add time, wrong moves cost time.
+  - **Byte mode, Bit Echo:** squares light up with tones; tap them back in order. One more each round. One wrong tap ends it.
+  - **Byte mode, Byte Rush:** build the asked number or character by tapping squares (sliding helps). Each one built adds time.
+  - **Byte mode, Bit Storm:** squares turn black on their own, faster and faster. Tap them back to white before a whole ring is black.
+  - **Byte buttons:** six mode buttons, Hidden key / Open key (Challenge only), Live reading on / Off (hard), ◀ Apex Prism, New game, Clear bits (Free play only), Reset view, Sound on / off, and Start / Restart / Play again on the game card (the four arcade modes).
+  - **Byte side cards:** the game card (name, best, score, meter, Start); TARGET; BOTTOM RING • BASE 12 (bits, weights, digits, value in base 10); MIDDLE RING • ONE BYTE (bits, hex, decimal, ASCII, EBCDIC); HOW IT READS (the rules).
+- **On a phone:** the pyramid sits on top and the cards stack under it. Everything works by touch: drag a ring, drag the background to turn, tap squares. The pyramid area does not scroll the page under a finger (on purpose), so scroll from the header, bar or cards. "Hover to preview" in Flip is desktop only. Buttons wrap onto more lines.
+- **On a desktop:** from 1000 px wide the cards sit in a column to the right of the pyramid. Mouse drag and click do the same as touch; hovering shows which ring or stone will be used. No key shortcuts (buttons can be reached with Tab and pressed with Enter or Space, the pyramids need a pointer).
+- **What it saves:** localStorage, all numbers:
+  - `apexMemBest`: best round reached in Memory Flash.
+  - `bytePyrBest`: best total time in seconds for the 8 Challenge rounds.
+  - `bytePyr_tapit`, `bytePyr_echo`, `bytePyr_rush`, `bytePyr_storm`: best score in each arcade game.
+  - Mode, difficulty, sound and view are not saved.
+- **Needs from the internet:** nothing. No outside files, fonts or data. Works fully offline. Sounds are made in the browser.
+- **Notes file:** `apex-prism/CHANGELOG.md`. It is a history, with no to-do list: how Apex Prism and Byte Pyramid were merged on 2026-12-17, the new name Prism Byte, and where the editable solo copies and locked originals are. It notes that Core 83's own bar still says "APEX PRISM" (that text is in `Core-83.html`).
+- **Tour:** no. Each mode has a hint line under the pyramid and a message box, but there is no step-by-step tour.
+
+## Prism Byte (the copy Core 83 opens)
+
+- **Path:** `apex-prism/index.html`
+- **What it is:** the same file as `Apex-Prism.html`, byte for byte (checked with `cmp`): Apex Prism and Byte Pyramid, two pyramid puzzle games in one file. This copy is the one Core 83 shows as its opening screen.
+- **What it does:**
+  - Everything `Apex-Prism.html` does. See the Prism Byte description: the Apex Prism section (Beat the clock, Turn mode, Memory Flash, Flip, Calm; Hidden cipher / Alternating; Easy / Medium / Hard; New game, Reset view, Auto-spin; the ring, score, pattern and apex cards) and the Byte Pyramid section (Challenge, Free play, Tap It, Bit Echo, Byte Rush, Bit Storm; Hidden / Open key; Live reading on / off; New game, Clear bits, Reset view, Sound), with "Byte Pyramid ▶" and "◀ Apex Prism" to switch.
+  - **How Core 83 opens it** (`Core-83.html` lines 1446 to 1448 and 11719 to 11737): Core 83 has a full-screen black cover holding a bar and a frame. The frame loads `apex-prism/index.html`. The bar says "APEX PRISM" and has one button, "Open Core 83 →". While the cover is up, the rest of Core 83 is switched off behind it (cannot be clicked or tabbed to) and the page behind does not scroll. Core 83 puts the focus in the frame after a moment. Core 83's opening briefing waits until the cover is closed.
+  - **"Open Core 83 →"** hides the cover and switches Core 83 back on. The frame is hidden, not removed or reloaded. There is no button in Core 83 to bring the game back without reloading Core 83.
+  - **Inside the frame the game behaves the same as on its own.** The game sends no messages to Core 83 and reads nothing from it: there is no `postMessage`, no use of the parent window, no links and no key handling in the file. Core 83 sends nothing in. The only differences come from the frame itself: the game gets the frame's size (the screen minus Core 83's bar), and "scroll to top" on a section switch scrolls the frame, not Core 83.
+- **On a phone:** as `Apex-Prism.html`. Inside Core 83 the bar at the top takes a little height and keeps clear of the notch.
+- **On a desktop:** as `Apex-Prism.html`.
+- **What it saves:** the same six localStorage keys as `Apex-Prism.html`: `apexMemBest`, `bytePyrBest`, `bytePyr_tapit`, `bytePyr_echo`, `bytePyr_rush`, `bytePyr_storm`. On the apps site both copies and the frame share one storage, so bests carry over between them. Every read and write is inside try/catch, so if a frame blocks storage the game still runs and just does not keep bests.
+- **Needs from the internet:** nothing. Works offline.
+- **Notes file:** `apex-prism/CHANGELOG.md` (same folder). A history with no to-do list. It says this copy must stay identical to `Apex-Prism.html`.
+- **Tour:** no.
+
+## Apex Prism (solo copy)
+
+- **Path:** `Apex-Prism-solo.html`
+- **What it is:** Apex Prism on its own, as it was before Byte Pyramid was merged in: a puzzle game on a three-sided pyramid of black and white stones. It is the editable solo copy; it is byte for byte the same as the locked original `apex-prism/originals/Apex-Prism-original-2026-12-17.html` (checked with `cmp`).
+- **What it does:**
+  - **The pyramid:** a 3D pyramid drawn on a canvas, with rings of 5, 4, 3 and 2 stones per side (42 stones) and a point (the apex). Drag a ring sideways to slide its stones around; drag the background to turn the view; tap for the tap modes.
+  - **Beat the clock:** each ring has a hidden pattern. Slide the top ring until every stone is right, then it locks and the next ring down opens. Crack all four before the time runs out (Easy 3:00, Medium 2:00, Hard 1:15).
+  - **Turn mode:** the same game with a turn limit and no clock (Easy 40, Medium 28, Hard 18).
+  - **Memory Flash:** the whole pattern shows for a few seconds, then every ring spins away. Slide the rings back from memory within a move limit. Each round shows it for less time. The best round is saved.
+  - **Flip:** tap a stone to flip it and the stones touching it. Make all 42 stones one color. Shows par, taps, a black and white count, and "Restart this puzzle".
+  - **Calm:** a small pyramid (two rings and the point). Every tap flips everything, with a soft tone. Has a "Sound on / off" button.
+  - **Pattern buttons (clock and turn modes):** "Hidden cipher" (random hidden pattern) or "Alternating" (a checker pattern shown on the map).
+  - **Difficulty buttons:** Easy, Medium, Hard (hidden in Calm).
+  - **New game, Reset view, Auto-spin on/off.**
+  - **Side cards (shown by mode):** OPEN RING (how many stones are right, "◀ Slide" and "Slide ▶"); ROUND (Memory Flash round, best, time bar); FLIP; CALM; BLACK vs WHITE (points per move for each color); THE PATTERN (a flat map of the apex and rings, "?" until a ring is cracked); THE APEX ("Call black" / "Call white" to guess which color wins the apex).
+  - **Chips at the top:** state, time, and moves or turns. A message box says what just happened. A yellow banner pops up on win or loss.
+  - There is no "Byte Pyramid ▶" button and no Byte Pyramid section in this copy. The tab title is "Apex Prism".
+- **On a phone:** the pyramid sits on top and the cards stack under it. Everything works by touch. The pyramid area does not scroll the page under a finger (on purpose). "Hover to preview" in Flip is desktop only.
+- **On a desktop:** from 1000 px wide the cards sit in a column to the right of the pyramid. Mouse drag and click; hovering shows which ring or stone will be used. No key shortcuts.
+- **What it saves:** localStorage `apexMemBest`: the best round reached in Memory Flash (a number). The same key Prism Byte uses, so the best is shared. Nothing else is saved.
+- **Needs from the internet:** nothing. Works offline.
+- **Notes file:** `apex-prism/CHANGELOG.md` covers it: this file is the editable copy of the solo game "exactly as it was before the merge", it has no home page button, and the files in `apex-prism/originals/` are locked backups. No to-do list.
+- **Tour:** no. A hint line and a message box only.
+
+## Burn-Out (installable)
+
+- **Path:** `burn-out-pwa/` (entry `burn-out-pwa/index.html`)
+- **What it is:** the Burn-Out night-time road crossing game, in a folder with the extra files that let a phone or computer install it like an app and open it with no internet.
+- **What it does:**
+  - The game code is the same as the root file `Burn-Out.html`, line for line. This copy adds the install parts only.
+  - **Start screen:** the rules (4 lines), a colour legend (road, median, rail; hidden on short screens), a DRIVER NAME box, MODE buttons (ENDLESS, CHALLENGE, GAS TANK), DIFFICULTY buttons (EASY, NORMAL, HARD), an info box that explains the chosen mode and shows the best score, START ENGINE, SCOREBOARD, and CONTROLS (desktop only).
+  - **INSTALL AS APP button:** hidden until the browser says the game can be installed (Chrome and Edge). Pressing it opens the browser's own install box. It hides again after installing.
+  - **Play:** hop a yellow car forward one lane at a time across roads with moving cars, SUVs, vans, buses and "Williamson Freight" trucks. Rail rows flash red, ring a bell, then a freight train passes. Grass rows are safe and hold cones, barriers, trees and fuel cans. The street goes on forever left and right. A tow truck creeps up from behind and ends the run if it catches the car.
+  - **Zones:** the name changes with distance: Surface St, Downtown (40), Interchange (100), I-85 Corridor (180), No Man's Land (280).
+  - **ENDLESS mode:** go as far as you can.
+  - **CHALLENGE mode:** 11 goals done in order (cross 15 lanes, collect 3 fuel cans, cross 2 train tracks, and so on up to "Reach zone 4"). Two goals must be done on Hard. The goal and its progress show in the middle of the top bar.
+  - **GAS TANK mode:** every hop burns gas and the tank drains slowly. Fuel cans refill it. An empty tank ends the run. A gas gauge shows in the middle of the top bar and turns red under 25%.
+  - **Specials (rare pickups, one runs at a time):** Nitro Can (3 fast hops, one direction only), Spare Tank (+55% gas, Gas Tank mode only), Radar Ping (shows open gaps in the next 5 lanes), Slow-Mo (everything at half speed for 4 seconds), Tow Cable (pushes the tow truck back 4 rows), Ghost Plates (cars pass through for 2 hops, trains still hit), Jackpot (+25 score), Big Tank (Gas Tank mode, once per run, tank holds 50% more). A pill under the top bar shows the running special and how much is left.
+  - **Top bar:** SCORE and BEST, FUEL CANS, and the zone with the block number east or west of centre.
+  - **SOUND ON / SOUND OFF button:** turns the beeps and crash sound on and off.
+  - **Game over screen:** a title and reason for the crash (it names the vehicle, its speed and lane), notes (new best, specials, scoreboard place, challenge progress), score, fuel and best, RUN IT BACK, MENU, SCOREBOARD.
+  - **Pause screen:** RESUME, RESTART, MENU. The game also pauses by itself when the tab or app is hidden.
+  - **Scoreboard screen:** top 10 runs for each mode and difficulty (tabs for both), the driver's totals (runs, fuel cans, specials, challenges done, best here), BACK.
+  - **Controls screen (desktop):** two key boxes for each of 6 actions (Forward, Back, Left, Right, Pause, Restart). Click a box, press a key. Esc cancels, Delete clears. If the key was used by another action the two swap and a warning shows. RESET TO DEFAULT and DONE.
+  - **Service worker (`sw.js`):** keeps a copy of the page, the icons, the manifest and the Google fonts on the device. The page is fetched fresh when online and the saved copy is used when offline.
+  - **`serve.ps1`:** a tiny local web server (port 8765) so the game can be installed from this computer. Read only here, not run.
+- **On a phone:** four round buttons at the bottom: forward and back under the left thumb, left and right under the right thumb. Press once for one hop, hold to keep hopping. Swiping on the road also moves the car (a plain tap on the road does nothing). A PAUSE button and the sound button sit under the top bar. The CONTROLS button is hidden. Add to Home screen / Install app works from the https address.
+- **On a desktop:** keyboard only. Arrows or WASD to hop, Space also hops forward, P or Esc to pause, R to restart, Enter or Space to start, retry and resume. All 6 actions can be re-mapped. The on-screen D-pad is in the page but is never shown (on purpose).
+- **What it saves:** localStorage, the same keys as `Burn-Out.html` (so on the live site the two copies share one profile and scoreboard):
+  - `burnout-profile`: driver name, chosen mode and difficulty, best score for each mode and difficulty, total fuel cans, total runs, challenge number reached, total specials.
+  - `burnout-scores`: the top 10 runs for each mode and difficulty (name, score, cans, specials, time).
+  - `burnout-keys`: the keyboard layout.
+  - `crosstown-best`: the old best-score key from an earlier version; read once at start and kept up to date for Endless on Normal.
+  - The service worker also keeps a cache named `burn-out-v1` (page, manifest, 5 icons, fonts).
+- **Needs from the internet:** Google Fonts only (Fredoka and Nunito). With no connection the game still runs and uses the device's own rounded or plain font; once the app has been opened online the service worker keeps the fonts for offline use. No other library, API or data.
+- **Notes file:** `burn-out-pwa/README.md`. It lists what each file is for and how to install (run `serve.ps1`, or upload the folder to an https host). It has no to-do list.
+- **Tour:** no. The start screen shows four rule lines and each mode has a short info box, but there is no step-by-step tour.
+
+## Oil Wheel (installable)
+
+- **Path:** `oil-wheel-pwa/` (entry `oil-wheel-pwa/index.html`)
+- **What it is:** a tilt toy and game where you flip the phone to pour blue lava-lamp oil through a paddle wheel and try to keep the wheel spinning as long as you can, in a folder with the extra files that let a phone install it like an app and open it with no internet.
+- **What it does:**
+  - **The picture:** a purple plate with two glass tanks (TANK A at the top, TANK B at the bottom), a paddle wheel next to Tank A, and a long zig-zag tube between the tanks. 150 oil droplets are drawn as soft blue blobs. The oil floats up, away from gravity, so turning the phone over sends it through the wheel and the tube to the other tank.
+  - **A run:** the first flip starts a run. The oil pushes the paddles and the wheel coasts on after the oil has passed. The timer only counts while the wheel is turning. The run ends when the wheel has stopped for 3 seconds with the oil arrived (or stuck). Flipping again starts a new run.
+  - **HEAT:** the oil starts cold: thick, slow and in big blobs. Each droplet that passes the wheel warms it a little. Warm oil is thinner, breaks into smaller blobs and rises faster, and the wheel coasts longer. Left alone, the oil slowly cools.
+  - **Flip timing:** each flip is judged by how much oil had arrived: PERFECT FLIP (90% arrived, within 4 seconds) adds the most heat, then GOOD, LATE and EARLY. A short message shows the result and the heat.
+  - **Top bar (6 readouts):** SPIN TIME, RPM, POWER (with a small bar), HEAT, ENERGY, REVS.
+  - **TILT status chip:** shows "TILT: LIVE" when the motion sensor is sending, or "TILT: tap to enable". Tapping it asks for sensor permission; if no signal comes within 1.5 seconds it opens the "NO TILT SIGNAL" help card.
+  - **Flip ↻ button:** turns the whole tank upside down on screen (for when there is no sensor). It hides itself while the sensor is live.
+  - **Scores button:** opens the SCOREBOARD card with the 25 longest runs (time, energy, revolutions, date). Close shuts it. Clear needs two taps and then empties the list.
+  - **Reset button:** stops the run, stops the wheel, cools the oil and puts all the oil back in the tank it floats to.
+  - **Start card:** explains the game in three short paragraphs, shows whether the motion sensor is connected, and has "Got it" (closes the card, asks for sensor permission, tries to lock the screen upright) and "Install app".
+  - **Install app button:** hidden until the browser says the app can be installed (Chrome). Tapping it opens the browser's install box.
+  - **RUN OVER card:** the run's time and rank, energy, revolutions, peak RPM, perfect flips, the 5 longest runs, and Close.
+  - **NO TILT SIGNAL card:** says the sensor is not reaching the page, to open the app from an https address, and that the Flip button still works. OK closes it.
+  - **The readouts turn around** by themselves when the phone is upside down, so they can still be read.
+  - **Compared with the root file `oil-wheel.html`:** same game and same saved scores. This copy adds the install parts, the laptop keys, a tilt reading taken from the accelerometer first (so a sideways roll stays smooth and a shake makes the oil slosh), and a portrait lock.
+  - **Service worker (`sw.js`):** keeps a copy of the page, the manifest and the icons on the device. The page is fetched fresh when online and the saved copy is used when offline.
+  - **`serve.ps1`:** a tiny local web server (port 8766) for testing on this computer. Read only here, not run.
+- **On a phone:** hold it upright and turn it upside down to pour the oil. It uses the phone's motion sensor (accelerometer first, the angle sensor as a backup). Shaking makes the oil slosh. The four bottom controls are tapped. There are no swipe or pinch gestures. The app asks the phone to keep the screen awake during a run. Installed, it runs full screen and stays upright (portrait).
+- **On a desktop:** no tilt sensor, so use the Flip ↻ button or the keys Space, F, Up arrow or Down arrow to flip. R resets. The other buttons are clicked.
+- **What it saves:** localStorage key `oilwheel.scores.v1`: the 25 longest runs (spin time, energy, revolutions, peak RPM, flips, perfect flips, date). The root file `oil-wheel.html` uses the same key, so on the live site the two copies share one scoreboard. The service worker also keeps a cache named `oil-wheel-v1` (page, manifest, 5 icons).
+- **Needs from the internet:** nothing. No library, font, API or data is loaded. The tilt sensor only works when the page comes from an https address (or localhost); from a plain file the Flip button and keys still work.
+- **Notes file:** `oil-wheel-pwa/README.md`. It lists what each file is for, the controls, and how to put the folder online. It has no to-do list.
+- **Tour:** no. The start card explains the game in words, but there is no step-by-step tour.
+
+## Star Atlas (installable)
+
+- **Path:** `star-atlas-pwa/` (entry `star-atlas-pwa/index.html`, with `sw.js`, `manifest.webmanifest`, 5 icon pictures, `README.md`, `HOW-TO-USE.md`)
+- **What it is:** a star atlas that shows the real sky for a place and a time, follows the phone when you hold it up, and lets you draw and name your own constellations.
+- **What it does:**
+  - **Welcome screen** (first open only): "Allow and begin" asks for motion and location, then starts the tour. "Not now, pick a city instead" opens the Sky tab.
+  - **Sky drawing:** 10,109 real stars (HYG catalogue) in their real colours, the Milky Way in 5 shades, the Sun, the Moon at its true phase, 7 planets, 140 deep-sky objects, 13 meteor showers with shooting stars near a peak, a horizon with compass letters, and an optional grid.
+  - **Top strip:** the place name, latitude, longitude, date, time and (in Looking view) the direction and height you are aimed at.
+  - **Three views (top right):** Looking (the patch of sky in front of you), Whole sky (the full dome as one round chart), Star map (roam the whole sphere).
+  - **Round target button (bottom right):** turns phone tracking on and off. With it on, the view follows where the phone points.
+  - **Padlock button:** shows only while tracking. Freezes your aim; the sky keeps turning.
+  - **Tap anything:** a card at the bottom names the star, planet or deep-sky object, its brightness, which way to turn, and how far up or down it is. Arrows step through things that sit close together. The X closes it.
+  - **See through the Earth:** things below the horizon are still drawn, dimmed. With "Draw the Earth" on, real coastlines are drawn under your feet, a "straight down" label names the nearest of 125 places, and a small globe (bottom left) shows where you stand, day and night, and which way you point.
+  - **Sky tab:** Use my location; Point the phone at the sky; 11 place chips; latitude and longitude boxes; date, time and year boxes (negative year for BC); Now; time flow (Live, Frozen, 10 min/s, 1 hr/s, 1 day/s, 1 month/s); the walkthrough button; Steadiness (Locked, Balanced, Quick); "Let the compass correct drift"; "Correct for magnetic declination" (shows the local value); "Align on a bright object" (put the crosshair on something you can see and tap its name); "Clear manual alignment" (only when one is set); the 5 nearest meteor showers, each with a Go button that jumps to its peak night.
+  - **Cultures tab:** 20 sky cultures (1,378 figures in all), a switch for the historical figures, a switch for your own, and for 12 of the cultures a button that sets the sky to that culture's era.
+  - **Draw tab:** tap star to star to pull lines, then "Name it". The figure is tied to those stars.
+  - **Layers tab:** a faintest-star slider (magnitude 2 to 6.6) and 10 switches: Milky Way; Sun, Moon and planets; Draw the Earth; See through the Earth; Deep sky; Meteor showers; Names; Horizon and compass; Coordinate grid; Red light (turns the whole app red to keep night vision).
+  - **Gallery tab:** your saved constellations with Publish and Delete, a name box to sign your work, and a gallery list with "Add to my sky". No gallery server is connected (the two settings are blank), so "publish" keeps the figure on this device only, and the app says so.
+  - **Native bridge:** `window.__skyNative` lets a phone-app shell feed in the aim. Nothing in this folder uses it.
+- **On a phone:** drag with one finger to look around (dragging turns tracking off), pinch with two fingers to zoom, tap to identify. Uses the motion sensors and compass (asks first on iPhone), GPS for the location, and a short vibration on taps. No camera. Installs to the home screen and then opens full screen. Needs HTTPS for the sensors.
+- **On a desktop:** drag with the mouse, mouse wheel to zoom, click to identify. Keys: `+` or `=` zoom in, `-` zoom out, `Esc` closes the panel, the card and drawing. On wide screens the card and the tour box sit at the right.
+- **What it saves:** in localStorage (or in Claude artifact storage when the page runs inside a Claude artifact):
+  - `atlas:mine`: your constellations (name, the star pairs, when made, who it came from, published or not).
+  - `atlas:prefs`: 23 settings (place, culture, faintest star, the layer switches, red light, view, alignment, steadiness and so on). The "My constellations" switch is not among them.
+  - `atlas:author`: the name you sign with.
+  - `atlas:seen`: "1" once the welcome screen has been passed.
+  - `atlas:tour`: "1" once the tour has been finished or skipped.
+  - `gal:<time>-<random>`: one entry per figure you published on this device.
+  - The service worker keeps an offline copy of the app in the cache `star-atlas-v7`.
+- **Needs from the internet:**
+  - Google Fonts (Spectral and Barlow Semi Condensed), loaded without blocking. With no connection the app uses the device's own fonts; after one online visit the service worker keeps the fonts.
+  - Supabase for a shared gallery, only if the two blank settings on line 313 are filled in. They are blank, so nothing is sent.
+  - Nothing else. The stars, the cultures, the coastlines and the magnetic model are all inside `index.html`. After the first online visit the whole app opens with no connection.
+- **Notes file:** `star-atlas-pwa/README.md` and `star-atlas-pwa/HOW-TO-USE.md`.
+  - README, still to do: connect Supabase if the gallery should be shared (and add rate limits or moderation first); refresh the magnetic model (WMM2020, valid to 2025, now stretched); "add a visible credits screen before you ship" (the app has no credits screen); read the data licences before selling (some are share-alike).
+  - HOW-TO-USE is the user guide in writing. It lists nothing still to do.
+- **Tour:** yes. A 7-step guided walkthrough with a spotlight on the real control and a text box with dots, Skip and Next/Done. It runs once on first launch and can be replayed from Sky, "How this works, short walkthrough".
+
+## Idea Verdict
+
+- **Path:** `Idea-Verdict.html`
+- **What it is:** a one-page form that takes a product idea and gives back a "go, pivot or pass" verdict with a buyer profile, shown behind a $9 unlock button that is free in this build.
+- **What it does:**
+  - **Screen 1, "File your idea":** a form with the idea name, a one or two sentence description, a category (9 choices), your price in dollars, your guess at who buys it, where you will sell (4 tick chips: own website, marketplace, social media, in person), how far along you are (3 choices), launch budget (3 choices), an email box, and the button "Get my verdict". A name and a price above zero are required; a missing one shows a red line and puts the cursor in that box.
+  - **How the verdict is made:** all of it is worked out inside the page. Each category has a fixed set of built-in figures (age, income, gender, where buyers live, where they shop, usual price range, demand, competition, a buyer type). The code comment on line 303 calls them "illustrative figures for a demo engine, not live market data". The figures are nudged a few points by a number made from the name, category and price, so the same entry always gives the same answer. Four scores (demand, room to compete, price fit, reach) are mixed into one score out of 100: 68 or more is GO, 50 to 67 is PIVOT, under 50 is PASS.
+  - **Screen 2, the docket:** the idea name, a case number, a box that says "Verdict sealed", one free line (the strongest age group and its share), and then the full report, blurred, with the words "Sealed, unlock to read" on top: scorecard, your real buyer, age, household income, gender split, where they live, where they shop, price fit with a small scale, risks, next moves.
+  - **The paywall:** a dark bar that stays at the bottom of the screen. It shows "$9" with "$29" crossed out, "One-time", and the button "Unlock verdict". Under it: "Demo mode: unlocking is free here. Connect a payment link to charge for real."
+  - **What "Unlock verdict" really does:** it takes the blur off, stamps GO, PIVOT or PASS in the box with a short slam animation, and hides the price bar and the demo line. Nothing else. No payment page opens, no card is asked for, no money moves. There is no payment code and no payment link anywhere in the file.
+  - **What "demo mode" means:** only that sentence on the page. There is no switch for it in the code. The page has one way of working, and that way is free.
+  - **The lock is only a blur:** the full report is already written into the page before the button is tapped.
+  - **The email box:** labelled "Email for your verdict copy". No script reads it. It is not sent, not saved and not shown again. No copy of the verdict is emailed.
+  - **The description box:** it is read when the form is sent, then not used for anything.
+  - **"File another idea":** goes back to an empty form.
+- **On a phone:** the page is one column; the paired boxes stack under 620 px; the price bar sticks to the bottom; everything works by tap. No gestures and no sensors.
+- **On a desktop:** the same page, at most 760 px wide. Tab and Enter work as in any form. No key shortcuts. Follows the computer's dark or light setting.
+- **What it saves:** nothing. No localStorage, no file, no cookie. A reload clears everything.
+- **Needs from the internet:** Google Fonts (Big Shoulders Display and Source Serif 4). With no connection the page still works and uses the device's own fonts. Nothing is sent anywhere.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Gift Box Unblocker
+
+- **Path:** `Gift-Box-Unblocker.html`
+- **What it is:** a Facebook post idea maker: open a gift box to get a post idea, spin a wheel to pick its mood ("vibe"), and get a ready brief, then log how the post did so later ideas lean toward what worked.
+- **What it does:**
+  - **Sound on / Sound off** (top right): turns the beeps on and off. The choice is kept.
+  - **Three main tabs:** Create, Week plan, Results. Results shows a small red count of posts older than 20 hours that still have no views typed in.
+  - **Create tab, left side:**
+    - "Your niche" text box, plus 7 quick niche chips (AI art & animation, Local business, Food, Fitness, Comedy, DIY & crafts, Fishing & outdoors).
+    - "Post type" chips: Surprise me, Reel, Photo post, Text post, Carousel.
+    - "Coming up" chips: up to 5 holidays in the next 60 days, worked out from the calendar (24 US holidays and dates, Easter included). Tap one to build the next box around it; tap again to clear it.
+    - The gift box picture and the "Open a box" button: both open a box. The box shakes, opens with confetti and a beep, and an idea card shows the format, the source ("Built-in", "Live trends" or "Week plan"), the holiday if one was picked, a "Tuned to your results" tag when learning is on, the trend name, the angle and why it works now.
+    - The vibe wheel (8 slices): it spins by itself after a box opens. Tapping the wheel or "Spin again" spins it again. "New vibes" swaps the 8 words for 8 new ones and spins. "Two-vibe combo" switch makes it spin twice and blend two vibes.
+    - "Saved ideas" list (shown once something is saved): each has Copy and Delete.
+  - **Create tab, right side (the brief):** the title reads "Create a/an <vibe> <trend> <format>". Four small tabs:
+    - **Brief:** Hook, What to make, Caption, On-screen text, Comment starter, Why it gets views, Hashtags. Copy buttons on Hook, Caption, On-screen text, Comment starter and Hashtags. Buttons: "I posted this" (logs it into Results), "Copy brief", "Save idea", and "Stop" (only while the AI is writing). A "Remix this brief" box with 6 quick chips (Funnier, Shorter, More emotional, Make it a series, More shareable, Simpler to film), a free text box (Enter works), "Remix" and "Undo remix". Remix shows only when the AI is there.
+    - **Hooks:** "Get 3 hooks" gives three openers, one marked strongest. Each has "Use this hook" (swaps it into the brief) and Copy.
+    - **AI shots:** an optional "Your AI tool" box and a Frame drop-down (9:16, 4:5, 1:1, 16:9). "Write shot prompts" turns the brief into shot-by-shot prompts with one shared style line, each with Copy, plus "Copy all prompts".
+    - **Preview:** a pretend Facebook post with a "Page name" box, the caption and a cover picture drawn by the app (1080 wide; tall for Reels, square for text posts). "Download cover" shows only when the host offers downloads.
+  - **Week plan tab:** "Plan my week" makes 7 day cards (date, format, vibe, trend, idea, why). Each card has "Make this one", which loads it into Create and writes its brief. "Copy plan" copies all seven. The plan is kept and marked when it is over a week old.
+  - **Results tab:** each logged post has four number boxes (Views, Reactions, Comments, Shares) and Delete (asks first). Once a post has views it shows Best format, Best vibe, Best trend and a bar chart of average views by format. Once two posts have views, new boxes, vibes and week plans lean toward the best ones. "Ask AI what's working" (only with the AI) writes three takeaways. "Export CSV" shows only when the host offers downloads.
+  - **Where the ideas come from:** the page is built to run inside claude.ai. There it asks the host (`window.claude`) for an AI writer, a web search tool (Exa), a private data store and a download helper. Anywhere else, such as Lane's GitHub page, `window.claude` does not exist, so every idea, brief, hook, shot list and week plan comes from 12 built-in trend notes dated October 4, 2026, filled into fixed sentence patterns.
+  - **Price, payment, login, outside AI:** no price, no payment step and no login anywhere in the code. No direct call to any outside AI or API (no `fetch`). The only AI and search use goes through the claude.ai host when the page is opened there; the host decides who is signed in. On the live GitHub page none of that runs.
+- **On a phone:** viewport tag present. One column; the brief sits under the box and wheel. Everything is taps on buttons, chips and the wheel. The wheel sizes itself to the screen (240 to 340 px). Number boxes open the number keyboard. Safe-area padding for notched phones.
+- **On a desktop:** two columns from 900 px wide, with the brief panel staying in view while scrolling. Mouse clicks; Enter in the remix box sends it. Week cards go 2 then 3 across; Results goes 2 columns from 960 px. No other key shortcuts.
+- **What it saves:** localStorage, all through one small helper that survives missing or damaged data:
+  - `gb.sound`: sound on or off.
+  - `gb.settings`: niche, post type, chosen holiday, AI tool name, frame shape, page name.
+  - `gb.vault`: logged posts with their numbers (up to 200), saved ideas (up to 20), and the week plan.
+  - `gb.used`: the last 12 trend names, so boxes do not repeat.
+  - `gb.digest`: the live trend notes from the web search, kept 6 hours (only ever written inside claude.ai).
+  - `gb.saved`: an old key from an earlier version; read once, moved into `gb.vault`, then emptied.
+  - Inside claude.ai it also copies `gb.vault` to the host's private store at `data/users/<id>/vault`.
+  - Files: a cover PNG and a results CSV, only through the host's download helper.
+- **Needs from the internet:** Google Fonts (Bricolage Grotesque and DM Sans); with no connection the page uses the device's fonts and still works. Nothing else is fetched by the page itself. Inside claude.ai: the host's AI, the Exa web search connector and the host's data store; if any is missing the page drops to the built-in list.
+- **Notes file:** none.
+- **Tour:** no. There is a 5-step "How it works" list in the empty brief panel.
+
+## Vextrix Nexus
+
+- **Path:** `Vextrix-Nexus.html`
+- **What it is:** a writing desk for AI picture and video prompts, shot lists, social posts, project specs and a task list with a focus timer, all worked out inside the page from built-in word lists (no AI needed).
+- **What it does:**
+  - **Top bar:** three status pills ("Saved on this device" or "Session only", "AI refine on/off", number of saved prompts) and a gear button for Settings. On a wide screen the side bar also shows a 7-day streak bar and "N days running · N actions this week".
+  - **Six tabs** (side bar on desktop, a sideways-scrolling strip on a phone). The open tab is kept in the address as `#prompt`, `#batch`, `#content`, `#ideas`, `#life` or `#schemes`.
+  - **1. Prompt Nexus (build prompts):**
+    - Idea box ("What are you making"). Ctrl + Enter (or Cmd + Enter) builds.
+    - Target model: Midjourney, Stable Diffusion / Flux, Gemini / Imagen, Meta AI, DALL·E 3 / ChatGPT, Veo 3 (video), Sora (video), Kling / Runway (video). A line under it says how that model likes its prompts.
+    - Style: "Auto — read the subject" or one of 9 presets (Abstract Flow, Cinematic, Photoreal, Anime, 3D Render, Ink & Line, Bioluminescent, Chrome, Retro Film). Auto reads the idea and picks from 24 built-in schemes (Deep water, Cosmic, Sacred geometry, Metal and machine, Ink and paper, Mythic being and so on) plus 6 tone words (dark, bright, warm, cool, soft, harsh).
+    - Aspect ratio (6 choices), Seed number, Detail level (Terse, Standard, Rich), Locked look, Locked subject, "Manage subjects" (scrolls to the subjects card).
+    - Midjourney only: a Stylize slider (0 to 750) and a Version flag (none, v 7, v 6.1, niji 6).
+    - "Build prompts" writes three prompts: Precision, Exploratory and Thumbnail, each in the chosen model's own form (keyword stacks with `--ar --stylize --seed --no` for Midjourney, weighted terms plus a separate negative prompt and suggested steps for Stable Diffusion, full sentences for Gemini, Meta, DALL·E, Veo and Sora). The same seed and settings always give the same three prompts.
+    - "New seed" rolls a new seed and rebuilds. "Lock this look" names and saves the current palette, light, materials and background. "Open <model>" opens that model's web site in a new tab.
+    - Three "Try one" example ideas.
+    - Each prompt has Copy, Save (to the library), Send to batch, and "Refine with AI" (only when an API key is saved).
+    - A "Scheme read from your subject" box shows which scheme was matched and by which words.
+    - "Dimensions you have not decided": up to 6 suggestions out of 20 (vantage, scale, moment, depth, negative space, symmetry, repetition, texture, medium, colour grade, atmosphere, contrast, edges, era, weather, time of day, focal point; pacing, sound and motion blur for video). Each has a plus button to fold it into the prompt and a dice button for another option. "Other options" re-rolls the list. "Ask the AI" (only with a key) adds five more. Folded-in ones show as chips; tap a chip to remove it.
+    - Right column: "Saved library" with search, favourite star, copy and delete; "Locked looks" list with delete; "Locked subjects" form (name, description, must-have details) and list; "Reverse a prompt" (paste a prompt that worked: it guesses the model, pulls out the settings and the words it knows, and offers "Save as a locked look" or "Load into the builder").
+  - **2. Batch Forge (shot lists):**
+    - Base subject, Model, Style, How many (1 to 24), Ratio, six "Vary these" tick chips (Lighting, Colour, Framing, Lens, Mood, Camera move), a batch seed box.
+    - "Generate variations" adds numbered rows to the queue. "Pull from Prompt Nexus" copies the idea, style and model across.
+    - "Copy all", "Export .txt", "Export .csv", "Clear done".
+    - "Video shot builder": model (Veo 3, Sora, Kling / Runway), duration (4, 6, 8 s), shot type (11), camera move (8), locked look, locked subject, what happens, and for Veo 3 only: ambient sound, sound effects, speaker and dialogue line. "Build the shot" writes a line-by-line shot with Copy and Send to batch.
+    - "Sequence": one beat per line and a locked look; "Build the sequence" queues one shot per beat with the same look.
+    - The queue table: number, done tick box, the prompt text (can be edited in place), seed, copy and remove.
+  - **3. Content Lab (posts):**
+    - What it is about, hours in it, planned date, hook (with "Shuffle hooks" and six suggested hooks, each with use and copy), body, voice lock, tone, call to action, extra tag set (AI visuals, Build in public, Process, None), and "Post it to" chips for YouTube, YouTube Shorts, TikTok, Instagram Reels, Threads, X and Facebook.
+    - "Build every version" writes one post per platform with its own length limit, title (YouTube), on-screen text (TikTok, Reels), thread split (X), hashtags picked from the subject, and a letter count that turns pink when over. Each has Copy, Copy title and "Queue it".
+    - A month calendar with dots for posted, planned and worked days, previous and next month, month totals, and a day panel listing that day's posts (mark posted, copy).
+    - "Voice locks": name, tone, emoji on/off, sign-off, words never used; list with delete.
+    - "Hook library": 16 built-in hooks; add, edit in place, delete, "Reset library".
+    - "Reverse a caption": paste a post; it reports the first line length, total length, hashtags, emoji, question, call to action and a platform guess, with "Save the opening as a hook" and "Load into the composer".
+    - "Everything queued": all queued posts with mark posted, copy and delete.
+  - **4. Idea Forge (project specs):** name, platform (Web app, Mobile app, Desktop tool, Visual / canvas, Content tool), a one or two sentence pitch, ambition (Weekend build, A few weeks, Real product), features one per line. "Write the spec" saves a card with a suggested tech stack, the first three features as "Ship first", the rest as "Not yet", a user flow and three first steps. Each card: copy as Markdown, download `.md`, delete, and four status chips (draft, building, shipped, parked).
+  - **5. LifeSync (tasks and timer):** five number tiles (focus today, sessions today, open tasks, day streak, total focus). A task list with priority (Normal, High, Low), Add (Enter works), tick to finish, delete. A focus timer with 15, 25, 50 and 90 minute chips, a "Working on…" box, Start focus / Pause, and Reset. A finished session is logged, counted on the streak, and a short tone plays.
+  - **6. Scheme Lab (tune the word lists):** pick any scheme and edit its display name and seven lists (trigger words, structure, materials, lighting, background, colour, avoid). "Save changes", "Reset to default" (shown for edited schemes), "Turn off". "Try it" tests a subject and shows which scheme caught it and a sample prompt (Enter works). "New scheme" adds your own.
+  - **Settings (gear):** optional Anthropic API key box, model name box (default `claude-sonnet-4-6`), "Download a copy with the key built in", "Download backup" (a `.json` of everything), "Restore backup", "Delete everything", Cancel, "Save settings". Escape or a tap outside closes it.
+  - **Price, payment, login, outside AI:** no price, no payment step and no login anywhere in the code. There is one outside AI call, and it is optional: if the person types their own Anthropic API key in Settings, "Refine with AI" and "Ask the AI" send the built prompt straight from the browser to `https://api.anthropic.com/v1/messages`. The cost goes to whoever owns that key. Without a key no AI is used and nothing is sent anywhere. The words "RevenueCat for billing" appear only as a suggested tech stack in Idea Forge text.
+- **On a phone:** viewport tag present. The tabs become a strip that scrolls sideways; paired boxes stack into one column under 640 px; buttons and chips get bigger; text boxes use 16 px type so iPhones do not zoom in; only the "Saved on this device" pill stays in the top bar (the streak card is hidden). Everything is taps; the queue table scrolls sideways. No swipe or pinch gestures.
+- **On a desktop:** side bar with the six tabs and the streak card from 1024 px; two-column pages from 1100 px. Keys: Ctrl/Cmd + Enter builds from the idea box, Enter adds a task, Enter runs the scheme test, Escape closes Settings.
+- **What it saves:** one localStorage key, `vextrix.nexus.v1`, holding everything: saved prompts, the batch queue, queued posts, specs, tasks, focus sessions, the per-day activity count, settings (the API key in plain text and the model name), locked looks, locked subjects, voice locks, the hook library and scheme edits. A second key, `__vx`, is written and removed at once only to test that saving works. If the browser blocks saving, the page keeps working in memory and says "Session only".
+  Files it can save: `vextrix-nexus-<date>.json` backup, `shotlist-<date>.txt`, `shotlist-<date>.csv`, a spec `.md`, and `Vextrix-Nexus-ready.html` (the copy with the key inside).
+- **Needs from the internet:** Google Fonts (Inter and JetBrains Mono); with no connection the page uses the device's fonts and everything still works. Optional: `api.anthropic.com` for the two AI buttons, only with the person's own key; with no connection those two show "Refine failed" or "AI suggestions failed" and the rest carries on. "Open <model>" buttons link out to midjourney.com, civitai.com, gemini.google.com, meta.ai, chatgpt.com, sora.com and runwayml.com. The "key built in" copy reads the page's own address once.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Canvas Drop
+
+- **Path:** `canvas-drop.html`
+- **What it is:** a phone-first art gallery and portfolio app with a built-in drawing studio; everything lives on the one device, there is no server and no other real users yet.
+- **Paid tool or not (what the code holds):** no price to use it, no payment step, no login, no outside AI or API call. "Owner" and "Guest artist (test)" is a plain switch in Tools, not a login. A post can carry a "For sale" label, a price text and a "How buyers get it" text; these are only words on the post, there is no checkout.
+- **What it does:**
+  - **Top bar:** the Canvas Drop name (goes to Explore), a pill that says "Owner" or "Guest test" (goes to Tools), and a sliders icon (goes to Tools).
+  - **Bottom tabs:** Explore, Studio, Post, Portfolio, Review. Review shows a red count of posts waiting or reported. As a guest the Review tab is hidden and the bar has four tabs. On a phone held sideways the tabs become a rail on the left.
+  - **First start:** a "Setting up Canvas Drop…" screen while it draws 15 sample pieces (glow line art, fire bowl, wood slab, mosaic, sunset painting, shape prints, weave) and makes 6 artists: the owner "AbstractFlowState" and 5 marked "Sample artist". One sample piece starts in the review list.
+  - **Explore (the feed):** shows approved, not-reported posts, newest first.
+    - Layout button (top right) steps through Split swipe (two pieces per swipe; side by side when the screen is wide), Full swipe (one piece per swipe) and Grid.
+    - Search button opens a search box (title, medium, category, tags, artist name or handle); tapping it again closes and clears it.
+    - Chips: All, Following, and one for each category that has posts.
+    - A small label counts "Swipe 2 · 4 of 14 seen".
+    - Each piece: tap it to open the detail sheet; tap the artist row for the artist preview (not in Grid); heart button to like.
+  - **Detail sheet:** the full picture with Fit, 2× and 4× buttons (double-click also zooms to 2×), title, artist, "For sale / Open for commissions" line with price, facts (category, medium, size, year, getting it), the story, tags. Buttons: like with count, Report (other people's posts), Edit, "Use as cover" and Delete (your own posts), "Take down" (owner, on other people's posts).
+  - **Report sheet:** six reasons, "Send report". The post is hidden at once and goes to the Review list.
+  - **Artist preview sheet:** name, handle, bio, piece and like counts, three best pieces, Follow / Following (or "Edit my page" for yourself), "Full portfolio".
+  - **Post:** choose a photo or image, or "Use my Studio drawing" (shown once you have drawn). Fields: Title, Category (10 kinds), Year, Medium or materials, Size, About this piece, Tags, Availability (Not for sale, For sale, Open for commissions), Price, How buyers get it. A rules box with a tick box "I made this and it follows these rules". "Post to Canvas Drop". The owner's posts go straight to the feed; a guest's posts (and the owner's, if that setting is on) wait in Review. The original file is kept whole; the feed uses a smaller copy (longest side 960).
+  - **Portfolio:** cover picture, round initial, name, handle, bio, link pills (https only, open in a new tab), piece count, and the pieces in Masonry, Square grid or Showcase layout. Your own page also has "Edit page", a "Check my portfolio out at Canvas Drop" box with a Copy button (copies one line of text with your handle; the box says a web link comes once Canvas Drop is online), and tags on pieces that are waiting or reported. Other artists' pages have Follow.
+  - **Edit your page sheet:** name, handle (letters, numbers, underscore; must be unique), bio, three links, page color (10 swatches or any color), work layout, cover piece.
+  - **Edit piece sheet:** every field of the post can be changed.
+  - **Review (owner only):** three lists, Waiting, Reported and Not approved, each with a count. Buttons: Approve / Decline, "Keep it up" / "Take down", Restore / "Delete for good". Tapping a thumbnail opens the piece. A tick box "Hold my own posts for review too". A note says posts and reviews are on this device only and what is needed before going public.
+  - **Tools and settings:** a Studio tile; two greyed tiles "CP3 3D modeler · Coming later" and "Paint Time Lapse · Coming later" (not tappable); Feed layout (three buttons); Viewing as (Owner / Guest artist (test)); Your data: a line that says how much space is used, "Back up", "Restore backup", "Remove sample art".
+  - **Studio (drawing):**
+    - Top bar: Undo, Redo, the drawing's name (opens the Drawing menu), Zoom out, zoom percent, Zoom in, Fit, Layers, the Drawing menu, Post.
+    - Two upright sliders on the canvas: brush size (1 to 200) and opacity (1 to 100).
+    - Tool bar: Brush, Eraser, Fill, Color picker, Shapes, Symmetry, Color. Tapping the tool you are already on opens its options.
+    - Brushes: Pen, Ink, Pencil, Marker, Airbrush, Glow, with Size, Opacity, Smoothing and "Use stylus pressure for size".
+    - Shapes: Line, Rectangle, Ellipse, Polygon (3 to 16 sides), Outline or Filled, "Keep it even" (squares, circles, lines snap to 15 degree steps).
+    - Fill: fills the tapped area on the current layer; "Gap tolerance" slider.
+    - Symmetry: Off, Mirror, Radial, Kaleido, with "Radial copies" 2 to 24; dashed guide lines show on the canvas.
+    - Color: a color square, a hue strip, a hex box, 12 palette colors and up to 10 recent colors.
+    - Layers: pick, hide/show, rename, opacity, Add, Duplicate, Up, Down, Merge down, Clear, Delete, and Paper (White, Black, Transparent).
+    - Drawing menu: Name, "Save drawing", "Open saved" (list with Open and Delete), "Export PNG", "Post it", and five new canvas sizes (Square 2048, Post 4:5 1600×2000, Logo 1024, Wide 1920×1080, Phone 1080×1920). Up to 40 undo steps.
+    - The drawing saves itself when you leave Studio or hide the page, and opens again next time.
+- **On a phone:** built for it. One finger draws; two fingers zoom and move the canvas; once a stylus has been used, one finger moves the canvas and the stylus draws (with pressure). The feed swipes with snap. Sheets slide up from the bottom. Safe-area padding for notches. Sideways: tabs and the tool bar move to the left side.
+- **On a desktop:** mouse draws; wheel zooms; middle or right button drag, or holding Space, moves the canvas. Keys in Studio: Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Ctrl+S save, B brush, E eraser, G fill, I picker, U shapes, [ and ] brush size, 0 fit. In the feed: Up and Down arrows swipe, Enter or Space opens the focused piece. Escape closes any sheet. Sheets show in the middle on big screens.
+- **What it saves:**
+  - localStorage `cd-studio`: Studio settings (brush, shape, size, opacity, smoothing, pressure, color, symmetry and its count, polygon sides, filled, keep-even, fill tolerance, recent colors).
+  - IndexedDB database `canvasdrop` with four stores: `posts` (each post), `blobs` (original pictures and feed copies), `kv` (`settings`: role, hold-own-posts, feed layout, follows; `artists`; `lastProj`: the drawing to reopen), `drafts` (Studio drawings, layer by layer, with a small preview).
+  - Files: "Back up" makes `canvas-drop-backup-<date>.json` (settings, non-sample artists and posts with their pictures; Studio drawings are not in it). "Export PNG" makes `<drawing name>.png`. Both go through a save helper that only exists inside claude.ai (see the report).
+  - If the device will not open the database, it runs from memory and says "Saving is off in this view…".
+- **Needs from the internet:** only Google Fonts (Inter and Syne). With no connection the page uses the device's own fonts and everything else works. No data is sent anywhere. The owner's sample page has one outside link (YouTube @AbstractFlowState).
+- **Notes file:** none.
+- **Tour:** no. Studio shows one hint line for 6 seconds ("Two fingers zoom and move. With a stylus, one finger moves the canvas.").
+
+## Lapse 369
+
+- **Path:** `lapse-369.html`
+- **What it is:** a phone-first time-lapse editor for drawing and painting recordings: it races through the work, slows to real speed on chosen moments, ends on the finished picture, and builds a video file.
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. All the work is done in the browser; the video never leaves the device.
+- **What it does:**
+  - **Preview stage (top):** shows the planned video. Tap the picture, the round Play button, or press Space to play and pause. "Back to start" button. A clock ("0:12 / 0:45") and a speed read-out ("Real speed · Strokes", "24× speed", "Finished picture", "Hook").
+  - **Empty start screen:** "Bring in a drawing" with "Load drawing video" and "Try the demo drawing".
+  - **Timeline strip:** one block per part of the video. Orange stripes are fast runs (label shows the speed-up), blue blocks play at real speed (label says Strokes, Black & white or Color), white is the finished picture ("Reveal"), grey is the opening "Hook". Drag on it to move through the video; Left and Right arrows move 1 second when it has focus. A line under it sums up the plan.
+  - **Source tab:** "Load video" (any video the browser can play), "Load snapshots" (two or more pictures, sorted by name; one picture alone is taken as the finished picture), "Demo drawing" (a built-in 10 minute pretend recording of a geometry drawing). With snapshots, a "Time per snapshot" stepper (0.25 s to 60 s). "Finished picture": "Load picture" and "Remove"; the video ends on it with a white flash.
+  - **Rhythm tab:** three pattern chips ("3 · 6 · 9 beats", "Fast 3 · slow 6 · reveal 9", "Punchy 2 · 4 · 6") and a "Custom" chip that only lights up when the numbers are your own. Five steppers: Slow moment (1 to 20 s), Fast run (1 to 30 s), Final reveal (1 to 30 s), Slow-moment speed (0.25× to 4×), Speed ramp (0 to 2 s). A switch "Open with a 1 second flash of the finished picture". A card "Why 3 seconds of real speed" with five facts and four links to studies.
+  - **Slow moments tab:** the stage switches to the raw recording with the crop frame drawn on it. A scrub slider for the raw recording, a small track showing where the moments sit, three buttons to drop a moment at the scrub point ("+ Strokes", "+ Black & white", "+ Color"), a list of moments (tap the time to jump there, −5, +5, ✕), "Undo" (up to 40 steps) and "Clear all". "Find them for me": a "Target length" stepper (10 to 180 s) and "Find slow moments", which looks through 40 points of a video (60 for the demo or snapshots) for busy drawing, the black and white stage and the moment color goes on. This also runs by itself each time a source is loaded.
+  - **Look tab:** shape (9:16 vertical, 1:1 square, 16:9 wide, Original), fit ("Fit, blurred edges" or "Fill and crop"), size (720p or 1080p), a "Speed tag on the video" switch, a "Corner text" box (40 letters), four crop sliders (Left, Top, Right, Bottom, 0 to 45%) and "Reset crop".
+  - **Export tab:** "Export video" builds the video frame by frame at 30 frames a second, with a progress bar and time left, and "Cancel". Where the browser has a video encoder it writes an H.264 MP4 itself; otherwise it records the canvas (MP4 or WebM). When done it shows the video in a player and a "Save video" button.
+- **On a phone:** built for it: big buttons, a sticky tab bar, the strip and sliders work by touch, cards stack in one column.
+- **On a desktop:** same page, cards side by side. Keys: Space plays and pauses (not while typing in a box); Left and Right arrows on the timeline strip.
+- **What it saves:** localStorage `lapse369.v1`: the rhythm numbers (pattern, fast, slow, reveal, speed, ramp, target length, hook switch) and the look (shape, fit, crop, speed tag, corner text, size). The loaded recording, the moments and the finished video are not kept. File: `lapse369-<date>-<time>.mp4` or `.webm`, through a save helper that only exists inside claude.ai (see the report).
+- **Needs from the internet:** only Google Fonts (Inter and Syne); with no connection it uses the device's fonts and everything works. Four links to study pages open in a new tab.
+- **Notes file:** none.
+- **Tour:** no. The empty screen and a pop-up line after loading ("Slow moments placed. Press play, or change them under Slow moments.") are the only guidance.
+
+## Paint Lapse
+
+- **Path:** `paint-lapse.html`
+- **What it is:** a screen recorder for a computer that turns a painting session (in Paint or any window) into a time-lapse video file, or a normal-speed recording with sound.
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is uploaded; the video is made in the browser and written straight to a folder on the computer. It does not use any claude.ai host feature, so it works the same on the GitHub page.
+- **What it does:**
+  - **Preview box (left):** shows the shared window live while recording, with a badge "Recording at 30×" or "Paused". Before that it says "The window you share will show up here."
+  - **Result (left, after stopping):** a player with the finished video, a button ("Save a copy" when it is already in the folder, "Download video" when it was held in memory), a line with video length, recording length, size and picture size, and a list of file names when the recording was split into pieces.
+  - **Two clocks (right):** "painting time" and "video length". A note line under them tells how much still time was skipped, how long the shared window sent nothing, and how many pieces are already saved.
+  - **Speed:** a number box (1 to 1000), a slider (1× to 1000× on a stepped scale) and six quick buttons: Real time, 10×, 30×, 60×, 120×, 300×. A line under it says how often a frame is grabbed and how long and how big an hour of painting becomes. At "Real time" the browser's own recorder is used and sound is kept; at any other speed frames are grabbed and there is no sound. Speed can be changed while a time-lapse is recording; it stays fixed during a real-time recording.
+  - **Shape:** As captured (fitted inside 1920×1080, or 1080×1920 for a tall window), Square (1080×1080), Vertical 9:16 (1080×1920). The picture is fitted with black bars, not cut.
+  - **Start a fresh file every:** 15 min, 30 min, 1 hour, or One long file. Each finished piece is a full video file in the folder.
+  - **Three tick boxes:** keep the tab awake with a silent tone; skip stretches where nothing on screen changes (time-lapse only); hold the finished painting for 3 seconds at the end (time-lapse only).
+  - **Main button:** first press reads "Choose a folder" and opens the folder picker; after that it reads "Start recording" and opens the browser's share picker; after a recording it reads "Record another".
+  - **Pause / Resume** and **Stop and save** show while recording.
+  - **A line that names the save folder**, a status line, a 5-step how-to list, a fold-out "Session log" (time-stamped lines: started, writing which file, still going every 2 minutes, tab went to the background, the browser froze this tab, and so on) and a fold-out "If a recording stops on its own" with eight tips (do not save into OneDrive, how to catch sound, sleeping tabs, keep plugged in, free space).
+  - **After a crash or reload during a recording:** a banner says a recording was running, how many pieces were finished, and points to the Session log.
+  - **Leaving the page** while recording, or with an unsaved video, brings up the browser's "leave site?" question.
+- **On a phone:** the page fits (one column under 920 px wide), but phones cannot share their screen this way, so a notice says "This recorder needs Microsoft Edge or Google Chrome on a computer" and the main button is greyed out.
+- **On a desktop:** mouse and keyboard. Needs Edge or Chrome. Enter in the speed box confirms the number. No other key shortcuts.
+- **What it saves:**
+  - sessionStorage `paint-lapse` (this tab only): whether a recording is running, the time, the names of the pieces, and the last 80 log lines. Used only for the "was interrupted" banner.
+  - Files: `paint-lapse-<date>-<hour and minute>-001.mp4`, `-002.mp4` and so on in the chosen folder (`.webm` at real speed if the browser cannot record MP4). Without folder access the video is held in memory (up to about 1.4 GB) and offered as a download.
+  - No localStorage. Settings (speed, shape, piece length, tick boxes) are not remembered.
+- **Needs from the internet:** only Google Fonts (Manrope); with no connection it uses the device's font. The MP4 writing library (mp4-muxer 5.2.2) is inside the file. The page must be opened over https or from a file for screen sharing to be allowed.
+- **Notes file:** none of its own. `lag-list.md` line 53 has one line: no animation, but screen recording itself uses a lot of power.
+- **Tour:** no. A 5-step list and a troubleshooting fold-out are on the page.
+
+## Photo Bench
+
+- **Path:** `Photo-bench.html`
+- **What it is:** a photo editor for a strip of photos: looks, light and color sliders, crop, glowing node drawings, caption text, merging photos, a fast "flicker" through them, and a full-screen Cinema view.
+- **What it does:**
+  - **Start:** opens with one built-in sample photo called "Dusk sky" (a 1200 x 1600 picture stored inside the file). If photos were kept from an earlier visit, those open instead, with the message "Picked up where you left off".
+  - **Add photos** (top bar): picks one or many pictures from the device. Photos can also be dropped anywhere on the page, or pasted. Each one is shrunk to 3000 pixels on its long side. A second file picker shows in the middle when the bench is empty.
+  - **Cinema** (top bar): opens the full-screen view (see below).
+  - **Remove** (top bar): takes the open photo off the bench at once. There is no "are you sure" and no undo for it.
+  - **Download** (top bar): saves the open photo as a JPEG, up to 4096 pixels, named "<name>-edited.jpg". This button only appears inside claude.ai (see the report).
+  - **Photo strip:** one thumbnail per photo. Tap to open one. Press and drag to change the order.
+  - **Looks tab:** seven one-tap looks with live previews: Original, Vivid, Dusk, Golden, Faded, Mono, Noir.
+  - **Adjust tab:** 12 sliders in three groups. Light: Brightness, Contrast, Highlights, Shadows, Fade. Color: Saturation, Warmth, Tint. Detail and frame: Sharpen, Grain, Vignette, Straighten. Double-click a slider to set it back to 0. Buttons: Turn 90°, Undo, Copy edits to all, Reset edits.
+  - **Undo** (Adjust tab): steps back through up to 40 changes: looks, sliders, turn, reset, crop, node changes, text typing and text moving. It does not step back text size, color, opacity or shadow, the three "on all" buttons, reordering, removing or merging.
+  - **Crop tab:** drag inside the frame to move it, drag a corner to resize. Shapes: Free, Square, 4:5, 9:16, 16:9, Original. Buttons: Use this crop on all, Clear crop.
+  - **Nodes tab:** tap the photo to drop a glowing dot, drag a dot to move it. Up to 8 groups, each with its own color and shape. Line styles: Chain, Web (each dot joins its 3 nearest), Full (every dot to every dot), Dots only. Node color, Node size, Glow. Mirror: Off, Left–right, Up–down, Both, 6-fold, 8-fold. Back (removes the last dot, or an empty group), Clear all nodes.
+  - **Text tab:** one line of caption or watermark (80 letters at most). Drag it on the photo to move it. Text size, Opacity, Text color, Drop shadow, Put on all photos.
+  - **Merge tab:** pick two or more photos and a style, then Merge. Styles: Side by side, Stacked, Grid, Blend, Brightest wins, Darkest wins, Glow stack, Deepen, Difference. The result is added as a new photo. Edits, nodes and text are baked in.
+  - **Flicker tab:** Play / Pause runs through every photo in order at the chosen Speed (1 to 30 per second). Clip length (1, 2, 4 or 8 passes) and Save video are for recording the flicker as a video. Save video only appears inside claude.ai.
+  - **Cinema view:** full screen, black background. Back, Pause/Play, Flicker (on at the start: fast cuts at the Flicker speed; off: a 5-second slideshow with a soft fade), Slower, Faster, Next, Film bars (wide-screen black bars), Fill screen, Slow drift (a slow zoom and slide, only seen when Flicker is off), Exit. The buttons fade out after about 2.6 seconds and come back on a tap or a mouse move. Save video only appears inside claude.ai.
+  - **Price, payment, login, outside AI:** none. The code has no price, no payment step, no login and no call to any AI or other outside service. The only host feature it uses is the claude.ai "downloads" helper (`window.claude.use('downloads')`) for saving files.
+- **On a phone:** fits the screen (viewport tag, full-height layout, safe-area padding). Everything works by touch through pointer events: tap, drag on the photo, swipe left or right in Cinema. The tab row and the photo strip scroll sideways. Dragging a thumbnail to reorder may not work by finger (see the report).
+- **On a desktop:** mouse for everything, plus drag-and-drop of files and paste. Keys work only in Cinema: Esc closes, Left and Right arrows change photo, Space plays or pauses.
+- **What it saves:** no localStorage. It uses the browser's IndexedDB: database `photobench`, store `session`, one record `v1`. That record holds every photo (as a JPEG), its name, all its edits, crop, nodes and text, which photo was open, and the time. It is written about 1.5 seconds after a change. The undo history is not kept. Files: the Download and Save video buttons save a JPEG or a video (mp4 or webm), but only inside claude.ai.
+- **Needs from the internet:** only the Spectral font from Google Fonts (`fonts.googleapis.com`). With no connection the page still works, in Georgia or the device's serif font. If a picture link from another website is dropped on the page, the app tries to fetch that picture; most sites refuse, and the app says so.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Analyzer
+
+- **Path:** `Analyzer.html`
+- **What it is:** a small spreadsheet joined to a statistics lab, with a Rhythm tab for step patterns drawn as pixel lines in 2D and 3D, and the matching Python script shown beside every part.
+- **What it does:**
+  - **Start:** opens on the Overview tab with the "Video stats" example (16 rows), or with the table kept from the last visit. The tab is also kept in the page address (`#table`, `#overview` and so on).
+  - **Start the tutorial** (top): a 20-step guided tour (see Tour below).
+  - **Filter strip** (above every tab except Rhythm): Main column, Keep rows (above cutoff, below cutoff, keep every row), a Cutoff slider and a Value box. Rows that fail are dropped from every tab. A counter shows "N of M rows kept".
+  - **Table tab:** the sheet. Tap a cell to select it, tap again (or double-click, or just type) to edit. Only the rows on screen are drawn, so long tables stay fast. Column name box, Sort low→high, Sort high→low, Insert column, Delete column, + 1 row, + 10 rows, + 100 rows, + column, Insert row, Delete row, Undo. A dashed row and column at the edge add more. A search box and a "show all / only kept / only dropped rows" list.
+  - **Make a new column** (Table tab): combines two number columns with ÷, ×, +, − or "as % of" into a new last column.
+  - **Load and save** (Table tab): four examples (Video stats, Test scores, Daily views, Random 50), Open CSV file (also .tsv and .txt), New empty table, a paste box with "Replace table" and "Add as new rows", and Export: Download table .csv, Download kept rows .csv, Copy results summary.
+  - **Overview tab:** a plain-words readout and 15 number tiles for the main column (count, total, mean, median, mode, standard deviation, min, max, range, Q1, Q3, IQR, 10th and 90th percentile, outliers). "Show the math" writes each formula out with the real numbers. A box plot with outlier chips (tap one to jump to its row), a histogram with a Bars slider (4 to 40), and a percentile finder (a value box and a slider).
+  - **Groups tab:** totals by group. Group by, Measure, Chart shows (Total, Average, Median, Count). A bar chart (top 25) and a table that sorts when a heading is clicked.
+  - **Compare tab:** Column A, Column B, Swap. A scatter plot with a trend line, correlation r, r squared, slope, a "Predict: if A equals" box, and a side-by-side panel with two box plots and a difference table.
+  - **Over time tab:** Date column, Measure, Group dates (each date, by week, by month), Combine with (Total, Average), Moving average slider (1 to 30). A line chart, tiles and a table of the latest 500 points.
+  - **Rhythm tab, editor:** Name, Start at, Start mode (0 counts the start, +1 steps forward first), Check number, Steps (for example 3, 5, -2, repeated in order for ever). It gives a verdict: Hit, Passes over, Passes then hits, or Never reaches, with a remainder proof. Save line / Save as new line, Update line, New rhythm.
+  - **Rhythm tab, Grid:** Front (2D) or 3D layers. 2D: −, +, Fit to check, Jump to check, Start square; drag to move, scroll or pinch to zoom, tap a square to see what it is. 3D: From column, Width (60 to 10,000), ◀, ▶, Center on check, DNA curves on/off, camera buttons (3D angle, Front, Top, Side); drag to rotate, pinch or scroll to zoom, two fingers or Shift + drag to slide.
+  - **Rhythm tab, Saved lines:** each line has a show tick box, Edit and Delete (tap twice to confirm). Show all, Hide all, Find a line. Four example lines are made on the first visit.
+  - **Rhythm tab, Landings:** a list of every landing (step, move, number, even or odd, prime, X, Y, distance to the check number). Jump to step #, List up to step #, Send landings to Table (up to 100,000 rows).
+  - **Rhythm tab, Readout:** a "Compare numbers from … to …" range, a card for every saved line, a correlation grid (tap a square for that pair), ranked pairs with a filter box, and the numbers shared by every visible line.
+  - **Python tab:** one command that repeats the chosen settings, Copy command, the full `data_analyzer.py` script (478 lines, stored inside the page as text) and Copy script. Each other tab also has a fold-out "Python for …" box.
+  - **How to use it:** an 8-line guide at the bottom of every tab.
+  - **Price, payment, login, outside AI:** none. The code has no price, no payment step, no login and no call to any AI or other outside service. No data leaves the device. The only host feature it uses is the claude.ai "downloads" helper (`window.claude.use('downloads')`) for saving CSV files.
+- **On a phone:** fits the screen (viewport tag; the filter strip, the two-column panels and the saved-line rows stack on narrow screens). The tab row scrolls sideways. The sheet scrolls inside its own box; tap twice on a cell to bring up the keyboard. The 2D grid, the correlation grid and the 3D view work by touch through pointer events (drag, pinch, tap). The landings list scrolls sideways inside its own box.
+- **On a desktop:** mouse plus keys. In the sheet: arrow keys move, Tab and Shift+Tab move sideways, Enter or F2 edits, typing starts an edit, Delete or Backspace clears a cell, Ctrl+Z (or Cmd+Z) undoes, and a block copied from a spreadsheet can be pasted onto a selected cell. While editing: Enter saves and moves down, Tab saves and moves right, Up and Down save and move, Esc cancels. Esc also closes the tutorial. The mouse wheel zooms the 2D grid and the 3D view and scrolls the correlation grid.
+- **What it saves:** two localStorage keys. `uda2` holds the table (column names and every row), the file name, the column choices carried by name, the keep-rows mode and the cutoff; tables over about 4.5 MB are not saved and the page says so. `uda2-rhythms` holds the saved rhythm lines (name, start, start mode, steps, check number, shown or hidden). Files: the two Download buttons save a .csv, but only inside claude.ai; on the plain GitHub page they copy the CSV text to the clipboard instead (see the report).
+- **Needs from the internet:** the Space Grotesk, Inter and JetBrains Mono fonts from Google Fonts; with no connection the page works in the device's own fonts. The 3D view loads three.js r128 from `cdnjs.cloudflare.com` the first time "3D layers" is opened; with no connection the page says "The 3D library could not load. Check your connection and switch views again." and everything else still works.
+- **Notes file:** none.
+- **Tour:** yes. "Start the tutorial" opens a 20-step guided tour in a box at the bottom of the screen. Each step switches to the right tab, outlines the part it is about, and 14 of the steps give a task that turns to "Done" when it is carried out. Back, Next, Finish, a close button and Esc.
+
+## CP3
+
+- **Path:** `CP3.html`
+- **What it is:** a paint program with layers that can also turn drawings and photos into 3D models, with a 3D Modeler and a walkthrough video maker.
+- **What it does:**
+  - **CP3 name menu** (top left, in every screen): jumps between Paint, Extrude 3D, 3D Modeler and Scan.
+  - **Paint, top bar:** Undo, Redo, Edit menu (copy, cut, paste and more; also opens on double-click or double-tap), Layers, Import image, Canvas, Units (in, fractions, ft, mm, m), Extrude 3D, 3D Modeler, Scan, Cursor, Pen mode, Settings, Full screen, Save.
+  - **Paint tools:** 21 tools on a tool strip (17 shown) and a round shortcut ring (17 tools), with 9 brushes and 11 shapes. They include brush, eraser, fill, shapes, text, box / polygon / free-form select, remove background, ruler, compass, and measure with dimensions. Each tool has its own options row (size, opacity, tolerance, color and so on).
+  - **Layers panel:** add, duplicate, merge down, delete, drag to restack, paper color, show or hide paper.
+  - **Canvas panel:** three tabs: Resize image (with 50% and 200%), Canvas size (with an anchor grid), New (presets or your own size).
+  - **Colors panel:** color grid, My colors (save, drag to swap), custom color.
+  - **Pen mode panel:** offset for passive pens and a palm guard.
+  - **Settings panel:** space for the phone notch (Auto, Always, Off), tool bar position (Bottom, Left side, Right side), cursor shape.
+  - **Blueprint:** shows the drawing as a blueprint with its dimensions; can be saved as a PNG.
+  - **Full screen viewer:** shows only the drawing; Esc or the Exit button leaves it.
+  - **Save panel:** Save PNG, Save transparent PNG, Save blueprint PNG.
+  - **Canvas tabs** (desktop only): up to 8 drawings open at once.
+  - **Extrude 3D:** turns the drawing into a 3D piece. Sheet mode or Cutout mode; styles Flat-sided, Puffed, Pixel; depth, size and round sliders; Ignore white; Stack layers; Tilt / lay flat; an orange arrow to pull a piece into a solid; Cut with a straight or freeform blade and a cut width; Measure everything; Blueprint; Edit menu; Copy all to Modeler; Send all to Modeler; Full screen; Reset view; Back to 2D.
+  - **3D Modeler tools:** Select, 2D shapes, 3D shapes, Doodle, Tube, Text, Scan, Walls, Doors & windows, Dimension (with point snaps), Brushes, Stickers, Light, View, Export & video. Also Undo, Redo, Edit menu, Measure, Blueprint, Full screen, Find project, Zoom to selected, Back to Paint.
+  - **Modeler bottom bar:** pointer position, print Scale picker, and a command line (for example `box 12' 10' 8'`; type `help` for the list).
+  - **Scan:** builds a 3D model from 1 to 3 photos (front, side, top) or from a video of you walking around the object. Photo buttons: Camera, Photos, Live (camera with a shutter), Paste photo, Trace around it. Settings: Tolerance, Shape (Ball, Round, Turned, Flat), real size, Detail, Smooth. "Check scan" shows what the phone is blocking. My scans keeps finished scans. A "Phone to desktop link" sends scan photos between devices, only inside claude.ai.
+  - **Export & video:** export STL, OBJ, GLB, DXF, PNG. Walkthrough video: Orbit around, Walk-through (draw a path, set eye height) or Fly-over; 5 to 60 seconds; 720p or 1080p; Title on or off; Preview; Record video. My projects (kept inside the app), Save project file (.json), Open project file, Bring in my Paint drawing, Bring in Extrude 3D pieces, New empty scene.
+  - **Keys, Paint:** Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Delete, Backspace, Enter, Escape; Ctrl+PageUp / PageDown switch canvas tabs.
+  - **Keys, Modeler:** Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Ctrl+A, Ctrl+G, Ctrl+Shift+G, Delete, Backspace, Enter, Escape, W, E, R, F, arrow keys (Shift moves 4 times as far, Alt moves up and down). Command line: Enter, Up, Down, Escape. App menu: Enter, Space, Up, Down, Escape.
+  - **Price, payment, login, outside AI:** none in the code. No price, no payment step, no login, no AI or API call. The only outside address is the three.js library. The save feature and the phone to desktop link use the Claude host (`window.claude`), which exists only inside claude.ai.
+- **On a phone:** works by touch (pointer events). One finger draws, two fingers pinch to zoom and twist to turn. Palm guard and Pen mode for passive pens. Bigger buttons on touch screens; layout changes under 760 px wide. No canvas tabs on a phone. Scan can use the camera, the photo picker, a live camera view or paste. A notch setting keeps the top bar clear on iPhones.
+- **On a desktop:** mouse and keyboard. Wheel zooms, right or middle drag pans, right-click or double-click opens the Edit menu. On a wide screen with a mouse it switches to a desk layout: a side tool panel you can resize, and canvas tabs.
+- **What it saves:**
+  - localStorage `cp3notch`: the notch setting. (`cp3_doc` is only read once, to bring in a drawing from an older version.)
+  - IndexedDB database `cp3`, store `kv`: `doc` and `doc_<id>` (each drawing: size, layers, paper, units, pen settings, colors, brush, ring position, cursor, tool bar side, My colors, dimensions, blueprint, ruler, parked pieces); `tabs` (the list of open canvases); `model` (the Modeler scene, saved by itself); `mp_<id>` (settings of each 3D shape); `mlib` and `mlibp_<id>` (My projects); `scans` and `scanp_<id>` (My scans).
+  - Files: PNG pictures; STL, OBJ, GLB and DXF models (each packed in a .zip); a .json project file; MP4 or WebM video. File saving needs the Claude host; on the plain GitHub page it does not work (see the report).
+- **Needs from the internet:** three.js r128 from cdnjs.cloudflare.com, loaded only when Extrude 3D, the Modeler or Scan is opened. With no connection those show "Could not load the 3D engine. Check your connection." Paint works with no connection. Nothing else is fetched.
+- **Notes file:** none.
+- **Tour:** no. It shows short hints and pop-up messages only. ("Walkthrough" is the video maker, not a tour.)
+
+## Deal Time
+
+- **Path:** `deal-time.html`
+- **What it is:** a phone-style app that shows local deals, specials, merch and events for Spartanburg, South Carolina, with a "Business" side where a shop can post listings and watch its numbers; in this build every shop and event you see first is a made-up sample, and everything a person adds stays on that one phone.
+- **Is the data real, sample, or shared? (read from the code)**
+  - **Sample data built into the file:** 18 shops and organizers (lines 511 to 530) and 35 listings (lines 532 to 568: 9 deals, 8 specials, 8 merch, 10 events). The code comment on line 510 says "made up for the demo". Phone numbers are 864-555-01xx (not real numbers). Every sample card carries a grey "Sample" badge, and the feed and the welcome sheet say the samples are made up.
+  - **Sample times are faked to look live:** each sample is stamped "posted N minutes ago, ends N minutes from now" from the moment the page opens (line 531), and sample events land on today, tomorrow or the next named weekday (lines 659 to 666). So the feed always looks busy, on any day.
+  - **Sample view, tap and code counts are made up too:** each sample has three built-in numbers (`base`, for example 184 views, 41 taps, 19 codes). The phone's own taps are added on top (line 695).
+  - **Promo codes:** plain text typed by whoever posts the listing (the samples have codes such as EARLYCUP). The app copies the code to the clipboard and shows it big. Nothing checks, issues or redeems a code. No shop system is connected.
+  - **A real person's shop and listings:** stored only in this browser's localStorage, under one key. No server, no account, no upload. Another person opening the app does not see them.
+  - **The dashboard:** real numbers, but only from this one phone: how many times this phone opened, tapped and copied a code on the shop's own listings. The page says so: "Views and taps count on this phone in this version. Shared counts across phones need an online server." (line 1080).
+  - **The only sharing between people:** (1) a QR code that holds the whole deal inside the code itself, shown on one phone and scanned by another; (2) the same deal as a text message to copy and paste; (3) "Copy my shop data" / "Paste shop data", a block of text that moves a shop and its listings to another phone by hand. All three go phone to phone with no server.
+  - **Reports:** "Send report" saves the report on this phone only. It is sent to nobody. The page says "Reports are kept on this phone in this version."
+- **What it does:**
+  - **Welcome sheet (first open):** two buttons, "Browse deals" (shopper view) and "I run a business" (business view, goes straight to Post).
+  - **Top bar:** the Deal Time mark (tap goes to the Feed), a back arrow when a listing or shop page is open, and a Shopper / Business switch.
+  - **Bottom tabs, shopper:** Feed, Search, Post, Saved, You. **Business:** Feed, Search, Post, My shop, You.
+  - **Feed:** three counters (live offers, on right now, events this week); "Scan a friend's QR code"; type chips (All, Events, Deals, Specials, Merch); a category list; a sort list (Newest, Ending soon, Nearby); a sideways strip "Coming up around town" with the next 8 events and "See all"; then the cards. Featured listings sort to the top. Cards under 48 hours from ending show a live countdown.
+  - **Listing page:** picture, badges (type, On now, Featured, Sample), shop name (opens the shop page), details table, and a main button that depends on the type: Deal = "Copy promo code" (or "Show this deal" when there is no code); Special = "Get directions" (opens Google Maps); Merch = "Shop now" (the shop's buy link) or "Get it at the shop" (the shop page); Event = "Get tickets" (if a link was given), "Directions" and "Add to calendar" (opens Google Calendar with the event filled in). Also: a phone link, "Show QR code to a friend", Save, Share, Report, the counts line, and up to two more live listings from the same shop.
+  - **Promo code sheet:** shows the code large, copies it, counts one "code copied", and adds the deal to "Promo codes used".
+  - **Share:** draws a 1080 by 1920 picture of the offer to press and hold and save, and "Copy the offer as text".
+  - **QR sheet:** draws the QR code in the page (its own QR maker, lines 213 to 268, works with no connection); tap the code or the button to copy the deal as a text message.
+  - **Scanner:** live camera, or "Take a photo of the QR code", or "Paste it here". A scanned deal opens and lands in Saved, marked as shared by a friend, with a line telling the person to check it with the shop.
+  - **Shop page:** name, area, category, about text, address, phone, website, live listings and ended listings.
+  - **Search:** a box that reads plain words: prices ("under $10"), "free", today / tonight / now / weekend / a weekday, "ending soon", morning, a neighborhood or nearby town, the type, and food or shop words. Seven example searches to tap. It shows what it understood as tags. All matching is done in the page; nothing is sent out.
+  - **Saved:** saved listings, "Saved from dollar-off codes" (a sum of the "$N off" deals whose code was copied) and "Promo codes used".
+  - **My shop (business):** first a shop form (name, category, neighborhood, phone, address, website, about). Then the dashboard: Live / Views / Taps / Codes totals, a "Market read" line with "Show another read" (sentences built from what is in the feed on this phone), "See my shop page", "Edit shop details", and each listing with its counts and Edit, Duplicate, End now (or Delete), and a "Feature at the top of the feed" switch.
+  - **Post (three steps):** pick the type (Deal, Special, Merch, Event); add a photo (shrunk to 900 px and stored in the page's saved data) or pick one of 31 built-in drawings; then a form with a live preview card, quick end times (Tonight 9 PM, 24 hours, 3 days, 1 week, 2 weeks), Publish, Save as draft, Back, Cancel.
+  - **You:** Shopper / Business; scan a QR code; your neighborhood (used by Nearby and "near me"); Light / Dark / Match phone; show or hide the samples; Copy my shop data; Paste shop data; Reset Deal Time on this phone.
+- **Price, payment, login, outside AI or API:** no payment code, no price to use the app, no login, no accounts, no AI, no `fetch` or any other call that sends data out. The You tab says "Payments, messaging and accounts are not part of this version." The dashboard shows the words "Free plan" (line 1071), but there is no other plan in the code. "Feature at the top of the feed" is a free switch. The "Verified" tick appears only on sample shops; a real shop can never get it in this build. Prices such as "$9" are text typed into listings, not charges.
+- **On a phone:** built for it. One column up to 520 px, bottom tab bar, safe-area padding, 44 px or larger buttons, everything by tap. The camera is used only by the scanner, after the phone asks permission.
+- **On a desktop:** the same column, centered, with a thin outline from 560 px wide. Mouse clicks work everywhere. Keys: Enter or Space opens a focused card, Escape closes a sheet, Enter runs the search.
+- **What it saves:** one localStorage key, `dealtime.spartanburg.v1`, holding: the shop, the shop's listings (with photos), this phone's view / tap / code counts, saved listings, codes used, reports, deals received from friends, settings (neighborhood, theme, mode, hide samples, feed filters) and whether the welcome was seen. "Reset" deletes the key. No files, no IndexedDB.
+- **Needs from the internet:**
+  - Google Fonts (Figtree and Fraunces). Without it the device's own fonts are used.
+  - jsQR 1.4.0 from cdn.jsdelivr.net (line 1586), with a lock hash that was checked on 2026-12-22 and matches. It is used to read QR codes on phones whose browser has no built-in reader. Without it, scanning by camera or photo fails on those phones; pasting the text still works. Making QR codes needs no connection.
+  - Links that open other sites when tapped: Google Maps (directions), Google Calendar (add an event), a shop's own website, buy link or ticket link, and `tel:` phone links.
+  - With no connection the feed, search, posting, saving and QR making all still work.
+- **Notes file:** none.
+- **Tour:** no. There is a one-time welcome sheet with two choices, which is not a tour.
+
+## Exact Ledger
+
+- **Path:** `Exact-Ledger.html`
+- **What it is:** a calculator that keeps every answer as an exact fraction, so it can show as many digits as you ask for and find the digit at any position, with a saved history and a notes area.
+- **What it does:**
+  - **Expression box and keypad:** 29 keys. Digits, the point, brackets, + − × ÷, `^` (power), `√` (root), `π`, `Ans` (the last answer), delete, AC and `=`. Typing on a keyboard works too; `*` and `x` between numbers turn into ×. Enter calculates.
+  - **Lane's own keys:** `/` divides the opposite way (10 / 2 means 2 ÷ 10 = 0.2). `%` splits a number into two even halves (10% = 5 | 5, and 5 is carried on). `[0.+]` at the front moves the decimal point right, one place per zero ([00.+]5 = 500). `×0` at the end moves it left (5×00 = 0.05). `·` is the same as ×.
+  - **Order switch:** "Your order" works out + and − first, then powers, then × ÷ /. "Standard" is the school order (powers, then × ÷, then + −). `[0.+]` and `×0` only work in "Your order".
+  - **Digits list:** 50, 100, 250 (the start value), 1,000, 5,000, 20,000 or 100,000 digits after the point. Answers that never repeat (roots, π) stop at 20,000.
+  - **Result area:** the full decimal, a label "Exact" or "Approximate", and small tags: the exact fraction, "repeats every N digits", "ends after N decimal places", how many digits come before the point. A line shows the two halves when `%` was used.
+  - **Procedure:** a numbered list of every step the calculator took, in the order it took them, with the order of operations shown above it.
+  - **History:** every press of `=` is kept as H1, H2 and so on (the newest 150). Each has "Use answer" (puts the number or its H name in the expression), "Edit expression", "Add to note" and "Copy". "Clear history" asks first. Typing `H3` in an expression uses that saved answer.
+  - **Notes:** folders ("General" is always there; add, rename, delete), notes with a title and a text box that save as you type, "Insert answer", move a note to another folder, "Download .txt", "Download .md", "Download folder", "Delete note" (asks first).
+  - **Digit ledger:** the digits after the point laid out 50 to a line in groups of ten, with the position number at the start of each line. "Copy digits" and "Download digits".
+  - **Digit finder:** type a position as a whole number, a power such as `10^1000`, or `2.5e6`, and it gives the one digit at that place. For exact answers it does this without writing out the digits before it.
+  - **Where the math runs:** in a background worker made from the page's own code, so the page stays usable during a long sum. All numbers are whole-number fractions with no rounding.
+- **Price, payment, login, outside AI or API:** none on the GitHub page. No price, no payment code, no login, no AI, and nothing is sent anywhere. The file was built as a Claude artifact, and inside claude.ai it would use the host's account and database to keep notes and history "in your account" (lines 967 to 989). On the plain GitHub page that code does not run and everything is kept in the browser.
+- **On a phone:** under 860 px wide the page becomes four screens with a bar at the bottom: Calc, History (with a count badge), Notes, Digits. The expression box does not open the phone keyboard (it is set to use the on-screen keypad), so names such as H3 are put in with "Use answer". Everything works by tap. A strip under the keypad says "Saved as H5" with "Open history".
+- **On a desktop:** two columns (calculator and procedure on the left, History / Notes tabs on the right) and the digit ledger across the bottom. Keyboard typing, Enter to calculate, Enter in the position box to find a digit, Enter and Escape in the folder name box. Follows the computer's dark or light setting.
+- **What it saves:** localStorage, five keys:
+  - `exactLedger.data`: the folders, all notes, the history (each item with its exact fraction) and the history counter.
+  - `exactLedger.mode`: "Your order" or "Standard".
+  - `exactLedger.prec`: the Digits choice.
+  - `exactLedger.tab`: History or Notes.
+  - `exactLedger.view`: which phone screen was open.
+  - Files: on the GitHub page none. The four Download buttons copy the text to the clipboard instead (see the report).
+- **Needs from the internet:** Google Fonts (Chakra Petch, IBM Plex Mono, IBM Plex Sans). With no connection everything still works in the device's own fonts. No library and no data from outside.
+- **Notes file:** none. (`lag-list.md` line 57 only says it has no constant animation and should never lag.)
+- **Tour:** no. A five-line legend under the keypad explains the special keys.
+
+## File Organizer
+
+- **Path:** `Local-File-Organizer.html`
+- **What it is:** a page that sorts the real files in a folder on your computer into tidy sub-folders, shows the whole plan before anything moves, never overwrites a file, and can undo each run.
+- **What it does:**
+  - **Start screen:** "Pick a folder" opens the browser's own folder chooser and asks for permission to change files in it. Three promises are shown: nothing gets overwritten, every run can be undone, dates stay put. If the browser has no folder chooser the button is greyed out and a notice says to use Chrome or Edge on a computer. If the page is inside a preview frame a notice says to open the file directly.
+  - **Top bar (after a folder is open):** the folder name, file count and total size, "Rescan" and "Change folder". A progress strip appears while reading (with "Stop") and while moving.
+  - **Organize tab:**
+    - "Sort into folders by": Type (the category list), Extension ("JPG files"), Month modified ("2026-11"), First letter ("A", "0-9", "#").
+    - Switches: "Include subfolders" (off at start), "Remove folders left empty" (only with subfolders), "Dry run" (on at start).
+    - "Subfolders to include": a tick box per sub-folder. Folders that look like code projects (they hold `.git`, `package.json` and the like) start unticked, and so does a folder named Duplicates.
+    - "Where files will go": one box per destination folder, tagged "new folder", "existing folder" or "blocked", with every file listed (the first 60, then "Show all"), a tick box per file and per folder, Hide / Show, and a filter box.
+    - A file whose name is already taken in the destination is shown as "becomes photo (1).jpg". A file already inside its destination folder is shown as "already here" and is not touched.
+    - Bottom bar: with Dry run on, "List moves in the log" (writes every planned move into the log, changes nothing). With Dry run off, "Move N files", which asks first in a pop-up and then moves them.
+  - **How a file is moved:** with the browser's direct move where it has one (dates stay the same). Otherwise it copies the file, checks the copy is the same size, and only then removes the original (dates reset; the page says so). Before every move it checks again that the name is free.
+  - **Left alone always:** hidden files (names starting with a dot), `desktop.ini`, `Thumbs.db`, temporary files, unfinished downloads, and the folders `node_modules`, `$RECYCLE.BIN`, `System Volume Information`, `__pycache__`.
+  - **Duplicates tab:** "Find duplicates" compares files of the same size by their contents (a SHA-256 fingerprint, then byte by byte for larger files). Each set shows which copy to keep (a radio button, pre-picked) and a tick box to skip the set. "Move N extra copies to Duplicates" moves the others into a `Duplicates` folder. Nothing is deleted.
+  - **Categories tab:** the 11 start categories (Images, RAW photos, Design, 3D & CAD, Documents, Videos, Audio, Fonts, Code, Archives, Installers; everything else goes to "Other"). For each: color, name, list of extensions, Up, Down, Remove. Below: "Add category", "Save to this folder", "Export" (downloads `file-organizer-categories.json`), "Import" (reads such a file), "Reset to defaults" (asks first). Warnings show when two categories share a folder or an extension.
+  - **History tab:** each run with its time, how many files moved, "Show moves", and "Undo this run" on the newest run that is not undone. Undo puts each file back, adds a number if the old name is now taken, skips files that are gone, and removes folders the run made if they are empty.
+  - **Activity log (side panel):** every move, rename and problem, newest first, with "Clear".
+- **Price, payment, login, outside AI or API:** none. No price, no payment code, no login, no AI. The page makes no network call of any kind (the checker counts 0 `fetch`, 0 outside files). The page itself says "It all happens on your computer. Nothing is uploaded", and the code agrees.
+- **On a phone:** the page opens and fits the screen, but the code tests for the folder chooser (`showDirectoryPicker`) and, where it is missing, greys the button out and shows "This browser can't open folders." Which phone browsers have it is unclear from the code; the page's own text says phone browsers do not.
+- **On a desktop:** this is what it is made for: Chrome or Edge on a computer. Mouse for everything. Keys: Tab and Enter work on the buttons, Enter or Space opens Import, Escape closes a pop-up. The log sits beside the list from 980 px wide and under it below that.
+- **What it saves:**
+  - No localStorage and no IndexedDB.
+  - One file inside the folder you picked: `.file-organizer.json`. It holds the last 25 runs (every move, from where to where, folders made and removed) and the category list. It is read again when the same folder is opened, which is how Undo works after the page was closed.
+  - "Export" downloads `file-organizer-categories.json` (a plain download link, works on the GitHub page).
+  - Settings such as the sort mode and the Dry run switch are not kept between visits.
+- **Needs from the internet:** nothing. No fonts, no libraries, no data. Once the page is loaded it works with no connection.
+- **Notes file:** none. (`lag-list.md` line 57 only says it has no constant animation. `docs/STATUS.md` line 39 says "Desktop only by design".)
+- **Tour:** no.
+
+## Print Prep
+
+- **Path:** `Print-Prep.html`
+- **What it is:** a page that takes a batch of design pictures, places each one centered on a print canvas of the right size (T-shirt, poster or phone wallpaper), tells you whether each is sharp enough to print, and saves the results as PNG files or one ZIP.
+- **What it does:**
+  - **Product (3 buttons):** T-shirt = 3600 × 4800 px (12 × 16 in at 300 DPI), Poster = 5400 × 7200 px (18 × 24 in at 300 DPI), Wallpaper = 1440 × 3200 px (phone screen). Picking a product also sets the background that suits it (transparent for the shirt, black for the other two).
+  - **Size drawing:** a small drawing of the canvas with its pixel sizes, its size in inches, and a dashed "safe area" that follows the Edge margin.
+  - **Background (3 buttons):** Transparent, Black, White.
+  - **"Remove black background" (tick box):** makes the black behind a design see-through and keeps glows soft. Turning it on switches the background to Transparent and shows a **Strength** slider (0 to 80, starts at 14). The preview only approximates this; the saved file does the real work pixel by pixel.
+  - **Edge margin (slider):** 0 to 15 percent of empty space around the design (starts at 4).
+  - **Adding designs:** drag pictures onto the dashed box, "Choose images" (many at once), or "Choose a folder" (every picture in it).
+  - **The cards:** one per design, with a preview on the chosen background, the file name, its size in pixels, the DPI it would print at (for shirt and poster), and a status: green "Print-ready" (the picture is at least as big as the canvas area), amber "Upscale 1.5× first" (it would be stretched up to 2 times), or red "Too small to print: digital only" (more than 2 times). Each card has "Save PNG" and "Remove".
+  - **Filter chips:** All, Print-ready, Needs upscale, Digital only, each with a count.
+  - **"Clear all"** empties the list. **"Save N as ZIP"** makes every shown design at full size and packs them into one ZIP named `abstractflowstate_<product>_<N>-designs.zip`. A note says about 25 at a time works best. A progress bar shows while it works.
+  - **Saved file names:** the original name with odd characters turned into `_`, then the product and size, for example `sunset_shirt_3600x4800.png`.
+  - Everything is done inside the page. No picture is uploaded.
+- **Price, payment, login, outside AI or API:** none. No price, no payment code, no login, no AI, no network call (the checker counts 0 `fetch`). The page shows the name "AbstractFlowState" as a brand line.
+- **On a phone:** the settings panel stacks above the list under 860 px, and everything works by tap. "Choose a folder" depends on the browser (it uses the `webkitdirectory` folder picker; whether a given phone browser has it is unclear from the code). Dragging is a computer action. The shirt and poster canvases are very large (17 and 39 million pixels), and some phone browsers cap canvas size, so saving those two sizes may fail on a phone (see the report).
+- **On a desktop:** two columns, settings on the left and the cards on the right. Drag and drop, mouse, and Tab / Enter on the buttons. No key shortcuts. Follows the computer's dark or light setting.
+- **What it saves:** nothing between visits: no localStorage, no IndexedDB. A reload clears the list. Files: the PNG and ZIP downloads. On the GitHub page these use a plain download link (line 219), which works. Inside claude.ai it would use the host's download helper instead (line 212).
+- **Needs from the internet:**
+  - JSZip 3.10.1 from cdnjs.cloudflare.com (line 10), checked on 2026-12-22 and answering. It is needed only for "Save as ZIP". Without it the button says "ZIP tool did not load. Check your connection and reload." and single "Save PNG" still works.
+  - Google Fonts (Archivo). Without it the device's own fonts are used.
+- **Notes file:** none. (`docs/STATUS.md` line 61 lists it as not on the home page.)
+- **Tour:** no.
+
+## 3D Anatomy
+
+- **Path:** `3D-Anatomy/` (folder app: `index.html`, `mind.js`, `repro.js`, `games.js`, models and pictures in `assets/`)
+- **What it is:** a 3D human body you can turn, zoom, peel and cut, with 11 organ systems on a male and a female body, spoken tours, lessons, a study lab, a health log, and three big extra sections (the mind and nervous system, reproduction and pregnancy, family games).
+- **What it does:**
+  - **Top bar:** Section, Systems, Learn, Back, Home and a three-dot menu. Each menu opens a panel under the bar. Opening a menu pauses a tour.
+  - **Section menu:** Body, then one button per section (Evolution, Gut microbiome, Mind & Nervous System, Reproduction & Pregnancy, Family Games). "Evolution · jump to a stop" (19 stops). "Relatives and ancestors" (7 chips, each opens its Evolution stop; Neanderthal opens its own card). A "Side by side" tick box (does nothing now, see the report).
+  - **Systems menu:** Single / Mixed / All systems. "Show the other systems faintly behind". Body: Male / Female. Previous and next system. A dial of the 11 systems. Structure groups (tap to find). "Find any structure" search.
+  - **The 11 systems:** Integumentary, Muscular, Skeletal, Nervous, Endocrine, Cardiovascular, Lymphatic, Respiratory, Digestive, Urinary, Reproductive. The female body has no endocrine model file (by design).
+  - **Learn menu, Tours:** one spoken tour per system, a Full body tour, and tours from the Evolution and Gut sections. Short, Long or Deep dive (section tours: Short and Long). Resume picks up where you stopped, per body.
+  - **Learn menu, Guided lessons:** 11 lessons in 3 levels (Tour of the skeleton, How a muscle moves, One heartbeat, The path of a breath; Journey of a meal, Blood's round trip, Path of a nerve signal, Hearing a sound, How you see; Fight or flight, How bones heal). Progress dots, a track record, levels that unlock (a level can be opened anyway).
+  - **Learn menu, Study lab:** Study path (sessions of 5 parts: learn, test, say it back, reviews), Parts, My list. System and Area pickers, search, Study cards, Multiple-choice quiz, Touch-to-pick test, and "Words" topics from the newer sections.
+  - **Three-dot menu:** Profile (quiz and test scores, last 60 kept) and Settings (Appearance Light / Dim / Dark, Name labels, flow along vessels and nerves, memory hooks, Time real or slow ×4, Add-on packs, Replay tutorial, About, Picture credits).
+  - **System row** under the top bar: previous system, system name (opens the Systems menu), next system. Swipe across it to change system.
+  - **Stage (the 3D body):** Male / Female switch, name labels that are buttons, heart button (vital signs monitor), lock, game pad (Family Games), clipboard (My health), Zoom out, a strip on the right edge to move the body up and down (phone), a caption for lessons.
+  - **Sliders under the body:** Skin peel. Muscle layers peel. Cross-section (Off, Sagittal, Coronal, Transverse, with a position slider). Height (150 to 193 cm) and Weight (100 to 250 lb) with Reset.
+  - **Part card:** picture (opens bigger, pinch or wheel to zoom), name, text, muscle facts, Vision lab button for eye parts, Evolution block, a Vocabulary drop-down (how to say it with a speak button, word root, key terms, "Connects to" buttons, a real picture with credit), a star for My list.
+  - **Vital signs monitor:** heart rate, blood pressure, breathing rate, cardiac output, oxygen saturation and a moving ECG trace. Body state Rest / Exercise / Sleep. Tap a number for a learning card (Read aloud). "Walk me through it". Blood pressure practice with cuff sounds made in the app.
+  - **Tour card:** Back, Pause/Play, Next, Stops list (ticks on stops heard, tap to jump), a progress line you can tap, Mute, speed 0.75× to 2×, Loop, shrink, close.
+  - **Lesson card:** Back, Auto-play, Next, Mute, speed, "Show me", progress dots, a memory hook, a "Say it back" recap. Moving lessons animate the body.
+  - **Vision lab:** Blind spot test, Pupils (light in either eye, room light slider, "Damage the left optic nerve"), Eye muscles (the eyes follow you, "Trace the H"), Cut the path (6 places to cut the path of sight).
+  - **Tap to zoom:** tap the body to zoom to a region, tap again for a smaller area, tap a part for its card. Zoom out or Esc steps back.
+  - **My health:** emergency numbers (911, 988, Poison Help) as phone links. My log: mark a spot on the body, how it feels, 0 to 10 severity with history, notes, pins on the body, "List for my doctor" (Print, Copy, Download .txt, Share), Back up (.json), Restore, Delete all. Care guide: 19 topics with search, "Log it", "Show on the body", and links to MedlinePlus, Mayo Clinic, CDC and WebMD.
+  - **Evolution tab:** "Time, to scale" (a zoomable strip and a 24-hour clock), "The family bush", 19 stops, each with "See it on the body", Previous / Next stop.
+  - **Gut microbiome tab:** Where they live, Who lives there, What they do for you, A lifetime of microbes, How we found out. "See it on the body" cuts the body open at the gut.
+  - **First-run tutorial:** 16 steps with Skip, Back, Next. Replay from Settings.
+  - **Back and Home:** Back goes to where you were before. Home goes to the plain body view.
+  - **Anatomy tutor:** an "Ask the tutor" chat. Hidden on the GitHub page (it needs the Claude host). It is the only outside AI call in the app.
+  - **Mind & Nervous System (`mind.js`), a strip of 7 views:**
+    - **The mind in 3D:** the real parts of the chosen body. Body Male / Female. Colour: Lobes and parts / Cortex areas / Where it came from / Natural. Peel slider with 7 layers (Scalp and hair, Skull, Dura mater, Arachnoid mater and CSF, Cerebral cortex, White matter, Deep parts). Split slider (opens the two halves like a book). "Show the ventricle cast and CSF flow". "Hide the name labels". "Reset the view". Tap a part for its card; "Show it on the whole body" jumps to the body view. A legend of groups (or the 7 cortex areas) you can tap.
+    - **Nervous system:** Show Whole system / Spinal cord / Cranial nerves / Autonomic. Autonomic side: Sympathetic / Parasympathetic, with organ markers, lines and moving pulses. Hide labels, Reset view. Lists under the view: the 12 cranial nerves, the 31 spinal segments, and organ cards. Tap for a card.
+    - **Neuron close-up:** Zoom Cortex patch / Tissue / One neuron / One synapse. "Send a signal". Axon With / Without myelin. Part cards and numbers.
+    - **Ride the signal:** two rides (touch something hot; decide to move). Pause / Carry on, Next stop, End the ride, and a "Stop at each stop" tick box. Shows real times and the slow-down.
+    - **Growing mind:** one age slider with 21 stops (day 16 to age 90), jump buttons (Day 16, Fetus, Birth, Teens, Age 90), Previous / Next / Replay. Each stop has a small moving scene or a chart and both clocks (after fertilization and gestational age). Extra controls on some stops: folding timing (tissue studies / fetal MRI), tone buttons, an EEG trace.
+    - **Honest labels:** 10 well-known claims, each with what the research really says, badges (estimate, debated, model and so on) and source links. Sex-difference charts with a "Correct for head size" switch.
+    - **Tests:** Multiple choice, Put in order, Touch-to-pick (the test opens the right view and sets it up). A "What you missed" list. Scores go to Profile.
+  - **Reproduction & Pregnancy (`repro.js`), a strip of 8 views:**
+    - **Pregnancy:** a slider of 21 stops from fertilization to week 40, Previous / Next, View The baby / On the body (the see-through female body with the uterus and baby growing). On the first stop: sperm X / Y / random. Buttons "Open the matching lesson" open the Biology and DNA app (lessons 3.1 to 3.9) in a new tab.
+    - **Size match:** 9 weeks to pick (6, 9, 10, 14, 24, 28, 32, 36, 40), each with a fruit for size, a ruler, cm/in and g/oz.
+    - **Heartbeat:** week slider 4 to 40, a moving trace for baby and mother, a chart, beat sounds. Labelled as a learning model, not a medical tool.
+    - **How male and female develop:** a slider of 11 stops, Previous / Next / Replay, Show Side by side / 46,XX / 46,XY, an SRY switch, a Shape slider (outer parts), a Week slider 8 to 38 (testis descent), an egg-count chart.
+    - **Differences (DSD):** 5 conditions (Turner, Klinefelter, CAH, 5-alpha-reductase type 2, complete AIS), each shown on a pathway drawing.
+    - **Birth:** Stage 1 / 2 / 3, Progress slider, Pause / Play, Replay. Schematic, not graphic.
+    - **Birth to old age:** Show Babies and children / Puberty / Adults compared / Aging. Age slider 8 to 18, voice-box drawing switch, Averages / Overlap switch, charts.
+    - **Tests:** the same three kinds as in the mind section.
+  - **Family Games (`games.js`):**
+    - **Frame:** 1 to 4 players with names (Add a player / Remove a player), Difficulty Kid / Adult, Turns each 1 / 2 / 3, a turn banner with scores, a winner screen with confetti (skipped when the device asks for reduced motion), high scores per game and mode, Help, "Back to the games", a sound button.
+    - **Surgery Game:** a 3D operating room with the app's real male or female body as the patient. Cases: Full operation (10 steps), Medicine injection (5 steps), IV saline (6 steps). Levels: Bones and Organs (lift a part out along a tunnel, then put each back), Nerves (trace a nerve), Blood vessels (clamp, cut, tie). Patient body Male / Female, "Show under the skin" (7 choices), a tools tray. Every drag step also has buttons. Medicine names are made up and marked "Game only". No blood or gore.
+    - **Put it in order:** 4 decks. Drag the cards, or use Space / Enter and the arrow keys. Adult mode has a 60 second timer.
+    - **Zip the tube:** swipe along a 3D neural plate to close it, or "Play with buttons instead" (12 buttons).
+  - **Words for the Study lab** come from the three files: topics t-mind, t-grow, t-repro, t-sexdev, t-surg.
+  - **Money, login, outside calls:** no price, no payment step, no login. No outside API call. The only outside AI call is the hidden tutor (Claude host only). `window.storage` is not used.
+- **On a phone:** the lock is on when the app opens: one finger turns the body, two fingers pinch to zoom and twist to turn, three fingers or the strip on the right edge move it up and down. Unlocked, one finger scrolls the page. Tap the body to zoom in, tap a label or part for its card, swipe the system row to change system. Every control is a button or slider, so nothing needs a keyboard or hover. In the three newer sections every 3D view takes drag, pinch and tap, sliders are at least 40 px tall, and every game step that needs a drag also has buttons. The games can vibrate the phone.
+- **On a desktop:** drag to turn, right-drag or Shift+drag to move, wheel zooms while locked (Ctrl + wheel always zooms). Keys: ← → change system (Back / Next in a tour), `[` `]` previous / next system, `+` `-` zoom, L lock, Esc closes the top thing, Backspace = Back, Home key = Home, 1 to 4 answer a quiz, Enter = next, Space flips a study card. Put-in-order cards (tests and the game): Space or Enter to pick up, arrows to move. Keys are ignored while typing.
+- **What it saves:** localStorage only, on this device.
+  - `ca-theme` (look), `ca-touchhint`, `ca-tutorial` (seen flags).
+  - `ca-progress` (lessons, tours, days studied, skipped levels, Study path progress).
+  - `ca-hooks` (memory hooks on/off), `ca-sfx` (section sounds on/off), `ca-voice` (mute, speed, loop).
+  - `ca-quiz` (last 60 scores, including the mind and reproduction tests as "k-mind" / "k-repro").
+  - `ca-packs` (add-on pack addresses).
+  - `ca-tour-<id>-<mode>-<sex>` (where a tour stopped; the old `ca-deep-<id>-<sex>` is still read, then removed).
+  - `ca-vocab-open`, `ca-mylist` (starred parts), `ca-study` (study card boxes).
+  - `ca-health` (the health log), `ca-health-q` (questions for the doctor), `ca-health-pins`.
+  - `ca-games-hs` (Family Games high scores: top 5 per game and mode, with name, score and time).
+  - Files: the health list (.txt) and the health back-up (.json) are downloads the user starts.
+  - Not saved, by design: the lock, male or female, height and weight, the system showing, the players' names in the games.
+- **Needs from the internet:**
+  - three.js r128 from cdnjs, OrbitControls and RoomEnvironment from jsdelivr. Needed: without them the 3D body cannot start, and no message says why.
+  - Google Fonts: optional, falls back to system fonts.
+  - fflate from jsdelivr: only on old browsers that cannot unpack the model files themselves.
+  - Its own files over http (it does not work from a `file://` address): the two body lists, 22 model files, pictures, and `mind.js`, `repro.js`, `games.js` (each loaded the first time its section opens).
+  - If the models fail: "The anatomy files did not load (...)". If a section file fails: "That section could not load. Check your connection and try again."
+  - Speech uses the device's own voices. With no voice, tour stops are timed and still show the text.
+  - Links out only (no data calls): BodyParts3D, HuBMAP, MakeHuman, Wikimedia Commons, MedlinePlus, Mayo Clinic, CDC, WebMD, and source links in the newer sections (NCBI, Nature, Science, PNAS, OpenStax, Merck, American College of Surgeons and others). The Pregnancy and Birth views link to `../biology-and-dna.html` in this same site.
+  - Once loaded, everything except pictures and section loading works with no connection.
+- **Notes file:** `3D-Anatomy/3d-anatomy-notes.md` (1,096 lines, read in full). What it lists as still to do, on hold, or known:
+  - Next on the roadmap: multiple languages (left for another day by Lane).
+  - Lane to check on a real phone: the inner ear parts, side by side, the layered view's speed, the gut cut, the quizzes.
+  - Not yet checked on a real phone: My health (marking a spot by touch, the dots following the body, the drawer on a wide screen, Print), the three newer sections, tracing a nerve with a finger in the Surgery Game, and where the site ring sits on the female body in the Surgery Game.
+  - The last line of the build log says "Next: push". The Mind & Reproduction build was meant to be pushed when complete.
+  - Offered to Lane and not answered: the Neanderthal skull is about 1 cm long compared with real data.
+  - Pictures still wanted: two Evolution stops ("A voice box set low", "Still changing") and the trapezium bone.
+  - Known small things: the female voice-box ring sits a little high; the old body-reshaping code could be deleted in a clean-up round; a heel tapped from the front picks the top of the foot; on a phone the lesson card covers much of the stage; "All systems" with the skin peeled is slow (about 2.4 million triangles); the tour length estimates do not count the memory hooks; the female "dura mater" pieces have no group; study cards on the body are hard to see for tiny parts; the amygdala cannot be reached by tapping, so the mind test does not ask for it; check the care guide facts once a year.
+  - Out of date in the notes: the standing rule at the top still says "One file: `index.html`" (the app now has four code files); the notes say Side by side works (in the code nothing can turn it on now).
+- **Tour:** yes. Spoken tours for every system, a Full body tour, Evolution and Gut tours (Short, Long, Deep dive, with Resume, a Stops list and jumps), spoken guided lessons, a vital signs walkthrough, and a 16-step first-run tutorial. The three newer sections have no spoken tour; Ride the signal and the Growing mind slider are their guided walk-throughs.
+
+## Earth Scope
+
+- **Path:** `Earth-Scope/` (entry `Earth-Scope/index.html`, 3,450 lines, 24.3 MB; with 378 optional sharper-detail files beside it, a `lib/` folder, two notes files and two backups in `originals/`)
+- **What it is:** a 3D globe of the Earth and the Moon that you can turn, zoom, drain, wind back in time and tap for details, with layers for volcanoes, oceans, ice, forests, mines, cables, animals, satellites and cell towers, and with lessons and fun facts.
+- **What it does:**
+  - **The globe:** real height data, day and night sides that follow the clock, city lights, air glow, borders, labels, 8,531 volcano points, satellites drawn as a teaching model (not live orbits), and the Moon in its real place and phase. Tap anything to open a detail card over the globe (one at a time, X or a tap off it closes it) with a fitting fun fact, "Another fact" and "Lessons".
+  - **Sidebar:** opened with "‹ Controls", closed with its X. A drawer on phones (also on a phone held sideways), fixed on wide screens. The top holds live readouts (place, height, time, Sun, data source).
+  - **Main buttons:** Earth + Moon (both at true size and distance), Poles (steps north pole, south pole, back), Erupt (all volcanoes smoke), Home: Moon (flies to the Moon's near side), Auto-spin, Full daylight, Zoom to Moon / Back to Earth, Volcano Tour, Fun fact, Tutorial.
+  - **Layers tab:**
+    - Go to coordinates (decimal or degrees-minutes-seconds), Use view center, Remove pin.
+    - Fine-detail places: 13 built-in places, plus 14 more (8 sea-floor areas, 6 US coasts) when `terrain/extra.json` loads.
+    - Quality: Phone, Balanced, Max. Applies at once, no reload.
+    - 12 layer switches: Real sunlight, City lights, Hour grid, Borders, Labels, Volcanoes, Satellites, Orbit paths, Moon, Atmosphere, Auto-rotate, Free spin.
+    - Sliders: Relief (1x to 60x), Sea level (-11,000 m to +200 m), Time speed. Buttons: Home: Moon, Time: now, True scale (1x).
+    - Sun & seasons: Earth's axis, Sun direction, Overhead Sun, 4 season buttons, year and month sliders, "Snow, ice and plants" (saved monthly maps, March 2000 to November 2026), "A year in a minute", "Fast: a year in 12 seconds", "Same month, every year".
+    - Animals: type a name, pick from the matches, and a live map of sightings is drawn. "All animals" and "Clear animals".
+    - Coal reserves: By country (98 countries) and By mine (3,782 mines), with a top-10 list.
+    - Precious metal mines: gold, silver and platinum-group buttons (49,471 mines).
+    - Forests: Tree cover, Tree cover lost, By country, with a top-10 list and a bar chart of loss by year.
+    - Cell towers: US towers (142,083 structures, saved) and Cells worldwide (live, needs your own OpenCelliD key; Try again, Load more here, Open Settings).
+    - Extra detail: Photo-real 3D view (needs your own Google key) and Volcano LiDAR scans (needs your own OpenTopography key).
+    - Lessons, and at the bottom Search & Ask AI: search finds places, volcanoes, reefs, currents, Moon features, Apollo sites, facts, layer items and coordinates. Ask AI answers a typed question and can offer "Fly there".
+  - **Moon tab:** phase picture, percent lit, next full and new Moon, distance and wobble, worked out for Pauline, South Carolina. Zoom to Moon, Near side, Far side, Moon poles. True distance or Close-up. Switches: Craters & seas, Apollo sites, Lat/long grid, Orbit line. Moon relief slider. Go to Moon coordinates. 7 Apollo buttons (Apollo 13 is marked "did not land"). Moon lessons.
+  - **Drift tab:** time slider from today back to 250 million years, Play to today, Back to today, three colour modes (Red/Blue, Satellite, Relief), Plate lines, 8 key moments, lessons with "Show me". Below it:
+    - "Ice loss today, measured": year slider 1979 to 2026, Sept. low or March high, Show ice change, Play, Sea ice, Ice sheets, Snow now, Fly to the Arctic, two charts you can tap to pick a year, and a numbers table.
+    - "Ice in the deep past, reconstructed": 4 moments (250 million, 34 million, 2.7 million and 20,000 years ago), an ice age slider and "Play: ice melts".
+    - "The wandering magnetic pole": the pole's path from 1590 to 2025 and "Fly to the magnetic pole". Ice and pole lessons.
+  - **Oceans tab:** Drain the oceans. Switches for sea temperature, currents (moving arrows from measured flow), coral reefs (214 pins) and internet cables. Temperature now or "Warmer or cooler than normal". Sea level rise slider with Today, +1 m, +7 m, +70 m, and flooded coasts. Reef list, temperature and ocean heat charts, lessons.
+  - **Settings tab:** 4 key rows (Google, OpenTopography, OpenCelliD, Anthropic), each with a show/hide eye, Save, Clear, Check and a status line. "Did you know?" pop-ups Often / Sometimes / Off. Reset seen facts. Sources: a screen listing every dataset, who made it, its licence, the saved date and a link.
+  - **Fun facts:** 1,014 sourced facts in 19 topics. The Fun fact button shows one in the sidebar with a topic picker. "Did you know?" cards pop up over the globe about every 2 or 5 minutes. A fact is not shown twice until Reset.
+  - **Volcano tour and tutorial:** see Tour below.
+  - **Price, payment, login:** none in the code. Three optional features use the person's own key from another company (Google may ask for billing details; Ask AI costs "about 2 US cents" a question on the person's own Anthropic account, as the Settings text says).
+  - **Outside AI call:** yes, one. Ask AI sends the typed question, the earlier questions and answers of this visit, and a line saying where the globe is looking, to the Anthropic API with the model `claude-opus-5-5`, through Anthropic's own SDK loaded from cdn.jsdelivr.net. It only runs when a key is saved and "Ask AI" is pressed (or the key's "Check" runs).
+- **On a phone:** one finger drags the globe, two fingers pinch to zoom, twist to turn and drag together to tilt (tilt further to look up at the sky and the Moon). A tap opens the detail card. The sidebar is a drawer. All controls are at least 44 px. The code uses pointer events, so touch and mouse share one path. No camera, no motion sensors, no GPS.
+  - **Memory on phones and tablets:** the code marks a device as small-memory (`SMALLMEM`) when it has a coarse pointer, or a short side under 600 px, or is a touch screen that calls itself a Mac or Android (an iPad with a keyboard). On those devices:
+    - Balanced uses the built-in 4k Earth maps (not the 8k files), the 2k Moon, a 512 mesh, 1.5x pixels and a 4 by 4 patch of live tiles.
+    - Max keeps the 8k daytime map but uses 4k night lights, a 4k Moon and 6 by 6 tiles, and its text warns to go back to Balanced if the app closes by itself.
+    - The terrain picture cache is held to 40 pictures or 32 MB (192 MB on a computer) and the live tile cache to 20 tiles (96 on a computer).
+    - On every device, a zoom picture that is dropped is first unplugged from the drawing and then freed (texture disposed, canvas shrunk to 0), old pictures are closed oldest first, at most 3 years of season maps are kept, and layers free their data when switched off.
+    - A graphics chip that cannot hold 8k pictures gets 4k and the panel says so.
+    - This fix is dated 2026-12-20. The changelog says it was measured in a tablet-size test view only (272 MB peak, was 719 MB). It has not been tried on a real tablet.
+- **On a desktop:** drag to move, right-drag or shift-drag to turn and tilt, wheel to zoom, click for details. The right-click menu is off. Keys: WASD or arrows move, Q/E turn, R/F tilt, Z/X or +/- zoom, Space auto-rotate (or presses a focused button), H home, B Earth and Moon, P poles, V erupt, L Layers, C coordinates, M Moon, O drain, N full daylight, G grid, T volcano tour, [ and ] tour back and next, J fun fact, U tutorial, Esc closes a card first and then the sidebar. A game controller works too: sticks move and turn, triggers zoom, A inspects, B drains, X erupts, Y opens the menu, LB/RB change time speed, D-pad for poles and the Moon.
+- **What it saves:** localStorage only, every key starts with `earthscope.`. No IndexedDB, no files, no downloads, no service worker.
+  - `earthscope.quality`: `phone`, `balanced` or `max`.
+  - `earthscope.sb`: "1" or "0", whether the sidebar is open on a wide screen.
+  - `earthscope.drift.colors`: `red`, `sat` or `relief`.
+  - `earthscope.drift.lines`: "1" or "0" for the plate lines.
+  - `earthscope.key.google`, `earthscope.key.opentopo`, `earthscope.key.opencellid`, `earthscope.key.anthropic`: the four API keys, as plain text.
+  - `earthscope.dyk`: `often`, `sometimes` or `off`.
+  - `earthscope.seen.<topic>`: the list of fact numbers already shown for that topic (19 topics).
+  - `earthscope.ocid.used`: today's date and how many OpenCelliD requests were made today.
+  - `earthscope.tut`: "1" once the tutorial has started, so it only opens by itself on the first visit.
+  - **Where the keys go:** each key is stored only in this browser. The Google key is sent to tile.googleapis.com (in the address, and through the 3D tiles code). The OpenTopography key is sent to portal.opentopography.org (in the address). The OpenCelliD key is sent to opencellid.org (in the address, with no referrer). The Anthropic key is handed to Anthropic's SDK, which sends it to the Anthropic API. Saved keys are checked by themselves 4 seconds after the app opens, each with its own service. The code never logs a key or an address that holds one. All of Lane's apps share one web address, and localStorage is shared by address, so any other page on that address could read these keys.
+- **Needs from the internet:** nothing to open and run. The page packs three.js r128, both fonts, the maps and every dataset inside itself, and the notes say it was tested alone from disk with the network blocked. With a connection it can also use:
+  - The 378 files beside it (sharper Earth and Moon maps, terrain pieces, extra places). If they are missing it uses the packed copies.
+  - gibs.earthdata.nasa.gov: live NASA map tiles and "Snow now". Balanced and Max only.
+  - s3.amazonaws.com (elevation-tiles-prod): live ground heights when zoomed in. Balanced and Max only.
+  - elevation.nationalmap.gov: USGS 3DEP ground heights, US only.
+  - www.gmrt.org: live sea floor when the oceans are drained, and the "measured or filled in" check when the sea floor is tapped.
+  - volcanoes.usgs.gov: live alert levels for US volcanoes.
+  - api.gbif.org and api.inaturalist.org: animal name search and sighting maps. The typed animal name is sent.
+  - portal.opentopography.org, tile.googleapis.com, opencellid.org: only with the person's own key.
+  - cdn.jsdelivr.net: the Anthropic SDK (no version number given), and for the Photo-real 3D view three.js 0.187.0, 3d-tiles-renderer 0.5.5 and the Draco decoder. All seven addresses answered on 2026-12-23.
+  - The Anthropic API: Ask AI only.
+  - Everything else named in the page is a plain link that opens in a new tab (Settings help, the Sources screen, fact sources, volcano forecast pages).
+  - With no connection: each live part says plainly that it could not connect and the saved data is used. Animals, live alerts, Ask AI, key checks, Google 3D, LiDAR scans and worldwide cells do not work offline.
+- **Notes file:** `Earth-Scope/earth-scope-notes.md`, `Earth-Scope/CHANGELOG.md` and `docs/earth-scope-plan.md`. Still to do, as they say:
+  - Try the 2026-12-20 tablet memory fix on a real tablet.
+  - Not tested at all: a real phone, a real controller, real fingers, frame rate, battery use.
+  - Not tested because they need Lane's own keys: OpenTopography, Google 3D, OpenCelliD live cells, Ask AI.
+  - Recheck the "next eruption" texts for Axial Seamount and Kilauea before each release (last checked 2026-12-20).
+  - Live satellite orbits are blocked (CelesTrak timed out); Lane said the teaching model is enough.
+  - Known and left as they are: thin Moon grid lines can look dashed at some zooms; key R at full tilt looks up instead; LB at the slowest speed does nothing; "95, 10" is read as 10 N 95 E.
+  - Three leftovers named in the plan: `closeSheet`, `LIVE.last` / `LIVE.note`, unused arguments of `statusRows`.
+  - The "State" line of the notes still says the build is "not pushed"; that line is out of date if the build is live.
+- **Tour:** yes, two.
+  - **Tutorial:** 12 steps (Welcome, Turn the Earth, Zoom, Tilt and turn, Ask what something is, Open the controls, Turn layers on and off, Drain the oceans, Go back in time, Visit the Moon, Find a place, You're ready). It opens by itself on the first visit and from the Tutorial button or the U key. It lights the real control with a gold glow, changes its words for touch, mouse or controller, notices when the step is done, has Back, Skip/Next, Finish and X, switches to full daylight while it runs, and puts the Sun, grid and sea back at the end.
+  - **Volcano tour:** 25 stops from Kilauea to Klyuchevskoy, from the Volcano Tour button or the T key. Each stop shows the whole mountain for 9 seconds, then the crater, and moves on at 18 seconds. Its card has back, pause/play, next, end and X, and shows the last eruption, the live USGS alert level for US volcanoes and any published forecast. It pauses by itself when you take the controls, draws smoke, lava, steam or an undersea plume, and puts relief, spin, layers and light back at the end. It always starts at the first stop from the button; it does not remember its place between visits.
+
+## Soul System
+
+- **Path:** `Soul-System/` (entry `Soul-System/index.html`, 5,944 lines, 819,070 bytes; with 12 planet and sky pictures in `Soul-System/textures/`)
+- **What it is:** a 3D model of the solar system at true scale and with real positions for the date shown, which zooms out without a break to the Milky Way, nearby stars and black holes, Andromeda, and a simulation of the Andromeda and Milky Way collision. It has a narrated Grand tour, 26 spacecraft entries with real pictures, and three learning tools.
+- **What it does:**
+  - **The 3D view:** the Sun, 8 planets, Pluto, their moons, the asteroid belt and spacecraft, placed from NASA JPL orbit numbers for the date. Tap a planet to fly to it and follow it, tap one of its moons to zoom in, tap the moon again to go back, tap the planet again to zoom back out. Double-tap to zoom in closer. A "+" marks what the camera turns around.
+  - **Controls card (top left):** the date, Reverse, Pause, a time speed list (real time to 1 year a second), Now, Grand tour, Free flight, Disorient, Return point, Milky Way, Mission planner, Narrator, Gallery, Explore by data, Hide labels, Zoom − and + (hold to keep zooming), a "Planet & moon-system size" slider (×1 is true scale), Release camera, and the view width. Hide tucks it into a "Controls" pill.
+  - **Ask bar (top middle):** a box to type a question and an Ask button. It needs the Claude host; see "Needs from the internet".
+  - **Bodies & info panel:** facts for the chosen body with "Its light reaches us in", a narration player, and Stand here / Plan a trip here / Light travel. Four views (Whole system, Inner planets, Top-down, Center on Sun). Six switches (Planet orbits, Moon orbits, Labels, Asteroid belt, Auto-rotate, Perfect-circle guides). A list of every body, three Learn buttons, the spacecraft list, and "How accurate is this".
+  - **Zoom lock (kept feature):** while following a body the camera stays locked on it at any zoom. Two fingers zoom and circle, they do not slide the view. The camera moves with the body each frame and cannot go inside it. Only a slide, a fly key or Release camera ends the follow. A pinch can never count as a tap.
+  - **Swipe-back edge (kept feature):** a touch that starts within 24 px of the left edge of the screen is not passed to the 3D view, so the phone's own swipe-back gesture works and the view does not jump.
+  - **Free flight and Disorient:** fly with no fixed up or centre. Disorient lets the camera tumble. A Sun compass shows where the Sun is and a blue level. A blue Return point marks where free flight was last left.
+  - **Pentagon trail (kept feature):** free flight records the path flown. Double-tap the compass to fly back to the Sun and see the path: a line from blue (start) to gold (end), five arrow markers spaced evenly along it, a "Start" label, a gold dot and a "You were here" label. The path from the time before stays as a fainter line.
+  - **Grand tour:** see Tour below.
+  - **Narrator:** each info card has play, pause and stop and lights up the sentence being read. The Narrator card picks the voice (English voices on the device, with Preview), the speed (0.8×, 1×, 1.2×) and Auto-narrate.
+  - **Spacecraft (26 entries, plus Cassini and Apollo 8 as past missions):** ISS, Hubble, GPS, GOES-19, GOES-18, NOAA-20, Landsat 9, Chandra, a Starlink satellite, James Webb, DSCOVR, Voyager 1 and 2, New Horizons, Juno, six Mars orbiters (Mars Reconnaissance Orbiter, Odyssey, Mars Express, Trace Gas Orbiter, Hope, MAVEN), Curiosity, Perseverance, Starship, Artemis, Europa Clipper. Each card has live numbers, instruments, a timeline, real pictures and a view cone and ground track switch. The Starlink card has a button to show the whole constellation (a live download of about 1.8 MB).
+  - **Picture viewer:** zoom, drag, previous and next, an info panel, "Show: infrared / false colour" for some pictures, a wipe slider to compare two pictures, Download, and "Where it was taken", which sets the date to the picture's date and draws a line to the target.
+  - **Gallery, Explore by data, Credits:** 8 collections of real pictures (91 saved picture records, 5 live ones, 6 compare pairs) and NASA's picture of the day; 10 kinds of data with the craft that collect each; and a credits list for every picture.
+  - **Milky Way (galaxy scale):** keep zooming out, or press Milky Way. Shows the Sun's orbit round the galaxy with its own clock (Reverse, Pause, 4 speeds, Today), Whole galaxy, Sun's neighbourhood, Back to Solar System, and how much to stretch the Sun's up-and-down wave. "Fly to" buttons: Sagittarius A*, Andromeda, 6 black holes near us and 7 nearby planet systems, each with its own page.
+  - **The Collision:** a simulation of Andromeda meeting the Milky Way, different every run. Pause, 5 paces, Skip ahead, New collision, three views (Both galaxies, Follow the Sun, Black holes), a running story, numbers, a table of elements being made and a timeline. It ends with the two central black holes merging.
+  - **Light travel:** sends a pulse of light out from Earth and lists when it reaches the Moon, Sun, planets, spacecraft, nearby stars, the galaxy's centre and Andromeda. 10 speeds, Pause, Stop, "Keep the pulse in view".
+  - **Mission planner (Trips):** pick From, To and one of four ways to travel (chemical rocket, ion drive, solar sail, light speed). It gives the travel time, the next launch window and the burns, draws the path, and "Show it" runs time from launch with the ship as a white dot. "Send a message" times a light-speed message.
+  - **Stand here:** puts you on the ground of 35 worlds (or at the cloud tops of the giant planets) with the real sky for the date, the Sun at true size, gravity, your weight there, temperature, day, year and air. Look at the Sun, home or straight up; "Watch a day go by".
+  - **Price, payment, login:** none in the code. One line of text in the credits says some pictures are not cleared "for use in a paid app".
+  - **Outside AI call:** only the Ask bar and a tour voice fallback, and both go through the Claude host (`window.claude`). There is no API key for an AI service and no direct call to one.
+- **On a phone:** one finger turns, two fingers pinch to zoom and slide, tap and double-tap pick things. The left 24 px is left alone for swipe-back. The info panel is a bottom sheet opened with "Bodies & info". Cards can be hidden into pills. The collision uses half as many particles on touch screens. Boxes use 16 px text so the phone does not zoom in on them.
+- **On a desktop:** left-drag turns, wheel zooms, right-drag or Shift+drag slides. Keys: W A S D or arrows fly across the orbit plane, E up, Q down, Z and C roll in free flight, Shift faster, + and − zoom, Esc closes a picture, and in the viewer arrows, + − and i.
+- **What it saves:** localStorage only. No IndexedDB.
+  - `ss-tle-v1`: the last satellite orbits downloaded from CelesTrak.
+  - `ss-starlink-v1`: the last Starlink download and its time.
+  - `ss-narr-v1`: narrator voice, speed and Auto-narrate.
+  - `ss-fov`: "1" or "0", the view cone switch.
+  - `ss-weight`: the weight and unit typed in Stand here.
+- **Needs from the internet:**
+  - To start at all: three.js r128 from cdnjs.cloudflare.com and OrbitControls from cdn.jsdelivr.net. With no connection the page stays blank. Two fonts come from Google Fonts.
+  - The 12 pictures in `textures/` are local. If one fails, a painted stand-in is used.
+  - Live, each with a plain message if it fails: celestrak.org (satellite and Starlink orbits; a copy saved on 8 Dec 2026 is inside the page), images-api.nasa.gov, epic.gsfc.nasa.gov, mars.nasa.gov (rover pictures and positions), api.nasa.gov (picture of the day, public `DEMO_KEY`), and live pictures from wvs.earthdata.nasa.gov and cdn.star.nesdis.noaa.gov. Gallery pictures load from NASA, ESA and other official sites.
+  - On the plain GitHub page (https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Soul-System/): everything works except Ask. Ask is still shown, and every question gets "AI answers are not available in this view. Open the page in claude.ai while signed in to ask questions." The narrator uses the device's own speech voice, so it works there. On a device with no speech voice the tour shows its text only.
+- **Notes file:** none in the repo.
+- **Tour:** yes. "Grand tour" has 12 stops: Pluto, Neptune, Uranus, Saturn, Jupiter, the Asteroid Belt, Mars, Earth, Venus, Mercury, the Sun, and "Our trip around the galaxy". A film-style camera moves at each stop while the narrator reads the stop's script sentence by sentence, then it goes on by itself. Buttons: Back, Pause/Play, Next (the last stop says "Start over"), Hide (with a "Show tour" pill), Narrator on/off, End tour, and a marker to tap for a close-up. It always starts at Pluto; it does not remember its place between visits.
+
+## The Root Field · Ant Colony
+
+- **Path:** `root-field-colony/root-field-colony-latest.html`
+- **What it is:** a 3D ant colony you feed and watch: food hatches ants, every ant eats, a hungry colony shrinks, and up to 6 colonies can share the map, learn from each other and fight.
+- **What it does:**
+  - **The field:** a 3D grid of ground with your nest ring, orange food piles, and each ant drawn as a dot moved by the graphics card. Tap the ground to drop food. Double tap to fly the view to that spot.
+  - **Top:** the title, one line of rules, a compass dial, and the frame rate.
+  - **Hint pill:** "Tap to feed · tap a nest for its menu · ▼ steps down through the nest". It fades after 8 seconds or the first action.
+  - **Side buttons (right edge):** coloured dot (pick which colony the side buttons follow; only shown when there is more than one colony), + and − zoom, ▲ and ▼ (step up and down through the nest, one level at a time, the level's rooms lit gold), ⌂ (back to that colony's surface), ⊚ (whole nest view), ◌ (see-through ground), ◐ (light or dark mode).
+  - **Nest view box:** shows the nest name, style, layout number, level, depth in metres, rooms and tunnels, with "⊚ Whole" and "⌂ Leave".
+  - **Bottom menu (can be folded with the ▾ tab):** the ant count, a status line (Growing, Holding, Starving, with ants per minute), a notice line for messages, a bar to the next milestone, an alerts line (run, battle, truce, enemies, predators, rain, drought), and these buttons:
+    - **Auto feed:** drops food by itself, only when the field runs low.
+    - **Starve:** removes all food and turns auto feed off.
+    - **⚔ Hunt:** your colony stops eating and marches on the nearest enemy.
+    - **Speed:** 0.17×, 1×, 4×, 16×, 64×, 83×, 110×, 183×, 256×.
+    - **Colonies:** opens the Colonies panel (below).
+    - **Challenges:** opens the Challenges panel (below).
+    - **Map:** opens the Map panel (below).
+    - **Numbers:** opens the run numbers sheet.
+    - **✦ New session:** opens the New session builder. During a timed run it reads "↺ Restart run".
+  - **Readout (bottom right):** food on field, food collected, trail strength, and the dot limit button (65k, 262k, 1M, 2M dots; it also drops by itself after 5 seconds under 20 frames a second).
+  - **Run numbers sheet:** the live colony sum (food in, upkeep, net change), about 23 numbers (ants, food, losses, trip time, nest, dots, FPS), 9 milestones (100 to 200,000,000 ants) with the colony age each was reached, Copy numbers, Copy as CSV, ↺ Start over.
+  - **Foraging habit sheet:** 9 habits with a plain description each: Trails, Direct path, Scouts & recruit, Swarm raid, Graze nearest, Lone forager, Hoarder, Fungus farmer, Robber.
+  - **Nest menu (tap any nest):** ⚔ Attack… (pick a target colony; attacking an ally breaks the alliance), ⌂ Go in nest / Come out, Stop fighting, Eating habit, 👑 Move queen & rebuild (the queen and 30% of the ants dig a new nest far away, the rest hold the old one, the new nest is shielded for 3 minutes), Move nest, ⊚ View nest, All options….
+  - **Colonies panel, 4 tabs:**
+    - **Controls:** + Enemy colony, + Ally colony (then tap the map), and one fold-out card for every colony, yours too: Side (Solo, Team A, B, C), Size (5 to 500,000 ants, set at once), Nest style (Fire ant, Harvester, Simple, Carpenter), ↻ Dig a new layout, Eating habit (AI colonies can also be set to Adapt), Pace (0.5× to 2×), Hunt, View nest, Move nest, Remove (AI only).
+    - **Stats:** every colony ranked by ants, with share of all ants, size against the leader, the food sum, kills, losses and nest depth.
+    - **⚔ Best Nest Wins:** set up a battle of 2 to 4 colonies (map size, each colony's eating habit, nest style, pace, starts hunting or eating, place on map), then Start battle. Last colony standing wins. It replaces the current colony.
+    - **Log & record:** how the AI colonies are learning (copied, kept and dropped habits, joined fights), the run log (Copy CSV, Download CSV, Show text, Clear), and Record video.
+  - **Challenges panel:** Rival colony on/off, + Small / + Medium / + Large predator (up to 26, they drive like robot vacuums), Remove all, Rain now, Start drought, Random rain on/off, Random drought on/off, and 7 timed runs with a best time each: Sprint, Scout's honor, Rationed, Gauntlet (12 m map, one colony) and Conquest, Alliance, Roomba storm (1 km map, many colonies). A run parks the main colony and brings it back when the run ends. "Give up" ends a run.
+  - **Map panel:** Map size (12 m, 24 m, 48 m, 96 m, 1 km, 1.32 km), Move your nest / Move a colony / Your nest to the center, Saved maps (name box, Save map, Paste a backup…, and for each save a small drawn map, a list of colonies, Load, Copy backup, Delete; up to 12 saves), and a Smoothness test that tries every map size for about 5 seconds each and reports the frame rate.
+  - **New session builder:** 1 Map size, 2 Colonies (your card plus up to 5 enemy or ally cards, each with Side, Size, Nest, Eating, Pace, Place on map), 3 Predators (up to 26), 4 Start with (Auto feed, Random rain, Random drought), then Quick restart or Start session.
+  - **Underground:** each colony digs its own nest of tunnels and rooms that grows with the colony. Rooms hold glowing food stores that fill and drain. Rain floods the shallow tunnels (shown blue).
+  - **AI colonies:** eat from the same food, grow, starve, dig, fight where territories overlap, share food with teammates, copy a better eating habit from a neighbour for 3 minutes and keep it only if it helps, join an ally's attack, and may move their queen when losing.
+  - **Away time:** when the page is opened again the colony is run forward for the time it was closed, and a message says how many ants were gained or lost.
+  - **Crash box:** if the code hits an error, a box shows the error text with "Copy error" and, when there is one, "Restore last good save".
+  - **Run log:** every 10 seconds one row per colony is written (time, colony age, speed, map, colony, team, ants, ants per minute, habit, what it is doing, food on field, predators, weather, habits learned, fights joined).
+  - **Video recorder:** records the 3D view only (not the menus) at 30 frames a second. A red "REC … · Stop" pill shows at the top while it records. On stop the video is saved as a download named `root-field-<date-time>.webm` (or `.mp4` where the browser only makes mp4).
+  - No price, no payment step, no login and no outside AI or API call. Two lines of text suggest pasting the error or the run log "to Claude"; nothing is sent by the app.
+- **On a phone:** one finger tap drops food or opens a nest menu, double tap flies to a spot, one finger drag turns and tilts the view, two fingers pinch to zoom and drag to slide the view. The bottom menu stacks into one column and the readout goes full width. Phones start on the 262k dot limit. Every menu is a scrolling sheet.
+- **On a desktop:** click to drop food, double click to fly to a spot, drag to turn and tilt, Shift + drag or right-button drag to slide the view, mouse wheel to zoom. Keys: Enter in the save name box saves the map, Escape closes the nest menu. The right-click menu is turned off except inside text boxes. Desktops start on the 1M dot limit.
+- **What it saves:** localStorage only (no files except the downloads you ask for):
+  - `rootfield-antfarm-v2`: the whole world (ants, food store, food piles, age, speed, map size, nest place and style, every AI colony, predators, weather, the current run or battle, milestones, the learning notes). Written every 5 seconds and when the page is hidden or left.
+  - `rootfield-antfarm-prev`: a copy of the save the page opened with, made after 20 seconds without trouble. The crash box's "Restore last good save" puts it back.
+  - `rootfield-records`: best time for each timed run, rivals defeated, battles won.
+  - `rootfield-idle-backup`: the main colony while a timed run is going (parked), put back when the run ends.
+  - `rootfield-theme`: light or dark, once the button has been used.
+  - `rootfield-log`: the last 6,000 rows of the run log, written once a minute.
+  - `rootfield-saves`: up to 12 saved maps, each a full copy of the world.
+  - `rootfield-ui`: whether the bottom menu is folded.
+  - Downloads on request: the log as `root-field-log-<date-time>.csv` and the video. Both use a plain download link made by the page, so they work on the plain GitHub page.
+- **Needs from the internet:** Google Fonts only (Chakra Petch and IBM Plex Mono). With no connection the page uses the device's own fonts and everything else works. The 3D library (three.js r128) is packed inside the file on line 339, so nothing else is fetched.
+- **Notes file:** `root-field-colony/README.txt`. It is a list of the 14 files in the folder (this one and 13 dated backups) and what each backup was saved before. It has no to-do list. It still says "2M ceiling" (the code's ceiling is 230,686,720 ants) and "Each HTML file keeps its own saved colony in your browser" (not true on the live site, see the report). The app itself says, at the bottom of the Map panel, "Coming next on the Map: rocks and water ants walk around, and shaping hills."
+- **Tour:** no. There is a one-line rule under the title, a hint pill for the first 8 seconds, short notes at the top of each sheet, and a short message after most actions.
+
+## Burn-Out
+
+- **Path:** `Burn-Out.html`
+- **What it is:** a night-time road crossing game in one file: hop a yellow car across lanes of traffic and train tracks while a tow truck creeps up from behind.
+- **What it does:**
+  - This is the plain page. The installable copy in `burn-out-pwa/` has the same game code, line for line, plus the install parts. This file has no install button, no manifest and no service worker.
+  - **Start screen:** the rules (4 lines), a colour legend (road, median, rail; hidden on short screens), a DRIVER NAME box, MODE buttons (ENDLESS, CHALLENGE, GAS TANK), DIFFICULTY buttons (EASY, NORMAL, HARD), an info box that explains the chosen mode and shows the best score, START ENGINE, SCOREBOARD, and CONTROLS (desktop only).
+  - **Play:** hop the car forward one lane at a time across roads with moving cars, SUVs, vans, buses and "Williamson Freight" trucks. Rail rows flash red, ring a bell, then a freight train passes. Grass rows are safe and hold cones, barriers, trees and fuel cans. The street goes on forever left and right. A tow truck creeps up from behind and ends the run if it catches the car.
+  - **Zones:** the name changes with distance: Surface St, Downtown (40), Interchange (100), I-85 Corridor (180), No Man's Land (280).
+  - **ENDLESS mode:** go as far as you can.
+  - **CHALLENGE mode:** 11 goals done in order (cross 15 lanes, collect 3 fuel cans, cross 2 train tracks, and so on up to "Reach zone 4"). Two goals must be done on Hard. The goal and its progress show in the middle of the top bar.
+  - **GAS TANK mode:** every hop burns gas and the tank drains slowly. Fuel cans refill it. An empty tank ends the run. A gas gauge shows in the middle of the top bar and turns red under 25%.
+  - **Specials (rare pickups, one runs at a time):** Nitro Can (3 fast hops, one direction only), Spare Tank (+55% gas, Gas Tank mode only), Radar Ping (shows open gaps in the next 5 lanes), Slow-Mo (everything at half speed for 4 seconds), Tow Cable (pushes the tow truck back 4 rows), Ghost Plates (cars pass through for 2 hops, trains still hit), Jackpot (+25 score), Big Tank (Gas Tank mode, once per run, tank holds 50% more). A pill under the top bar shows the running special and how much is left.
+  - **Top bar:** SCORE and BEST, FUEL CANS, and the zone with the block number east or west of centre.
+  - **SOUND ON / SOUND OFF button:** turns the beeps and crash sound on and off.
+  - **Game over screen:** a title and reason for the crash (it names the vehicle, its speed and lane), notes (new best, specials, scoreboard place, challenge progress), score, fuel and best, RUN IT BACK, MENU, SCOREBOARD.
+  - **Pause screen:** RESUME, RESTART, MENU. The game also pauses by itself when the tab is hidden.
+  - **Scoreboard screen:** top 10 runs for each mode and difficulty (tabs for both), the driver's totals (runs, fuel cans, specials, challenges done, best here), BACK.
+  - **Controls screen (desktop):** two key boxes for each of 6 actions (Forward, Back, Left, Right, Pause, Restart). Click a box, press a key. Esc cancels, Delete clears. If the key was used by another action the two swap and a warning shows. RESET TO DEFAULT and DONE.
+  - No price, no payment step, no login and no outside AI or API call.
+- **On a phone:** four round buttons at the bottom: forward and back under the left thumb, left and right under the right thumb. Press once for one hop, hold to keep hopping. Swiping on the road also moves the car (a plain tap on the road does nothing). A PAUSE button and the sound button sit under the top bar. The CONTROLS button is hidden.
+- **On a desktop:** keyboard only. Arrows or WASD to hop, Space also hops forward, P or Esc to pause, R to restart, Enter or Space to start, retry and resume. All 6 actions can be re-mapped. The on-screen D-pad is in the page but is never shown (on purpose).
+- **What it saves:** localStorage, the same keys as the installable copy (on the live site the two share one profile and scoreboard):
+  - `burnout-profile`: driver name, chosen mode and difficulty, best score for each mode and difficulty, total fuel cans, total runs, challenge number reached, total specials.
+  - `burnout-scores`: the top 10 runs for each mode and difficulty (name, score, cans, specials, time).
+  - `burnout-keys`: the keyboard layout.
+  - `crosstown-best`: the old best-score key from an earlier version; read once at start and kept up to date for Endless on Normal.
+  - No files and no offline cache (this copy has no service worker).
+- **Needs from the internet:** Google Fonts only (Fredoka and Nunito). With no connection the game still runs and uses the device's own rounded or plain font. No other library, API or data. Unlike the installable copy, this page itself needs a connection to open from the web.
+- **Notes file:** none for this file. (`burn-out-pwa/README.md` is about the installable copy and has no to-do list.)
+- **Tour:** no. The start screen shows four rule lines and each mode has a short info box, but there is no step-by-step tour.
+
+## Byte Pyramid
+
+- **Path:** `Byte-Pyramid.html`
+- **What it is:** a puzzle and arcade game on a 3D four-sided pyramid whose two rings of black and white squares are bits: the bottom ring is a 12-bit base-12 number and the middle ring is one byte read as an ASCII or EBCDIC character.
+- **What it does:**
+  - This is the solo copy. The same game was later merged into Prism Byte (`Apex-Prism.html`) as its second section. The home page still links this file too.
+  - **The pyramid:** drawn on a canvas. Bottom ring 12 squares (3 per face, in 3 colored groups of 4), middle ring 8 squares (2 per face, in 2 groups of 4), and a point on top. Black = 1, white = 0. Faces are lettered A to D and a "START ▸" mark shows where reading begins.
+  - **Top chips:** state (READY, PLAYING, SOLVED, GAME OVER and so on), the clock, and the move or score count.
+  - **Mode buttons (6):**
+    - **Challenge:** 8 rounds. Each round has a target number (1 to 1727, shown in base 12) and a target character in ASCII or EBCDIC. The right bits are already on the rings but slid round. Drag each ring sideways until it reads right; a right ring locks and turns green; the point lights when both are right. Squares cannot be flipped here. The clock starts on the first move. The best total time is saved.
+    - **Free play:** tap squares to flip bits and drag rings to slide them, and watch the readings. The point lights when the byte is a printable character in both codes and all three base-12 digits are valid.
+    - **Tap It:** follow calls before the clock (10 s at the start, 30 s at most) runs out. TAP IT: hit the glowing square (+1 s). SLIDE IT: drag the glowing ring (+1.5 s). SPIN IT: turn the pyramid until the named face is in front (+2 s; only after 3 hits). A wrong square costs 1.5 s, a wrong slide 1 s. The clock drains faster as the score grows.
+    - **Bit Echo:** squares light up one after another, each with its own tone; tap them back in the same order. Each round adds one square. One wrong tap ends the run.
+    - **Byte Rush:** build the asked base-12 number (bottom ring, +6 s) or character (middle ring, +5 s) by tapping squares or sliding rings. 20 s at the start, 45 s at most, draining faster as the score grows.
+    - **Bit Storm:** squares turn black on their own, faster and faster (from one every 1.1 s down to one every 0.28 s). Tap them back to white. If a whole ring turns black the run ends.
+  - **Key buttons (Challenge only):** Hidden key (targets show "???" and a count of bits that are right) or Open key (targets shown).
+  - **Live reading buttons:** on, or Off (hard), which hides the decoded digits and characters.
+  - **New game**, **Clear bits** (Free play only), **Reset view**, **Sound on / off**.
+  - **Game card (arcade modes):** name, best score, rules, score, a meter and Start / Restart / Play again.
+  - **Target card (Challenge):** the two targets with a tick when each ring reads right, and the round number with the best time.
+  - **Bottom ring card:** the three groups of 4 bits, each as a base-12 digit (0 to 9, A, B; 12 to 15 are "not a digit"), and the value in base 10.
+  - **Middle ring card:** the byte as two hex digits, its decimal value, and what it is in ASCII and in EBCDIC.
+  - **How it reads card:** four lines of rules about the two codes.
+  - **Message line and banner:** say what happened after each move (round solved, game over, wrong move and so on).
+  - No price, no payment step, no login and no outside AI or API call.
+- **On a phone:** tap a square to flip or answer, drag a ring sideways to slide it, drag anywhere else on the canvas to turn the view. The canvas is 400 px tall under 520 px wide and the cards stack below it. The page cannot be scrolled by dragging on the canvas itself.
+- **On a desktop:** the same with the mouse: click, drag a ring, drag the background. Squares and rings show a hover outline and cursor. The cards sit in a column to the right from 1000 px wide. There are no keyboard controls.
+- **What it saves:** localStorage, numbers only:
+  - `bytePyrBest`: the best (lowest) total time, in seconds, for all 8 Challenge rounds.
+  - `bytePyr_tapit`, `bytePyr_echo`, `bytePyr_rush`, `bytePyr_storm`: the best score in each arcade mode.
+  - Prism Byte (`Apex-Prism.html`) uses the same key names, so on the live site the two share these bests.
+  - The chosen mode, key, live reading and sound settings are not saved.
+- **Needs from the internet:** nothing. No outside file, font, library or data. It works offline.
+- **Notes file:** none.
+- **Tour:** no. A subtitle and a hint line change with the mode, and each arcade mode has its rules on the game card.
+
+## Dead Block AR
+
+- **Path:** `Dead-Block-AR.html`
+- **What it is:** a first-person 3D zombie survival game set in an endless night-time neighborhood, drawn with a see-through "AR visor" style readout on top (the "AR" is only the look; the camera of the device is never used).
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Main menu:** title, a short story line, a "Last run" line (after you quit a run), six mode buttons, a "HOW TO PLAY" fold-out, the start button (reads "BUILDING STREETS…" while the city is made, then "ENGAGE · <mode>"), and two buttons: CONTROLS and AIM SETTINGS. The city turns slowly behind the menu.
+  - **Modes:**
+    - ENDLESS: kill 12 + 6 × sector zombies to clear a block and move to the next sector (+20 vitals, ammo, score). No end; it goes until vitals reach zero.
+    - TIMED SURVIVAL: the same, on a clock of 3, 5 or 10 minutes (three chips show when this mode is picked). Lasting the whole clock ends the run as "SURVIVED", with 50 points added per kill.
+    - HORDE WAVES: numbered waves of 6 + 4 × wave zombies, then a 15 second break with +20 vitals and ammo.
+    - SUPPLY RUN: run to a marked supply drop 70 to 115 m away before its timer ends (95 seconds, 5 less each drop, never under 45). Missing one ends the run as "DROP MISSED".
+    - BOSS CHALLENGE: horde waves, and every 3rd wave ends with a giant boss ("THE TOWER") with 5 glowing weak spots (head, chest, left arm, right arm, back). It stomps, throws cars, swings and calls more zombies. Every 3rd boss is "ENRAGED" (tougher and faster). Killing it leaves three crates.
+    - HARDCORE: endless, with faster and harder-hitting zombies, half the starting ammo, fewer crates and no healing between sectors.
+  - **The city:** made block by block around the player from a fixed recipe, so the same place always looks the same: roads, sidewalks, houses you can walk into (two rooms, furniture, two doors), parks, burnt ruins, trees, street lamps, power lines, parked cars, fences, bins. Five looks take turns by sector (Maple Row, Cinder Avenue, Hollow Court with rain, Ashgrove Lane, Red Moon Blvd with rain).
+  - **Zombies:** walkers, runners (from sector 2) and brutes (from sector 3). They get more health, speed and damage each sector. They come out of the fog and out of houses, and walk through doors to reach you. Headshots do double damage.
+  - **Weapons (rail of 7 buttons at the bottom):** Knife, Machete (hits several), Chainsaw (uses fuel), Pistol (endless ammo), Shotgun, Rifle, Heavy MG. Zoom depends on the weapon.
+  - **Moves:** walk, run, jump, slide, crouch, dive. Combos: run + jump = Leap, run + slide = Power Slide (knocks zombies over), slide in the air = Ground Pound. You can jump onto car hoods and roofs.
+  - **World events:** glowing crates give ammo, fuel or +30 vitals; teleporter pads on every third street corner warp you to another corner or a random far spot; lightning hits a tree and it falls and crushes what is under it; cars blow up after a few shots and can set off other cars; crouching without shooting makes zombies more than 9 m away lose you.
+  - **On-screen readout while playing:** mode and sector/wave/drop, a clock, heart rate, compass, countdown (timed and supply), boss bar with the five spots, score and kills, a round scan map (roads, buildings, crates, zombies, teleporters, boss, drop), an OBJECTIVES box, weapon and ammo, crosshair with hit marks, zoom scope, damage direction, labels on zombies, crates, teleporters and the drop.
+  - **Four small buttons, top right:** LIGHT (flashlight), LO/MED/HI (graphics quality), SND (sound on/off), II (pause).
+  - **Vitals bar** above the weapon rail.
+  - **Pause screen:** RESUME, CONTROLS, AIM SETTINGS, QUIT TO MAIN MENU.
+  - **Game over screen:** why it ended, sector/wave/drops/bosses/time, kills, score, best score for that mode on this device, REDEPLOY (same mode again), MAIN MENU.
+  - **CONTROLS screen:** 14 key boxes you can rebind (click a box, press a key or mouse button; two actions swap if they clash; Esc cancels), Crouch HOLD or TOGGLE, three drop-downs for the phone action pad (Jump, Slide, Dive or Crouch on each), RESET ALL, DONE.
+  - **AIM SETTINGS screen:** five sliders (aim stick turn speed, aim stick precision, swipe look, mouse, controller right stick) and "Invert look up / down", DONE.
+- **On a phone:** left stick moves (push all the way to run; double-tap to lock auto-run), right stick aims (tap it to zoom), a green radar button fires (slide the thumb on it to fine-aim), swiping elsewhere on the right looks around, three action buttons above the aim stick, weapon rail at the bottom, the four small buttons top right. Quality starts at MED. Portrait gets a wider view angle.
+- **On a desktop:** click to lock the mouse and look; left click fires; W A S D or arrows move; Shift runs; Space jumps; Q slides; C crouches; V dives; F flashlight; E / Z next / previous weapon; 1 to 7 or the mouse wheel pick a weapon; wheel click zooms; Esc (leaving mouse lock) or P pauses. A game controller also works: left stick move, right stick aim, RT fire, A jump, B slide, X dive, Y crouch, L3 run, R3 zoom, LB/RB weapons, Start pause (pause only; menus need a click or tap).
+- **What it saves (localStorage):**
+  - `deadblock.q`: graphics quality (0, 1 or 2).
+  - `deadblock.controls`: key bindings, crouch hold/toggle, the three phone pad actions.
+  - `deadblock.sens`: the five aim sliders and the invert tick.
+  - `deadblock.mode`: last picked mode and timed length.
+  - Best scores, one per mode: `deadblock.best` (endless), `deadblock.best.timed3`, `deadblock.best.timed5`, `deadblock.best.timed10`, `deadblock.best.waves`, `deadblock.best.supply`, `deadblock.best.boss`, `deadblock.best.hardcore`.
+  - No files.
+- **Needs from the internet:** three.js r128 from cdnjs (the 3D engine) and two Google fonts (Chakra Petch, Share Tech Mono). With no connection the fonts fall back to device fonts, but without three.js the start button reads "3D ENGINE FAILED TO LOAD" and the game cannot start. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 13 says it is heavy on phones: soft shadows, several lights, 900 raindrops.)
+- **Tour:** no. The menu has a "HOW TO PLAY" fold-out with the controls and tips; each run opens with a banner naming the mode.
+
+## Draft Line Racer
+
+- **Path:** `Draft-Line-Racer.html`
+- **What it is:** a behind-the-car road racing game with manual gears, traffic, slipstream and drifting on six tracks (Lane also calls it "Drift Line Racer").
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Garage menu** (over a live demo lap driven by the game itself):
+    - Track: six cards with a small picture and track outline. Picking one restarts the demo lap on it. A line of text and tags describe the track.
+    - Ride: GT COUPE (car: tough, wide, 8,000 rpm) or R-SIX MOTO (bike: quicker, narrow, weak armor, 13,000 rpm; any real hit puts the rider down for about 2 seconds).
+    - Traffic difficulty: EASY, NORMAL, HARD, INSANE (more and faster traffic, lane cutting, brake checks, more damage, tighter clocks and medal times, faster rivals).
+    - Gearbox: MANUAL or AUTOMATIC.
+    - RACE button, a "Your best here" line for the picked track + ride + difficulty, a turn-your-phone tip (portrait phones only), and a Controls list.
+  - **The six tracks and their goals:**
+    - 01 Sunset Coast, "Traffic Run": 4 lanes one way. A clock counts down; each quarter-lap checkpoint adds time and 500 points; each lap adds traffic. Ends when the clock hits zero or the car is wrecked.
+    - 02 Hairpin Pass, "Time Attack": 2 lanes with oncoming traffic, one timed lap with three split times, gold / silver / bronze medal times.
+    - 03 Neon Boulevard, "Rush Hour": 5 packed lanes at night, same rules as Traffic Run.
+    - 04 Canyon Grand Prix, "Race · 2 laps": start last on a grid of six against five rivals (VEX, ORO, KAI, NYX, ROOK); finish place and time are the result.
+    - 05 Rainforest Rally, "Wet Time Attack": like Time Attack, in rain, grip 74%.
+    - 06 Glacier Night, "Survival": ice, snow, grip 70%, no clock. Traffic goes up a level every 25 seconds. Ends only when the car is wrecked.
+  - **Race screen:**
+    - Countdown 3-2-1-GO (2-1-GO on "race again"). Revving into the green part of the dial at GO gives "PERFECT LAUNCH" (+200); too much gives "WHEELSPIN", too little "BOGGED DOWN".
+    - Top left: time left / lap time / position / distance, by mode. Top middle: a pace note for the next bend (left or right, how sharp from 6 to 1 or HP for hairpin, a speed and gear to take it in, metres to go; it turns red when you are too fast). Top right: score and combo, and a track map with you and the rivals.
+    - Bottom left: Damage bar (100% = wrecked) and Slipstream bar. Bottom right: rev dial with shift lights (they turn blue when it is time to shift), gear, km/h.
+    - Two small buttons: II pause and ♪ sound on/off.
+    - Points: distance, passing cars (50), near misses (150, oncoming 250), checkpoints, clean bends (Clean Line 150, Perfect Exit 300, Apex Cut 250, Saved It 60), drift combos that bank when you straighten up, overtaking a rival (200), sitting in a slipstream (20 a second). A chain of awards raises a multiplier up to ×5; a crash or 6 quiet seconds resets it.
+    - Crashes: scrape, bump, wreck, head-on, rear-ended, off the road into scenery. Driving off the road slows the car.
+  - **Pause card:** RESUME, RESTART, GARAGE.
+  - **Results card:** how it ended (finished, wrecked, time up), place or lap time or score, medal line (time attack), 12 numbers (score, distance, top speed, time, clean corners, perfect exits, cars passed, near misses, drifts, longest drift, crashes, damage), best line, RACE AGAIN, GARAGE.
+- **On a phone:** touch controls appear by themselves: hold anywhere on the lower part of the screen and slide to steer (the car drives toward your finger), and on the right ▲ / ▼ shift paddles, BRK, DRIFT (also holds the gas) and GAS. Lifting off GAS and tapping it again at high revs shifts up; double-tapping BRK shifts down; gears also drop by themselves when revs fall. Pinch zoom and double-tap zoom are switched off. The readouts shrink and move for small and sideways screens.
+- **On a desktop:** Up / W gas, Down / S / Space brake, Left Right / A D steer, E or X shift up, Q or Z shift down, Shift drift, P or Esc pause, M mute, R race again at any time, Enter starts from the garage and races again from the results. A game controller also works: stick steer, RT gas, LT brake, B drift, A / RB shift up, X / LB shift down, Start pause. Pressing a driving key hides the touch controls; touching the screen brings them back. The game pauses when the window loses focus.
+- **What it saves:** one localStorage key, `dlr-best`: a list of best results, one per track + ride + difficulty (lap time and splits for time attack, place and time for the race, score for the others, plus the text shown in the garage). No files.
+- **Needs from the internet:** Google Fonts only (Saira Condensed, Saira, JetBrains Mono). With no connection it uses device fonts and everything else works. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 25 says it runs the car physics up to 8 times per frame and redraws the whole track.)
+- **Tour:** no. The garage has a Controls list, on a phone each race starts with a "HOLD THE CAR · SLIDE TO STEER" label that fades at the first steering touch, and the countdown shows "REV INTO THE GREEN · LAUNCH ON GO".
+
+## Fighter Jet Cockpit
+
+- **Path:** `fighter-jet-cockpit.html`
+- **What it is:** a from-the-cockpit jet combat game over open ocean: endless waves of enemy jets and warships, fought with a gun and lock-on missiles.
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Start screen** (over a slow demo flight): title "FIGHTER JET COCKPIT · STRIKE WING v2", seven short how-to boxes (stick, full control, gun, missile, throttle, repair ring, barrel roll), four ENEMY DIFFICULTY buttons (ROOKIE, PILOT, ACE, TOP GUN) with a one-line note, TAP TO ENTER COCKPIT, SETTINGS, and a line listing the keyboard keys.
+  - **Flying:** full loops, rolls and upside-down flight. Banking turns the jet. Slower throttle turns tighter. Speed 90 to 340 (shown in knots), height capped at 6,000 m. Hitting the water ends the run ("HIT THE WATER"); in HD mode hitting an island does too ("HIT AN ISLAND").
+  - **Waves:** wave 1 starts about a second in. Each wave brings jets (by difficulty: 2 to 4 on wave 1, growing by one a wave up to 6 / 8 / 9 / 10) and ships (1, growing to 4 by wave 6). When all are gone: "WAVE CLEAR", three seconds, then +30 hull, +4 missiles (8 at most), gun refilled to 1,200 rounds, and the next wave. There is no last wave; the run goes until the jet is lost.
+  - **Enemy jets:** five flying styles (weave in front, circle, chase your tail, head-on pass, break away). Only 1 to 4 of the nearest may shoot at once, by difficulty. They break off when hit or when a missile comes, and on higher difficulty can drop flares that shake a missile off.
+  - **Ships:** fire flak bursts when you are within 2 km and under 1,800 m high.
+  - **Gun:** 15 rounds a second, heats up and locks out for a moment at 100% ("GUN OVERHEAT"). Aim assist bends rounds toward a target near the cross. A white circle shows where to aim.
+  - **Missiles:** keep a target inside the big circle for 0.6 seconds to lock (box turns green, button reads FIRE). Without a lock the missile flies straight ("NO LOCK · DUMBFIRE").
+  - **Barrel roll:** a full roll with a sideways jump; enemy rounds and flak miss during it. 2.5 second wait before the next one.
+  - **Repair ring:** a green ring drifts around the sky; flying through it heals the hull while its charge lasts, then it recharges. A green arrow and a green radar circle point to it.
+  - **Points:** jet 100, ship 250, +25 if a missile did it.
+  - **Readout while playing:** top bar with points, wave number, enemies left, hull bar and a pause button; on the glass: pitch lines, aiming cross and lock circle, target boxes with distance and health, arrows to off-screen targets, heading tape, speed and height boxes, a 4 km radar, "PULL UP" when low and sinking, cracks in the glass when hull is under 45, red edges when hit.
+  - **Settings card (from the start screen or the pause button):** enemy difficulty (changes at once, even mid-fight), Invert pitch, Aim assist, Auto-level, HD graphics (3D ocean, lit jets, islands), Sound, Stick sensitivity slider (0.5× to 1.6×), RESUME / BACK, and QUIT TO MENU when opened mid-flight.
+  - **End card:** "SHOT DOWN", "HIT THE WATER" or "HIT AN ISLAND", score, kills, wave, the best score for that difficulty or "New best score!", FLY AGAIN, MENU.
+- **On a phone:** put a thumb anywhere on the left 62% of the screen and a stick appears under it and follows the thumb. On the right: GUN (hold), MSL, ROLL, and a throttle slider above them. Pause button top right. Pinch zoom and long-press menus are switched off. The start and settings cards scroll if they are taller than the screen.
+- **On a desktop:** arrows fly (left / right roll, up / down pitch), A / D also roll, W / S throttle, Space gun, M or X or Enter missile, R roll toward the side you are steering, Q / E roll left / right, P or Esc pause and resume. The mouse also works on everything: drag on the left side for the stick, click the buttons, drag the throttle. Menus need a click (no key starts the game). No game controller support.
+- **What it saves (localStorage):**
+  - `fjc2_settings`: difficulty, invert, aim assist, auto-level, HD, sound, stick sensitivity.
+  - `fjc2_best_0`, `fjc2_best_1`, `fjc2_best_2`, `fjc2_best_3`: best score for each difficulty.
+  - No files.
+- **Needs from the internet:** three.js r128 from cdnjs, used only for the HD graphics. Without it (or without WebGL) the game still runs with its own simpler drawing: flat sky and sea, a grid on the water, flat-shaded jets and ships, no islands. No fonts or other files. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 35 says: 3D plus several 2D gauges redrawn every frame, though it keeps the screen sharpness capped.)
+- **Tour:** no. The start screen has seven how-to boxes and a keyboard line; a dashed "STICK" circle shows where to put the thumb.
+
+## Geometry Battle
+
+- **Path:** `Geometry-Battle.html`
+- **What it is:** a watch-and-bet arena game (the page calls itself "White Hole, sacred geometry arena") where you put up to 14 sacred-geometry forms on a platform, release gravity, and watch them fight until one "ignites" and captures the field.
+- **What it does:**
+  - **The field (canvas):** a 3D view of the platform. Each form is a glowing wire shape made of small bodies held on its geometry by springs, with a core in the middle. A small x/y/z compass sits bottom right (desktop only).
+  - **Top bar (HUD):** who is leading and by what share, the act name and seconds left (or "Paused" / "Slow motion"), how many forms are standing, and a mass bar with a mark at 70%.
+  - **Left panel ("White Hole"), four tabs:**
+    - **Forms:** the roster. Each row has the form's name (tap to read about it), a star (back it as your champion), an × (remove), a Skill slider 1 to 10, and a "Move" row of 14 small sigils that picks which special move it fights with (its own or any other form's). Buttons: Random skills, All skill 5, Give every form its own move back (shown only when a move is borrowed). "Add a form" has 14 chips (Vesica Piscis, Seed of Life, Flower of Life, Metatron's Cube, Sri Yantra, Golden Spiral, Merkaba, Torus, Tree of Life, Pentagram, Enneagram, Labyrinth, Apollonian Gasket, Koch Snowflake), plus One of each and Clear platform. A detail card shows the selected form's fact, ability, special and stats. A fold-out explains the star, skill and move row.
+    - **Arena (named "Match" once a match runs):** before the match: Starting spread, Arena height and Time limit (60 to 240 s) sliders; "Dragging a form moves it" switch (Across the floor / Up and down); Shuffle seats; Clear placements; a fold-out about placing by hand. During the match: Speed slider (0.25× to 3×), Follow my champion switch, and a "What just happened" log of the last 8 events.
+    - **View:** Ambient light slider; angle buttons (From above, Angled, From the side); Panorama orbit (with its own Orbit speed slider); Zoom −, Frame all, +; Line glow slider; switches for Fight highlights, Camera cuts, Attack cam, Name tags on the field; a fold-out about moving the camera.
+    - **Guide:** the key list, "The four acts", "How a form dies", "Line glow", and "Record on this device" with a Clear record button.
+  - **Footer:** Release gravity (needs at least two forms). During a match: Pause / Resume and New match.
+  - **The match:** four acts (The Approach, The Clash, Duels, Last Stand), each with its own card. Bodies merge on slow hits and shatter on fast ones; a body over 140 mass blows up. A form is out when a heavier core swallows its core or when under 6% of its geometry is left. Each form charges a special move and fires it when an enemy is near; banners name the move and the hits, and the camera cuts in with slow motion.
+  - **How it ends (always):** last form standing; or one form holding 70% of the forms' mass after 24 s of Last Stand; or the clock runs out and the heaviest form wins. The winner then "captures the field" in a drawn sequence that is different for each of the 14 moves.
+  - **Result card:** who ignited and why, whether your champion won, and three buttons: Next match, Watch the capture again, Look at the field. Touching the field or pressing Esc also puts the card away.
+  - No price, payment step, login or outside AI/API call anywhere in the code.
+- **On a phone:** (screen under 760 px wide) the panel starts hidden behind a "Controls" button; the HUD runs across the top; the compass is hidden; the view starts flatter. One finger on a form drags it, one finger on empty space pans, two fingers orbit and pinch to zoom. Every key has an on-screen button that does the same job. The 14 move sigils in each row are about 12 px wide, which is small for a finger. The Floor / Up-and-down drag switch is only on screen before the match.
+- **On a desktop:** left-drag a form to move it (hold Ctrl, Alt or the Command key to raise and lower it), left-drag empty space to pan, wheel to zoom at the pointer, middle-drag, right-drag or Shift-drag to orbit. Keys: Space pause, F follow champion, Q / E turn, Up / Down tilt, 1 to 4 tabs, O panorama orbit, H hide panel, Esc close result card, R re-frame.
+- **What it saves:** one localStorage key, `whitehole-arena-record-v1`: matches played, wins per form, how many times you backed a champion and how many of those won. Nothing else is saved (the platform, skills, moves and view settings reset on reload). No other app in the repo uses this key.
+- **Needs from the internet:** nothing. No CDN, font, picture or data is loaded. It works fully offline once the page itself is open.
+- **Notes file:** none. (`lag-list.md` line 36 says it redraws every frame but watches its own speed and adjusts.)
+- **Tour:** no. The Guide tab and three fold-out help sections are plain text.
+
+## 18-Wheeler Drop: Highway Hustle
+
+- **Path:** `meta-ai/18-wheeler-drop-highway.html`
+- **What it is:** an endless night highway game on a canvas: steer a "Williamson Freight" truck through 4 lanes of slower traffic for as long as possible.
+- **What it does:**
+  - Start screen: title, three fact tiles, "How to survive" text and one button, "DROP THE HAMMER →", which starts a run (a touch anywhere on this screen starts one too). Starting also turns on an engine hum.
+  - Playing: the truck starts at 85 MPH and the road speeds up with time, to 138 MPH at most. Cars, SUVs, vans and box trucks come down the lanes. Hitting one ends the run. Passing very close counts a "near miss" and flashes "NEAR MISS!".
+  - NITRO: hold for a speed burst. It drains a tank (100% to 0%) and refills when let go.
+  - Top of the screen: speed, distance in miles, near misses, nitro tank.
+  - Crash card ("JACKKNIFED."): distance, near misses, top speed, the speed at the hit, "RETRY RUN" (new run) and "MENU" (back to the start screen).
+- **On a phone:** drag a finger left or right anywhere to steer; hold the round NITRO button (bottom right).
+- **On a desktop:** A/D or Left/Right steer; W, Space or Up is nitro; the NITRO button also works with the mouse.
+- **What it saves:** nothing. There is no best score.
+- **Needs from the internet:** Google Fonts (Barlow Condensed, JetBrains Mono) for the lettering; with no connection the device's own fonts are used and the game still works. React and the styles are packed in the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (the start screen has a short "How to survive" text).
+
+## 72×72 Multiples Matrix
+
+- **Path:** `meta-ai/72x72-multiples-grid-visualizer.html`
+- **What it is:** a 72 by 72 grid of the numbers 1 to 5184 that lights up every multiple of the numbers you pick, each in its own colour.
+- **What it does:**
+  - SELECTOR: a number box (1 to 5184) and "ADD / LIGHT UP" (or Enter) add the number as a coloured layer. A wrong or empty entry shows a red message for 2.5 seconds. While typing, the matching cell pulses ("Ghost locating") and its row and column are shown.
+  - 8 colour dots: tap to pick the next layer's colour. A colour already in use is swapped for a free one.
+  - ACTIVE LAYERS: one row per number with its count of multiples, percent of the grid and a ✕ to remove it. Adding a number that is already there makes its row pulse.
+  - INSPECT: for the cell under the pointer (or the last cell clicked; starts on 42): row, column, PRIME or COMPOSITE, which layers divide it, how many layers overlap, and all its factors as chips. A factor chip adds that factor as a layer.
+  - CLEAR ALL, RANDOM (adds a number from 1 to 72), "Show numbers" and "Dim non-multiples" switches.
+  - Grid: one layer on a cell = solid colour, two = diagonal split, three or more = small dots. The picked number's own cell gets a white ring. Clicking a cell adds it as a layer. Top and side numbers stay in view while the grid scrolls.
+  - Escape clears the pointer label.
+- **On a phone:** the controls sit above the grid; the grid scrolls both ways inside its box; a tap on a cell inspects it and adds it as a layer.
+- **On a desktop:** controls in a left column, grid on the right; hover inspects, click adds.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (JetBrains Mono, Space Grotesk); without a connection plain fonts are used. React and the styles are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Infinite Grid
+
+- **Path:** `meta-ai/infinite-number-grid.html`
+- **What it is:** an endless grid of the whole numbers from 1 up, with a jump box and a panel of facts about the picked number.
+- **What it does:**
+  - Grid: starts with 1 to 1,000. Scrolling near the bottom adds 500 more each time. Past 10,000 cells the first 2,000 are dropped to stay light. Primes (up to 1,000,000) carry a small amber dot. The picked cell is white.
+  - Jump box and GO (or Enter): type any whole number (commas, spaces and underscores allowed, any size). The grid moves there, picks it and flashes it. A wrong entry shakes the box.
+  - COLUMNS: 5, 10, 20, 50 or 100 across.
+  - "Showing X — Y": the first and last number now in the grid.
+  - SELECTED panel: the number, ROW and COL for the column choice, EVEN or ODD, DIGIT SUM, and PRIME ("prime", "not prime", or "too large to check" above 1e13), with a small bar that grows with the digit sum.
+  - Arrow keys move the pick one cell or one row; moving past the end adds cells.
+- **On a phone:** header, then the grid in a box that scrolls by touch, then the SELECTED panel under it. Tap a cell to pick it. No arrow keys.
+- **On a desktop:** grid on the left, SELECTED panel on the right; click, wheel and arrow keys.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (Inter, JetBrains Mono); without a connection plain fonts are used. React and the styles are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Level Platformer Prototype (Level A, 7 Floors)
+
+- **Path:** `meta-ai/level-platformer-prototype.html`
+- **What it is:** a small one-level platform game drawn on a canvas: a pink square walks and jumps over 7 green floors to reach one yellow coin.
+- **What it does:**
+  - Top bar: the name "Level A — 7 Floors", a coin counter ("0/1", becomes "1/1"), and a "Reset [R]" button that puts the player back at the start and counts resets.
+  - Game view: an 800×600 window on a 1200×900 level. The camera follows the player. 7 green floors (the top 6 each have one gap, the 7th has none), 35 black blocks that stop the player, one bobbing coin at 535,355, and a striped hazard strip at the very bottom.
+  - Touching the coin wins: the counter goes to 1/1 and a "You got the coin!" card shows with a "Play again" button.
+  - Touching the hazard shows a "Fell into the hazard" card with a "Restart [R]" button (see the report: the hazard cannot be reached in play).
+  - Under the game: a key guide and a legend of the four things in the level.
+- **On a phone:** three on-screen buttons over the game (←, →, ↑ jump), shown when the screen is under 768 px wide. They work by touch (pointer events).
+- **On a desktop:** Left/Right or A/D move, Up, Space or W jump, R resets. The on-screen buttons are hidden at 768 px and wider.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (Space Grotesk and Syne) for the lettering; with no connection the page uses the device's own font and everything still works. React and the styles are packed inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Mathematics Roadmap v2 (meta ai build)
+
+- **Path:** `meta-ai/mathematics-roadmap-v2-improved.html`
+- **What it is:** A study roadmap of 9 math topics in 5 levels, each with key formulas, a live 3D picture driven by three sliders, and three practice problems that give XP.
+- **What it does:**
+  - Topics: Basic Arithmetic (L1), Pre-Algebra (L2), Algebra I and Euclidean Geometry 2D (L3), Euclidean Geometry 3D, Trigonometry and Discrete & Logic (L4), Calculus and Linear Algebra (L5).
+  - Top bar: search box (topic names and skills), path buttons (All Paths, Game Dev, AI/ML, Physics), XP, streak, and a ring showing percent of topics done.
+  - Learning Path list: level headings fold open and shut; each topic has a tick box (done) and a "! prereq" tag while an earlier topic is not ticked; tapping a topic opens it.
+  - Overview tab: key formulas, prerequisite buttons (jump to that topic), skills, a small prerequisite graph, and a 3D note.
+  - Interactive tab: the live formula with the slider values put in, and sliders a, b, c.
+  - Practice tab: 3 problems built from a and b, each with an answer box, Check (+10 XP, streak), Hint and Solution.
+  - 3D panel: Play/Pause spin, Reset cam, Wire, a shape picker (bars, numberline, paraboloid, torus, sphere, surface, vector, vectorfield, hyperbolic), a read-out line, hours/level/paths tiles and a second set of a, b, c sliders.
+- **On a phone:** One column: topic list first, then the topic, then the 3D panel. Path buttons sit in a row under the top bar. The 3D picture orbits with one finger and zooms with two.
+- **On a desktop:** Three columns: list, topic, 3D panel. Drag to orbit, wheel to zoom.
+- **What it saves:** localStorage `math-roadmap-v2` (which topics are ticked) and `math-xp` (XP number). The streak is not saved.
+- **Needs from the internet:** KaTeX 0.16.9 from cdn.jsdelivr.net (`katex.min.css` and `katex.min.js`; real address, version pinned, both answered 200 on 2026-12-23) and Google Fonts (Inter, JetBrains Mono). With no connection everything still works; formulas show as plain code text such as `\frac{a}{b}` and the device's own fonts are used. React, three.js (0.171) and OrbitControls are packed inside the file. No price, payment, login or outside AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+- **How it differs from the older `math-roadmap.html` ("Field Notes"):** Field Notes is a 100 KB hand-written page with no outside libraries and nothing saved; it is a reading-style roadmap "you can turn the dials on". This build is a React app with a 3D picture for every topic, practice problems with XP and streak, tick-off progress that is saved, and it loads KaTeX from the internet. It covers only 9 topics.
+
+## MHD Pump Lab (meta ai build)
+
+- **Path:** `meta-ai/mhd-pump-lab.html`
+- **What it is:** A one-screen calculator and moving picture of a DC magnetohydrodynamic pump that pushes the liquid metal Galinstan with a current and a magnet.
+- **What it does:**
+  - Four sliders: Current I (0 to 200 A), Magnetic field B (0.1 to 1.2 T), Channel height h (1 to 10 mm), Electrode gap w (5 to 30 mm).
+  - Three formula cards: F = I·w·B, Δp = I·B/h, Q = Δp/K with K = 5e9.
+  - Computed Output panel: force in N, pressure in kPa and Pa, flow in mL/min and m³/s, and a FLOW / NO FLOW tag.
+  - Picture (canvas): N and S magnets, + and − electrodes, the channel (gets taller with h), current arrows, field arrows, 42 silver dots that move faster as the flow rises, a flow arrow that grows and brightens with the flow, and the live B, I, Q and Δp values.
+  - Small flow gauge bar and a "LIVE SIM • PUMPING / STANDBY" tag (tag shows on wide screens only).
+  - Galinstan Facts card: conductivity, density and three handling notes.
+  - No buttons, no modes, no keys.
+- **On a phone:** One column: picture first, then the note, then the sliders and results. Sliders work by touch. The top bar stays in place.
+- **On a desktop:** Two columns: controls and results on the left, picture on the right.
+- **What it saves:** Nothing.
+- **Needs from the internet:** Google Fonts (JetBrains Mono and Syne) through one `@import`. With no connection the page still works and uses the device's own fonts. React and the styles are packed inside the file. No price, payment, login or outside AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+- **How it differs from the older `MHD-Pump-Lab.html`:** The older app (57 KB, hand-written, no React) is a much fuller design tool: five presets (desk demo, bench loop, chip cooler, cooling loop, lab pump), about 11 sliders (current, contact resistance, magnet thickness, channel width, height and length, wall, pipe size and length, loss factor), a magnet grade picker, yoke and bus-bar switches, and reverse-current and reverse-field switches. This new build is a simple four-slider version with three formulas and one picture.
+
+## Multiplicative Cube // Node Lattice
+
+- **Path:** `meta-ai/multiplicative-cubic-node-lattice.html`
+- **What it is:** a sci-fi looking 3D mapping toy: a cube of lattice points inside glowing wire cubes, where you place glowing nodes on the points and join them with lines.
+- **What it does:**
+  - PLACE: click or tap in the 3D view; a node appears on the lattice point nearest to where you pointed (not on a point that already has one).
+  - CONNECT: click one node (it turns pink, "SELECTED" shows), then another; a line joins them. Clicking the same node again lets go.
+  - DELETE: click a node; it and its lines go.
+  - A status line says what the pointer is on and what a click would do.
+  - GRID RESOLUTION 3 to 8 (points per side), NODE SIZE, EXPANSION SPEED (of the three growing cubes).
+  - Switches: EXPANDING CUBES, MULTIPLICATIVE CUBES (five wire cubes at 1, 1.5, 2.2, 3.2, 4.5 times), LATTICE POINTS, AUTO-CONNECT NODES (a new node is joined to nodes within 1.2 cells), GRID HELPER, AXES HELPER.
+  - RANDOMIZE NODES adds 8 to 12 nodes on free points. CLEAR ALL removes every node and line.
+  - TELEMETRY: NODES, LINES, PULSE (size of the biggest growing cube), CELL (distance between points), SCALE FACTORS.
+- **On a phone:** the panel takes the top 40% of the screen and scrolls; the 3D view is under it. Tap to place, connect or delete; one finger turns the view; two fingers zoom and slide it.
+- **On a desktop:** panel on the left (360 px). Click to place, connect or delete; left-drag or right-drag turns the view; wheel zooms; Shift + drag slides it. No keys.
+- **What it saves:** nothing. A reload starts empty.
+- **Needs from the internet:** nothing; React, Tailwind styles and three.js r171 are packed inside. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (one line of instructions at the bottom of the panel).
+
+## Neon Blaster: Overdrive
+
+- **Path:** `meta-ai/neon-blaster-overdrive.html`
+- **What it is:** a neon space shooter on two canvases (stars behind, game in front): a ship at the bottom shoots waves of enemies coming down, with power-ups, combos and a boss every 5 waves.
+- **What it does:**
+  - Start screen: CLASSIC / SURVIVAL mode tiles, "INSERT COIN — PLAY", three saved numbers (high score, best combo, games), a sound on/off button and "HOW TO" (a pop-up box with the controls).
+  - Playing: SCORE with 3 lives, WAVE / COMBO, mode name, HIGH score, a pause button (II). Enemies: grunt, diver (fast), tank (3 hits), weaver (sways). Enemies and the boss shoot back. A hit costs a life, 0 lives ends the game.
+  - Power-ups drop from some kills: Rapid, Spread, Laser, Shield (takes one hit), Slow-mo (tints the screen). Small bars above the buttons show the time left.
+  - Combo: kills within 1.2 seconds raise the combo, which raises the score per kill and flashes "COMBO / MEGA / INSANE".
+  - Boss on waves 5, 10, 15…: a health bar at the top; killing it gives 1000 points and the next wave.
+  - Pause screen: RESUME, RESTART, QUIT. Game over screen: final score, wave, max combo, a rank (D to S+), PLAY AGAIN, HOME.
+  - SURVIVAL differs from CLASSIC in one way only: about 3 in 10 enemies are made tanks.
+- **On a phone:** ◀ ▶ buttons, DASH, FIRE (one shot per tap), or drag along the bottom strip to pull the ship.
+- **On a desktop:** Left/Right or A/D move, Space fires (hold for auto-fire), Shift dashes, P pauses. The on-screen buttons and the drag strip also work with the mouse.
+- **What it saves:** localStorage `nb_high` (high score), `nb_combo` (best combo), `nb_games` (games played).
+- **Needs from the internet:** Google Fonts (Orbitron, Space Grotesk); without a connection plain fonts are used and the game still works. No libraries. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (HOW TO is one pop-up box).
+
+## Orbital Node Matrix (meta ai build)
+
+- **Path:** `meta-ai/orbital-node-matrix.html`
+- **What it is:** A 3D scene ("ORBITAL MATRIX v2.1") of coloured node balls spread evenly on a sphere around a glowing Core Orb, which you can add to, link together and orbit around.
+- **What it does:**
+  - Starts with 6 nodes in a ring; the first two are linked to the Core Orb.
+  - Top tiles: NODES, LINKS, RADIUS (and the time of the last recalibrate).
+  - + ADD NODE adds one node. + ADD 10 adds ten. The number box (1 to 1000) with LOAD BATCH adds that many.
+  - CONNECT MODE ON/OFF: when on, tap a first node (or the Core Orb) as the source, then a second as the target, to draw a link. Tapping the source again, or Esc, cancels.
+  - With Connect Mode off, tapping a node selects it and shows a SELECTED card with its connections; tapping empty space clears it.
+  - RECALIBRATE spreads all nodes evenly again and flashes "DONE". AUTO ON/OFF: when on, every add re-spreads all nodes; when off, new nodes come in as their own shell.
+  - CLEAR ALL • KEEP ORB goes back to the 6 starting nodes (without the ring links).
+  - Nodes sit on a Fibonacci sphere: radius = 6 + 0.9·√n + 0.04·n; nodes past the 50th go on an outer shell at 1.6 times the radius.
+  - Links within 2 hops of the core are bright cyan ("active"); others are grey ("idle"). Legend card explains this and shows the hovered node.
+  - Over 250 nodes: balls are drawn with fewer faces and a notice shows. Over 400: a second notice.
+  - Background: star field, floor grid, two floor rings.
+- **On a phone:** Panel across the top, legend under it on the right, 3D view shown in the space below. One finger drag orbits, two finger pinch zooms and pans, tap selects.
+- **On a desktop:** Panel top left, legend top right. Drag orbits, wheel zooms, Shift+drag or right-drag pans, click selects, Esc cancels a link source.
+- **What it saves:** Nothing.
+- **Needs from the internet:** Nothing. React, three.js (r171), react-three-fiber, drei and the styles are packed inside the file. Works with no connection. No price, payment, login or outside AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Playable 3D Rubik's Cube
+
+- **Path:** `meta-ai/playable-3d-rubik-cube.html`
+- **What it is:** a 3×3 Rubik's cube built from page elements with CSS 3D (no canvas, no three.js) that can be turned, scrambled, timed and solved.
+- **What it does:**
+  - Top bar: status chip (READY / LOCKED — TURNING / SNAPPING BACK), clock, move count; tabs Solved / Pattern / Scramble; Fix Colors; Reset View; Auto-Rotate; Undo; Redo; Reset (back to the start of the current mode).
+  - The cube: drag the background to orbit (also right-drag, Shift-drag, arrow keys). Drag a sticker to turn its slice, middle slices too; let go under 35° and it snaps back, past 35° it locks into the turn.
+  - Face buttons: 18 buttons, U D L R F B each as a clockwise turn, ’ counter-clockwise, and 2 for a half turn.
+  - Solved tab: "Back to Solved". Pattern tab: pick 1 of 5 patterns (Checkerboard, Cross / Flower, Stripes, Cube in a Cube, Superflip), "Apply Pattern", "Solve to Solved". Scramble tab: Easy 8 / Moderate 14 / Hard 22 / Expert 32 moves, "New Scramble", "Undo Scramble"; the scramble is listed in notation.
+  - Move history: every turn by the player; tap a row to jump back to it.
+  - Solved check: when all six faces are one colour after at least one turn by the player, the clock stops and a "SOLVED!" card shows the time and moves, with confetti. A green SOLVED box also shows whenever the cube is solved.
+  - Fix Colors: swap two stickers, or swap two colours everywhere; "Restore Standard Colors" puts back a solved cube. Turns are off while Fix Colors is on.
+- **On a phone:** one column: cube first, then the start-mode panel, then the face buttons. Touch drag orbits and turns slices.
+- **On a desktop:** three columns. Keys U D L R F B turn a face, Shift+key the other way, arrows orbit.
+- **What it saves:** nothing.
+- **Needs from the internet:** nothing. React, the icons and the styles are packed in the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (hint lines under the cube).
+
+## Precise Diff (Product / Quotient Difference Calculator)
+
+- **Path:** `meta-ai/precise-diff-calculator.html`
+- **What it is:** a calculator that works out two results (each a product or a quotient of two numbers) and shows the exact gap between them, with no floating-point errors.
+- **What it does:**
+  - SET A and SET B: two number boxes each, and a "× Product" / "÷ Quotient" switch. The result line shows the sum and its answer, with a copy button. The second box may be left empty to use the first number alone.
+  - A wrong entry turns the box red with "Invalid number"; dividing by 0 shows "Cannot divide by zero". Signs and decimals are allowed; commas and "1e5" style are not.
+  - FINAL DIFFERENCE: | A − B | in big type (cut to 20 decimals if longer), the full answer with its count of decimals, a BREAKDOWN of Result A, Result B and the gap, and "Copy diff".
+  - Reset All: empties all four boxes and sets both sets to Product. Swap Sets: swaps A and B and counts the swaps.
+  - A status line names the last action.
+  - The maths is the page's own whole-number code: products and gaps are exact; quotients are kept to at least 60 decimals and at least 50 real digits, rounded half-up.
+- **On a phone:** the two sets stack with "VS" between them; number boxes open the decimal keypad.
+- **On a desktop:** the two sets sit side by side.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (Inter, JetBrains Mono); without a connection plain fonts are used. React, the styles and the maths are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Prime Matrix 3D
+
+- **Path:** `meta-ai/prime-matrix-3d-explorer.html`
+- **What it is:** the first 64, 216, 512 or 1000 primes laid out as a cube of small number tiles that turns in 3D (CSS 3D, no canvas), with a flat layer view and a number finder.
+- **What it does:**
+  - 3D VIEWPORT: the cube turns slowly by itself. Drag to orbit, wheel or pinch to zoom, click or tap a tile to focus it (the camera glides to it and it glows). RESET VIEW recentres and clears the pick. A small line shows the live rotation.
+  - CUBE SIZE: 4³=64, 6³=216, 8³=512, 10³=1000.
+  - LAYER MATRIX: one flat layer of the cube at a time (L0, L1, …); a tile here focuses the same prime in 3D. Below it: TOTAL, LARGEST prime and DENSITY (count ÷ largest prime).
+  - Number box and LOCATE IN 3D (or Enter): a prime in the cube is focused and its index, x y z and layer shown; a prime beyond the cube shows its index, where it would sit, the cube size it needs and an EXPAND button; any other whole number shows its prime factors and the nearest lower and higher primes (amber tiles) with FOCUS LOWER / FOCUS HIGHER buttons; anything else shows INVALID.
+  - INSPECTOR: the result above, CUBE STATS, live 3D TRANSFORM numbers, and SHOW IN LAYER and RESET CAMERA (rotation, zoom and centre) buttons. With nothing picked it shows HOW IT WORKS, the coordinate rule and a colour legend.
+- **On a phone:** the 3D view comes first; one finger orbits, two fingers zoom, a tap focuses. The page cannot be scrolled by a finger that starts on the 3D view.
+- **On a desktop:** layer matrix on the left, 3D view on the right; mouse drag, wheel and click.
+- **What it saves:** nothing.
+- **Needs from the internet:** nothing. React and the styles are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Ring Stack (Numerical Rotation Lab)
+
+- **Path:** `meta-ai/ring-stack-numerical-rotator.html`
+- **What it is:** a canvas of coloured rings that spin at their own speeds while each ring's number badge stays fixed along one anchor line, to show that the ring moves and the label does not.
+- **What it does:**
+  - Canvas (800×800, scaled to fit): each ring is a faint circle with a bright 24° arc, two faint ticks and a white dot that go round. A dashed anchor line runs from the centre. SUM of all ring values sits under the centre.
+  - Fixed Anchor Angle slider (0 to 360°): moves the anchor line and all the badges.
+  - + Add Ring (random value, colour, speed, placed 52 outside the largest ring, at most 340), Randomize (new speed, colour and value for every ring), Auto-layout (restacks the rings from the centre with a gap so they do not overlap), Clear.
+  - Pause / Resume, ANCHOR ON/OFF (the dashed line), TICKS ON/OFF (the faint ticks and dot).
+  - STACK list, inner to outer: per ring a colour picker, VALUE box, ✕ remove, and RADIUS (36 to 360), THICK (4 to 40) and SPEED (−180 to 180 degrees a second) sliders.
+  - Three text cards explain FIXED, ROTATION and STACK.
+- **On a phone:** the controls and ring list come first, the canvas is below them (a long scroll down). Sliders and buttons work by touch.
+- **On a desktop:** controls in a left column that stays in place (and scrolls if the window is short), canvas on the right.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (JetBrains Mono, Inter); without a connection plain fonts are used. React and the styles are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Voxel Stack Lab (single file, plain build)
+
+- **Path:** `meta-ai/voxel-stack-complete.html`
+- **What it is:** a 3D stack of lettered cubes built from flat grids of text boxes, one grid per layer, that can also show the time as a clock.
+- **What it does:**
+  - EDIT / TIME: EDIT is for building; TIME shows the time panel and draws the clock into the layers.
+  - GRID X × Y: size of every layer, 2 to 10 each way.
+  - COLUMN / LAYER / VOXEL: what a selection lights up (the whole column, the whole layer, or one cube).
+  - + LAYER adds an empty layer. CLEAR (asks first) empties everything to one layer.
+  - EXPORT opens a box with the stack as JSON text; IMPORT opens the same box to paste into; LOAD reads it; CLOSE shuts it.
+  - Each layer card: name, colour, show/hide (👁), move up, move down, copy (⧉), delete (✕), a grid of text boxes (text in a box = a cube with that text on its faces, up to 6 letters), FILL, CLEAR LAYER, RAND.
+  - Hover or focus a cell: its column glows in 3D. Click a cell or a cube: it is selected, the rest dim, and a box shows position, text and layer; ✕ on the box clears the selection.
+  - 3D view: drag to rotate, scroll or pinch to zoom; WIREFRAME, LABELS, FADE (how much the unselected cubes dim); a cube counter.
+  - TIME panel: ▶ LIVE (updates every second), style (Digital Stack, Binary Clock, Scroll Text, Custom JS), time zone (Local, EST, UTC), 24H/12H. Custom JS shows a code box and RUN CUSTOM; the code is run in the page.
+  - ◰ DISPLAY: full-page wall view that turns slowly, with a big clock; ✕ EXIT leaves it.
+  - `window.voxelAPI`: the same actions for use from the console.
+- **On a phone:** top bar wraps, 3D view on top, editor under it. One finger rotates, two fingers zoom and move, tap selects.
+- **On a desktop:** editor on the left (440 px), 3D view on the right. Mouse drag rotates, wheel zooms, right-drag moves. No keys.
+- **What it saves:** nothing. A reload starts again from the three sample layers. EXPORT/IMPORT is copy and paste only.
+- **Needs from the internet:** three.js 0.160.0 and its OrbitControls from unpkg.com (both addresses answer and are pinned to the version). With no connection the page shows the editor but no 3D and no buttons work, because the whole script waits on that import. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (one help line).
+
+## Voxel Stack Lab (React build)
+
+- **Path:** `meta-ai/voxel-stack-lab.html`
+- **What it is:** a 3D stack of lettered cubes built from flat grids of text boxes, one grid per layer, with a clock mode. It is the React build of the same idea as `meta-ai/voxel-stack-complete.html`.
+- **How it differs from voxel-stack-complete:**
+  - Everything is packed inside the one file (React, Tailwind styles, icons, three.js 0.160), so it needs nothing from the internet. The plain build loads three.js from unpkg.com.
+  - EDIT MODE and TIME MODE keep separate stacks, so the clock does not wipe what was built. In the plain build TIME and DISPLAY replace the build.
+  - Extra here: REBUILD, RESET view, ISOLATE, AUTO (turn by itself), OPAC slider, SET a time by hand with APPLY and RESUME LIVE, ROTATING/STATIC in the display, COPY TO CLIPBOARD, LOAD CURRENT AS EXAMPLE, loading a stack from the address's `#` part, a phone layout made with it from the start.
+  - Different here: grid size is two sliders (3 to 10) not number boxes (2 to 10); FILL writes "X" in empty cells; layers sit 1.05 apart; one 3D view is reused for the display (the plain build has a second one); no RAND button and no FADE slider.
+- **What it does:**
+  - EDIT MODE / TIME MODE; DISPLAY VIEW (full page, big clock, ROTATING/STATIC, EXIT DISPLAY).
+  - GX / GY sliders: grid size for every layer.
+  - EDIT MODE only: ADD (new layer), REBUILD (redraws the cubes), EXPORT (JSON text, COPY TO CLIPBOARD, DONE/CLOSE), IMPORT (paste box, IMPORT, LOAD CURRENT AS EXAMPLE, CLOSE), CLEAR (asks first, empties every cell), and a wide ADD LAYER button under the layers.
+  - Each layer card: Z number, name, show/hide, colour, up, down, copy, delete (not the last one), FILL, CLEAR, an ACTIVE count, the grid of text boxes (text = a cube with that text, up to 12 letters; empty = no cube).
+  - Hover a cell: its column glows. Click or focus a cell, or click a cube: selected; the bottom bar shows POS, TEXT and LAYER.
+  - 3D bar: RESET, WIRE, LABELS, ISOLATE (hide all but the selection), AUTO, OPAC, MODE COLUMN / LAYER / SINGLE.
+  - TIME MODE panel: LIVE ON/OFF, 24H/12H, time zone (EST, Local, UTC), style by list or by buttons (DIGITAL, BINARY, SCROLL, CUSTOM), SET H:M:S with APPLY, CUSTOM code box with RUN (the code is run in the page), CURRENT time, RESUME LIVE.
+  - `window.voxelAPI`: the same actions for use from the console.
+- **On a phone:** top bar stacks and wraps, editor on top (half the height), 3D view under it. One finger rotates, two fingers zoom and move, tap selects.
+- **On a desktop:** from 1024 px wide the editor is on the left and the 3D view on the right. Drag rotates, wheel zooms, Shift+drag or right-drag moves. No keys of its own.
+- **What it saves:** nothing. A reload starts again from the sample stack. EXPORT/IMPORT is copy and paste.
+- **Needs from the internet:** nothing. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (one hint line in the 3D view).
+

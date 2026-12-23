@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOXEL_STACK_LAB — Single File</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#08080a;color:#e4e4e7;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+  #top{height:56px;background:#111113;border-bottom:1px solid #27272a;display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+  #top h1{font-size:14px;letter-spacing:0.2em;font-weight:700;color:#fff}
+  #top h1 span{color:#a3ff12}
+  .seg{display:flex;background:#1a1a1e;border:1px solid #2a2a30;border-radius:8px;padding:2px;gap:2px}
+  .seg button{padding:6px 14px;border-radius:6px;border:0;background:transparent;color:#71717a;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;transition:all .15s}
+  .seg button.active{background:#fff;color:#000}
+  .seg button.amp.active{background:#ffb700;color:#000}
+  .ctrl{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .btn{padding:7px 12px;border-radius:6px;border:1px solid #2a2a30;background:#1a1a1e;color:#d4d4d8;font-size:11px;cursor:pointer;font-family:inherit;font-weight:600}
+  .btn:hover{background:#27272a;color:#fff}
+  .btn.primary{background:#a3ff12;color:#000;border-color:#a3ff12;font-weight:700}
+  .btn.amber{background:#ffb700;color:#000;border-color:#ffb700}
+  .btn.ghost{background:transparent}
+  input[type=number]{width:52px;background:#1a1a1e;border:1px solid #2a2a30;border-radius:6px;color:#fff;padding:5px 6px;font-family:inherit;font-size:12px}
+  select{background:#1a1a1e;border:1px solid #2a2a30;border-radius:6px;color:#fff;padding:5px 8px;font-family:inherit;font-size:11px}
+  #main{flex:1;display:flex;overflow:hidden}
+  #left{width:440px;background:#0f0f10;border-right:1px solid #1f1f23;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+  #left-inner{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+  #right{flex:1;position:relative;background:radial-gradient(ellipse at center,#17171a 0%,#08080a 70%)}
+  #canvas-wrap{position:absolute;inset:0}
+  .card{background:#141416;border:1px solid #232326;border-radius:10px;overflow:hidden}
+  .card-h{padding:10px 12px;background:#18181b;border-bottom:1px solid #232326;display:flex;align-items:center;gap:8px}
+  .card-h b{font-size:11px;letter-spacing:0.05em}
+  .card-h .sp{margin-left:auto;display:flex;gap:6px}
+  .card-h input[type=text]{background:#0a0a0b;border:1px solid #2a2a30;border-radius:4px;color:#fff;padding:3px 6px;font-size:11px;width:90px}
+  .card-h input[type=color]{width:18px;height:18px;border:0;background:transparent;padding:0;border-radius:3px;cursor:pointer}
+  .grid2d{display:grid;gap:6px;padding:10px;justify-content:start}
+  .cell{width:72px;height:56px;background:#0a0a0b;border:1px solid #2a2a30;border-radius:6px;display:flex;flex-direction:column;position:relative;transition:all .12s}
+  .cell.active{border-color:#3f3f46;background:#1c1c1f}
+  .cell.hover-col{border-color:#a3ff12;box-shadow:0 0 0 1px #a3ff12}
+  .cell.selected{border-color:#fff;box-shadow:0 0 0 1px #fff,0 0 12px rgba(255,255,255,.3)}
+  .cell input{flex:1;background:transparent;border:0;color:#fff;text-align:center;font-family:inherit;font-size:11px;font-weight:600;outline:none;width:100%}
+  .cell .xy{position:absolute;top:2px;left:4px;font-size:7px;color:#52525b;letter-spacing:0.05em}
+  .cell .toggle{position:absolute;bottom:2px;right:3px;width:8px;height:8px;border-radius:50%;background:#27272a}
+  .cell.active .toggle{background:#a3ff12;box-shadow:0 0 6px #a3ff12}
+  .mini-btn{width:22px;height:22px;border-radius:5px;border:1px solid #2a2a30;background:#1a1a1e;color:#71717a;cursor:pointer;display:grid;place-items:center;font-size:11px}
+  .mini-btn:hover{color:#fff;background:#27272a}
+  #overlay{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
+  #overlay .pill{pointer-events:auto;background:rgba(15,15,16,.85);backdrop-filter:blur(8px);border:1px solid #232326;border-radius:999px;padding:6px 10px;font-size:10px;display:flex;gap:8px;align-items:center}
+  #sel-info{position:absolute;bottom:12px;left:12px;background:rgba(10,10,11,.9);border:1px solid #232326;border-radius:8px;padding:10px 12px;font-size:11px;min-width:200px;z-index:5}
+  #display-ui{position:absolute;inset:0;background:#000;display:none;z-index:20;flex-direction:column}
+  #display-ui.on{display:flex}
+  #display-ui #display-canvas-wrap{flex:1;position:relative}
+  #display-time-big{position:absolute;bottom:40px;left:0;right:0;text-align:center;font-size:64px;font-weight:800;letter-spacing:0.15em;color:#fff;text-shadow:0 0 30px rgba(163,255,18,.6);pointer-events:none}
+  #display-top{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #1a1a1e}
+  textarea.code{width:100%;height:160px;background:#0a0a0b;border:1px solid #2a2a30;border-radius:8px;color:#a3ff12;padding:10px;font-family:ui-monospace,monospace;font-size:11px;resize:vertical}
+  .help{font-size:10px;color:#71717a;line-height:1.4;padding:8px 10px;background:#0a0a0b;border-radius:6px;border:1px dashed #232326}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:#27272a;display:inline-block}
+  .dot.on{background:#a3ff12;box-shadow:0 0 8px #a3ff12}
+  #left.display-hidden{display:none}
+  #top.display-hidden{opacity:.15;pointer-events:none}
+  #right.display-hidden{pointer-events:none}
+  @media (max-width:760px){
+    #top{height:auto;flex-wrap:wrap;padding:8px;gap:8px}
+    .ctrl{margin-left:0;flex-wrap:wrap}
+    #main{flex-direction:column-reverse}
+    #left{width:auto;flex:1 1 0;min-height:0;border-right:0;border-top:1px solid #1f1f23}
+    #overlay{flex-wrap:wrap;gap:6px}
+    #display-time-big{font-size:30px}
+  }
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#27272a;border-radius:999px}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>VOXEL<span>_STACK_LAB</span></h1>
+  <div class="seg" id="modeSeg">
+    <button class="active" data-mode="edit">EDIT</button>
+    <button data-mode="time">TIME</button>
+  </div>
+  <div class="seg" id="sizeSeg">
+    <label style="font-size:10px;color:#71717a;padding:0 4px">GRID</label>
+    <input type="number" id="gridX" min="2" max="10" value="4" title="X">
+    <span style="color:#3f3f46">×</span>
+    <input type="number" id="gridY" min="2" max="10" value="4" title="Y">
+  </div>
+  <div class="seg" id="hSeg">
+    <button class="active" data-h="column">COLUMN</button>
+    <button data-h="layer">LAYER</button>
+    <button data-h="single">VOXEL</button>
+  </div>
+  <div class="ctrl">
+    <button class="btn" id="addLayer">+ LAYER</button>
+    <button class="btn" id="exportBtn">EXPORT</button>
+    <button class="btn" id="importBtn">IMPORT</button>
+    <button class="btn amber" id="displayBtn">◰ DISPLAY</button>
+    <button class="btn ghost" id="clearBtn">CLEAR</button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="left">
+    <div id="left-inner">
+      <!-- Time panel -->
+      <div class="card" id="timePanel" style="display:none">
+        <div class="card-h"><b style="color:#ffb700">⏱ TIME_PROGRAM</b><span class="sp"><span class="dot" id="clockDot"></span><span id="clockLiveText" style="font-size:10px;color:#71717a">OFF</span></span></div>
+        <div style="padding:10px;display:flex;flex-direction:column;gap:10px">
+          <div class="row">
+            <button class="btn amber" id="liveBtn">▶ LIVE</button>
+            <select id="styleSel">
+              <option value="digital">Digital Stack (H/M/S layers)</option>
+              <option value="binary">Binary Clock</option>
+              <option value="scroll">Scroll Text</option>
+              <option value="custom">Custom JS</option>
+            </select>
+            <select id="tzSel">
+              <option value="local">Local</option>
+              <option value="est" selected>EST (SC)</option>
+              <option value="utc">UTC</option>
+            </select>
+            <select id="fmtSel"><option value="24" selected>24H</option><option value="12">12H</option></select>
+          </div>
+          <div class="help" id="styleHelp">Digital Stack: L0=center HH, L1=MM, L2=SS. Turn on LIVE to run. Use DISPLAY for wall mode.</div>
+          <div id="customBox" style="display:none">
+            <textarea class="code" id="customCode">function render(time, layers) {
+  // time = {h,m,s, h12, ampm}
+  // layers = [{grid, color, name}...] you can mutate and return
+  const h = String(time.h).padStart(2,'0');
+  const m = String(time.m).padStart(2,'0');
+  const s = String(time.s).padStart(2,'0');
+  // clear all
+  layers.forEach(L => L.grid.forEach(row => row.forEach((_,x,arr)=>arr[x]=null)));
+  // ensure 3 layers
+  while(layers.length<3) layers.push({name:'L'+layers.length,color:'#ffffff',grid:Array(4).fill(0).map(()=>Array(4).fill(null))});
+  // write HH MM SS in centers
+  if(layers[0]){ layers[0].grid[1][1]=h[0]; layers[0].grid[1][2]=h[1]; layers[0].name='HOURS '+h; }
+  if(layers[1]){ layers[1].grid[1][1]=m[0]; layers[1].grid[1][2]=m[1]; layers[1].name='MINS '+m; }
+  if(layers[2]){ layers[2].grid[1][1]=s[0]; layers[2].grid[1][2]=s[1]; layers[2].name='SECS '+s; }
+  return layers;
+}</textarea>
+            <div class="row" style="margin-top:6px"><button class="btn primary" id="runCustom">RUN CUSTOM</button><span id="customErr" style="font-size:10px;color:#ef4444"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="help" id="editHelp">Hover any cell → highlights its column in 3D. Click cell → selects column/layer/voxel. Drag 3D → rotate, Scroll → zoom. Each text box = text on that cube face.</div>
+      <div id="layersMount"></div>
+    </div>
+  </div>
+  <div id="right">
+    <div id="canvas-wrap"></div>
+    <div id="overlay">
+      <div class="pill">
+        <span class="dot on"></span><span id="voxelCount">0 voxels</span>
+        <span style="width:1px;height:12px;background:#27272a"></span>
+        <span id="posHint">DRAG ROTATE • SCROLL ZOOM</span>
+      </div>
+      <div class="pill" style="gap:6px">
+        <label style="font-size:10px"><input type="checkbox" id="wireChk"> WIREFRAME</label>
+        <label style="font-size:10px"><input type="checkbox" id="labelsChk" checked> LABELS</label>
+        <label style="font-size:10px">FADE <input type="range" id="fadeR" min="0" max="100" value="20" style="width:60px"></label>
+      </div>
+    </div>
+    <div id="sel-info" style="display:none"></div>
+  </div>
+</div>
+
+<div id="display-ui">
+  <div id="display-top">
+    <div style="display:flex;gap:10px;align-items:center"><b style="font-size:11px;letter-spacing:.2em">DISPLAY MODE</b><span id="displayClock" style="font-size:11px;color:#71717a"></span></div>
+    <div style="display:flex;gap:8px"><button class="btn" id="exitDisplay">✕ EXIT</button></div>
+  </div>
+  <div id="display-canvas-wrap"><div id="display-canvas-mount" style="position:absolute;inset:0"></div><div id="display-time-big">00:00:00</div></div>
+</div>
+
+<div id="importModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;align-items:center;justify-content:center">
+  <div style="background:#141416;border:1px solid #232326;border-radius:12px;padding:16px;width:520px;max-width:90vw">
+    <h3 style="font-size:12px;margin-bottom:10px">IMPORT / EXPORT JSON</h3>
+    <textarea id="ioTA" style="width:100%;height:260px;background:#0a0a0b;border:1px solid #2a2a30;border-radius:8px;color:#fff;padding:10px;font-family:monospace;font-size:11px"></textarea>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" id="ioClose">CLOSE</button><button class="btn primary" id="ioLoad">LOAD</button></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+let gridX = 4, gridY = 4;
+let layers = [];
+let selected = null; // {x,y,z}
+let hover = null; // {x,y}
+let highlightMode = 'column';
+let mode = 'edit';
+let timeStyle = 'digital';
+let live = false;
+let tz = 'est';
+let fmt24 = true;
+let displayOn = false;
+let clockTimer = null;
+let scrollOffset = 0;
+
+const defaultLayers = () => [
+  {id:1,name:'Layer 0 - HOURS',color:'#00e5ff',visible:true,grid:[['A1','A2','A3','A4'],['B1','12','34','B4'],['C1','56','78','C4'],['D1','D2','D3','D4']]},
+  {id:2,name:'Layer 1 - MINS',color:'#a3ff12',visible:true,grid:[[null,'x',null,null],[null,'x',null,null],[null,'x','x',null],[null,null,null,null]]},
+  {id:3,name:'Layer 2 - SECS',color:'#ffb700',visible:true,grid:[[null,null,null,null],[null,'o','o',null],[null,'o','o',null],[null,null,null,null]]},
+];
+
+layers = defaultLayers();
+
+const $ = s=>document.querySelector(s);
+const layersMount = $('#layersMount');
+const gridXEl = $('#gridX');
+const gridYEl = $('#gridY');
+const selInfo = $('#sel-info');
+const voxelCountEl = $('#voxelCount');
+const timePanel = $('#timePanel');
+const customBox = $('#customBox');
+const customCodeEl = $('#customCode');
+
+// THREE setup
+let scene, camera, renderer, controls, raycaster, pointer;
+let voxelGroup;
+let displayScene, displayCamera, displayRenderer, displayControls, displayGroup;
+
+function initThree() {
+  const wrap = $('#canvas-wrap');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x08080a);
+  camera = new THREE.PerspectiveCamera(45, wrap.clientWidth/wrap.clientHeight, 0.1, 1000);
+  camera.position.set(6,7,8);
+  renderer = new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  wrap.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+
+  scene.add(new THREE.AmbientLight(0xffffff,0.7));
+  const dl = new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(5,10,5); scene.add(dl);
+  const pl = new THREE.PointLight(0xa3ff12,0.6,20); pl.position.set(0,5,0); scene.add(pl);
+
+  voxelGroup = new THREE.Group(); scene.add(voxelGroup);
+  const gridHelper = new THREE.GridHelper(12,12,0x222226,0x18181b); gridHelper.position.y=-2; scene.add(gridHelper);
+
+  raycaster = new THREE.Raycaster(); pointer = new THREE.Vector2();
+
+  // display renderer
+  const dWrap = $('#display-canvas-mount');
+  displayScene = new THREE.Scene(); displayScene.background = new THREE.Color(0x000000);
+  displayCamera = new THREE.PerspectiveCamera(45, dWrap.clientWidth/dWrap.clientHeight,0.1,1000);
+  displayCamera.position.set(6,8,9);
+  displayRenderer = new THREE.WebGLRenderer({antialias:true});
+  displayRenderer.setSize(dWrap.clientWidth, dWrap.clientHeight);
+  dWrap.appendChild(displayRenderer.domElement);
+  displayControls = new OrbitControls(displayCamera, displayRenderer.domElement);
+  displayControls.enableDamping=true; displayControls.autoRotate=true; displayControls.autoRotateSpeed=0.6;
+  displayScene.add(new THREE.AmbientLight(0xffffff,0.8));
+  const ddl = new THREE.DirectionalLight(0xffffff,1.5); ddl.position.set(5,10,5); displayScene.add(ddl);
+  displayGroup = new THREE.Group(); displayScene.add(displayGroup);
+  const dg = new THREE.GridHelper(16,16,0x1a1a1a,0x0f0f0f); dg.position.y=-2.5; displayScene.add(dg);
+
+  renderer.domElement.addEventListener('pointermove', onPointerMove);
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('click', onPointerClick);
+  window.addEventListener('resize', onResize);
+  animate();
+}
+
+function onResize(){
+  const wrap = $('#canvas-wrap'); const dWrap = $('#display-canvas-mount');
+  camera.aspect = wrap.clientWidth/wrap.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  displayCamera.aspect = dWrap.clientWidth/dWrap.clientHeight; displayCamera.updateProjectionMatrix(); displayRenderer.setSize(dWrap.clientWidth, dWrap.clientHeight);
+}
+
+function createTextTexture(text, color, active){
+  const c = document.createElement('canvas'); c.width=256; c.height=256;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle = color; ctx.fillRect(0,0,256,256);
+  if(!active){ ctx.globalAlpha=0.15; }
+  // inner shade
+  ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(8,8,240,240);
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#ffffff'; ctx.font='bold 64px ui-monospace,monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const t = (text||'').toString().slice(0,6);
+  ctx.fillText(t,128,128);
+  const tex = new THREE.CanvasTexture(c); tex.needsUpdate=true; return tex;
+}
+
+function rebuild() {
+  [voxelGroup,displayGroup].forEach(g=>g.children.forEach(m=>{ m.geometry.dispose(); if(m.material.map) m.material.map.dispose(); m.material.dispose(); }));
+  voxelGroup.clear(); displayGroup.clear();
+  let count=0;
+  const fade = parseInt($('#fadeR').value)/100;
+  const showLabels = $('#labelsChk').checked;
+  const wire = $('#wireChk').checked;
+
+  layers.forEach((L,zIdx)=>{
+    if(!L.visible) return;
+    const z = zIdx - layers.length/2;
+    for(let y=0;y<L.grid.length;y++){
+      for(let x=0;x<L.grid[y].length;x++){
+        const val = L.grid[y][x];
+        const active = val!==null && val!=='' && val!==undefined;
+        if(!active) continue;
+        count++;
+        const geo = new THREE.BoxGeometry(0.88,0.88,0.88);
+        const tex = showLabels ? createTextTexture(val, L.color, true) : null;
+        const mat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(L.color),
+          map: tex||null,
+          emissive: new THREE.Color(L.color),
+          emissiveIntensity: 0.15,
+          metalness:0.2, roughness:0.6,
+          transparent:true, opacity:1
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x - gridX/2 +0.5, z +0.5, y - gridY/2 +0.5);
+        mesh.userData = {x,y,z:zIdx,val,layerId:L.id,color:L.color};
+        if(wire){ mesh.material.wireframe=true; }
+
+        // highlight logic
+        let isHighlighted=false;
+        if(selected){
+          if(highlightMode==='single') isHighlighted = (selected.x===x && selected.y===y && selected.z===zIdx);
+          if(highlightMode==='column') isHighlighted = (selected.x===x && selected.y===y);
+          if(highlightMode==='layer') isHighlighted = (selected.z===zIdx);
+        }
+        let isHoverCol=false;
+        if(hover){ isHoverCol = (hover.x===x && hover.y===y); }
+
+        if(selected){
+          if(isHighlighted){
+            mesh.scale.set(1.12,1.12,1.12);
+            mesh.material.emissiveIntensity=0.9;
+            mesh.material.opacity=1;
+          } else {
+            mesh.material.opacity = 0.25 + (1-fade)*0.5;
+          }
+        } else if(hover && isHoverCol){
+          mesh.material.emissiveIntensity=0.6;
+          mesh.scale.set(1.05,1.05,1.05);
+        }
+
+        voxelGroup.add(mesh);
+        // clone for display
+        const dMesh = mesh.clone(); dMesh.material = mesh.material.clone(); displayGroup.add(dMesh);
+      }
+    }
+  });
+  voxelCountEl.textContent = count+' voxels';
+}
+
+const esc = s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function markSelected(){
+  layersMount.querySelectorAll('.cell').forEach(c=>{ const d=c.querySelector('input').dataset; const x=+d.x, y=+d.y, z=+d.z;
+    c.classList.toggle('selected', !!selected && ((highlightMode==='column'&&selected.x===x&&selected.y===y)||(highlightMode==='layer'&&selected.z===z)||(highlightMode==='single'&&selected.x===x&&selected.y===y&&selected.z===z))); });
+}
+function renderEditor(){
+  layersMount.innerHTML='';
+  layers.forEach((L, idx)=>{
+    const card=document.createElement('div'); card.className='card';
+    const head=document.createElement('div'); head.className='card-h';
+    head.innerHTML = `<b>${idx}: </b><input type="text" value="${esc(L.name)}" data-f="name" data-i="${idx}"><input type="color" value="${L.color}" data-f="color" data-i="${idx}"><span class="sp"></span>`;
+    const sp=head.querySelector('.sp');
+    const visBtn=document.createElement('button'); visBtn.className='mini-btn'; visBtn.textContent=L.visible?'👁':'🚫'; visBtn.onclick=()=>{L.visible=!L.visible; rebuild(); renderEditor();}; sp.appendChild(visBtn);
+    const upBtn=document.createElement('button'); upBtn.className='mini-btn'; upBtn.textContent='↑'; upBtn.onclick=()=>{ if(idx>0){ [layers[idx-1],layers[idx]]=[layers[idx],layers[idx-1]]; renderEditor(); rebuild(); }}; sp.appendChild(upBtn);
+    const downBtn=document.createElement('button'); downBtn.className='mini-btn'; downBtn.textContent='↓'; downBtn.onclick=()=>{ if(idx<layers.length-1){ [layers[idx+1],layers[idx]]=[layers[idx],layers[idx+1]]; renderEditor(); rebuild(); }}; sp.appendChild(downBtn);
+    const dupBtn=document.createElement('button'); dupBtn.className='mini-btn'; dupBtn.textContent='⧉'; dupBtn.onclick=()=>{ const nl=JSON.parse(JSON.stringify(L)); nl.id=Date.now()+Math.random(); nl.name=L.name+' copy'; layers.splice(idx+1,0,nl); renderEditor(); rebuild(); }; sp.appendChild(dupBtn);
+    const delBtn=document.createElement('button'); delBtn.className='mini-btn'; delBtn.textContent='✕'; delBtn.onclick=()=>{ layers.splice(idx,1); if(layers.length===0) addLayer(); renderEditor(); rebuild(); }; sp.appendChild(delBtn);
+
+    card.appendChild(head);
+    const gridWrap=document.createElement('div'); gridWrap.className='grid2d'; gridWrap.style.gridTemplateColumns=`repeat(${L.grid[0]?.length||gridX},72px)`;
+    for(let y=0;y<L.grid.length;y++){
+      for(let x=0;x<L.grid[y].length;x++){
+        const cell=document.createElement('div'); const val=L.grid[y][x]; const active=val!==null&&val!=='';
+        cell.className='cell'+(active?' active':''); 
+        if(selected && ((highlightMode==='column'&&selected.x===x&&selected.y===y)||(highlightMode==='layer'&&selected.z===idx)||(highlightMode==='single'&&selected.x===x&&selected.y===y&&selected.z===idx))) cell.classList.add('selected');
+        if(hover && hover.x===x&&hover.y===y) cell.classList.add('hover-col');
+        cell.innerHTML=`<span class="xy">${x},${y}</span><input value="${esc(val??'')}" data-x="${x}" data-y="${y}" data-z="${idx}" placeholder="·"><span class="toggle"></span>`;
+        const inp=cell.querySelector('input');
+        inp.addEventListener('focus',()=>{ hover={x,y}; rebuild(); });
+        inp.addEventListener('blur',()=>{ hover=null; rebuild(); });
+        inp.addEventListener('input',(e)=>{ const v=e.target.value; if(v==='') L.grid[y][x]=null; else L.grid[y][x]=v; cell.classList.toggle('active', v!==''); rebuild(); updateSelInfo(); });
+        inp.addEventListener('mouseenter',()=>{ hover={x,y}; rebuild(); });
+        inp.addEventListener('mouseleave',()=>{ hover=null; rebuild(); });
+        cell.addEventListener('click',()=>{ selected={x,y,z:idx}; markSelected(); updateSelInfo(); rebuild(); });
+        cell.addEventListener('click',(e)=>{ if(e.target.tagName==='INPUT') return; if(L.grid[y][x]===null) L.grid[y][x]=''; renderEditor(); rebuild(); });
+        gridWrap.appendChild(cell);
+      }
+    }
+    const foot=document.createElement('div'); foot.style.padding='8px 10px'; foot.style.display='flex'; foot.style.gap='6px';
+    foot.innerHTML=`<button class="btn" data-act="fill" data-i="${idx}">FILL</button><button class="btn" data-act="clear" data-i="${idx}">CLEAR LAYER</button><button class="btn ghost" data-act="rand" data-i="${idx}">RAND</button>`;
+    foot.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      const act=b.dataset.act; const i=parseInt(b.dataset.i);
+      if(act==='clear') layers[i].grid = layers[i].grid.map(row=>row.map(()=>null));
+      if(act==='fill') layers[i].grid = layers[i].grid.map((row,y)=>row.map((_,x)=>`${x}${y}`));
+      if(act==='rand') layers[i].grid = layers[i].grid.map(row=>row.map(()=> Math.random()>0.4? String.fromCharCode(65+Math.floor(Math.random()*26)) : null));
+      renderEditor(); rebuild();
+    });
+    card.appendChild(gridWrap); card.appendChild(foot);
+    layersMount.appendChild(card);
+  });
+  // bind name/color
+  layersMount.querySelectorAll('input[data-f]').forEach(inp=>inp.addEventListener('input',e=>{
+    const i=parseInt(e.target.dataset.i); const f=e.target.dataset.f;
+    layers[i][f]=e.target.value; rebuild();
+  }));
+}
+
+function addLayer(gridData=null){
+  const g = gridData || Array(gridY).fill(0).map(()=>Array(gridX).fill(null));
+  layers.push({id:Date.now()+Math.random(),name:`Layer ${layers.length}`,color:'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'),visible:true,grid:g});
+  renderEditor(); rebuild();
+}
+
+function getTimeNow(){
+  const now = new Date();
+  let h,m,s;
+  if(tz==='utc'){ h=now.getUTCHours(); m=now.getUTCMinutes(); s=now.getUTCSeconds(); }
+  else if(tz==='est'){ // America/New_York
+    const est = new Date(now.toLocaleString('en-US',{timeZone:'America/New_York'}));
+    h=est.getHours(); m=est.getMinutes(); s=est.getSeconds();
+  } else { h=now.getHours(); m=now.getMinutes(); s=now.getSeconds(); }
+  const h12 = h%12||12;
+  return {h,m,s,h12,ampm:h>=12?'PM':'AM'};
+}
+
+function timeGrid(){
+  if(gridX<4){ gridX=4; gridXEl.value=4; } if(gridY<4){ gridY=4; gridYEl.value=4; }
+  layers.forEach(L=> L.grid = Array(gridY).fill(0).map(()=>Array(gridX).fill(null)));
+}
+function applyTimeStyle(){
+  const t = getTimeNow();
+  const hh = fmt24? String(t.h).padStart(2,'0') : String(t.h12).padStart(2,'0');
+  const mm = String(t.m).padStart(2,'0');
+  const ss = String(t.s).padStart(2,'0');
+  const big = `${hh}:${mm}:${ss}` + (fmt24?'':' '+t.ampm);
+  $('#display-time-big').textContent = big;
+  $('#displayClock').textContent = big;
+
+  if(timeStyle==='custom'){
+    tryRunCustom(t);
+    return;
+  }
+  if(timeStyle==='digital'){
+    // ensure 3 layers
+    while(layers.length<3) addLayer();
+    if(layers.length>3) layers = layers.slice(0,3);
+    // clear, and make grid big enough
+    timeGrid();
+    layers[0].name = `HOURS ${hh}`; layers[0].grid[1][1]=hh[0]; layers[0].grid[1][2]=hh[1]; layers[0].grid[0][1]='H'; layers[0].grid[0][2]='H';
+    layers[1].name = `MINS ${mm}`;  layers[1].grid[1][1]=mm[0]; layers[1].grid[1][2]=mm[1]; layers[1].grid[0][1]='M'; layers[1].grid[0][2]='M';
+    layers[2].name = `SECS ${ss}`;  layers[2].grid[1][1]=ss[0]; layers[2].grid[1][2]=ss[1]; layers[2].grid[0][1]='S'; layers[2].grid[0][2]='S';
+  } else if(timeStyle==='binary'){
+    while(layers.length<3) addLayer();
+    timeGrid();
+    const toBin = (n,bits)=> n.toString(2).padStart(bits,'0').split('').reverse();
+    const hB = toBin(t.h,4), mB = toBin(t.m,6), sB = toBin(t.s,6);
+    // layer 0 = hours binary vertical (bits 0-3 go up column 1, bits 4-5 carry on up column 2)
+    hB.forEach((bit,i)=>{ if(bit==='1') layers[0].grid[3-i%4][1+(i>>2)]='1'; });
+    mB.forEach((bit,i)=>{ if(bit==='1') layers[1].grid[3-i%4][1+(i>>2)]='1'; });
+    sB.forEach((bit,i)=>{ if(bit==='1') layers[2].grid[3-i%4][1+(i>>2)]='1'; });
+    layers[0].name='H BIN '+t.h; layers[1].name='M BIN '+t.m; layers[2].name='S BIN '+t.s;
+  } else if(timeStyle==='scroll'){
+    while(layers.length<1) addLayer();
+    layers = layers.slice(0,1);
+    const str = (hh+mm+ss).padEnd(8,' ');
+    scrollOffset = (scrollOffset+1)% (gridX*gridY);
+    const flat = Array(gridY).fill(0).map(()=>Array(gridX).fill(null));
+    for(let i=0;i<str.length;i++){
+      const pos = (scrollOffset+i) % (gridX*gridY);
+      const y = Math.floor(pos/gridX); const x = pos%gridX;
+      flat[y][x]=str[i];
+    }
+    layers[0].grid=flat; layers[0].name=`TIME ${hh}:${mm}:${ss}`;
+  }
+  renderEditor(); rebuild();
+}
+
+function tryRunCustom(time){
+  const code = customCodeEl.value;
+  try{
+    const fn = new Function('time','layers', code + '\n; if(typeof render===\"function\") return render(time,layers); else return layers;');
+    const result = fn(time, JSON.parse(JSON.stringify(layers)));
+    if(Array.isArray(result)){
+      // normalize
+      layers = result.map((L,i)=>({
+        id: layers[i]?.id || Date.now()+i,
+        name: L.name||`Layer ${i}`,
+        color: L.color||'#ffffff',
+        visible:true,
+        grid: L.grid
+      }));
+    }
+    $('#customErr').textContent='';
+    renderEditor(); rebuild();
+  }catch(e){ $('#customErr').textContent=e.message; }
+}
+
+function startClock(){ if(clockTimer) clearInterval(clockTimer); clockTimer=setInterval(applyTimeStyle,1000); live=true; $('#clockDot').classList.add('on'); $('#clockLiveText').textContent='LIVE'; $('#liveBtn').textContent='■ STOP'; applyTimeStyle(); }
+function stopClock(){ if(clockTimer) clearInterval(clockTimer); clockTimer=null; live=false; $('#clockDot').classList.remove('on'); $('#clockLiveText').textContent='OFF'; $('#liveBtn').textContent='▶ LIVE'; }
+
+function onPointerMove(e){
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX-rect.left)/rect.width)*2-1; pointer.y = -((e.clientY-rect.top)/rect.height)*2+1;
+}
+let downX=0, downY=0;
+function onPointerDown(e){ downX=e.clientX; downY=e.clientY; }
+function onPointerClick(e){
+  if(Math.hypot(e.clientX-downX, e.clientY-downY)>6) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX-rect.left)/rect.width)*2-1; pointer.y = -((e.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const inter = raycaster.intersectObjects(voxelGroup.children);
+  if(inter.length>0){
+    const d = inter[0].object.userData;
+    selected={x:d.x,y:d.y,z:d.z};
+    updateSelInfo();
+    rebuild(); renderEditor();
+  }
+}
+function updateSelInfo(){
+  if(!selected){ selInfo.style.display='none'; return; }
+  selInfo.style.display='block';
+  const L = layers[selected.z];
+  const val = L?.grid?.[selected.y]?.[selected.x] ?? '';
+  selInfo.innerHTML=`<div style="display:flex;justify-content:space-between"><b>POS [${selected.x},${selected.y},${selected.z}]</b><button class="mini-btn">✕</button></div><div style="margin-top:6px;color:#a1a1aa">TEXT: <b style="color:#fff">${esc(val||'(empty)')}</b></div><div style="margin-top:4px;color:#71717a">LAYER: ${esc(L?.name)} • ${L?.color}</div><div style="margin-top:6px" class="row"><span style="font-size:10px">MODE: ${highlightMode.toUpperCase()}</span></div>`;
+  selInfo.querySelector('button').onclick=()=>{ selected=null; updateSelInfo(); rebuild(); markSelected(); };
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  controls.update(); displayControls.update();
+  renderer.render(scene,camera);
+  if(displayOn) displayRenderer.render(displayScene,displayCamera);
+}
+
+// UI bindings
+gridXEl.addEventListener('change',()=>{ gridX=Math.min(10,Math.max(2,parseInt(gridXEl.value)||4)); gridXEl.value=gridX; layers.forEach(L=>{ L.grid = L.grid.map(row=>{ while(row.length<gridX) row.push(null); return row.slice(0,gridX); }); while(L.grid.length<gridY) L.grid.push(Array(gridX).fill(null)); L.grid=L.grid.slice(0,gridY); }); renderEditor(); rebuild(); });
+gridYEl.addEventListener('change',()=>{ gridY=Math.min(10,Math.max(2,parseInt(gridYEl.value)||4)); gridYEl.value=gridY; layers.forEach(L=>{ while(L.grid.length<gridY) L.grid.push(Array(gridX).fill(null)); L.grid=L.grid.slice(0,gridY); L.grid=L.grid.map(row=>{ while(row.length<gridX) row.push(null); return row.slice(0,gridX); }); }); renderEditor(); rebuild(); });
+$('#addLayer').onclick=()=>addLayer();
+$('#clearBtn').onclick=()=>{ if(confirm('Clear all layers?')){ layers=[]; addLayer(); } };
+$('#exportBtn').onclick=()=>{ $('#ioTA').value=JSON.stringify(layers,null,2); $('#importModal').style.display='flex'; };
+$('#importBtn').onclick=()=>{ $('#importModal').style.display='flex'; };
+$('#ioClose').onclick=()=>$('#importModal').style.display='none';
+$('#ioLoad').onclick=()=>{ try{ const data=JSON.parse($('#ioTA').value); if(Array.isArray(data)){ layers=data.map((L,i)=>({id:Date.now()+i, name:L.name||`Layer ${i}`, color:L.color||'#ffffff', visible:true, grid:L.grid||L})); gridY=layers[0]?.grid?.length||4; gridX=layers[0]?.grid?.[0]?.length||4; gridXEl.value=gridX; gridYEl.value=gridY; renderEditor(); rebuild(); $('#importModal').style.display='none'; } }catch(e){ alert('Invalid JSON: '+e.message); } };
+
+document.querySelectorAll('#hSeg button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#hSeg button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); highlightMode=b.dataset.h; rebuild(); renderEditor(); updateSelInfo(); });
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  mode=b.dataset.mode;
+  if(mode==='time'){ timePanel.style.display='block'; $('#editHelp').style.display='none'; if(!live) applyTimeStyle(); } else { timePanel.style.display='none'; $('#editHelp').style.display='block'; stopClock(); }
+});
+$('#liveBtn').onclick=()=>{ if(live) stopClock(); else startClock(); };
+$('#styleSel').onchange=(e)=>{ timeStyle=e.target.value; if(timeStyle==='custom'){ customBox.style.display='block'; $('#styleHelp').textContent='Custom: write function render(time,layers) returning layers. time={h,m,s}'; } else { customBox.style.display='none'; $('#styleHelp').textContent = timeStyle==='digital'?'Digital Stack: L0=HH L1=MM L2=SS': timeStyle==='binary'?'Binary: active voxels = 1 bits':'Scroll: time scrolls across grid'; } applyTimeStyle(); };
+$('#tzSel').onchange=(e)=>{ tz=e.target.value; if(live||mode==='time') applyTimeStyle(); };
+$('#fmtSel').onchange=(e)=>{ fmt24=e.target.value==='24'; applyTimeStyle(); };
+$('#runCustom').onclick=()=>{ tryRunCustom(getTimeNow()); };
+$('#fadeR').oninput=()=>rebuild();
+$('#wireChk').onchange=()=>rebuild();
+$('#labelsChk').onchange=()=>rebuild();
+
+$('#displayBtn').onclick=enterDisplay;
+$('#exitDisplay').onclick=exitDisplay;
+function enterDisplay(){ displayOn=true; $('#display-ui').classList.add('on'); document.getElementById('left').classList.add('display-hidden'); document.getElementById('top').classList.add('display-hidden'); setTimeout(onResize,100); if(!live) applyTimeStyle(); }
+function exitDisplay(){ displayOn=false; $('#display-ui').classList.remove('on'); document.getElementById('left').classList.remove('display-hidden'); document.getElementById('top').classList.remove('display-hidden'); setTimeout(onResize,100); }
+
+// API
+window.voxelAPI = {
+  getStack:()=>JSON.parse(JSON.stringify(layers)),
+  setStack:(data)=>{ layers=data; renderEditor(); rebuild(); },
+  addLayer:(g)=>addLayer(g),
+  getSelected:()=>selected,
+  highlight:(x,y,z)=>{ selected={x,y,z}; rebuild(); renderEditor(); updateSelInfo(); },
+  startClock, stopClock,
+  setTimeStyle:(s)=>{ timeStyle=s; $('#styleSel').value=s; applyTimeStyle(); },
+  setCustomRenderer:(fn)=>{ customCodeEl.value='function render(time,layers){\n'+fn.toString()+'\n}'; },
+  enterDisplayMode:enterDisplay, exitDisplayMode:exitDisplay,
+  setTime:(h,m,s)=>{ /* for manual */ layers[0].grid[1][1]=String(h).padStart(2,'0')[0]; layers[0].grid[1][2]=String(h).padStart(2,'0')[1]; renderEditor(); rebuild(); }
+};
+
+// boot
+initThree(); renderEditor(); rebuild();
+</script>
+</body>
+</html>

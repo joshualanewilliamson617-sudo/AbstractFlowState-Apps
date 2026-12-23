@@ -1,0 +1,24 @@
+# Change log: meta-ai/prime-matrix-3d-explorer.html
+
+## 2026-12-23 (fleet pass)
+
+All changes are in the app's own code on line 19.
+
+- **What was broken:** "click to focus" on a cube in the 3D view. The view grabs the pointer for dragging, and the browser then sends the click to the view, not to the small cube, so the cube's own click code is not reached. (This is the browser's rule for a grabbed pointer; it could not be shown with a real mouse in the no-window browser.) A drag that ended on a cube could also count as a click.
+  **What I changed:** when the pointer is lifted after moving less than 6 px, the page looks up which cube is under it and focuses that one. A drag never focuses. Works the same for mouse and touch.
+- **What was broken:** no zoom by touch. Zoom was wheel only, and the 3D view blocks the browser's own pinch.
+  **What I changed:** two fingers on the 3D view now pinch to zoom (same limits as the wheel, 0.45× to 2.4×). One finger still orbits.
+- **What was broken:** the wheel zoomed the cube and scrolled the page at the same time (the page's "do not scroll" call was ignored, because the wheel was listened to in a way that cannot stop scrolling).
+  **What I changed:** the wheel is now listened to directly on the 3D view, so the page stays still while zooming.
+- **What was broken:** if a touch was cancelled by the phone (a system gesture, a call), the view stayed in "dragging": auto orbit never came back.
+  **What I changed:** a cancelled touch now ends the drag.
+- **What was broken:** the numbers "ROT X … • Y …", "FOCUS" and "SCALE" stood still while the cube turned; they only changed when something else on the page changed.
+  **What I changed:** the frame loop now writes these four lines itself, so they follow the cube.
+- **What was broken:** when zoomed in or out, a focused prime was not brought to the middle (the zoom was applied before the move, so the move was the wrong size).
+  **What I changed:** swapped the order of zoom and move in the cube's transform. A focused prime is now centred at any zoom.
+- **What was broken:** the "EXPAND TO n³" button. For a prime that no cube size can hold (index 1000 and up) it flew the camera to an empty place outside the cube. For a prime that does fit, the cube grew but the INSPECTOR went blank and the layer matrix stayed on layer 0.
+  **What I changed:** if the prime fits the new cube, it is selected, its layer is shown and the INSPECTOR shows it as "PRIME • IN CUBE"; if it does not fit, the camera stays on the centre.
+- **What was broken:** 0, 1 and negative numbers were labelled "COMPOSITE". They are not prime, but they are not composite either.
+  **What I changed:** the label reads "NOT PRIME" for numbers below 2.
+
+Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, LARGEST (311, 1321, 3671, 7919) and DENSITY (20.58, 16.35, 13.95, 12.63 %) are right, and so are the prime indexes, coordinates, factors and "needs size" for the numbers tried.
