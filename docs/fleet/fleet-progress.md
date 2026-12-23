@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22: the 17 new builds in Documents\meta ai are added to the pass, and NOTHING is pushed until the small bugs are fixed
-- **Last finished app or step:** CP3 (described and tested)
-- **Next app or step:** Deal Time
-- **Updated:** 2026-12-22 22:53 EST
+- **Last finished app or step:** Print Prep (described and tested)
+- **Next app or step:** 3D Anatomy
+- **Updated:** 2026-12-22 23:06 EST
 
 ## How to pick up after a crash
 
@@ -37,10 +37,10 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Photo Bench | yes | broken | no | no | ask Lane; `Photo-bench.html`; 10 problems, 1 needs Lane; Download and Save video never show on the GitHub page |
 | Analyzer | yes | minor problems | no | no | ask Lane; `Analyzer.html`; 12 problems, none need Lane; data_analyzer.py lives inside this file as text |
 | CP3 | yes | minor problems | no | no | ask Lane; `CP3.html`; 7 problems, 3 need Lane; no Save or Export works on the GitHub page |
-| Deal Time | no | no | no | no | ask Lane; `deal-time.html` |
-| Exact Ledger | no | no | no | no | ask Lane; `Exact-Ledger.html` |
-| File Organizer | no | no | no | no | ask Lane; `Local-File-Organizer.html` |
-| Print Prep | no | no | no | no | ask Lane; `Print-Prep.html` |
+| Deal Time | yes | minor problems | no | no | ask Lane; `deal-time.html`; 6 problems, 2 need Lane; all deals shown are built-in samples |
+| Exact Ledger | yes | minor problems | no | no | ask Lane; `Exact-Ledger.html`; 7 problems, none need Lane; Download buttons do not download on the GitHub page |
+| File Organizer | yes | minor problems | no | no | ask Lane; `Local-File-Organizer.html`; 5 problems, 2 need Lane |
+| Print Prep | yes | minor problems | no | no | ask Lane; `Print-Prep.html`; 6 problems, none need Lane |
 | 3D Anatomy | no | no | no | no | everything else; `3D-Anatomy/` |
 | Earth Scope | no | no | no | no | everything else; `Earth-Scope/` |
 | Soul System | no | no | no | no | everything else; `Soul-System/` |

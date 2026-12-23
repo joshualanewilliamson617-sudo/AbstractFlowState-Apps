@@ -1,11 +1,11 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-22 22:53 EST
+- **Written:** 2026-12-22 23:06 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
-- **Apps tested:** 18 of 96
-- **Clean:** 0. **Minor problems:** 16. **Broken:** 2.
+- **Apps tested:** 22 of 96
+- **Clean:** 0. **Minor problems:** 20. **Broken:** 2.
 
-Not tested yet: Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
+Not tested yet: 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
 
 ## Summary
 
@@ -29,6 +29,10 @@ Not tested yet: Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy,
 | Photo Bench | `Photo-bench.html` | broken | 10 | not fixed yet |
 | Analyzer | `Analyzer.html` | minor problems | 12 | not fixed yet |
 | CP3 | `CP3.html` | minor problems | 7 | not fixed yet |
+| Deal Time | `deal-time.html` | minor problems | 6 | not fixed yet |
+| Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | not fixed yet |
+| File Organizer | `Local-File-Organizer.html` | minor problems | 5 | not fixed yet |
+| Print Prep | `Print-Prep.html` | minor problems | 6 | not fixed yet |
 
 ## Every app
 
@@ -1004,4 +1008,217 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - `bImport` never named in script: it is a label for the file input `fileIn`, which is wired.
 - No visible text says "brain". No "coming soon" page, no console or alert calls, no dead links, no bare buttons.
 - Touch events 0: the app uses pointer events (49), which cover touch, pen and mouse. Viewport tag is present.
+
+## Deal Time
+
+- **Path:** `deal-time.html`
+- **Status:** minor problems
+- **Read:** all 1,588 lines, with the Read tool. Nothing stepped over. No line is over 3,000 characters. Lines 270 to 485 are the 31 built-in drawings (SVG shapes written by hand in the code); they were read, not skipped.
+- **Script check:** pass. `fleet_check.py deal-time.html`: 1 of 1 inline script blocks parse clean, 0 tag problems. The second script tag is the outside QR reader library.
+- **Controls checked:** about 170 (4 in the top bar, 6 tabs, 11 on the feed, 16 on a listing page, 10 on search, 10 on the dashboard, 8 on the shop form, 65 in the three post steps including the 31 drawings, 11 on the You tab, 23 in the pop-up sheets, 3 key shortcuts). All have working code behind them. Every `data-a` action in the page (46 of them) has a matching `case` in the click handler on lines 1491 to 1545, and every case is used.
+
+### What is real and what is sample (traced)
+
+- Sample shops: lines 511 to 530, 18 of them. Sample listings: lines 532 to 568, 35 of them. All are turned into live-looking listings at load time on lines 667 to 671, with times counted from the moment the page opened.
+- Sample counts: the `base:[views,taps,codes]` numbers on each sample are made up and are shown as if counted (line 695 and line 867).
+- A person's own shop and listings: `S.shop` and `S.mine`, saved by `save()` on line 613 into localStorage only.
+- No `fetch`, `XMLHttpRequest`, `WebSocket`, form address or server address anywhere. The checker confirms 0 of each.
+- Sharing between people: only the QR code (lines 1285 to 1300 build it, 1301 to 1320 read it), the same thing as pasted text, and the copy / paste shop data on the You tab (lines 1432 to 1453).
+
+### Problems
+
+1. **Nothing a shop posts reaches any other person** (lines 600 to 615, 1080 and 1428, sure, needs Lane): this is how the build is made, not a code fault. A shop's listing shows only in the feed of the phone that posted it. Views, taps, codes and reports are counted only on that phone. The page says so in small print in three places, but the big words say "Live in Spartanburg" and "live offers" while every live offer a new visitor sees is a sample. **Fix:** none in this file. Lane decides what the app is before any price goes on it: a demo (then it is honest as it stands), or a real shared service (then it needs an online server, which is new work).
+2. **"How many" on a deal is not a real limit** (lines 700, 1228 to 1232, sure, needs Lane): the "N of 40 left" number goes down by one every time "Copy promo code" is tapped, even by the same person on the same phone, and only on that phone. At 0 the code still copies. A deal with a limit but no code never counts down at all. **Fix:** the smallest one is to count a phone only the first time it copies a code (test `S.redeemed[l.id]` before `bump(l.id,'c')` on line 1231). Whether a deal at 0 left should stop giving the code changes how the app works, so that part is Lane's choice. A true limit across phones needs the server from problem 1.
+3. **The camera scanner can sit there forever with no message** (lines 1357 to 1360 and 1393 to 1409, sure when the reader library is missing): on a phone whose browser has no built-in QR reader (iPhone Safari, Firefox, Chrome on Windows), reading depends on the jsQR file from the internet. If that file did not load (no connection, blocked), the camera opens and says "Point the camera at the QR code" but nothing can ever be read, and nothing tells the person. The photo path does say "The QR reader didn't load" (line 1419); the live camera path does not. **Fix:** in `startScan`, before starting the camera, if `getDetector()` is empty and `typeof jsQR!=='function'`, show the same "didn't load, paste the message instead" line and hide the camera box.
+4. **Camera can stay on after closing the scanner** (lines 1393 to 1401, sure, rare): if the scanner is closed and opened again while the phone is still asking for camera permission, both requests finish, the second replaces the first in `scanStream`, and the first camera stream and its timer are never stopped. The camera light stays on until the page is closed. **Fix:** on line 1400 also stop and leave when `$('#scanv')!==v` (the video box this call started with is no longer the one on screen).
+5. **Duplicate or Edit can do nothing after pasting hand-made shop data** (lines 1182, 1450 and 1530, possible): `doImport` copies fields as they are, so a listing in pasted data that has no `code` or no `desc` ends up with those empty. "Duplicate" then puts an empty `code` into the draft, and Publish stops on `d.code.trim()` with an error, so the button seems dead. ("Edit" is safe for `code` but not for `desc`.) Data made by the app's own "Copy my shop data" always has both, so this only bites with data typed by hand or made by another version. **Fix:** on line 1182 use `(d.desc||'')` and `(d.code||'')`, the same way `venue` is already handled there.
+6. **A `#shop` address in Shopper view shows the business dashboard with no tab lit** (lines 746, 758 and 1581, sure, small): line 1581 turns `#saved` into My shop for a business, but nothing turns `#shop` into Saved for a shopper. It only happens from a typed or bookmarked address. **Fix:** add the mirror test on line 1581 and in the `hashchange` line 758.
+
+### Leftovers (no effect for the person using the app)
+
+- Line 7: `<meta name="claude:search">`, left from the Claude artifact it was built as. Harmless.
+- Lines 1467 and 1473: the theme code watches a `data-theme` mark on the page that only the Claude artifact host sets. On the plain GitHub page it is never set, and "Match phone" follows the phone's own setting. Harmless.
+- Lines 503 to 506: `action` and `plural` in `TYPES` are never read.
+- Line 591: the `phone` icon is never used.
+- Line 704: the `big` argument of `media()` is never used. Line 1375: the `live` argument of `scanResult()` is never used.
+- Lines 1237 and 1338: the ids `codebox` and `qrst` are never asked for.
+- Line 1573: the loop that sets every listing's area when the first shop is saved can only matter after pasting data that had listings but no shop.
+- Deals received from a friend stay in the saved data (`shared`) after they are removed from Saved; counts for deleted listings stay in `stats`. Small, and never shown.
+- No `console.log`, no commented-out code, no duplicate functions, no "TODO", "coming soon" or lorem ipsum. The word "brain" does not appear.
+
+### Checked and fine
+
+- Loads: both script tags and the style tag close. Outside files: Google Fonts and jsQR 1.4.0 on jsDelivr. The jsQR address was fetched on 2026-12-22 (answer 200, 256,885 bytes) and its SHA-384 is `b5Ya4Bq3…Nlx`, the same as the `integrity` value on line 1586, so the browser will accept it. No path points at this laptop.
+- No `window.claude` and no `window.storage`: nothing in the app depends on the Claude host. Everything works on the plain GitHub page.
+- The QR maker (lines 213 to 268) was read against the standard: the two tables for medium error correction, the format and version bits, finder, timing and alignment patterns, the zigzag fill, the eight masks and the padding bytes are all right. Its penalty score leaves out one of the four standard rules, which only affects which mask is picked; every mask gives a valid code.
+- Text typed by people (titles, shop names, pasted data, scanned QR text) always goes through `esc()` before it is put in the page; links go through `safeUrl()` (http or https only) and photos through `safeImg()` (picture data only). A scanned deal is rebuilt field by field with length limits (lines 1301 to 1320).
+- Saving: one key. `load()` (lines 603 to 609) has a try/catch and fills in every missing part, so missing or damaged data falls back to a fresh start. `save()` catches a full store, shows a message and a new listing is taken back out (line 1184). The other two `JSON.parse` calls (lines 1303 and 1446) are inside try/catch.
+- Ids: the checker cannot follow the `$('#id')` helper, so a separate pass was run: 24 ids are asked for and all 24 exist in the markup the code builds.
+- Phone and desktop: viewport tag present; all controls work by `click`, so touch and mouse both work; Enter and Space work on the cards (line 1546); nothing is fixed-width.
+- The 1-second timer (line 1488) only redraws when a countdown reaches zero, and never while a sheet is open, a box is being typed in, or the Post tab is open.
+- The home page links it as `deal-time.html` (repo `index.html` line 121), which exists with the same lower case.
+
+### Checker flags that turned out fine
+
+- "fixed widths of 480px or more in the CSS: 1 (min-width:560px)": it is the `@media (min-width:560px)` rule on line 199, not a fixed width.
+- "ids asked for: 0": the app uses `$('#id')`; checked by hand, see above.
+- "Buttons and controls in the page's own HTML: none": every control is built by the script; all were traced through the `data-a` click handler.
+- "touch events: 0, pointer events: 0": the app needs only taps, and `click` covers them.
+- "web hosts named inside scripts: www.w3.org, calendar.google.com, www.google.com": the SVG name space, the "Add to calendar" link and the Google Maps links. All are links a person taps, not calls.
+
+## Exact Ledger
+
+- **Path:** `Exact-Ledger.html`
+- **Status:** minor problems
+- **Read:** all 1,001 lines, with the Read tool. Nothing stepped over. No line is over 3,000 characters.
+- **Script check:** pass. `fleet_check.py Exact-Ledger.html`: 2 of 2 script blocks parse clean, 0 tag problems, 54 ids asked for and 0 missing.
+- **Controls checked:** 75 (29 keypad keys, the expression box, 2 order buttons, the Digits list, 2 tabs, 4 phone bar buttons, "Open history", "Clear history" with Clear / Keep, 4 buttons on each history item, 21 in Notes, 4 in the digit ledger, 3 key shortcuts). All 75 do something. 4 of them (the Download buttons) do not do what their label says on the GitHub page (problem 1).
+
+### On the plain GitHub page (no Claude host)
+
+- The app asks for three Claude host features on lines 968 to 971: `claude.use("downloads")`, `claude.use("db")` and `claude.use("user")`.
+- With no `window.claude`, line 968 goes straight to `loadLocal()`. Notes, folders and history are then kept in localStorage. This works, and the line under the notes says "Saved in this browser".
+- `downloads` stays empty, so every file save falls into the copy path on line 822.
+
+### Problems
+
+1. **The four Download buttons do not download** (lines 816, 821 to 824, 869, 916 and 917, sure): "Download digits", "Download .txt", "Download .md" and "Download folder" all call `save()`. On the GitHub page there is no `downloads` helper, so the text is copied to the clipboard and no file is made. The message that explains this ("Downloads aren't available here, so the text was copied instead") is replaced a moment later by the plain "Copied" from `copyText`, so the person presses Download, sees "Copied", and has no file. **Fix:** in `save()`, when `downloads` is empty, make a plain blob link with `download=filename` and click it. Keep the copy path only for when that fails.
+2. **An irrational answer made much bigger loses digits, and the page still says they are known** (lines 479 to 484, 645, 761 and 798, sure, rare): a root or π is kept to the Digits setting plus 12 spare digits. Multiplying it by more than 10^12 (or moving the point right more than 12 places) uses up the spare digits and more. Traced with numbers for `π×10^30` at 50 digits: the answer shows 32 digits and stops with no "…", the tag says "irrational · correct to 50 digits", and the finder gives 0 for position 40 where the true digit is 4. The 32 digits shown are right; the claim about 50 and the finder answer for places 33 to 50 are wrong. **Fix:** for an answer that is not exact, take the number of known digits from the stored fraction (the length of its bottom number, less the 12 spare digits) instead of from the Digits setting, and use that number in the tag, the note and the finder's limit on line 645.
+3. **A long calculation cannot be stopped** (lines 664 to 669, 451 and 601 to 602, possible): there is no time limit and no cancel. A heavy sum keeps the worker busy, the result box stays on "Working…", and every later calculation and digit search waits behind it until the page is reloaded. Two ways to reach it by reading: a power with three decimal places at a high Digits setting (for example `2^0.001` at 20,000 digits builds a number of about 20 million digits on line 451), and an exact fraction whose bottom number has thousands of digits (the repeat-length search on line 602 runs up to 3,000,000 rounds on it). Could not be timed here, because the code cannot be run on this laptop. **Fix:** in `call()`, start a timer with each request; if it runs out, `worker.terminate()`, make a new worker, and answer with "That took too long. Try fewer digits."
+4. **A folder can be made twice with the same name** (line 875, sure, small): the check lets a name through when it is the same as the folder that is open, and that is meant for Rename. With "+ Folder" it means typing the open folder's name (for example "General" while General is open) adds a second folder with that name. Both buttons show the same notes. **Fix:** on line 875 refuse an existing name whenever `kind==="new"`.
+5. **The last half second of typing in a note can be lost** (lines 945 to 947, sure, small): notes are written 0.7 seconds after the last key. Nothing writes them when the page is closed, so closing the tab right after typing drops the last words. **Fix:** on `pagehide`, call `persistLocal()` when saving is local.
+6. **"Saved in this browser" is shown even when the save failed** (lines 942, 945 and 946, possible): `lsSet` swallows a full-storage error and `persistLocal` always reports success. History items keep the whole exact fraction; an irrational answer at 20,000 digits is about 40,000 characters, and 150 of those pass the browser's limit of about 5 million. From then on notes and history stop saving, with no warning. It needs heavy use at the highest Digits settings. **Fix:** have `lsSet` return true or false and make `persistLocal` fail when it is false, so the "Couldn't save" line that is already there on line 945 shows.
+7. **A power with a root or π in it gives an error message hundreds of digits long** (line 470, sure, small): `2^π` or `2^√2` is refused, which is by design, but the message ends with the whole fraction ("This one reduces to …/…"), about 260 digits each at the start setting and 20,000 each at the top one. The first sentence is clear; the rest is a wall of digits. **Fix:** shorten the two numbers in the message when they are over about 20 digits.
+
+### Leftovers (no effect for the person using the app)
+
+- Lines 685 to 694: `decText()` is never called.
+- Lines 828 and 829: the first line empties `n` and `d` when they are long, the second puts them straight back. The two lines together do nothing.
+- Line 441: `rationalRoot` has two arguments, `steps` and `label`, that are never used.
+- Line 627: `short` and `R` are handed out of the engine and never used outside it. Line 630: `module.exports` is for test runs outside a browser.
+- Line 661: `store.uid` and `store.db` are set and never read.
+- Line 3: `<meta name="claude:viewport-fit-sides">` and lines 20 to 23 (`data-theme="dark"`) are for the Claude host. On the GitHub page dark and light follow the device.
+- No `console.log`, no commented-out blocks, no duplicate functions, no "TODO" or "coming soon". The word "brain" does not appear.
+
+### Checked and fine
+
+- Loads: line 1 is the Claude artifact wrapper, so the title, the font link and the main style sit inside `<body>`. Browsers accept this; the tab title and the styles work. Both script tags and both style tags close. The only outside file is Google Fonts. No path points at this laptop.
+- The worker is built from the page's own first script (line 665). If a browser refuses it, `call()` runs the same code on the page (lines 670 to 675).
+- Math read line by line: fractions are always reduced (line 295); the two order tables on lines 373 and 374 give the orders the page describes (traced `2^3+1` = 16 and `1+2^3` = 27 in "Your order"); whole-number roots are Newton steps that stop at the floor; π is Machin's formula with 17 spare digits; the digit finder is 10^(k−1) mod the bottom number, then one more digit; the repeat length is the order of 10 after 2s and 5s are taken out. Whole-number powers over 2,000,000 digits are refused with a message (line 463).
+- Saving: all five keys are read back at start (lines 965 and 992 to 995). `lsGet` has a try/catch, a missing key gives the start values, and the Digits and view values are checked against the allowed lists.
+- Text typed by the person (expressions, note titles, folder names) is put in the page with `textContent`, or through `esc()` in the two confirm lines.
+- Phone and desktop: viewport tag present; every control is a real button with a `click`; the keypad is 5 columns that shrink with the screen; nothing is fixed-width.
+- The home page links it as `Exact-Ledger.html` (repo `index.html` line 122), same upper and lower case.
+
+### Checker flags that turned out fine
+
+- "fixed widths of 480px or more: min-width:861px in '.last-strip'": it is the `@media (min-width:861px)` rule on line 165, not a fixed width.
+- "key names tested in code: … declined": `declined` is an error code from the Claude download helper (line 823), not a key.
+- "showSaveFilePicker/download links: 0": true, and that is problem 1.
+- "JSON.parse on line 941": inside a try/catch that gives back nothing on bad data.
+
+## File Organizer
+
+- **Path:** `Local-File-Organizer.html`
+- **Status:** minor problems
+- **Read:** all 1,193 lines, with the Read tool. Nothing stepped over. No line is over 3,000 characters.
+- **Script check:** pass. `fleet_check.py Local-File-Organizer.html`: 1 of 1 script blocks parse clean, 0 tag problems.
+- **Controls checked:** 45 kinds (Pick a folder, Rescan, Change folder, Stop, 4 tabs, 4 sort buttons, 3 switches, sub-folder tick boxes, filter box, per-folder tick box / Hide / Show all, per-file tick box, "Include subfolders" button, "List moves in the log", "Move N files", log Clear, Find duplicates, Move extra copies, per-set tick box and keep button, Undo this run, Show moves, 6 controls per category, Add category, Save to this folder, Export, Import, Reset to defaults, the pop-up's Cancel and OK, and the Enter / Space key on Import). All 45 have working code. All 32 `data-act` names in the page are handled, in the click handler (lines 1097 to 1138), the change handler (lines 1143 to 1173) or the input handler (lines 1174 to 1181).
+
+### On the plain GitHub page
+
+- No `window.claude`, no `window.storage`, no outside file. Nothing in it depends on the Claude host.
+- The folder chooser needs a secure page that is not inside a frame. The GitHub page is both, so it works there in Chrome or Edge on a computer.
+- "Export" uses a plain blob link with `download` (lines 1132 to 1135), so it works there too.
+
+### The file-moving code, traced (this app changes real files)
+
+- Never overwrites: the plan gives a numbered name to anything that clashes (lines 536 to 540, compared without upper / lower case). At move time the name is checked again twice (`freeNameIn` on line 600, `entryExists` on line 350).
+- Copy path (lines 362 to 373): the original is removed only after the copy exists and has the same size. If the original cannot be removed, the copy is taken away again and the original stays.
+- Direct move path (lines 351 to 360): if it throws, the code looks at what is really on disk before deciding whether the move happened, and falls back to copy only when the original is still there and the destination is still free.
+- Empty-folder clean-up (line 627) and undo's folder clean-up (line 664) use a remove that fails on a folder with anything in it, so they cannot delete files.
+- Undo reads paths from `.file-organizer.json`; any path with `.` or `..` or a backslash is refused (line 338), and every path is walked from the picked folder, so undo cannot reach outside it.
+- A file named like a destination folder is caught and the group is marked "blocked" (lines 519 to 520).
+- Duplicates are confirmed by contents, not by name or size alone (lines 732 to 742), and are moved, never deleted.
+- All four confirm pop-ups (Move, Undo, Move duplicates, Reset categories) return "no" on Cancel or Escape.
+
+### Problems
+
+1. **A web address ending in `#selftest` skips every confirm box** (lines 817 and 1186 to 1189, sure, needs Lane): this is a test hook left in the file. With `#selftest` on the end of the address, "Move N files", "Undo this run", "Move extra copies" and "Reset to defaults" all act at once with no "are you sure". It also puts the app's insides on `window.__fo`. Nobody reaches it by accident, but a link with that ending would open the page in that state. **Fix:** Lane's choice: keep the hook for testing, or take out line 1187 (`S.autoConfirm = true`) so the test hook stays but the confirm boxes always show.
+2. **After "Stop", the page says things that are not true** (lines 925, 959 and 1104 to 1106, sure, small): stopping a read empties the file list and the plan. The list then says "No files to sort here at the top level" and the bottom bar says "Working out the plan…" and stays that way. The log does say "Stopped reading the folder. Press Rescan to try again." **Fix:** after a stop, show that same sentence in the list and the bar (one flag set on line 1105 and tested at the top of `binsHTML` and `barHTML`).
+3. **The first click after editing a category can be lost** (line 1160, possible): leaving a category's name box or extensions box after changing it redraws the whole page. If the box is left by clicking a button ("Save to this folder", "Add category", Up, Down, Remove, a tab), the button under the mouse is replaced between the press and the release, and the click may do nothing, so the button has to be clicked twice. Could not be proven here because no browser may be run on this laptop. **Fix:** in that `change` case, put off the redraw until after the click (a short timer, about a quarter of a second, is enough).
+4. **A crash in the middle of a run can leave a few moves out of the undo record** (line 609, possible, small): during a run the record is written at most once every 3 seconds, and again at the end. Closing the tab is covered (line 1182 asks first). A browser crash or power cut is not: the moves from the last few seconds are done but not written down, so Undo would not put those files back. No file is lost; they are in their new folders. **Fix:** write the record before each batch of moves rather than after (for example every 25 files as well as every 3 seconds).
+5. **Picking a code project as the main folder gets no warning** (line 444, possible, needs Lane): sub-folders that look like code projects are left out "so they keep working", but the test is skipped for the picked folder itself (`if (path)`). If the picked folder is the project, its top-level files are planned into Code, Documents and so on like any others. Dry run is on at start and the move asks first, so nothing happens without two decisions by the person. **Fix:** Lane's choice: leave it, or log one warning line when the picked folder holds a project marker.
+
+### Leftovers (no effect for the person using the app)
+
+- Line 278: `forceCopy` can only be switched on through the test hook.
+- Line 1078: the id `panel` is never asked for.
+- No `console.log`, no commented-out blocks, no duplicate functions, no "TODO" or "coming soon". The word "brain" does not appear.
+
+### Checked and fine
+
+- Loads: one script and one style, both closed. No outside file at all. No path points at this laptop.
+- Script errors: every function called exists. The 8 ids the code asks for (`app`, `bar`, `bins`, `dlg`, `hdr-folder`, `log`, `logcount`, `progress`) all exist, 4 in the page and 4 in markup the code builds before asking.
+- Saving: no localStorage. The three `JSON.parse` calls are safe: line 284 copies the page's own start list; line 390 (the undo record) and line 1164 (an imported file) are inside try/catch, and what comes out is checked field by field (`cleanCategories` on lines 377 to 385, the run filter on lines 392 to 396).
+- Text from file names, folder names and the record goes through `esc()` everywhere it is put in the page.
+- Busy states: Move, Undo, Find duplicates, Move duplicates, Rescan and Change folder are all greyed out or refused while another job runs (`S.busy` tests on lines 570, 635, 716, 753, 795 and the `disabled` marks). The sort buttons, switches and tick boxes stay live during a move; a move works from the list it started with, so changing them does not change a run in progress.
+- A newer read or plan cancels an older one cleanly (`scanToken`, `planToken`).
+- Phone and desktop: viewport tag present; all controls work by `click` and `change`; the layout drops to one column at 980 px and hides the size and date columns at 640 px; nothing is fixed-width.
+- The home page links it as `Local-File-Organizer.html` (repo `index.html` line 123), same upper and lower case.
+
+### Checker flags that turned out fine
+
+- "Leftovers: line 571 `const todo = []`" and the six lines after it: `todo` is the name of the list of files to move, not a to-do note.
+- "ids asked for: 0": the app uses `$('#id')` on top of `querySelector`; checked by hand, see above.
+- "Buttons and controls in the page's own HTML: none": every control is built by the script and handled by `data-act`.
+- "touch events: 0": the app needs only clicks.
+- "key names tested: ' ', Enter": the Import button's keyboard support (line 1141).
+
+## Print Prep
+
+- **Path:** `Print-Prep.html`
+- **Status:** minor problems
+- **Read:** all 433 lines, with the Read tool. Nothing stepped over. No line is over 3,000 characters.
+- **Script check:** pass. `fleet_check.py Print-Prep.html`: 1 of 1 inline script blocks parse clean, 0 tag problems. The other script tag is the outside JSZip library.
+- **Controls checked:** 20 (3 product buttons, 3 background buttons, the "Remove black background" tick box, the Strength slider, the Edge margin slider, "Choose images", "Choose a folder", the drop box, 4 filter chips, "Clear all", "Save as ZIP", and "Save PNG" and "Remove" on each card). All 20 have working code. No key shortcuts.
+
+### On the plain GitHub page
+
+- The app asks for one Claude host feature, `window.claude.use('downloads')` (line 212), and only if it is there.
+- Without it, `saveFile` uses a plain blob link with `download` (lines 219 to 222). So "Save PNG" and "Save as ZIP" both work on the GitHub page. Nothing else depends on the host.
+- It is not linked from the home page (`index.html` has no `Print-Prep` line). It is reached only by its own address.
+
+### Problems
+
+1. **Two designs with the same cleaned-up name: one is lost from the ZIP** (lines 367 to 370 and 381, sure): the saved name is the file name with every run of characters other than A to Z, a to z, 0 to 9, `_` and `-` turned into `_`. Two files that end up with the same name (the same file name in two sub-folders of a picked folder, or names written only in other alphabets, which all become `_`) go into the ZIP under one name, and the second replaces the first. The button says "Save 12 as ZIP", the ZIP is named "…_12-designs.zip", and it holds fewer. **Fix:** in `exportZip`, keep a list of names already used and add `_2`, `_3` to a repeat.
+2. **A picture the browser cannot open is shown as "1 × 1 px, Too small to print"** (line 326, then 231 to 244, sure, small): when reading fails (for example a TIFF, a PSD, or HEIC in Chrome), the code sets the size to 1 by 1. The card then shows "1 × 1 px, prints at 0 DPI" and the red "Too small to print: digital only", and it is counted under "Digital only". The name does get " (could not read)" added. "Save as ZIP" counts it in "Save N as ZIP" but leaves it out of the ZIP (line 374). **Fix:** give unreadable items their own status text ("Could not read this file") in `statusOf` and `detail`, and leave them out of the count on line 298.
+3. **The ZIP button can stay greyed out after a single "Save PNG"** (lines 299 and 414 to 416, sure, small): while one PNG is being made, `busy` is true. If the page redraws in that time (a slider is moved, a filter is tapped, pictures finish loading), the ZIP button is drawn greyed out, and nothing redraws it when the PNG is done. It stays grey until the next setting is touched. **Fix:** call `render()` after `busy = false` on line 416.
+4. **Settings can be changed while a ZIP is being made** (lines 344, 349 and 376 to 388, sure, small): each picture reads the Product, Background, margin and Strength at the moment it is made. Changing Product halfway gives a ZIP with two sizes in it, and the ZIP's own name uses whichever product is chosen at the end. **Fix:** copy the settings once at the top of `exportZip` and pass them to `renderFull` and `outName`, or grey out the settings panel while `busy`.
+5. **A drop outside the dashed box replaces the app with the picture** (lines 424 to 427, sure, small): only the drop box stops the browser's own handling. A picture dropped anywhere else on the page is opened by the browser in the same tab, and the batch is gone. **Fix:** add `dragover` and `drop` listeners on `window` that only call `preventDefault()`.
+6. **Shirt and poster saves may fail on a phone** (lines 346 and 363, possible): the shirt canvas is 17.3 million pixels and the poster is 38.9 million. Some phone browsers cap a canvas below that; the picture then comes back empty. For one PNG the person sees "Could not prepare that image" (line 415). In a ZIP, the empty result is handed to JSZip (line 381) and what happens next could not be told by reading. Could not be tested here. **Fix:** after `toBlob` on line 363, if the result is empty, throw "This device can't make a canvas this large", so both paths show a clear message.
+
+### Leftovers (no effect for the person using the app)
+
+- Lines 21 and 27 to 31: `data-theme` colours are for the Claude host; nothing in the page sets `data-theme`. Dark and light follow the device.
+- Lines 318 to 328: if "Clear all" or "Remove" is pressed while pictures are still being read, the small previews made afterwards are never released from memory. They are freed on reload.
+- No `console.log`, no commented-out blocks, no duplicate functions, no "TODO" or "coming soon". The word "brain" does not appear.
+
+### Checked and fine
+
+- Loads: both script tags and the style tag close. Outside files: Google Fonts and JSZip 3.10.1 on cdnjs. The JSZip address was fetched on 2026-12-22 (answer 200, 97,630 bytes, and the file starts with "JSZip v3.10.1"). It has no lock hash, which is allowed. No path points at this laptop.
+- If JSZip is missing, `exportZip` says so and stops (line 375). Nothing else uses it.
+- Script errors: every function called exists. The checker cannot follow `$('#id')`; by hand, the 22 ids the code asks for are all in the page.
+- The size and status math: scale = the smaller of (canvas width less margins ÷ picture width) and the same for height (line 229). 300 ÷ scale is the DPI on a 300 DPI canvas (line 242). The three canvases match their inch sizes at 300 DPI (3600 ÷ 12 and 5400 ÷ 18 are both 300).
+- "Remove black background" (lines 333 to 342): brightness at or under the Strength value becomes fully clear; above it the colour is brightened back and the see-through amount scales with brightness. Colours are capped at 255.
+- Full-size canvases are emptied after use (lines 357 and 364) so memory is given back.
+- File names are escaped before they are put in the page (line 287).
+- Saving: the app keeps nothing, so there is nothing to read back.
+- Phone and desktop: viewport tag present; one column under 860 px; cards wrap from 200 px; nothing is fixed-width; all controls work by `click`, `change` and `input`.
+
+### Checker flags that turned out fine
+
+- "key names tested in code: declined": it is an error code from the Claude download helper (line 216), not a key.
+- "ids asked for: 0": the app uses `$('#id')`; checked by hand, see above.
+- "touch events: 0": the app needs only taps; drag and drop is a computer action and the two Choose buttons do the same job.
 

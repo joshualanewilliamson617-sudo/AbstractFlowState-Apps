@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-22 22:53 EST
+- **Written:** 2026-12-22 23:06 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -578,4 +578,133 @@
 - **Needs from the internet:** three.js r128 from cdnjs.cloudflare.com, loaded only when Extrude 3D, the Modeler or Scan is opened. With no connection those show "Could not load the 3D engine. Check your connection." Paint works with no connection. Nothing else is fetched.
 - **Notes file:** none.
 - **Tour:** no. It shows short hints and pop-up messages only. ("Walkthrough" is the video maker, not a tour.)
+
+## Deal Time
+
+- **Path:** `deal-time.html`
+- **What it is:** a phone-style app that shows local deals, specials, merch and events for Spartanburg, South Carolina, with a "Business" side where a shop can post listings and watch its numbers; in this build every shop and event you see first is a made-up sample, and everything a person adds stays on that one phone.
+- **Is the data real, sample, or shared? (read from the code)**
+  - **Sample data built into the file:** 18 shops and organizers (lines 511 to 530) and 35 listings (lines 532 to 568: 9 deals, 8 specials, 8 merch, 10 events). The code comment on line 510 says "made up for the demo". Phone numbers are 864-555-01xx (not real numbers). Every sample card carries a grey "Sample" badge, and the feed and the welcome sheet say the samples are made up.
+  - **Sample times are faked to look live:** each sample is stamped "posted N minutes ago, ends N minutes from now" from the moment the page opens (line 531), and sample events land on today, tomorrow or the next named weekday (lines 659 to 666). So the feed always looks busy, on any day.
+  - **Sample view, tap and code counts are made up too:** each sample has three built-in numbers (`base`, for example 184 views, 41 taps, 19 codes). The phone's own taps are added on top (line 695).
+  - **Promo codes:** plain text typed by whoever posts the listing (the samples have codes such as EARLYCUP). The app copies the code to the clipboard and shows it big. Nothing checks, issues or redeems a code. No shop system is connected.
+  - **A real person's shop and listings:** stored only in this browser's localStorage, under one key. No server, no account, no upload. Another person opening the app does not see them.
+  - **The dashboard:** real numbers, but only from this one phone: how many times this phone opened, tapped and copied a code on the shop's own listings. The page says so: "Views and taps count on this phone in this version. Shared counts across phones need an online server." (line 1080).
+  - **The only sharing between people:** (1) a QR code that holds the whole deal inside the code itself, shown on one phone and scanned by another; (2) the same deal as a text message to copy and paste; (3) "Copy my shop data" / "Paste shop data", a block of text that moves a shop and its listings to another phone by hand. All three go phone to phone with no server.
+  - **Reports:** "Send report" saves the report on this phone only. It is sent to nobody. The page says "Reports are kept on this phone in this version."
+- **What it does:**
+  - **Welcome sheet (first open):** two buttons, "Browse deals" (shopper view) and "I run a business" (business view, goes straight to Post).
+  - **Top bar:** the Deal Time mark (tap goes to the Feed), a back arrow when a listing or shop page is open, and a Shopper / Business switch.
+  - **Bottom tabs, shopper:** Feed, Search, Post, Saved, You. **Business:** Feed, Search, Post, My shop, You.
+  - **Feed:** three counters (live offers, on right now, events this week); "Scan a friend's QR code"; type chips (All, Events, Deals, Specials, Merch); a category list; a sort list (Newest, Ending soon, Nearby); a sideways strip "Coming up around town" with the next 8 events and "See all"; then the cards. Featured listings sort to the top. Cards under 48 hours from ending show a live countdown.
+  - **Listing page:** picture, badges (type, On now, Featured, Sample), shop name (opens the shop page), details table, and a main button that depends on the type: Deal = "Copy promo code" (or "Show this deal" when there is no code); Special = "Get directions" (opens Google Maps); Merch = "Shop now" (the shop's buy link) or "Get it at the shop" (the shop page); Event = "Get tickets" (if a link was given), "Directions" and "Add to calendar" (opens Google Calendar with the event filled in). Also: a phone link, "Show QR code to a friend", Save, Share, Report, the counts line, and up to two more live listings from the same shop.
+  - **Promo code sheet:** shows the code large, copies it, counts one "code copied", and adds the deal to "Promo codes used".
+  - **Share:** draws a 1080 by 1920 picture of the offer to press and hold and save, and "Copy the offer as text".
+  - **QR sheet:** draws the QR code in the page (its own QR maker, lines 213 to 268, works with no connection); tap the code or the button to copy the deal as a text message.
+  - **Scanner:** live camera, or "Take a photo of the QR code", or "Paste it here". A scanned deal opens and lands in Saved, marked as shared by a friend, with a line telling the person to check it with the shop.
+  - **Shop page:** name, area, category, about text, address, phone, website, live listings and ended listings.
+  - **Search:** a box that reads plain words: prices ("under $10"), "free", today / tonight / now / weekend / a weekday, "ending soon", morning, a neighborhood or nearby town, the type, and food or shop words. Seven example searches to tap. It shows what it understood as tags. All matching is done in the page; nothing is sent out.
+  - **Saved:** saved listings, "Saved from dollar-off codes" (a sum of the "$N off" deals whose code was copied) and "Promo codes used".
+  - **My shop (business):** first a shop form (name, category, neighborhood, phone, address, website, about). Then the dashboard: Live / Views / Taps / Codes totals, a "Market read" line with "Show another read" (sentences built from what is in the feed on this phone), "See my shop page", "Edit shop details", and each listing with its counts and Edit, Duplicate, End now (or Delete), and a "Feature at the top of the feed" switch.
+  - **Post (three steps):** pick the type (Deal, Special, Merch, Event); add a photo (shrunk to 900 px and stored in the page's saved data) or pick one of 31 built-in drawings; then a form with a live preview card, quick end times (Tonight 9 PM, 24 hours, 3 days, 1 week, 2 weeks), Publish, Save as draft, Back, Cancel.
+  - **You:** Shopper / Business; scan a QR code; your neighborhood (used by Nearby and "near me"); Light / Dark / Match phone; show or hide the samples; Copy my shop data; Paste shop data; Reset Deal Time on this phone.
+- **Price, payment, login, outside AI or API:** no payment code, no price to use the app, no login, no accounts, no AI, no `fetch` or any other call that sends data out. The You tab says "Payments, messaging and accounts are not part of this version." The dashboard shows the words "Free plan" (line 1071), but there is no other plan in the code. "Feature at the top of the feed" is a free switch. The "Verified" tick appears only on sample shops; a real shop can never get it in this build. Prices such as "$9" are text typed into listings, not charges.
+- **On a phone:** built for it. One column up to 520 px, bottom tab bar, safe-area padding, 44 px or larger buttons, everything by tap. The camera is used only by the scanner, after the phone asks permission.
+- **On a desktop:** the same column, centered, with a thin outline from 560 px wide. Mouse clicks work everywhere. Keys: Enter or Space opens a focused card, Escape closes a sheet, Enter runs the search.
+- **What it saves:** one localStorage key, `dealtime.spartanburg.v1`, holding: the shop, the shop's listings (with photos), this phone's view / tap / code counts, saved listings, codes used, reports, deals received from friends, settings (neighborhood, theme, mode, hide samples, feed filters) and whether the welcome was seen. "Reset" deletes the key. No files, no IndexedDB.
+- **Needs from the internet:**
+  - Google Fonts (Figtree and Fraunces). Without it the device's own fonts are used.
+  - jsQR 1.4.0 from cdn.jsdelivr.net (line 1586), with a lock hash that was checked on 2026-12-22 and matches. It is used to read QR codes on phones whose browser has no built-in reader. Without it, scanning by camera or photo fails on those phones; pasting the text still works. Making QR codes needs no connection.
+  - Links that open other sites when tapped: Google Maps (directions), Google Calendar (add an event), a shop's own website, buy link or ticket link, and `tel:` phone links.
+  - With no connection the feed, search, posting, saving and QR making all still work.
+- **Notes file:** none.
+- **Tour:** no. There is a one-time welcome sheet with two choices, which is not a tour.
+
+## Exact Ledger
+
+- **Path:** `Exact-Ledger.html`
+- **What it is:** a calculator that keeps every answer as an exact fraction, so it can show as many digits as you ask for and find the digit at any position, with a saved history and a notes area.
+- **What it does:**
+  - **Expression box and keypad:** 29 keys. Digits, the point, brackets, + − × ÷, `^` (power), `√` (root), `π`, `Ans` (the last answer), delete, AC and `=`. Typing on a keyboard works too; `*` and `x` between numbers turn into ×. Enter calculates.
+  - **Lane's own keys:** `/` divides the opposite way (10 / 2 means 2 ÷ 10 = 0.2). `%` splits a number into two even halves (10% = 5 | 5, and 5 is carried on). `[0.+]` at the front moves the decimal point right, one place per zero ([00.+]5 = 500). `×0` at the end moves it left (5×00 = 0.05). `·` is the same as ×.
+  - **Order switch:** "Your order" works out + and − first, then powers, then × ÷ /. "Standard" is the school order (powers, then × ÷, then + −). `[0.+]` and `×0` only work in "Your order".
+  - **Digits list:** 50, 100, 250 (the start value), 1,000, 5,000, 20,000 or 100,000 digits after the point. Answers that never repeat (roots, π) stop at 20,000.
+  - **Result area:** the full decimal, a label "Exact" or "Approximate", and small tags: the exact fraction, "repeats every N digits", "ends after N decimal places", how many digits come before the point. A line shows the two halves when `%` was used.
+  - **Procedure:** a numbered list of every step the calculator took, in the order it took them, with the order of operations shown above it.
+  - **History:** every press of `=` is kept as H1, H2 and so on (the newest 150). Each has "Use answer" (puts the number or its H name in the expression), "Edit expression", "Add to note" and "Copy". "Clear history" asks first. Typing `H3` in an expression uses that saved answer.
+  - **Notes:** folders ("General" is always there; add, rename, delete), notes with a title and a text box that save as you type, "Insert answer", move a note to another folder, "Download .txt", "Download .md", "Download folder", "Delete note" (asks first).
+  - **Digit ledger:** the digits after the point laid out 50 to a line in groups of ten, with the position number at the start of each line. "Copy digits" and "Download digits".
+  - **Digit finder:** type a position as a whole number, a power such as `10^1000`, or `2.5e6`, and it gives the one digit at that place. For exact answers it does this without writing out the digits before it.
+  - **Where the math runs:** in a background worker made from the page's own code, so the page stays usable during a long sum. All numbers are whole-number fractions with no rounding.
+- **Price, payment, login, outside AI or API:** none on the GitHub page. No price, no payment code, no login, no AI, and nothing is sent anywhere. The file was built as a Claude artifact, and inside claude.ai it would use the host's account and database to keep notes and history "in your account" (lines 967 to 989). On the plain GitHub page that code does not run and everything is kept in the browser.
+- **On a phone:** under 860 px wide the page becomes four screens with a bar at the bottom: Calc, History (with a count badge), Notes, Digits. The expression box does not open the phone keyboard (it is set to use the on-screen keypad), so names such as H3 are put in with "Use answer". Everything works by tap. A strip under the keypad says "Saved as H5" with "Open history".
+- **On a desktop:** two columns (calculator and procedure on the left, History / Notes tabs on the right) and the digit ledger across the bottom. Keyboard typing, Enter to calculate, Enter in the position box to find a digit, Enter and Escape in the folder name box. Follows the computer's dark or light setting.
+- **What it saves:** localStorage, five keys:
+  - `exactLedger.data`: the folders, all notes, the history (each item with its exact fraction) and the history counter.
+  - `exactLedger.mode`: "Your order" or "Standard".
+  - `exactLedger.prec`: the Digits choice.
+  - `exactLedger.tab`: History or Notes.
+  - `exactLedger.view`: which phone screen was open.
+  - Files: on the GitHub page none. The four Download buttons copy the text to the clipboard instead (see the report).
+- **Needs from the internet:** Google Fonts (Chakra Petch, IBM Plex Mono, IBM Plex Sans). With no connection everything still works in the device's own fonts. No library and no data from outside.
+- **Notes file:** none. (`lag-list.md` line 57 only says it has no constant animation and should never lag.)
+- **Tour:** no. A five-line legend under the keypad explains the special keys.
+
+## File Organizer
+
+- **Path:** `Local-File-Organizer.html`
+- **What it is:** a page that sorts the real files in a folder on your computer into tidy sub-folders, shows the whole plan before anything moves, never overwrites a file, and can undo each run.
+- **What it does:**
+  - **Start screen:** "Pick a folder" opens the browser's own folder chooser and asks for permission to change files in it. Three promises are shown: nothing gets overwritten, every run can be undone, dates stay put. If the browser has no folder chooser the button is greyed out and a notice says to use Chrome or Edge on a computer. If the page is inside a preview frame a notice says to open the file directly.
+  - **Top bar (after a folder is open):** the folder name, file count and total size, "Rescan" and "Change folder". A progress strip appears while reading (with "Stop") and while moving.
+  - **Organize tab:**
+    - "Sort into folders by": Type (the category list), Extension ("JPG files"), Month modified ("2026-11"), First letter ("A", "0-9", "#").
+    - Switches: "Include subfolders" (off at start), "Remove folders left empty" (only with subfolders), "Dry run" (on at start).
+    - "Subfolders to include": a tick box per sub-folder. Folders that look like code projects (they hold `.git`, `package.json` and the like) start unticked, and so does a folder named Duplicates.
+    - "Where files will go": one box per destination folder, tagged "new folder", "existing folder" or "blocked", with every file listed (the first 60, then "Show all"), a tick box per file and per folder, Hide / Show, and a filter box.
+    - A file whose name is already taken in the destination is shown as "becomes photo (1).jpg". A file already inside its destination folder is shown as "already here" and is not touched.
+    - Bottom bar: with Dry run on, "List moves in the log" (writes every planned move into the log, changes nothing). With Dry run off, "Move N files", which asks first in a pop-up and then moves them.
+  - **How a file is moved:** with the browser's direct move where it has one (dates stay the same). Otherwise it copies the file, checks the copy is the same size, and only then removes the original (dates reset; the page says so). Before every move it checks again that the name is free.
+  - **Left alone always:** hidden files (names starting with a dot), `desktop.ini`, `Thumbs.db`, temporary files, unfinished downloads, and the folders `node_modules`, `$RECYCLE.BIN`, `System Volume Information`, `__pycache__`.
+  - **Duplicates tab:** "Find duplicates" compares files of the same size by their contents (a SHA-256 fingerprint, then byte by byte for larger files). Each set shows which copy to keep (a radio button, pre-picked) and a tick box to skip the set. "Move N extra copies to Duplicates" moves the others into a `Duplicates` folder. Nothing is deleted.
+  - **Categories tab:** the 11 start categories (Images, RAW photos, Design, 3D & CAD, Documents, Videos, Audio, Fonts, Code, Archives, Installers; everything else goes to "Other"). For each: color, name, list of extensions, Up, Down, Remove. Below: "Add category", "Save to this folder", "Export" (downloads `file-organizer-categories.json`), "Import" (reads such a file), "Reset to defaults" (asks first). Warnings show when two categories share a folder or an extension.
+  - **History tab:** each run with its time, how many files moved, "Show moves", and "Undo this run" on the newest run that is not undone. Undo puts each file back, adds a number if the old name is now taken, skips files that are gone, and removes folders the run made if they are empty.
+  - **Activity log (side panel):** every move, rename and problem, newest first, with "Clear".
+- **Price, payment, login, outside AI or API:** none. No price, no payment code, no login, no AI. The page makes no network call of any kind (the checker counts 0 `fetch`, 0 outside files). The page itself says "It all happens on your computer. Nothing is uploaded", and the code agrees.
+- **On a phone:** the page opens and fits the screen, but the code tests for the folder chooser (`showDirectoryPicker`) and, where it is missing, greys the button out and shows "This browser can't open folders." Which phone browsers have it is unclear from the code; the page's own text says phone browsers do not.
+- **On a desktop:** this is what it is made for: Chrome or Edge on a computer. Mouse for everything. Keys: Tab and Enter work on the buttons, Enter or Space opens Import, Escape closes a pop-up. The log sits beside the list from 980 px wide and under it below that.
+- **What it saves:**
+  - No localStorage and no IndexedDB.
+  - One file inside the folder you picked: `.file-organizer.json`. It holds the last 25 runs (every move, from where to where, folders made and removed) and the category list. It is read again when the same folder is opened, which is how Undo works after the page was closed.
+  - "Export" downloads `file-organizer-categories.json` (a plain download link, works on the GitHub page).
+  - Settings such as the sort mode and the Dry run switch are not kept between visits.
+- **Needs from the internet:** nothing. No fonts, no libraries, no data. Once the page is loaded it works with no connection.
+- **Notes file:** none. (`lag-list.md` line 57 only says it has no constant animation. `docs/STATUS.md` line 39 says "Desktop only by design".)
+- **Tour:** no.
+
+## Print Prep
+
+- **Path:** `Print-Prep.html`
+- **What it is:** a page that takes a batch of design pictures, places each one centered on a print canvas of the right size (T-shirt, poster or phone wallpaper), tells you whether each is sharp enough to print, and saves the results as PNG files or one ZIP.
+- **What it does:**
+  - **Product (3 buttons):** T-shirt = 3600 × 4800 px (12 × 16 in at 300 DPI), Poster = 5400 × 7200 px (18 × 24 in at 300 DPI), Wallpaper = 1440 × 3200 px (phone screen). Picking a product also sets the background that suits it (transparent for the shirt, black for the other two).
+  - **Size drawing:** a small drawing of the canvas with its pixel sizes, its size in inches, and a dashed "safe area" that follows the Edge margin.
+  - **Background (3 buttons):** Transparent, Black, White.
+  - **"Remove black background" (tick box):** makes the black behind a design see-through and keeps glows soft. Turning it on switches the background to Transparent and shows a **Strength** slider (0 to 80, starts at 14). The preview only approximates this; the saved file does the real work pixel by pixel.
+  - **Edge margin (slider):** 0 to 15 percent of empty space around the design (starts at 4).
+  - **Adding designs:** drag pictures onto the dashed box, "Choose images" (many at once), or "Choose a folder" (every picture in it).
+  - **The cards:** one per design, with a preview on the chosen background, the file name, its size in pixels, the DPI it would print at (for shirt and poster), and a status: green "Print-ready" (the picture is at least as big as the canvas area), amber "Upscale 1.5× first" (it would be stretched up to 2 times), or red "Too small to print: digital only" (more than 2 times). Each card has "Save PNG" and "Remove".
+  - **Filter chips:** All, Print-ready, Needs upscale, Digital only, each with a count.
+  - **"Clear all"** empties the list. **"Save N as ZIP"** makes every shown design at full size and packs them into one ZIP named `abstractflowstate_<product>_<N>-designs.zip`. A note says about 25 at a time works best. A progress bar shows while it works.
+  - **Saved file names:** the original name with odd characters turned into `_`, then the product and size, for example `sunset_shirt_3600x4800.png`.
+  - Everything is done inside the page. No picture is uploaded.
+- **Price, payment, login, outside AI or API:** none. No price, no payment code, no login, no AI, no network call (the checker counts 0 `fetch`). The page shows the name "AbstractFlowState" as a brand line.
+- **On a phone:** the settings panel stacks above the list under 860 px, and everything works by tap. "Choose a folder" depends on the browser (it uses the `webkitdirectory` folder picker; whether a given phone browser has it is unclear from the code). Dragging is a computer action. The shirt and poster canvases are very large (17 and 39 million pixels), and some phone browsers cap canvas size, so saving those two sizes may fail on a phone (see the report).
+- **On a desktop:** two columns, settings on the left and the cards on the right. Drag and drop, mouse, and Tab / Enter on the buttons. No key shortcuts. Follows the computer's dark or light setting.
+- **What it saves:** nothing between visits: no localStorage, no IndexedDB. A reload clears the list. Files: the PNG and ZIP downloads. On the GitHub page these use a plain download link (line 219), which works. Inside claude.ai it would use the host's download helper instead (line 212).
+- **Needs from the internet:**
+  - JSZip 3.10.1 from cdnjs.cloudflare.com (line 10), checked on 2026-12-22 and answering. It is needed only for "Save as ZIP". Without it the button says "ZIP tool did not load. Check your connection and reload." and single "Save PNG" still works.
+  - Google Fonts (Archivo). Without it the device's own fonts are used.
+- **Notes file:** none. (`docs/STATUS.md` line 61 lists it as not on the home page.)
+- **Tour:** no.
 

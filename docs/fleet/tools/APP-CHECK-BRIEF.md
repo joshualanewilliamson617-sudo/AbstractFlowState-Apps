@@ -84,3 +84,22 @@ Status words: **clean** (nothing real found), **minor problems** (works, some th
 
 - one line each, with why
 ```
+
+## Things learned on the first apps (apply to every app)
+
+- Before reading, list lines over 3000 characters with a small python one-liner. Find out what each holds. Data (base64 pictures, number tables) or a known library that you can identify may be stepped over, and the report says so. The app's own code on a long line must still be read, by slicing it with python.
+- The checker does not follow id helpers written as `$('#id')`. If the app uses one, check ids with your own small python pass.
+- Many of Lane's apps were built as Claude artifacts and use `window.claude` or `window.storage` (host features that exist only inside claude.ai; a common one is `window.claude.use('downloads')` for saving files). If the app does, say exactly what works and what does not on the plain GitHub page (https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/<path>), and report every save, export, download or AI button that cannot work there. The usual smallest fix for saving is a plain blob link with `download` when the host is missing.
+- Installable apps: check the manifest (valid JSON, start_url, scope, icons exist with exact case and real sizes), the service worker (registered at a path that exists, every cached file exists, offline answer, and that its activate step deletes only its OWN old caches: all of Lane's apps share one web address, so deleting every other cache wipes the other apps' offline copies), and that no path starts with "/" (the site is served from a sub-path).
+- In the description, say whether the code has any price, payment step, login or outside AI/API call.
+- Use the Bash tool (Git Bash), `cd` to the repo in each command. node is NOT on this laptop; do not look for it. Temp files go in the system temp folder and are deleted.
+- Do the apps you are given ONE AT A TIME, finishing both part files for one before opening the next. Append findings to the report part file as you read, so nothing is lost.
+
+## What to send back when done
+
+Per app, compact:
+1. Status (clean / minor problems / broken)
+2. Lines read, lines stepped over and why
+3. Every problem: line number, sure/possible, needs Lane or not, one-line fix
+4. Tour yes/no (what kind); notes file; internet needs; localStorage / IndexedDB keys
+5. Anything you could not finish, said plainly. Never claim work you did not do.
