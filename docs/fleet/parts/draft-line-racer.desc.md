@@ -1,0 +1,34 @@
+## Draft Line Racer
+
+- **Path:** `Draft-Line-Racer.html`
+- **What it is:** a behind-the-car road racing game with manual gears, traffic, slipstream and drifting on six tracks (Lane also calls it "Drift Line Racer").
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Garage menu** (over a live demo lap driven by the game itself):
+    - Track: six cards with a small picture and track outline. Picking one restarts the demo lap on it. A line of text and tags describe the track.
+    - Ride: GT COUPE (car: tough, wide, 8,000 rpm) or R-SIX MOTO (bike: quicker, narrow, weak armor, 13,000 rpm; any real hit puts the rider down for about 2 seconds).
+    - Traffic difficulty: EASY, NORMAL, HARD, INSANE (more and faster traffic, lane cutting, brake checks, more damage, tighter clocks and medal times, faster rivals).
+    - Gearbox: MANUAL or AUTOMATIC.
+    - RACE button, a "Your best here" line for the picked track + ride + difficulty, a turn-your-phone tip (portrait phones only), and a Controls list.
+  - **The six tracks and their goals:**
+    - 01 Sunset Coast, "Traffic Run": 4 lanes one way. A clock counts down; each quarter-lap checkpoint adds time and 500 points; each lap adds traffic. Ends when the clock hits zero or the car is wrecked.
+    - 02 Hairpin Pass, "Time Attack": 2 lanes with oncoming traffic, one timed lap with three split times, gold / silver / bronze medal times.
+    - 03 Neon Boulevard, "Rush Hour": 5 packed lanes at night, same rules as Traffic Run.
+    - 04 Canyon Grand Prix, "Race · 2 laps": start last on a grid of six against five rivals (VEX, ORO, KAI, NYX, ROOK); finish place and time are the result.
+    - 05 Rainforest Rally, "Wet Time Attack": like Time Attack, in rain, grip 74%.
+    - 06 Glacier Night, "Survival": ice, snow, grip 70%, no clock. Traffic goes up a level every 25 seconds. Ends only when the car is wrecked.
+  - **Race screen:**
+    - Countdown 3-2-1-GO (2-1-GO on "race again"). Revving into the green part of the dial at GO gives "PERFECT LAUNCH" (+200); too much gives "WHEELSPIN", too little "BOGGED DOWN".
+    - Top left: time left / lap time / position / distance, by mode. Top middle: a pace note for the next bend (left or right, how sharp from 6 to 1 or HP for hairpin, a speed and gear to take it in, metres to go; it turns red when you are too fast). Top right: score and combo, and a track map with you and the rivals.
+    - Bottom left: Damage bar (100% = wrecked) and Slipstream bar. Bottom right: rev dial with shift lights (they turn blue when it is time to shift), gear, km/h.
+    - Two small buttons: II pause and ♪ sound on/off.
+    - Points: distance, passing cars (50), near misses (150, oncoming 250), checkpoints, clean bends (Clean Line 150, Perfect Exit 300, Apex Cut 250, Saved It 60), drift combos that bank when you straighten up, overtaking a rival (200), sitting in a slipstream (20 a second). A chain of awards raises a multiplier up to ×5; a crash or 6 quiet seconds resets it.
+    - Crashes: scrape, bump, wreck, head-on, rear-ended, off the road into scenery. Driving off the road slows the car.
+  - **Pause card:** RESUME, RESTART, GARAGE.
+  - **Results card:** how it ended (finished, wrecked, time up), place or lap time or score, medal line (time attack), 12 numbers (score, distance, top speed, time, clean corners, perfect exits, cars passed, near misses, drifts, longest drift, crashes, damage), best line, RACE AGAIN, GARAGE.
+- **On a phone:** touch controls appear by themselves: hold anywhere on the lower part of the screen and slide to steer (the car drives toward your finger), and on the right ▲ / ▼ shift paddles, BRK, DRIFT (also holds the gas) and GAS. Lifting off GAS and tapping it again at high revs shifts up; double-tapping BRK shifts down; gears also drop by themselves when revs fall. Pinch zoom and double-tap zoom are switched off. The readouts shrink and move for small and sideways screens.
+- **On a desktop:** Up / W gas, Down / S / Space brake, Left Right / A D steer, E or X shift up, Q or Z shift down, Shift drift, P or Esc pause, M mute, R race again at any time, Enter starts from the garage and races again from the results. A game controller also works: stick steer, RT gas, LT brake, B drift, A / RB shift up, X / LB shift down, Start pause. Pressing a driving key hides the touch controls; touching the screen brings them back. The game pauses when the window loses focus.
+- **What it saves:** one localStorage key, `dlr-best`: a list of best results, one per track + ride + difficulty (lap time and splits for time attack, place and time for the race, score for the others, plus the text shown in the garage). No files.
+- **Needs from the internet:** Google Fonts only (Saira Condensed, Saira, JetBrains Mono). With no connection it uses device fonts and everything else works. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 25 says it runs the car physics up to 8 times per frame and redraws the whole track.)
+- **Tour:** no. The garage has a Controls list, on a phone each race starts with a "HOLD THE CAR · SLIDE TO STEER" label that fades at the first steering touch, and the countdown shows "REV INTO THE GREEN · LAUNCH ON GO".

@@ -1,0 +1,37 @@
+## Gift Box Unblocker
+
+- **Path:** `Gift-Box-Unblocker.html`
+- **What it is:** a Facebook post idea maker: open a gift box to get a post idea, spin a wheel to pick its mood ("vibe"), and get a ready brief, then log how the post did so later ideas lean toward what worked.
+- **What it does:**
+  - **Sound on / Sound off** (top right): turns the beeps on and off. The choice is kept.
+  - **Three main tabs:** Create, Week plan, Results. Results shows a small red count of posts older than 20 hours that still have no views typed in.
+  - **Create tab, left side:**
+    - "Your niche" text box, plus 7 quick niche chips (AI art & animation, Local business, Food, Fitness, Comedy, DIY & crafts, Fishing & outdoors).
+    - "Post type" chips: Surprise me, Reel, Photo post, Text post, Carousel.
+    - "Coming up" chips: up to 5 holidays in the next 60 days, worked out from the calendar (24 US holidays and dates, Easter included). Tap one to build the next box around it; tap again to clear it.
+    - The gift box picture and the "Open a box" button: both open a box. The box shakes, opens with confetti and a beep, and an idea card shows the format, the source ("Built-in", "Live trends" or "Week plan"), the holiday if one was picked, a "Tuned to your results" tag when learning is on, the trend name, the angle and why it works now.
+    - The vibe wheel (8 slices): it spins by itself after a box opens. Tapping the wheel or "Spin again" spins it again. "New vibes" swaps the 8 words for 8 new ones and spins. "Two-vibe combo" switch makes it spin twice and blend two vibes.
+    - "Saved ideas" list (shown once something is saved): each has Copy and Delete.
+  - **Create tab, right side (the brief):** the title reads "Create a/an <vibe> <trend> <format>". Four small tabs:
+    - **Brief:** Hook, What to make, Caption, On-screen text, Comment starter, Why it gets views, Hashtags. Copy buttons on Hook, Caption, On-screen text, Comment starter and Hashtags. Buttons: "I posted this" (logs it into Results), "Copy brief", "Save idea", and "Stop" (only while the AI is writing). A "Remix this brief" box with 6 quick chips (Funnier, Shorter, More emotional, Make it a series, More shareable, Simpler to film), a free text box (Enter works), "Remix" and "Undo remix". Remix shows only when the AI is there.
+    - **Hooks:** "Get 3 hooks" gives three openers, one marked strongest. Each has "Use this hook" (swaps it into the brief) and Copy.
+    - **AI shots:** an optional "Your AI tool" box and a Frame drop-down (9:16, 4:5, 1:1, 16:9). "Write shot prompts" turns the brief into shot-by-shot prompts with one shared style line, each with Copy, plus "Copy all prompts".
+    - **Preview:** a pretend Facebook post with a "Page name" box, the caption and a cover picture drawn by the app (1080 wide; tall for Reels, square for text posts). "Download cover" shows only when the host offers downloads.
+  - **Week plan tab:** "Plan my week" makes 7 day cards (date, format, vibe, trend, idea, why). Each card has "Make this one", which loads it into Create and writes its brief. "Copy plan" copies all seven. The plan is kept and marked when it is over a week old.
+  - **Results tab:** each logged post has four number boxes (Views, Reactions, Comments, Shares) and Delete (asks first). Once a post has views it shows Best format, Best vibe, Best trend and a bar chart of average views by format. Once two posts have views, new boxes, vibes and week plans lean toward the best ones. "Ask AI what's working" (only with the AI) writes three takeaways. "Export CSV" shows only when the host offers downloads.
+  - **Where the ideas come from:** the page is built to run inside claude.ai. There it asks the host (`window.claude`) for an AI writer, a web search tool (Exa), a private data store and a download helper. Anywhere else, such as Lane's GitHub page, `window.claude` does not exist, so every idea, brief, hook, shot list and week plan comes from 12 built-in trend notes dated October 4, 2026, filled into fixed sentence patterns.
+  - **Price, payment, login, outside AI:** no price, no payment step and no login anywhere in the code. No direct call to any outside AI or API (no `fetch`). The only AI and search use goes through the claude.ai host when the page is opened there; the host decides who is signed in. On the live GitHub page none of that runs.
+- **On a phone:** viewport tag present. One column; the brief sits under the box and wheel. Everything is taps on buttons, chips and the wheel. The wheel sizes itself to the screen (240 to 340 px). Number boxes open the number keyboard. Safe-area padding for notched phones.
+- **On a desktop:** two columns from 900 px wide, with the brief panel staying in view while scrolling. Mouse clicks; Enter in the remix box sends it. Week cards go 2 then 3 across; Results goes 2 columns from 960 px. No other key shortcuts.
+- **What it saves:** localStorage, all through one small helper that survives missing or damaged data:
+  - `gb.sound`: sound on or off.
+  - `gb.settings`: niche, post type, chosen holiday, AI tool name, frame shape, page name.
+  - `gb.vault`: logged posts with their numbers (up to 200), saved ideas (up to 20), and the week plan.
+  - `gb.used`: the last 12 trend names, so boxes do not repeat.
+  - `gb.digest`: the live trend notes from the web search, kept 6 hours (only ever written inside claude.ai).
+  - `gb.saved`: an old key from an earlier version; read once, moved into `gb.vault`, then emptied.
+  - Inside claude.ai it also copies `gb.vault` to the host's private store at `data/users/<id>/vault`.
+  - Files: a cover PNG and a results CSV, only through the host's download helper.
+- **Needs from the internet:** Google Fonts (Bricolage Grotesque and DM Sans); with no connection the page uses the device's fonts and still works. Nothing else is fetched by the page itself. Inside claude.ai: the host's AI, the Exa web search connector and the host's data store; if any is missing the page drops to the built-in list.
+- **Notes file:** none.
+- **Tour:** no. There is a 5-step "How it works" list in the empty brief panel.

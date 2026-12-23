@@ -1,0 +1,85 @@
+## 3D Anatomy
+
+- **Path:** `3D-Anatomy/` (folder app: `index.html`, `mind.js`, `repro.js`, `games.js`, models and pictures in `assets/`)
+- **What it is:** a 3D human body you can turn, zoom, peel and cut, with 11 organ systems on a male and a female body, spoken tours, lessons, a study lab, a health log, and three big extra sections (the mind and nervous system, reproduction and pregnancy, family games).
+- **What it does:**
+  - **Top bar:** Section, Systems, Learn, Back, Home and a three-dot menu. Each menu opens a panel under the bar. Opening a menu pauses a tour.
+  - **Section menu:** Body, then one button per section (Evolution, Gut microbiome, Mind & Nervous System, Reproduction & Pregnancy, Family Games). "Evolution · jump to a stop" (19 stops). "Relatives and ancestors" (7 chips, each opens its Evolution stop; Neanderthal opens its own card). A "Side by side" tick box (does nothing now, see the report).
+  - **Systems menu:** Single / Mixed / All systems. "Show the other systems faintly behind". Body: Male / Female. Previous and next system. A dial of the 11 systems. Structure groups (tap to find). "Find any structure" search.
+  - **The 11 systems:** Integumentary, Muscular, Skeletal, Nervous, Endocrine, Cardiovascular, Lymphatic, Respiratory, Digestive, Urinary, Reproductive. The female body has no endocrine model file (by design).
+  - **Learn menu, Tours:** one spoken tour per system, a Full body tour, and tours from the Evolution and Gut sections. Short, Long or Deep dive (section tours: Short and Long). Resume picks up where you stopped, per body.
+  - **Learn menu, Guided lessons:** 11 lessons in 3 levels (Tour of the skeleton, How a muscle moves, One heartbeat, The path of a breath; Journey of a meal, Blood's round trip, Path of a nerve signal, Hearing a sound, How you see; Fight or flight, How bones heal). Progress dots, a track record, levels that unlock (a level can be opened anyway).
+  - **Learn menu, Study lab:** Study path (sessions of 5 parts: learn, test, say it back, reviews), Parts, My list. System and Area pickers, search, Study cards, Multiple-choice quiz, Touch-to-pick test, and "Words" topics from the newer sections.
+  - **Three-dot menu:** Profile (quiz and test scores, last 60 kept) and Settings (Appearance Light / Dim / Dark, Name labels, flow along vessels and nerves, memory hooks, Time real or slow ×4, Add-on packs, Replay tutorial, About, Picture credits).
+  - **System row** under the top bar: previous system, system name (opens the Systems menu), next system. Swipe across it to change system.
+  - **Stage (the 3D body):** Male / Female switch, name labels that are buttons, heart button (vital signs monitor), lock, game pad (Family Games), clipboard (My health), Zoom out, a strip on the right edge to move the body up and down (phone), a caption for lessons.
+  - **Sliders under the body:** Skin peel. Muscle layers peel. Cross-section (Off, Sagittal, Coronal, Transverse, with a position slider). Height (150 to 193 cm) and Weight (100 to 250 lb) with Reset.
+  - **Part card:** picture (opens bigger, pinch or wheel to zoom), name, text, muscle facts, Vision lab button for eye parts, Evolution block, a Vocabulary drop-down (how to say it with a speak button, word root, key terms, "Connects to" buttons, a real picture with credit), a star for My list.
+  - **Vital signs monitor:** heart rate, blood pressure, breathing rate, cardiac output, oxygen saturation and a moving ECG trace. Body state Rest / Exercise / Sleep. Tap a number for a learning card (Read aloud). "Walk me through it". Blood pressure practice with cuff sounds made in the app.
+  - **Tour card:** Back, Pause/Play, Next, Stops list (ticks on stops heard, tap to jump), a progress line you can tap, Mute, speed 0.75× to 2×, Loop, shrink, close.
+  - **Lesson card:** Back, Auto-play, Next, Mute, speed, "Show me", progress dots, a memory hook, a "Say it back" recap. Moving lessons animate the body.
+  - **Vision lab:** Blind spot test, Pupils (light in either eye, room light slider, "Damage the left optic nerve"), Eye muscles (the eyes follow you, "Trace the H"), Cut the path (6 places to cut the path of sight).
+  - **Tap to zoom:** tap the body to zoom to a region, tap again for a smaller area, tap a part for its card. Zoom out or Esc steps back.
+  - **My health:** emergency numbers (911, 988, Poison Help) as phone links. My log: mark a spot on the body, how it feels, 0 to 10 severity with history, notes, pins on the body, "List for my doctor" (Print, Copy, Download .txt, Share), Back up (.json), Restore, Delete all. Care guide: 19 topics with search, "Log it", "Show on the body", and links to MedlinePlus, Mayo Clinic, CDC and WebMD.
+  - **Evolution tab:** "Time, to scale" (a zoomable strip and a 24-hour clock), "The family bush", 19 stops, each with "See it on the body", Previous / Next stop.
+  - **Gut microbiome tab:** Where they live, Who lives there, What they do for you, A lifetime of microbes, How we found out. "See it on the body" cuts the body open at the gut.
+  - **First-run tutorial:** 16 steps with Skip, Back, Next. Replay from Settings.
+  - **Back and Home:** Back goes to where you were before. Home goes to the plain body view.
+  - **Anatomy tutor:** an "Ask the tutor" chat. Hidden on the GitHub page (it needs the Claude host). It is the only outside AI call in the app.
+  - **Mind & Nervous System (`mind.js`), a strip of 7 views:**
+    - **The mind in 3D:** the real parts of the chosen body. Body Male / Female. Colour: Lobes and parts / Cortex areas / Where it came from / Natural. Peel slider with 7 layers (Scalp and hair, Skull, Dura mater, Arachnoid mater and CSF, Cerebral cortex, White matter, Deep parts). Split slider (opens the two halves like a book). "Show the ventricle cast and CSF flow". "Hide the name labels". "Reset the view". Tap a part for its card; "Show it on the whole body" jumps to the body view. A legend of groups (or the 7 cortex areas) you can tap.
+    - **Nervous system:** Show Whole system / Spinal cord / Cranial nerves / Autonomic. Autonomic side: Sympathetic / Parasympathetic, with organ markers, lines and moving pulses. Hide labels, Reset view. Lists under the view: the 12 cranial nerves, the 31 spinal segments, and organ cards. Tap for a card.
+    - **Neuron close-up:** Zoom Cortex patch / Tissue / One neuron / One synapse. "Send a signal". Axon With / Without myelin. Part cards and numbers.
+    - **Ride the signal:** two rides (touch something hot; decide to move). Pause / Carry on, Next stop, End the ride, and a "Stop at each stop" tick box. Shows real times and the slow-down.
+    - **Growing mind:** one age slider with 21 stops (day 16 to age 90), jump buttons (Day 16, Fetus, Birth, Teens, Age 90), Previous / Next / Replay. Each stop has a small moving scene or a chart and both clocks (after fertilization and gestational age). Extra controls on some stops: folding timing (tissue studies / fetal MRI), tone buttons, an EEG trace.
+    - **Honest labels:** 10 well-known claims, each with what the research really says, badges (estimate, debated, model and so on) and source links. Sex-difference charts with a "Correct for head size" switch.
+    - **Tests:** Multiple choice, Put in order, Touch-to-pick (the test opens the right view and sets it up). A "What you missed" list. Scores go to Profile.
+  - **Reproduction & Pregnancy (`repro.js`), a strip of 8 views:**
+    - **Pregnancy:** a slider of 21 stops from fertilization to week 40, Previous / Next, View The baby / On the body (the see-through female body with the uterus and baby growing). On the first stop: sperm X / Y / random. Buttons "Open the matching lesson" open the Biology and DNA app (lessons 3.1 to 3.9) in a new tab.
+    - **Size match:** 9 weeks to pick (6, 9, 10, 14, 24, 28, 32, 36, 40), each with a fruit for size, a ruler, cm/in and g/oz.
+    - **Heartbeat:** week slider 4 to 40, a moving trace for baby and mother, a chart, beat sounds. Labelled as a learning model, not a medical tool.
+    - **How male and female develop:** a slider of 11 stops, Previous / Next / Replay, Show Side by side / 46,XX / 46,XY, an SRY switch, a Shape slider (outer parts), a Week slider 8 to 38 (testis descent), an egg-count chart.
+    - **Differences (DSD):** 5 conditions (Turner, Klinefelter, CAH, 5-alpha-reductase type 2, complete AIS), each shown on a pathway drawing.
+    - **Birth:** Stage 1 / 2 / 3, Progress slider, Pause / Play, Replay. Schematic, not graphic.
+    - **Birth to old age:** Show Babies and children / Puberty / Adults compared / Aging. Age slider 8 to 18, voice-box drawing switch, Averages / Overlap switch, charts.
+    - **Tests:** the same three kinds as in the mind section.
+  - **Family Games (`games.js`):**
+    - **Frame:** 1 to 4 players with names (Add a player / Remove a player), Difficulty Kid / Adult, Turns each 1 / 2 / 3, a turn banner with scores, a winner screen with confetti (skipped when the device asks for reduced motion), high scores per game and mode, Help, "Back to the games", a sound button.
+    - **Surgery Game:** a 3D operating room with the app's real male or female body as the patient. Cases: Full operation (10 steps), Medicine injection (5 steps), IV saline (6 steps). Levels: Bones and Organs (lift a part out along a tunnel, then put each back), Nerves (trace a nerve), Blood vessels (clamp, cut, tie). Patient body Male / Female, "Show under the skin" (7 choices), a tools tray. Every drag step also has buttons. Medicine names are made up and marked "Game only". No blood or gore.
+    - **Put it in order:** 4 decks. Drag the cards, or use Space / Enter and the arrow keys. Adult mode has a 60 second timer.
+    - **Zip the tube:** swipe along a 3D neural plate to close it, or "Play with buttons instead" (12 buttons).
+  - **Words for the Study lab** come from the three files: topics t-mind, t-grow, t-repro, t-sexdev, t-surg.
+  - **Money, login, outside calls:** no price, no payment step, no login. No outside API call. The only outside AI call is the hidden tutor (Claude host only). `window.storage` is not used.
+- **On a phone:** the lock is on when the app opens: one finger turns the body, two fingers pinch to zoom and twist to turn, three fingers or the strip on the right edge move it up and down. Unlocked, one finger scrolls the page. Tap the body to zoom in, tap a label or part for its card, swipe the system row to change system. Every control is a button or slider, so nothing needs a keyboard or hover. In the three newer sections every 3D view takes drag, pinch and tap, sliders are at least 40 px tall, and every game step that needs a drag also has buttons. The games can vibrate the phone.
+- **On a desktop:** drag to turn, right-drag or Shift+drag to move, wheel zooms while locked (Ctrl + wheel always zooms). Keys: ← → change system (Back / Next in a tour), `[` `]` previous / next system, `+` `-` zoom, L lock, Esc closes the top thing, Backspace = Back, Home key = Home, 1 to 4 answer a quiz, Enter = next, Space flips a study card. Put-in-order cards (tests and the game): Space or Enter to pick up, arrows to move. Keys are ignored while typing.
+- **What it saves:** localStorage only, on this device.
+  - `ca-theme` (look), `ca-touchhint`, `ca-tutorial` (seen flags).
+  - `ca-progress` (lessons, tours, days studied, skipped levels, Study path progress).
+  - `ca-hooks` (memory hooks on/off), `ca-sfx` (section sounds on/off), `ca-voice` (mute, speed, loop).
+  - `ca-quiz` (last 60 scores, including the mind and reproduction tests as "k-mind" / "k-repro").
+  - `ca-packs` (add-on pack addresses).
+  - `ca-tour-<id>-<mode>-<sex>` (where a tour stopped; the old `ca-deep-<id>-<sex>` is still read, then removed).
+  - `ca-vocab-open`, `ca-mylist` (starred parts), `ca-study` (study card boxes).
+  - `ca-health` (the health log), `ca-health-q` (questions for the doctor), `ca-health-pins`.
+  - `ca-games-hs` (Family Games high scores: top 5 per game and mode, with name, score and time).
+  - Files: the health list (.txt) and the health back-up (.json) are downloads the user starts.
+  - Not saved, by design: the lock, male or female, height and weight, the system showing, the players' names in the games.
+- **Needs from the internet:**
+  - three.js r128 from cdnjs, OrbitControls and RoomEnvironment from jsdelivr. Needed: without them the 3D body cannot start, and no message says why.
+  - Google Fonts: optional, falls back to system fonts.
+  - fflate from jsdelivr: only on old browsers that cannot unpack the model files themselves.
+  - Its own files over http (it does not work from a `file://` address): the two body lists, 22 model files, pictures, and `mind.js`, `repro.js`, `games.js` (each loaded the first time its section opens).
+  - If the models fail: "The anatomy files did not load (...)". If a section file fails: "That section could not load. Check your connection and try again."
+  - Speech uses the device's own voices. With no voice, tour stops are timed and still show the text.
+  - Links out only (no data calls): BodyParts3D, HuBMAP, MakeHuman, Wikimedia Commons, MedlinePlus, Mayo Clinic, CDC, WebMD, and source links in the newer sections (NCBI, Nature, Science, PNAS, OpenStax, Merck, American College of Surgeons and others). The Pregnancy and Birth views link to `../biology-and-dna.html` in this same site.
+  - Once loaded, everything except pictures and section loading works with no connection.
+- **Notes file:** `3D-Anatomy/3d-anatomy-notes.md` (1,096 lines, read in full). What it lists as still to do, on hold, or known:
+  - Next on the roadmap: multiple languages (left for another day by Lane).
+  - Lane to check on a real phone: the inner ear parts, side by side, the layered view's speed, the gut cut, the quizzes.
+  - Not yet checked on a real phone: My health (marking a spot by touch, the dots following the body, the drawer on a wide screen, Print), the three newer sections, tracing a nerve with a finger in the Surgery Game, and where the site ring sits on the female body in the Surgery Game.
+  - The last line of the build log says "Next: push". The Mind & Reproduction build was meant to be pushed when complete.
+  - Offered to Lane and not answered: the Neanderthal skull is about 1 cm long compared with real data.
+  - Pictures still wanted: two Evolution stops ("A voice box set low", "Still changing") and the trapezium bone.
+  - Known small things: the female voice-box ring sits a little high; the old body-reshaping code could be deleted in a clean-up round; a heel tapped from the front picks the top of the foot; on a phone the lesson card covers much of the stage; "All systems" with the skin peeled is slow (about 2.4 million triangles); the tour length estimates do not count the memory hooks; the female "dura mater" pieces have no group; study cards on the body are hard to see for tiny parts; the amygdala cannot be reached by tapping, so the mind test does not ask for it; check the care guide facts once a year.
+  - Out of date in the notes: the standing rule at the top still says "One file: `index.html`" (the app now has four code files); the notes say Side by side works (in the code nothing can turn it on now).
+- **Tour:** yes. Spoken tours for every system, a Full body tour, Evolution and Gut tours (Short, Long, Deep dive, with Resume, a Stops list and jumps), spoken guided lessons, a vital signs walkthrough, and a 16-step first-run tutorial. The three newer sections have no spoken tour; Ride the signal and the Growing mind slider are their guided walk-throughs.

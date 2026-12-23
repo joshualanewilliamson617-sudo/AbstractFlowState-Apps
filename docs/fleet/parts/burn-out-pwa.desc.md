@@ -1,0 +1,33 @@
+## Burn-Out (installable)
+
+- **Path:** `burn-out-pwa/` (entry `burn-out-pwa/index.html`)
+- **What it is:** the Burn-Out night-time road crossing game, in a folder with the extra files that let a phone or computer install it like an app and open it with no internet.
+- **What it does:**
+  - The game code is the same as the root file `Burn-Out.html`, line for line. This copy adds the install parts only.
+  - **Start screen:** the rules (4 lines), a colour legend (road, median, rail; hidden on short screens), a DRIVER NAME box, MODE buttons (ENDLESS, CHALLENGE, GAS TANK), DIFFICULTY buttons (EASY, NORMAL, HARD), an info box that explains the chosen mode and shows the best score, START ENGINE, SCOREBOARD, and CONTROLS (desktop only).
+  - **INSTALL AS APP button:** hidden until the browser says the game can be installed (Chrome and Edge). Pressing it opens the browser's own install box. It hides again after installing.
+  - **Play:** hop a yellow car forward one lane at a time across roads with moving cars, SUVs, vans, buses and "Williamson Freight" trucks. Rail rows flash red, ring a bell, then a freight train passes. Grass rows are safe and hold cones, barriers, trees and fuel cans. The street goes on forever left and right. A tow truck creeps up from behind and ends the run if it catches the car.
+  - **Zones:** the name changes with distance: Surface St, Downtown (40), Interchange (100), I-85 Corridor (180), No Man's Land (280).
+  - **ENDLESS mode:** go as far as you can.
+  - **CHALLENGE mode:** 11 goals done in order (cross 15 lanes, collect 3 fuel cans, cross 2 train tracks, and so on up to "Reach zone 4"). Two goals must be done on Hard. The goal and its progress show in the middle of the top bar.
+  - **GAS TANK mode:** every hop burns gas and the tank drains slowly. Fuel cans refill it. An empty tank ends the run. A gas gauge shows in the middle of the top bar and turns red under 25%.
+  - **Specials (rare pickups, one runs at a time):** Nitro Can (3 fast hops, one direction only), Spare Tank (+55% gas, Gas Tank mode only), Radar Ping (shows open gaps in the next 5 lanes), Slow-Mo (everything at half speed for 4 seconds), Tow Cable (pushes the tow truck back 4 rows), Ghost Plates (cars pass through for 2 hops, trains still hit), Jackpot (+25 score), Big Tank (Gas Tank mode, once per run, tank holds 50% more). A pill under the top bar shows the running special and how much is left.
+  - **Top bar:** SCORE and BEST, FUEL CANS, and the zone with the block number east or west of centre.
+  - **SOUND ON / SOUND OFF button:** turns the beeps and crash sound on and off.
+  - **Game over screen:** a title and reason for the crash (it names the vehicle, its speed and lane), notes (new best, specials, scoreboard place, challenge progress), score, fuel and best, RUN IT BACK, MENU, SCOREBOARD.
+  - **Pause screen:** RESUME, RESTART, MENU. The game also pauses by itself when the tab or app is hidden.
+  - **Scoreboard screen:** top 10 runs for each mode and difficulty (tabs for both), the driver's totals (runs, fuel cans, specials, challenges done, best here), BACK.
+  - **Controls screen (desktop):** two key boxes for each of 6 actions (Forward, Back, Left, Right, Pause, Restart). Click a box, press a key. Esc cancels, Delete clears. If the key was used by another action the two swap and a warning shows. RESET TO DEFAULT and DONE.
+  - **Service worker (`sw.js`):** keeps a copy of the page, the icons, the manifest and the Google fonts on the device. The page is fetched fresh when online and the saved copy is used when offline.
+  - **`serve.ps1`:** a tiny local web server (port 8765) so the game can be installed from this computer. Read only here, not run.
+- **On a phone:** four round buttons at the bottom: forward and back under the left thumb, left and right under the right thumb. Press once for one hop, hold to keep hopping. Swiping on the road also moves the car (a plain tap on the road does nothing). A PAUSE button and the sound button sit under the top bar. The CONTROLS button is hidden. Add to Home screen / Install app works from the https address.
+- **On a desktop:** keyboard only. Arrows or WASD to hop, Space also hops forward, P or Esc to pause, R to restart, Enter or Space to start, retry and resume. All 6 actions can be re-mapped. The on-screen D-pad is in the page but is never shown (on purpose).
+- **What it saves:** localStorage, the same keys as `Burn-Out.html` (so on the live site the two copies share one profile and scoreboard):
+  - `burnout-profile`: driver name, chosen mode and difficulty, best score for each mode and difficulty, total fuel cans, total runs, challenge number reached, total specials.
+  - `burnout-scores`: the top 10 runs for each mode and difficulty (name, score, cans, specials, time).
+  - `burnout-keys`: the keyboard layout.
+  - `crosstown-best`: the old best-score key from an earlier version; read once at start and kept up to date for Endless on Normal.
+  - The service worker also keeps a cache named `burn-out-v1` (page, manifest, 5 icons, fonts).
+- **Needs from the internet:** Google Fonts only (Fredoka and Nunito). With no connection the game still runs and uses the device's own rounded or plain font; once the app has been opened online the service worker keeps the fonts for offline use. No other library, API or data.
+- **Notes file:** `burn-out-pwa/README.md`. It lists what each file is for and how to install (run `serve.ps1`, or upload the folder to an https host). It has no to-do list.
+- **Tour:** no. The start screen shows four rule lines and each mode has a short info box, but there is no step-by-step tour.

@@ -1,0 +1,28 @@
+## Fighter Jet Cockpit
+
+- **Path:** `fighter-jet-cockpit.html`
+- **What it is:** a from-the-cockpit jet combat game over open ocean: endless waves of enemy jets and warships, fought with a gun and lock-on missiles.
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Start screen** (over a slow demo flight): title "FIGHTER JET COCKPIT · STRIKE WING v2", seven short how-to boxes (stick, full control, gun, missile, throttle, repair ring, barrel roll), four ENEMY DIFFICULTY buttons (ROOKIE, PILOT, ACE, TOP GUN) with a one-line note, TAP TO ENTER COCKPIT, SETTINGS, and a line listing the keyboard keys.
+  - **Flying:** full loops, rolls and upside-down flight. Banking turns the jet. Slower throttle turns tighter. Speed 90 to 340 (shown in knots), height capped at 6,000 m. Hitting the water ends the run ("HIT THE WATER"); in HD mode hitting an island does too ("HIT AN ISLAND").
+  - **Waves:** wave 1 starts about a second in. Each wave brings jets (by difficulty: 2 to 4 on wave 1, growing by one a wave up to 6 / 8 / 9 / 10) and ships (1, growing to 4 by wave 6). When all are gone: "WAVE CLEAR", three seconds, then +30 hull, +4 missiles (8 at most), gun refilled to 1,200 rounds, and the next wave. There is no last wave; the run goes until the jet is lost.
+  - **Enemy jets:** five flying styles (weave in front, circle, chase your tail, head-on pass, break away). Only 1 to 4 of the nearest may shoot at once, by difficulty. They break off when hit or when a missile comes, and on higher difficulty can drop flares that shake a missile off.
+  - **Ships:** fire flak bursts when you are within 2 km and under 1,800 m high.
+  - **Gun:** 15 rounds a second, heats up and locks out for a moment at 100% ("GUN OVERHEAT"). Aim assist bends rounds toward a target near the cross. A white circle shows where to aim.
+  - **Missiles:** keep a target inside the big circle for 0.6 seconds to lock (box turns green, button reads FIRE). Without a lock the missile flies straight ("NO LOCK · DUMBFIRE").
+  - **Barrel roll:** a full roll with a sideways jump; enemy rounds and flak miss during it. 2.5 second wait before the next one.
+  - **Repair ring:** a green ring drifts around the sky; flying through it heals the hull while its charge lasts, then it recharges. A green arrow and a green radar circle point to it.
+  - **Points:** jet 100, ship 250, +25 if a missile did it.
+  - **Readout while playing:** top bar with points, wave number, enemies left, hull bar and a pause button; on the glass: pitch lines, aiming cross and lock circle, target boxes with distance and health, arrows to off-screen targets, heading tape, speed and height boxes, a 4 km radar, "PULL UP" when low and sinking, cracks in the glass when hull is under 45, red edges when hit.
+  - **Settings card (from the start screen or the pause button):** enemy difficulty (changes at once, even mid-fight), Invert pitch, Aim assist, Auto-level, HD graphics (3D ocean, lit jets, islands), Sound, Stick sensitivity slider (0.5× to 1.6×), RESUME / BACK, and QUIT TO MENU when opened mid-flight.
+  - **End card:** "SHOT DOWN", "HIT THE WATER" or "HIT AN ISLAND", score, kills, wave, the best score for that difficulty or "New best score!", FLY AGAIN, MENU.
+- **On a phone:** put a thumb anywhere on the left 62% of the screen and a stick appears under it and follows the thumb. On the right: GUN (hold), MSL, ROLL, and a throttle slider above them. Pause button top right. Pinch zoom and long-press menus are switched off. The start and settings cards scroll if they are taller than the screen.
+- **On a desktop:** arrows fly (left / right roll, up / down pitch), A / D also roll, W / S throttle, Space gun, M or X or Enter missile, R roll toward the side you are steering, Q / E roll left / right, P or Esc pause and resume. The mouse also works on everything: drag on the left side for the stick, click the buttons, drag the throttle. Menus need a click (no key starts the game). No game controller support.
+- **What it saves (localStorage):**
+  - `fjc2_settings`: difficulty, invert, aim assist, auto-level, HD, sound, stick sensitivity.
+  - `fjc2_best_0`, `fjc2_best_1`, `fjc2_best_2`, `fjc2_best_3`: best score for each difficulty.
+  - No files.
+- **Needs from the internet:** three.js r128 from cdnjs, used only for the HD graphics. Without it (or without WebGL) the game still runs with its own simpler drawing: flat sky and sea, a grid on the water, flat-shaded jets and ships, no islands. No fonts or other files. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 35 says: 3D plus several 2D gauges redrawn every frame, though it keeps the screen sharpness capped.)
+- **Tour:** no. The start screen has seven how-to boxes and a keyboard line; a dashed "STICK" circle shows where to put the thumb.

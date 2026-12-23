@@ -1,0 +1,29 @@
+## Exact Ledger
+
+- **Path:** `Exact-Ledger.html`
+- **What it is:** a calculator that keeps every answer as an exact fraction, so it can show as many digits as you ask for and find the digit at any position, with a saved history and a notes area.
+- **What it does:**
+  - **Expression box and keypad:** 29 keys. Digits, the point, brackets, + − × ÷, `^` (power), `√` (root), `π`, `Ans` (the last answer), delete, AC and `=`. Typing on a keyboard works too; `*` and `x` between numbers turn into ×. Enter calculates.
+  - **Lane's own keys:** `/` divides the opposite way (10 / 2 means 2 ÷ 10 = 0.2). `%` splits a number into two even halves (10% = 5 | 5, and 5 is carried on). `[0.+]` at the front moves the decimal point right, one place per zero ([00.+]5 = 500). `×0` at the end moves it left (5×00 = 0.05). `·` is the same as ×.
+  - **Order switch:** "Your order" works out + and − first, then powers, then × ÷ /. "Standard" is the school order (powers, then × ÷, then + −). `[0.+]` and `×0` only work in "Your order".
+  - **Digits list:** 50, 100, 250 (the start value), 1,000, 5,000, 20,000 or 100,000 digits after the point. Answers that never repeat (roots, π) stop at 20,000.
+  - **Result area:** the full decimal, a label "Exact" or "Approximate", and small tags: the exact fraction, "repeats every N digits", "ends after N decimal places", how many digits come before the point. A line shows the two halves when `%` was used.
+  - **Procedure:** a numbered list of every step the calculator took, in the order it took them, with the order of operations shown above it.
+  - **History:** every press of `=` is kept as H1, H2 and so on (the newest 150). Each has "Use answer" (puts the number or its H name in the expression), "Edit expression", "Add to note" and "Copy". "Clear history" asks first. Typing `H3` in an expression uses that saved answer.
+  - **Notes:** folders ("General" is always there; add, rename, delete), notes with a title and a text box that save as you type, "Insert answer", move a note to another folder, "Download .txt", "Download .md", "Download folder", "Delete note" (asks first).
+  - **Digit ledger:** the digits after the point laid out 50 to a line in groups of ten, with the position number at the start of each line. "Copy digits" and "Download digits".
+  - **Digit finder:** type a position as a whole number, a power such as `10^1000`, or `2.5e6`, and it gives the one digit at that place. For exact answers it does this without writing out the digits before it.
+  - **Where the math runs:** in a background worker made from the page's own code, so the page stays usable during a long sum. All numbers are whole-number fractions with no rounding.
+- **Price, payment, login, outside AI or API:** none on the GitHub page. No price, no payment code, no login, no AI, and nothing is sent anywhere. The file was built as a Claude artifact, and inside claude.ai it would use the host's account and database to keep notes and history "in your account" (lines 967 to 989). On the plain GitHub page that code does not run and everything is kept in the browser.
+- **On a phone:** under 860 px wide the page becomes four screens with a bar at the bottom: Calc, History (with a count badge), Notes, Digits. The expression box does not open the phone keyboard (it is set to use the on-screen keypad), so names such as H3 are put in with "Use answer". Everything works by tap. A strip under the keypad says "Saved as H5" with "Open history".
+- **On a desktop:** two columns (calculator and procedure on the left, History / Notes tabs on the right) and the digit ledger across the bottom. Keyboard typing, Enter to calculate, Enter in the position box to find a digit, Enter and Escape in the folder name box. Follows the computer's dark or light setting.
+- **What it saves:** localStorage, five keys:
+  - `exactLedger.data`: the folders, all notes, the history (each item with its exact fraction) and the history counter.
+  - `exactLedger.mode`: "Your order" or "Standard".
+  - `exactLedger.prec`: the Digits choice.
+  - `exactLedger.tab`: History or Notes.
+  - `exactLedger.view`: which phone screen was open.
+  - Files: on the GitHub page none. The four Download buttons copy the text to the clipboard instead (see the report).
+- **Needs from the internet:** Google Fonts (Chakra Petch, IBM Plex Mono, IBM Plex Sans). With no connection everything still works in the device's own fonts. No library and no data from outside.
+- **Notes file:** none. (`lag-list.md` line 57 only says it has no constant animation and should never lag.)
+- **Tour:** no. A five-line legend under the keypad explains the special keys.

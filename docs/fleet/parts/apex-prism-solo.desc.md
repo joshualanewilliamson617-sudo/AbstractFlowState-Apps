@@ -1,0 +1,23 @@
+## Apex Prism (solo copy)
+
+- **Path:** `Apex-Prism-solo.html`
+- **What it is:** Apex Prism on its own, as it was before Byte Pyramid was merged in: a puzzle game on a three-sided pyramid of black and white stones. It is the editable solo copy; it is byte for byte the same as the locked original `apex-prism/originals/Apex-Prism-original-2026-12-17.html` (checked with `cmp`).
+- **What it does:**
+  - **The pyramid:** a 3D pyramid drawn on a canvas, with rings of 5, 4, 3 and 2 stones per side (42 stones) and a point (the apex). Drag a ring sideways to slide its stones around; drag the background to turn the view; tap for the tap modes.
+  - **Beat the clock:** each ring has a hidden pattern. Slide the top ring until every stone is right, then it locks and the next ring down opens. Crack all four before the time runs out (Easy 3:00, Medium 2:00, Hard 1:15).
+  - **Turn mode:** the same game with a turn limit and no clock (Easy 40, Medium 28, Hard 18).
+  - **Memory Flash:** the whole pattern shows for a few seconds, then every ring spins away. Slide the rings back from memory within a move limit. Each round shows it for less time. The best round is saved.
+  - **Flip:** tap a stone to flip it and the stones touching it. Make all 42 stones one color. Shows par, taps, a black and white count, and "Restart this puzzle".
+  - **Calm:** a small pyramid (two rings and the point). Every tap flips everything, with a soft tone. Has a "Sound on / off" button.
+  - **Pattern buttons (clock and turn modes):** "Hidden cipher" (random hidden pattern) or "Alternating" (a checker pattern shown on the map).
+  - **Difficulty buttons:** Easy, Medium, Hard (hidden in Calm).
+  - **New game, Reset view, Auto-spin on/off.**
+  - **Side cards (shown by mode):** OPEN RING (how many stones are right, "◀ Slide" and "Slide ▶"); ROUND (Memory Flash round, best, time bar); FLIP; CALM; BLACK vs WHITE (points per move for each color); THE PATTERN (a flat map of the apex and rings, "?" until a ring is cracked); THE APEX ("Call black" / "Call white" to guess which color wins the apex).
+  - **Chips at the top:** state, time, and moves or turns. A message box says what just happened. A yellow banner pops up on win or loss.
+  - There is no "Byte Pyramid ▶" button and no Byte Pyramid section in this copy. The tab title is "Apex Prism".
+- **On a phone:** the pyramid sits on top and the cards stack under it. Everything works by touch. The pyramid area does not scroll the page under a finger (on purpose). "Hover to preview" in Flip is desktop only.
+- **On a desktop:** from 1000 px wide the cards sit in a column to the right of the pyramid. Mouse drag and click; hovering shows which ring or stone will be used. No key shortcuts.
+- **What it saves:** localStorage `apexMemBest`: the best round reached in Memory Flash (a number). The same key Prism Byte uses, so the best is shared. Nothing else is saved.
+- **Needs from the internet:** nothing. Works offline.
+- **Notes file:** `apex-prism/CHANGELOG.md` covers it: this file is the editable copy of the solo game "exactly as it was before the merge", it has no home page button, and the files in `apex-prism/originals/` are locked backups. No to-do list.
+- **Tour:** no. A hint line and a message box only.

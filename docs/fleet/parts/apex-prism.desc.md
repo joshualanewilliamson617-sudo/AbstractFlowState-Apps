@@ -1,0 +1,36 @@
+## Prism Byte
+
+- **Path:** `Apex-Prism.html`
+- **What it is:** two pyramid puzzle games in one file: Apex Prism (a three-sided pyramid of black and white stones) and Byte Pyramid (a four-sided pyramid of 20 bits that reads as a base-12 number and a character).
+- **What it does:**
+  - **Two sections, one shown at a time.** The page opens on Apex Prism. "Byte Pyramid ▶" opens the Byte Pyramid section; "◀ Apex Prism" goes back. Each switch scrolls to the top. The tab title is "Prism Byte".
+  - **Apex Prism, the pyramid:** a 3D pyramid drawn on a canvas, with rings of 5, 4, 3 and 2 stones per side (42 stones) and a point (the apex). Drag a ring sideways to slide its stones around; drag the background to turn the view; tap for the tap modes.
+  - **Apex mode, Beat the clock:** each ring has a hidden pattern. Slide the top ring until every stone is right, then it locks and the next ring down opens. Crack all four before the time runs out (Easy 3:00, Medium 2:00, Hard 1:15).
+  - **Apex mode, Turn mode:** the same game with a turn limit and no clock (Easy 40, Medium 28, Hard 18).
+  - **Apex mode, Memory Flash:** the whole pattern shows for a few seconds, then every ring spins away. Slide the rings back from memory within a move limit. Each round shows it for less time. The best round is saved.
+  - **Apex mode, Flip:** tap a stone to flip it and the stones touching it. Make all 42 stones one color. Shows par, taps, a black and white count, and "Restart this puzzle".
+  - **Apex mode, Calm:** a small pyramid (two rings and the point). Every tap flips everything, with a soft tone. Has a "Sound on / off" button.
+  - **Pattern buttons (clock and turn modes):** "Hidden cipher" (random hidden pattern) or "Alternating" (a checker pattern shown on the map).
+  - **Difficulty buttons:** Easy, Medium, Hard (hidden in Calm).
+  - **New game, Reset view, Auto-spin on/off.**
+  - **Side cards (shown by mode):** OPEN RING (how many stones are right, "◀ Slide" and "Slide ▶" buttons); ROUND (Memory Flash round, best, time bar); FLIP; CALM; BLACK vs WHITE (points per move for each color; each slide scores stones moved × steps × ring rating); THE PATTERN (a flat map of the apex and rings, with "?" until a ring is cracked); THE APEX ("Call black" / "Call white" to guess which color wins the apex; the leader takes it when the bottom ring locks, a tie splits it).
+  - **Chips at the top:** state (READY, PLAYING, CRACKED, GAME OVER and so on), time, and moves or turns. A message box under the cards says what just happened. A yellow banner pops up on win or loss.
+  - **Byte Pyramid, the pyramid:** four sides. The bottom ring has 12 squares (three colored groups of 4 = three base-12 digits). The middle ring has 8 squares (one byte, read in ASCII and in EBCDIC). Black = 1, white = 0. A dot and "START" mark where reading begins. The point lights gold when both rings are right.
+  - **Byte mode, Challenge:** 8 rounds. The right bits are already on the rings but rotated. Slide each ring until it reads the target number and character. A ring that reads right locks green. Timed; the best total time is saved. "Hidden key" shows only how many bits are right; "Open key" shows the targets.
+  - **Byte mode, Free play:** tap squares to flip bits, slide rings, watch the readings. "Clear bits" sets all to white. The point lights when all three digits are valid and the byte is a printable character in both codes.
+  - **Byte mode, Tap It:** follow calls against a draining clock: TAP IT (hit the glowing square), SLIDE IT (drag the glowing ring), SPIN IT (turn the named face to the front). Hits add time, wrong moves cost time.
+  - **Byte mode, Bit Echo:** squares light up with tones; tap them back in order. One more each round. One wrong tap ends it.
+  - **Byte mode, Byte Rush:** build the asked number or character by tapping squares (sliding helps). Each one built adds time.
+  - **Byte mode, Bit Storm:** squares turn black on their own, faster and faster. Tap them back to white before a whole ring is black.
+  - **Byte buttons:** six mode buttons, Hidden key / Open key (Challenge only), Live reading on / Off (hard), ◀ Apex Prism, New game, Clear bits (Free play only), Reset view, Sound on / off, and Start / Restart / Play again on the game card (the four arcade modes).
+  - **Byte side cards:** the game card (name, best, score, meter, Start); TARGET; BOTTOM RING • BASE 12 (bits, weights, digits, value in base 10); MIDDLE RING • ONE BYTE (bits, hex, decimal, ASCII, EBCDIC); HOW IT READS (the rules).
+- **On a phone:** the pyramid sits on top and the cards stack under it. Everything works by touch: drag a ring, drag the background to turn, tap squares. The pyramid area does not scroll the page under a finger (on purpose), so scroll from the header, bar or cards. "Hover to preview" in Flip is desktop only. Buttons wrap onto more lines.
+- **On a desktop:** from 1000 px wide the cards sit in a column to the right of the pyramid. Mouse drag and click do the same as touch; hovering shows which ring or stone will be used. No key shortcuts (buttons can be reached with Tab and pressed with Enter or Space, the pyramids need a pointer).
+- **What it saves:** localStorage, all numbers:
+  - `apexMemBest`: best round reached in Memory Flash.
+  - `bytePyrBest`: best total time in seconds for the 8 Challenge rounds.
+  - `bytePyr_tapit`, `bytePyr_echo`, `bytePyr_rush`, `bytePyr_storm`: best score in each arcade game.
+  - Mode, difficulty, sound and view are not saved.
+- **Needs from the internet:** nothing. No outside files, fonts or data. Works fully offline. Sounds are made in the browser.
+- **Notes file:** `apex-prism/CHANGELOG.md`. It is a history, with no to-do list: how Apex Prism and Byte Pyramid were merged on 2026-12-17, the new name Prism Byte, and where the editable solo copies and locked originals are. It notes that Core 83's own bar still says "APEX PRISM" (that text is in `Core-83.html`).
+- **Tour:** no. Each mode has a hint line under the pyramid and a message box, but there is no step-by-step tour.

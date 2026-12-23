@@ -1,0 +1,21 @@
+## Idea Verdict
+
+- **Path:** `Idea-Verdict.html`
+- **What it is:** a one-page form that takes a product idea and gives back a "go, pivot or pass" verdict with a buyer profile, shown behind a $9 unlock button that is free in this build.
+- **What it does:**
+  - **Screen 1, "File your idea":** a form with the idea name, a one or two sentence description, a category (9 choices), your price in dollars, your guess at who buys it, where you will sell (4 tick chips: own website, marketplace, social media, in person), how far along you are (3 choices), launch budget (3 choices), an email box, and the button "Get my verdict". A name and a price above zero are required; a missing one shows a red line and puts the cursor in that box.
+  - **How the verdict is made:** all of it is worked out inside the page. Each category has a fixed set of built-in figures (age, income, gender, where buyers live, where they shop, usual price range, demand, competition, a buyer type). The code comment on line 303 calls them "illustrative figures for a demo engine, not live market data". The figures are nudged a few points by a number made from the name, category and price, so the same entry always gives the same answer. Four scores (demand, room to compete, price fit, reach) are mixed into one score out of 100: 68 or more is GO, 50 to 67 is PIVOT, under 50 is PASS.
+  - **Screen 2, the docket:** the idea name, a case number, a box that says "Verdict sealed", one free line (the strongest age group and its share), and then the full report, blurred, with the words "Sealed, unlock to read" on top: scorecard, your real buyer, age, household income, gender split, where they live, where they shop, price fit with a small scale, risks, next moves.
+  - **The paywall:** a dark bar that stays at the bottom of the screen. It shows "$9" with "$29" crossed out, "One-time", and the button "Unlock verdict". Under it: "Demo mode: unlocking is free here. Connect a payment link to charge for real."
+  - **What "Unlock verdict" really does:** it takes the blur off, stamps GO, PIVOT or PASS in the box with a short slam animation, and hides the price bar and the demo line. Nothing else. No payment page opens, no card is asked for, no money moves. There is no payment code and no payment link anywhere in the file.
+  - **What "demo mode" means:** only that sentence on the page. There is no switch for it in the code. The page has one way of working, and that way is free.
+  - **The lock is only a blur:** the full report is already written into the page before the button is tapped.
+  - **The email box:** labelled "Email for your verdict copy". No script reads it. It is not sent, not saved and not shown again. No copy of the verdict is emailed.
+  - **The description box:** it is read when the form is sent, then not used for anything.
+  - **"File another idea":** goes back to an empty form.
+- **On a phone:** the page is one column; the paired boxes stack under 620 px; the price bar sticks to the bottom; everything works by tap. No gestures and no sensors.
+- **On a desktop:** the same page, at most 760 px wide. Tab and Enter work as in any form. No key shortcuts. Follows the computer's dark or light setting.
+- **What it saves:** nothing. No localStorage, no file, no cookie. A reload clears everything.
+- **Needs from the internet:** Google Fonts (Big Shoulders Display and Source Serif 4). With no connection the page still works and uses the device's own fonts. Nothing is sent anywhere.
+- **Notes file:** none.
+- **Tour:** no.

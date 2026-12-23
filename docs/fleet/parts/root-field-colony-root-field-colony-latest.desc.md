@@ -1,0 +1,54 @@
+## The Root Field · Ant Colony
+
+- **Path:** `root-field-colony/root-field-colony-latest.html`
+- **What it is:** a 3D ant colony you feed and watch: food hatches ants, every ant eats, a hungry colony shrinks, and up to 6 colonies can share the map, learn from each other and fight.
+- **What it does:**
+  - **The field:** a 3D grid of ground with your nest ring, orange food piles, and each ant drawn as a dot moved by the graphics card. Tap the ground to drop food. Double tap to fly the view to that spot.
+  - **Top:** the title, one line of rules, a compass dial, and the frame rate.
+  - **Hint pill:** "Tap to feed · tap a nest for its menu · ▼ steps down through the nest". It fades after 8 seconds or the first action.
+  - **Side buttons (right edge):** coloured dot (pick which colony the side buttons follow; only shown when there is more than one colony), + and − zoom, ▲ and ▼ (step up and down through the nest, one level at a time, the level's rooms lit gold), ⌂ (back to that colony's surface), ⊚ (whole nest view), ◌ (see-through ground), ◐ (light or dark mode).
+  - **Nest view box:** shows the nest name, style, layout number, level, depth in metres, rooms and tunnels, with "⊚ Whole" and "⌂ Leave".
+  - **Bottom menu (can be folded with the ▾ tab):** the ant count, a status line (Growing, Holding, Starving, with ants per minute), a notice line for messages, a bar to the next milestone, an alerts line (run, battle, truce, enemies, predators, rain, drought), and these buttons:
+    - **Auto feed:** drops food by itself, only when the field runs low.
+    - **Starve:** removes all food and turns auto feed off.
+    - **⚔ Hunt:** your colony stops eating and marches on the nearest enemy.
+    - **Speed:** 0.17×, 1×, 4×, 16×, 64×, 83×, 110×, 183×, 256×.
+    - **Colonies:** opens the Colonies panel (below).
+    - **Challenges:** opens the Challenges panel (below).
+    - **Map:** opens the Map panel (below).
+    - **Numbers:** opens the run numbers sheet.
+    - **✦ New session:** opens the New session builder. During a timed run it reads "↺ Restart run".
+  - **Readout (bottom right):** food on field, food collected, trail strength, and the dot limit button (65k, 262k, 1M, 2M dots; it also drops by itself after 5 seconds under 20 frames a second).
+  - **Run numbers sheet:** the live colony sum (food in, upkeep, net change), about 23 numbers (ants, food, losses, trip time, nest, dots, FPS), 9 milestones (100 to 200,000,000 ants) with the colony age each was reached, Copy numbers, Copy as CSV, ↺ Start over.
+  - **Foraging habit sheet:** 9 habits with a plain description each: Trails, Direct path, Scouts & recruit, Swarm raid, Graze nearest, Lone forager, Hoarder, Fungus farmer, Robber.
+  - **Nest menu (tap any nest):** ⚔ Attack… (pick a target colony; attacking an ally breaks the alliance), ⌂ Go in nest / Come out, Stop fighting, Eating habit, 👑 Move queen & rebuild (the queen and 30% of the ants dig a new nest far away, the rest hold the old one, the new nest is shielded for 3 minutes), Move nest, ⊚ View nest, All options….
+  - **Colonies panel, 4 tabs:**
+    - **Controls:** + Enemy colony, + Ally colony (then tap the map), and one fold-out card for every colony, yours too: Side (Solo, Team A, B, C), Size (5 to 500,000 ants, set at once), Nest style (Fire ant, Harvester, Simple, Carpenter), ↻ Dig a new layout, Eating habit (AI colonies can also be set to Adapt), Pace (0.5× to 2×), Hunt, View nest, Move nest, Remove (AI only).
+    - **Stats:** every colony ranked by ants, with share of all ants, size against the leader, the food sum, kills, losses and nest depth.
+    - **⚔ Best Nest Wins:** set up a battle of 2 to 4 colonies (map size, each colony's eating habit, nest style, pace, starts hunting or eating, place on map), then Start battle. Last colony standing wins. It replaces the current colony.
+    - **Log & record:** how the AI colonies are learning (copied, kept and dropped habits, joined fights), the run log (Copy CSV, Download CSV, Show text, Clear), and Record video.
+  - **Challenges panel:** Rival colony on/off, + Small / + Medium / + Large predator (up to 26, they drive like robot vacuums), Remove all, Rain now, Start drought, Random rain on/off, Random drought on/off, and 7 timed runs with a best time each: Sprint, Scout's honor, Rationed, Gauntlet (12 m map, one colony) and Conquest, Alliance, Roomba storm (1 km map, many colonies). A run parks the main colony and brings it back when the run ends. "Give up" ends a run.
+  - **Map panel:** Map size (12 m, 24 m, 48 m, 96 m, 1 km, 1.32 km), Move your nest / Move a colony / Your nest to the center, Saved maps (name box, Save map, Paste a backup…, and for each save a small drawn map, a list of colonies, Load, Copy backup, Delete; up to 12 saves), and a Smoothness test that tries every map size for about 5 seconds each and reports the frame rate.
+  - **New session builder:** 1 Map size, 2 Colonies (your card plus up to 5 enemy or ally cards, each with Side, Size, Nest, Eating, Pace, Place on map), 3 Predators (up to 26), 4 Start with (Auto feed, Random rain, Random drought), then Quick restart or Start session.
+  - **Underground:** each colony digs its own nest of tunnels and rooms that grows with the colony. Rooms hold glowing food stores that fill and drain. Rain floods the shallow tunnels (shown blue).
+  - **AI colonies:** eat from the same food, grow, starve, dig, fight where territories overlap, share food with teammates, copy a better eating habit from a neighbour for 3 minutes and keep it only if it helps, join an ally's attack, and may move their queen when losing.
+  - **Away time:** when the page is opened again the colony is run forward for the time it was closed, and a message says how many ants were gained or lost.
+  - **Crash box:** if the code hits an error, a box shows the error text with "Copy error" and, when there is one, "Restore last good save".
+  - **Run log:** every 10 seconds one row per colony is written (time, colony age, speed, map, colony, team, ants, ants per minute, habit, what it is doing, food on field, predators, weather, habits learned, fights joined).
+  - **Video recorder:** records the 3D view only (not the menus) at 30 frames a second. A red "REC … · Stop" pill shows at the top while it records. On stop the video is saved as a download named `root-field-<date-time>.webm` (or `.mp4` where the browser only makes mp4).
+  - No price, no payment step, no login and no outside AI or API call. Two lines of text suggest pasting the error or the run log "to Claude"; nothing is sent by the app.
+- **On a phone:** one finger tap drops food or opens a nest menu, double tap flies to a spot, one finger drag turns and tilts the view, two fingers pinch to zoom and drag to slide the view. The bottom menu stacks into one column and the readout goes full width. Phones start on the 262k dot limit. Every menu is a scrolling sheet.
+- **On a desktop:** click to drop food, double click to fly to a spot, drag to turn and tilt, Shift + drag or right-button drag to slide the view, mouse wheel to zoom. Keys: Enter in the save name box saves the map, Escape closes the nest menu. The right-click menu is turned off except inside text boxes. Desktops start on the 1M dot limit.
+- **What it saves:** localStorage only (no files except the downloads you ask for):
+  - `rootfield-antfarm-v2`: the whole world (ants, food store, food piles, age, speed, map size, nest place and style, every AI colony, predators, weather, the current run or battle, milestones, the learning notes). Written every 5 seconds and when the page is hidden or left.
+  - `rootfield-antfarm-prev`: a copy of the save the page opened with, made after 20 seconds without trouble. The crash box's "Restore last good save" puts it back.
+  - `rootfield-records`: best time for each timed run, rivals defeated, battles won.
+  - `rootfield-idle-backup`: the main colony while a timed run is going (parked), put back when the run ends.
+  - `rootfield-theme`: light or dark, once the button has been used.
+  - `rootfield-log`: the last 6,000 rows of the run log, written once a minute.
+  - `rootfield-saves`: up to 12 saved maps, each a full copy of the world.
+  - `rootfield-ui`: whether the bottom menu is folded.
+  - Downloads on request: the log as `root-field-log-<date-time>.csv` and the video. Both use a plain download link made by the page, so they work on the plain GitHub page.
+- **Needs from the internet:** Google Fonts only (Chakra Petch and IBM Plex Mono). With no connection the page uses the device's own fonts and everything else works. The 3D library (three.js r128) is packed inside the file on line 339, so nothing else is fetched.
+- **Notes file:** `root-field-colony/README.txt`. It is a list of the 14 files in the folder (this one and 13 dated backups) and what each backup was saved before. It has no to-do list. It still says "2M ceiling" (the code's ceiling is 230,686,720 ants) and "Each HTML file keeps its own saved colony in your browser" (not true on the live site, see the report). The app itself says, at the bottom of the Map panel, "Coming next on the Map: rocks and water ants walk around, and shaping hills."
+- **Tour:** no. There is a one-line rule under the title, a hint pill for the first 8 seconds, short notes at the top of each sheet, and a short message after most actions.

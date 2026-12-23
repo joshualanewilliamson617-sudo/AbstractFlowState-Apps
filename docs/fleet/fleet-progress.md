@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
-- **Current part:** ALL FIXING DONE 2026-12-23. 17 meta ai builds and 6 fix batches are on main. What is left is only Lane's choices (see each app's 'Left for Lane' in docs/fleet/history/<app>/CHANGELOG.md and docs/fleet/fleet-report.md). The 43 apps with only a quick check were not read line by line. Working part files stay in docs/fleet/parts (not in git)
+- **Current part:** ALL FIXING DONE 2026-12-23. 17 meta ai builds and 6 fix batches are on main. What is left is only Lane's choices (see each app's 'Left for Lane' in docs/fleet/history/<app>/CHANGELOG.md and docs/fleet/fleet-report.md). The 43 apps with only a quick check were not read line by line. The per-app working notes are in docs/fleet/parts and are in git too
 - **Last finished app or step:** fix batch 6: Dead Block AR, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle
 - **Next app or step:** nothing until Lane answers the needs-Lane items
-- **Updated:** 2026-12-23 07:26 EST
+- **Updated:** 2026-12-23 07:38 EST
 
 ## How to pick up after a crash
 

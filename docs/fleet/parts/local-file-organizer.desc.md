@@ -1,0 +1,31 @@
+## File Organizer
+
+- **Path:** `Local-File-Organizer.html`
+- **What it is:** a page that sorts the real files in a folder on your computer into tidy sub-folders, shows the whole plan before anything moves, never overwrites a file, and can undo each run.
+- **What it does:**
+  - **Start screen:** "Pick a folder" opens the browser's own folder chooser and asks for permission to change files in it. Three promises are shown: nothing gets overwritten, every run can be undone, dates stay put. If the browser has no folder chooser the button is greyed out and a notice says to use Chrome or Edge on a computer. If the page is inside a preview frame a notice says to open the file directly.
+  - **Top bar (after a folder is open):** the folder name, file count and total size, "Rescan" and "Change folder". A progress strip appears while reading (with "Stop") and while moving.
+  - **Organize tab:**
+    - "Sort into folders by": Type (the category list), Extension ("JPG files"), Month modified ("2026-11"), First letter ("A", "0-9", "#").
+    - Switches: "Include subfolders" (off at start), "Remove folders left empty" (only with subfolders), "Dry run" (on at start).
+    - "Subfolders to include": a tick box per sub-folder. Folders that look like code projects (they hold `.git`, `package.json` and the like) start unticked, and so does a folder named Duplicates.
+    - "Where files will go": one box per destination folder, tagged "new folder", "existing folder" or "blocked", with every file listed (the first 60, then "Show all"), a tick box per file and per folder, Hide / Show, and a filter box.
+    - A file whose name is already taken in the destination is shown as "becomes photo (1).jpg". A file already inside its destination folder is shown as "already here" and is not touched.
+    - Bottom bar: with Dry run on, "List moves in the log" (writes every planned move into the log, changes nothing). With Dry run off, "Move N files", which asks first in a pop-up and then moves them.
+  - **How a file is moved:** with the browser's direct move where it has one (dates stay the same). Otherwise it copies the file, checks the copy is the same size, and only then removes the original (dates reset; the page says so). Before every move it checks again that the name is free.
+  - **Left alone always:** hidden files (names starting with a dot), `desktop.ini`, `Thumbs.db`, temporary files, unfinished downloads, and the folders `node_modules`, `$RECYCLE.BIN`, `System Volume Information`, `__pycache__`.
+  - **Duplicates tab:** "Find duplicates" compares files of the same size by their contents (a SHA-256 fingerprint, then byte by byte for larger files). Each set shows which copy to keep (a radio button, pre-picked) and a tick box to skip the set. "Move N extra copies to Duplicates" moves the others into a `Duplicates` folder. Nothing is deleted.
+  - **Categories tab:** the 11 start categories (Images, RAW photos, Design, 3D & CAD, Documents, Videos, Audio, Fonts, Code, Archives, Installers; everything else goes to "Other"). For each: color, name, list of extensions, Up, Down, Remove. Below: "Add category", "Save to this folder", "Export" (downloads `file-organizer-categories.json`), "Import" (reads such a file), "Reset to defaults" (asks first). Warnings show when two categories share a folder or an extension.
+  - **History tab:** each run with its time, how many files moved, "Show moves", and "Undo this run" on the newest run that is not undone. Undo puts each file back, adds a number if the old name is now taken, skips files that are gone, and removes folders the run made if they are empty.
+  - **Activity log (side panel):** every move, rename and problem, newest first, with "Clear".
+- **Price, payment, login, outside AI or API:** none. No price, no payment code, no login, no AI. The page makes no network call of any kind (the checker counts 0 `fetch`, 0 outside files). The page itself says "It all happens on your computer. Nothing is uploaded", and the code agrees.
+- **On a phone:** the page opens and fits the screen, but the code tests for the folder chooser (`showDirectoryPicker`) and, where it is missing, greys the button out and shows "This browser can't open folders." Which phone browsers have it is unclear from the code; the page's own text says phone browsers do not.
+- **On a desktop:** this is what it is made for: Chrome or Edge on a computer. Mouse for everything. Keys: Tab and Enter work on the buttons, Enter or Space opens Import, Escape closes a pop-up. The log sits beside the list from 980 px wide and under it below that.
+- **What it saves:**
+  - No localStorage and no IndexedDB.
+  - One file inside the folder you picked: `.file-organizer.json`. It holds the last 25 runs (every move, from where to where, folders made and removed) and the category list. It is read again when the same folder is opened, which is how Undo works after the page was closed.
+  - "Export" downloads `file-organizer-categories.json` (a plain download link, works on the GitHub page).
+  - Settings such as the sort mode and the Dry run switch are not kept between visits.
+- **Needs from the internet:** nothing. No fonts, no libraries, no data. Once the page is loaded it works with no connection.
+- **Notes file:** none. (`lag-list.md` line 57 only says it has no constant animation. `docs/STATUS.md` line 39 says "Desktop only by design".)
+- **Tour:** no.

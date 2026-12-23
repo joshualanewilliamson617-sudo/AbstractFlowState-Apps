@@ -1,0 +1,37 @@
+## Star Atlas (installable)
+
+- **Path:** `star-atlas-pwa/` (entry `star-atlas-pwa/index.html`, with `sw.js`, `manifest.webmanifest`, 5 icon pictures, `README.md`, `HOW-TO-USE.md`)
+- **What it is:** a star atlas that shows the real sky for a place and a time, follows the phone when you hold it up, and lets you draw and name your own constellations.
+- **What it does:**
+  - **Welcome screen** (first open only): "Allow and begin" asks for motion and location, then starts the tour. "Not now, pick a city instead" opens the Sky tab.
+  - **Sky drawing:** 10,109 real stars (HYG catalogue) in their real colours, the Milky Way in 5 shades, the Sun, the Moon at its true phase, 7 planets, 140 deep-sky objects, 13 meteor showers with shooting stars near a peak, a horizon with compass letters, and an optional grid.
+  - **Top strip:** the place name, latitude, longitude, date, time and (in Looking view) the direction and height you are aimed at.
+  - **Three views (top right):** Looking (the patch of sky in front of you), Whole sky (the full dome as one round chart), Star map (roam the whole sphere).
+  - **Round target button (bottom right):** turns phone tracking on and off. With it on, the view follows where the phone points.
+  - **Padlock button:** shows only while tracking. Freezes your aim; the sky keeps turning.
+  - **Tap anything:** a card at the bottom names the star, planet or deep-sky object, its brightness, which way to turn, and how far up or down it is. Arrows step through things that sit close together. The X closes it.
+  - **See through the Earth:** things below the horizon are still drawn, dimmed. With "Draw the Earth" on, real coastlines are drawn under your feet, a "straight down" label names the nearest of 125 places, and a small globe (bottom left) shows where you stand, day and night, and which way you point.
+  - **Sky tab:** Use my location; Point the phone at the sky; 11 place chips; latitude and longitude boxes; date, time and year boxes (negative year for BC); Now; time flow (Live, Frozen, 10 min/s, 1 hr/s, 1 day/s, 1 month/s); the walkthrough button; Steadiness (Locked, Balanced, Quick); "Let the compass correct drift"; "Correct for magnetic declination" (shows the local value); "Align on a bright object" (put the crosshair on something you can see and tap its name); "Clear manual alignment" (only when one is set); the 5 nearest meteor showers, each with a Go button that jumps to its peak night.
+  - **Cultures tab:** 20 sky cultures (1,378 figures in all), a switch for the historical figures, a switch for your own, and for 12 of the cultures a button that sets the sky to that culture's era.
+  - **Draw tab:** tap star to star to pull lines, then "Name it". The figure is tied to those stars.
+  - **Layers tab:** a faintest-star slider (magnitude 2 to 6.6) and 10 switches: Milky Way; Sun, Moon and planets; Draw the Earth; See through the Earth; Deep sky; Meteor showers; Names; Horizon and compass; Coordinate grid; Red light (turns the whole app red to keep night vision).
+  - **Gallery tab:** your saved constellations with Publish and Delete, a name box to sign your work, and a gallery list with "Add to my sky". No gallery server is connected (the two settings are blank), so "publish" keeps the figure on this device only, and the app says so.
+  - **Native bridge:** `window.__skyNative` lets a phone-app shell feed in the aim. Nothing in this folder uses it.
+- **On a phone:** drag with one finger to look around (dragging turns tracking off), pinch with two fingers to zoom, tap to identify. Uses the motion sensors and compass (asks first on iPhone), GPS for the location, and a short vibration on taps. No camera. Installs to the home screen and then opens full screen. Needs HTTPS for the sensors.
+- **On a desktop:** drag with the mouse, mouse wheel to zoom, click to identify. Keys: `+` or `=` zoom in, `-` zoom out, `Esc` closes the panel, the card and drawing. On wide screens the card and the tour box sit at the right.
+- **What it saves:** in localStorage (or in Claude artifact storage when the page runs inside a Claude artifact):
+  - `atlas:mine`: your constellations (name, the star pairs, when made, who it came from, published or not).
+  - `atlas:prefs`: 23 settings (place, culture, faintest star, the layer switches, red light, view, alignment, steadiness and so on). The "My constellations" switch is not among them.
+  - `atlas:author`: the name you sign with.
+  - `atlas:seen`: "1" once the welcome screen has been passed.
+  - `atlas:tour`: "1" once the tour has been finished or skipped.
+  - `gal:<time>-<random>`: one entry per figure you published on this device.
+  - The service worker keeps an offline copy of the app in the cache `star-atlas-v7`.
+- **Needs from the internet:**
+  - Google Fonts (Spectral and Barlow Semi Condensed), loaded without blocking. With no connection the app uses the device's own fonts; after one online visit the service worker keeps the fonts.
+  - Supabase for a shared gallery, only if the two blank settings on line 313 are filled in. They are blank, so nothing is sent.
+  - Nothing else. The stars, the cultures, the coastlines and the magnetic model are all inside `index.html`. After the first online visit the whole app opens with no connection.
+- **Notes file:** `star-atlas-pwa/README.md` and `star-atlas-pwa/HOW-TO-USE.md`.
+  - README, still to do: connect Supabase if the gallery should be shared (and add rate limits or moderation first); refresh the magnetic model (WMM2020, valid to 2025, now stretched); "add a visible credits screen before you ship" (the app has no credits screen); read the data licences before selling (some are share-alike).
+  - HOW-TO-USE is the user guide in writing. It lists nothing still to do.
+- **Tour:** yes. A 7-step guided walkthrough with a spotlight on the real control and a text box with dots, Skip and Next/Done. It runs once on first launch and can be replayed from Sky, "How this works, short walkthrough".
