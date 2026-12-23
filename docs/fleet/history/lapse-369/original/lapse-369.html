@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lapse 369</title>
+<meta name="claude:search" content="A phone-first time-lapse editor for drawing and painting recordings. Load a drawing video or a set of images, and it plans a speed pattern that races through the work and slows to real speed for key strokes, the black and white stage and the color stage, then ends on the finished picture. Mark slow moments by hand, preview the result and export an MP4 for short-form video. Similar to a speed-ramp or hyperlapse editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#0f1013);--ink:light-dark(#141519,#ecebe6);--card:light-dark(#ffffff,#17181c);--line:light-dark(#dcdbd4,#2b2d33);--mute:light-dark(#5b5d65,#9b9da6);--blue:light-dark(#2638f0,#7584ff);--blueInk:light-dark(#ffffff,#0f1013);--red:light-dark(#d93a17,#ff6a48);--stage:#0b0c0f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--blue)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{background:var(--stage);color:#f1f0ea;padding:18px 0 6px}
+header .wrap{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:800 34px/1.05 Syne,Inter,sans-serif;margin:0;letter-spacing:-.5px}
+h1 b{color:#7584ff;font-weight:800}
+header p{margin:0;color:#a9aab2;font-size:15px}
+.band{background:var(--stage);color:#f1f0ea;padding:8px 0 16px}
+.stagewrap{position:relative;display:grid;place-items:center;height:min(60vh,620px);min-height:280px}
+#stage{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:6px;background:#000;box-shadow:0 10px 40px rgba(0,0,0,.45);touch-action:manipulation}
+#empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:14px;padding:20px}
+#empty h2{font:800 28px/1.1 Syne,Inter,sans-serif;margin:0}
+#empty p{margin:0;color:#a9aab2;max-width:32em}
+#empty .row{justify-content:center}
+#bigplay{position:absolute;width:72px;height:72px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#0b0c0f;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 30px rgba(0,0,0,.4)}
+#bigplay svg{width:30px;height:30px;margin-left:4px}
+#busy{position:absolute;inset:0;display:grid;place-content:center;gap:10px;background:rgba(11,12,15,.78);text-align:center;padding:20px}
+#busy .bar{width:min(320px,70vw)}
+.transport{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.tbtn{width:48px;height:48px;border-radius:50%;border:0;background:#f1f0ea;color:#0b0c0f;display:grid;place-items:center;cursor:pointer;flex:none}
+.tbtn svg{width:20px;height:20px}
+.tbtn.ghost{background:transparent;color:#f1f0ea;border:1px solid #33353c}
+.clock{font:600 17px Inter;font-variant-numeric:tabular-nums}
+.clock span{color:#8d8f98;font-weight:500}
+.speed{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.speed i{width:10px;height:10px;border-radius:50%;background:#ff6a48;display:inline-block}
+.speed.slow i{background:#7584ff}.speed.rev i{background:#f1f0ea}
+.strip{position:relative;display:flex;height:46px;margin-top:12px;border-radius:8px;overflow:hidden;background:#1b1c21;cursor:pointer;touch-action:none;user-select:none}
+.seg{position:relative;height:100%;border-right:2px solid var(--stage);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;font-weight:600;white-space:nowrap;color:#f1f0ea}
+.seg.fast{background:repeating-linear-gradient(135deg,#ff6a48 0 7px,#e8552f 7px 14px)}
+.seg.norm{background:#8a7cff}
+.seg.slow{background:#4a5bff}
+.seg.reveal{background:#f1f0ea;color:#0b0c0f}
+.seg.tease{background:#c9c8c2;color:#0b0c0f}
+.seg span{padding:0 4px;overflow:hidden;text-overflow:ellipsis}
+#head{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0b0c0f;pointer-events:none}
+.sum{margin:8px 0 0;color:#a9aab2;font-size:14px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none}
+nav.tabs button{flex:none;min-height:48px;padding:0 14px;border:0;background:none;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;cursor:pointer}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
+main{padding:18px 0 60px}
+.panel[hidden]{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{margin:0 0 4px;font-size:18px}
+.card>p,.hint{margin:0 0 12px;color:var(--mute);font-size:14.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:var(--blue);color:var(--blueInk);border-color:transparent}
+.btn.warn{color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+.band .btn{background:#1b1c21;border-color:#33353c;color:#f1f0ea}
+.band .btn.pri{background:#f1f0ea;color:#0b0c0f}
+.btn:focus-visible,.chip:focus-visible,.tbtn:focus-visible,nav button:focus-visible,.strip:focus-visible,input:focus-visible{outline:3px solid #7584ff;outline-offset:2px}
+.chip{min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left;line-height:1.25}
+.chip small{display:block;color:var(--mute);font-size:13px}
+.chip[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:light-dark(#eef0ff,#1d2040)}
+.num{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.num:first-of-type{border-top:0}
+.num label{font-weight:500}
+.num label small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.num .ctl{display:flex;align-items:center;gap:6px;flex:none}
+.num .ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px;cursor:pointer}
+.num output{min-width:62px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.fileinfo{margin-top:10px;font-size:14px;color:var(--mute)}
+.fileinfo b{color:var(--ink)}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+input[type=text]{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.srctrack{position:relative;height:12px;border-radius:6px;background:var(--line);margin:6px 0 0}
+.srctrack i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--blue)}
+.srctrack i.bw{background:light-dark(#3b3c42,#c9c8c2)}
+.srctrack i.color{background:var(--red)}
+.srctime{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+.srctime b{color:var(--ink);font-size:17px}
+.marks{list-style:none;margin:12px 0 0;padding:0}
+.marks li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.marks .k{flex:none;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;color:#fff;background:var(--blue)}
+.marks .k.bw{background:#3b3c42}.marks .k.color{background:var(--red)}
+.marks .t{font-variant-numeric:tabular-nums;font-weight:600;cursor:pointer;flex:1}
+.marks .t small{color:var(--mute);font-weight:400}
+.marks button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;flex:none}
+.bar{height:8px;border-radius:4px;background:#33353c;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#7584ff;transition:width .15s}
+.card .bar{background:var(--line)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-top:1px solid var(--line);cursor:pointer}
+.toggle input{width:22px;height:22px;accent-color:var(--blue);flex:none}
+.crop{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;align-items:center;gap:6px;font-size:14px}
+.crop output{text-align:right;font-variant-numeric:tabular-nums}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.facts{display:grid;gap:10px;margin:8px 0 0;padding:0;list-style:none}
+.facts li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;font-size:14.5px}
+.facts b{font:800 20px/1.1 Syne,Inter,sans-serif;color:var(--blue)}
+.facts span{color:var(--mute)}
+.facts em{font-style:normal;color:var(--ink)}
+#outvid{width:100%;max-height:60vh;border-radius:10px;background:#000;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(92vw,560px);background:#141519;color:#f1f0ea;padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:15px;z-index:20}
+.vh{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}
+.small{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Lapse <b>369</b></h1><p>Race through the drawing, slow down where the eye needs time.</p></div></header>
+
+<section class="band">
+  <div class="wrap">
+    <div class="stagewrap">
+      <canvas id="stage" width="540" height="960" aria-label="Preview"></canvas>
+      <div id="empty">
+        <h2>Bring in a drawing</h2>
+        <p>Load a screen recording of your drawing, or a set of snapshots. The editor plans the fast and slow parts for you.</p>
+        <div class="row">
+          <button class="btn pri" id="eVideo">Load drawing video</button>
+          <button class="btn" id="eDemo">Try the demo drawing</button>
+        </div>
+      </div>
+      <button id="bigplay" aria-label="Play" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+      <div id="busy" hidden><b id="busyT">Working…</b><div class="bar"><i id="busyB"></i></div></div>
+    </div>
+    <div class="transport">
+      <button class="tbtn" id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIco" d="M7 4.5v15l12-7.5z"/></svg></button>
+      <button class="tbtn ghost" id="restart" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <div class="clock" id="clock">0:00 <span>/ 0:00</span></div>
+      <div class="speed" id="speed"><i></i><span id="speedT">Ready</span></div>
+    </div>
+    <div class="strip" id="strip" tabindex="0" role="slider" aria-label="Output timeline" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div id="head"></div></div>
+    <p class="sum" id="sum">Orange runs are fast time-lapse. Blue blocks play at real speed. White is the finished picture.</p>
+  </div>
+</section>
+
+<nav class="tabs"><div class="wrap" role="tablist">
+  <button role="tab" data-tab="source" aria-selected="true">Source</button>
+  <button role="tab" data-tab="rhythm" aria-selected="false">Rhythm</button>
+  <button role="tab" data-tab="moments" aria-selected="false">Slow moments</button>
+  <button role="tab" data-tab="look" aria-selected="false">Look</button>
+  <button role="tab" data-tab="export" aria-selected="false">Export</button>
+</div></nav>
+
+<main><div class="wrap">
+
+<section class="panel" data-panel="source">
+  <div class="grid">
+    <div class="card">
+      <h3>Drawing recording</h3>
+      <p>A screen recording from Paint or any drawing app. MP4, MOV and WebM all work where your browser can play them.</p>
+      <div class="row">
+        <button class="btn pri" id="bVideo">Load video</button>
+        <button class="btn" id="bSeq">Load snapshots</button>
+        <button class="btn" id="bDemo">Demo drawing</button>
+      </div>
+      <div class="fileinfo" id="srcInfo">Nothing loaded yet.</div>
+      <div id="seqBox" hidden>
+        <div class="num"><label>Time per snapshot<small>How long each picture stands for in the original drawing</small></label><div class="ctl"><button data-iv="-1" aria-label="Less">−</button><output id="ivOut">1 s</output><button data-iv="1" aria-label="More">+</button></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Finished picture</h3>
+      <p>Optional. Your clean, full-size export of the finished art. The video lands on it with a flash at the end.</p>
+      <div class="row">
+        <button class="btn" id="bFinal">Load picture</button>
+        <button class="btn warn" id="bFinalX" hidden>Remove</button>
+      </div>
+      <div class="fileinfo" id="finInfo">Without one, the video ends on the last frame of the recording.</div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" data-panel="rhythm" hidden>
+  <div class="grid">
+    <div class="card">
+      <h3>Rhythm</h3>
+      <p>Pick a pattern. Every number can be changed below.</p>
+      <div class="row" id="presets"></div>
+      <div id="nums" style="margin-top:10px"></div>
+      <label class="toggle"><span>Open with a 1 second flash of the finished picture<br><span class="small">A hook: show the result first, then how it was made</span></span><input type="checkbox" id="tease"></label>
+    </div>
+    <div class="card">
+      <h3>Why 3 seconds of real speed</h3>
+      <p>What the studies say about how fast people take in a picture.</p>
+      <ul class="facts">
+        <li><b>0.1 s</b><span><em>One glance gives the gist.</em> After a single 100 ms look at a painting, people describe its overall layout and meaning, not details. <a href="https://experts.arizona.edu/en/publications/visual-interest-in-pictorial-art-during-an-aesthetic-experience/" target="_blank" rel="noopener">Locher et al., 2007</a></span></li>
+        <li><b>0.5 s</b><span><em>The scene is clear.</em> Scene types are named at about 0.1 s and almost perfectly by 0.5 s. <a href="https://cs.stanford.edu/groups/vision/documents/Fei-Fei_GistJoV2007.pdf" target="_blank" rel="noopener">Fei-Fei et al., 2007</a></span></li>
+        <li><b>2–3 s</b><span><em>A real look.</em> Each eye stop on a painting lasts about 0.15 to 0.44 s, so 3 s is roughly 7 to 20 looks. Viewers survey the whole picture first, then zoom in on parts, and start describing it after a couple of seconds. <a href="https://arxiv.org/abs/1603.01066" target="_blank" rel="noopener">Eye-tracking study, 2016</a></span></li>
+        <li><b>17–25 s</b><span><em>Full attention in a museum.</em> The median look at one artwork is 17 s at the Met and 25 s in a 2017 study. That is why the finished picture gets the longest hold. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5347319/" target="_blank" rel="noopener">Carbon, 2017</a></span></li>
+        <li><b>~3 s</b><span><em>The scroll test.</em> Short-form platforms say viewers decide in the first few seconds whether to stay. This is an industry rule of thumb, not a lab number.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="panel" data-panel="moments" hidden>
+  <div class="grid">
+    <div class="card">
+      <h3>Slow moments</h3>
+      <p>Each one plays at real speed for the slow-moment length. Scrub the raw recording, then drop a moment where it starts.</p>
+      <div class="srctime"><span>Raw recording</span><b id="srcT">0:00</b><span id="srcD">/ 0:00</span></div>
+      <input type="range" id="srcScrub" min="0" max="1" step="any" value="0" aria-label="Scrub the raw recording">
+      <div class="srctrack" id="srcTrack"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn pri" data-add="stroke">+ Strokes</button>
+        <button class="btn" data-add="bw">+ Black &amp; white</button>
+        <button class="btn" data-add="color">+ Color</button>
+      </div>
+      <ul class="marks" id="marks"></ul>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="undo" disabled>Undo</button>
+        <button class="btn warn" id="clear">Clear all</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Find them for me</h3>
+      <p>Looks through the recording for busy drawing moments, the black and white stage and the moment color goes on, then places moments to fit your target length.</p>
+      <div class="num"><label>Target length<small>Total video length to aim for</small></label><div class="ctl"><button data-tg="-5" aria-label="Shorter">−</button><output id="tgOut">45 s</output><button data-tg="5" aria-label="Longer">+</button></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="auto">Find slow moments</button></div>
+      <p class="hint" id="autoInfo" style="margin-top:12px"></p>
+    </div>
+  </div>
+</section>
+
+<section class="panel" data-panel="look" hidden>
+  <div class="grid">
+    <div class="card">
+      <h3>Shape</h3>
+      <div class="row" id="fmts"></div>
+      <div class="row" id="fits" style="margin-top:10px"></div>
+      <div class="row" id="qs" style="margin-top:10px"></div>
+      <label class="toggle"><span>Speed tag on the video<br><span class="small">Shows "Real speed" or the speed-up</span></span><input type="checkbox" id="tag"></label>
+      <div style="border-top:1px solid var(--line);padding-top:10px"><label for="corner" class="small">Corner text, like your handle</label><input type="text" id="corner" maxlength="40" placeholder="@AbstractFlowState"></div>
+    </div>
+    <div class="card">
+      <h3>Crop the recording</h3>
+      <p>Trim toolbars and screen edges so only the canvas shows.</p>
+      <div id="crops"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="cropX">Reset crop</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" data-panel="export" hidden>
+  <div class="grid">
+    <div class="card">
+      <h3>Export</h3>
+      <p id="expInfo">Builds the video frame by frame, so every speed change lands exactly. Keep this page open while it works.</p>
+      <div class="row"><button class="btn pri" id="go">Export video</button><button class="btn" id="stop" hidden>Cancel</button></div>
+      <div id="prog" hidden style="margin-top:14px"><div class="bar"><i id="progB"></i></div><p class="hint" id="progT" style="margin-top:8px"></p></div>
+      <video id="outvid" controls playsinline hidden></video>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="save" hidden>Save video</button></div>
+      <p class="hint" id="saveMsg" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <h3>Formats</h3>
+      <p>MP4 with H.264 is made where the browser has a video encoder: Chrome, Edge and Safari on iPhone 16.4 and later. It plays everywhere, including the iPhone Photos app and TikTok.</p>
+      <p>Other browsers fall back to recording the canvas. That gives MP4 in Safari and WebM in older Chrome or Firefox. WebM plays on YouTube but not in older iPhone Photos.</p>
+      <p class="small" id="encInfo"></p>
+    </div>
+  </div>
+</section>
+
+</div></main>
+<div id="toast" hidden></div>
+<div class="vh" id="vh"></div>
+<input type="file" id="fVideo" accept="video/*" hidden>
+<input type="file" id="fSeq" accept="image/*" multiple hidden>
+<input type="file" id="fFinal" accept="image/*" hidden>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mmss=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=Math.floor(t-m*60);return m+':'+String(s).padStart(2,'0')};
+const hms=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=Math.floor(t%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const easeOut=u=>1-(1-u)**3;
+const KIND={stroke:'Strokes',bw:'Black & white',color:'Color'};
+
+/* ---------- settings ---------- */
+const KEY='lapse369.v1';
+const DEF={rh:{preset:'beats',fast:6,slow:3,reveal:9,rate:1,ramp:0.6,target:45,tease:false},look:{fmt:'9:16',fit:'fit',crop:[0,0,0,0],tag:true,corner:'',q:1080}};
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+const S={src:null,final:null,marks:[],rh:{...DEF.rh,...(saved.rh||{})},look:{...DEF.look,...(saved.look||{}),crop:[...((saved.look&&saved.look.crop)||DEF.look.crop)]}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({rh:S.rh,look:S.look}))}catch(e){}};
+const PRESETS=[
+  {id:'beats',name:'3 · 6 · 9 beats',d:'Slow 3 s, fast 6 s, reveal 9 s',v:{slow:3,fast:6,reveal:9}},
+  {id:'literal',name:'Fast 3 · slow 6 · reveal 9',d:'Longer looks at the strokes',v:{fast:3,slow:6,reveal:9}},
+  {id:'punchy',name:'Punchy 2 · 4 · 6',d:'Slow 2 s, fast 4 s, reveal 6 s',v:{slow:2,fast:4,reveal:6}}
+];
+const NUMS=[
+  {k:'slow',l:'Slow moment',h:'Time at real speed on each moment',u:'s',min:1,max:20,st:0.5},
+  {k:'fast',l:'Fast run',h:'Time each time-lapse stretch takes',u:'s',min:1,max:30,st:0.5},
+  {k:'reveal',l:'Final reveal',h:'Hold on the finished picture',u:'s',min:1,max:30,st:0.5},
+  {k:'rate',l:'Slow-moment speed',h:'1× is the speed you drew it',u:'×',min:0.25,max:4,st:0.25},
+  {k:'ramp',l:'Speed ramp',h:'How smoothly it eases between fast and slow',u:'s',min:0,max:2,st:0.1}
+];
+
+/* ---------- plan ---------- */
+let plan={segs:[],total:0};
+function shp(g,x){if(g.rL&&x<g.r){const u=x/g.r;return u*u*(3-2*u)}if(g.rR&&x>g.d-g.r){const u=(g.d-x)/g.r;return u*u*(3-2*u)}return 1}
+function shI(g,x){let v=0,st=0;if(g.rL){const u=Math.min(x,g.r)/g.r;v+=g.r*(u**3-(u**4)/2);if(x<=g.r)return v;st=g.r}const pe=g.rR?g.d-g.r:g.d;v+=Math.min(x,pe)-st;if(x<=pe)return v;const w=(g.d-x)/g.r;return v+g.r*(0.5-(w**3-(w**4)/2))}
+function buildPlan(){
+  const src=S.src;if(!src)return{segs:[],total:0};
+  const D=src.dur,R=S.rh,F=R.fast,H=R.slow,s=R.rate,segs=[];
+  if(R.tease)segs.push({k:'tease',d:1,a:D,b:D});
+  const prevSlow=()=>segs.length&&(segs[segs.length-1].k==='slow'||segs[segs.length-1].k==='norm');
+  const run=(a,b,rR)=>{const G=b-a;if(G<=1e-3)return;
+    if(G<=s*F*1.05){segs.push({k:'norm',d:G/s,a,b});return}
+    const r=Math.min(R.ramp,F/3);const g={k:'fast',d:F,a,b,rL:!!prevSlow()&&r>0,rR:rR&&r>0,r:Math.max(r,1e-6),e:s};
+    g.vp=g.e+(G-g.e*F)/shI(g,F);segs.push(g)};
+  let cur=0;
+  for(const m of [...S.marks].sort((x,y)=>x.t-y.t)){
+    const t=Math.max(m.t,cur);if(t>=D-0.05)continue;
+    const w=Math.min(H*s,D-t);run(cur,t,true);
+    segs.push({k:'slow',kind:m.kind,d:w/s,a:t,b:t+w});cur=t+w}
+  run(cur,D,false);
+  segs.push({k:'reveal',d:R.reveal,a:D,b:D});
+  let o=0;for(const g of segs){g.o=o;o+=g.d}
+  return{segs,total:o}}
+function at(T){const sg=plan.segs;if(!sg.length)return null;let g=sg[sg.length-1];for(const x of sg){if(T<x.o+x.d){g=x;break}}
+  const x=clamp(T-g.o,0,g.d);let t,v;
+  if(g.k==='fast'){t=g.a+g.e*x+(g.vp-g.e)*shI(g,x);v=g.e+(g.vp-g.e)*shp(g,x)}
+  else if(g.k==='slow'||g.k==='norm'){t=g.a+(g.b-g.a)*x/g.d;v=(g.b-g.a)/g.d}
+  else{t=g.a;v=0}
+  return{g,x,T,t:Math.min(t,S.src.dur),v}}
+
+/* ---------- drawing ---------- */
+const tiny=document.createElement('canvas'),tctx=tiny.getContext('2d');
+function cropRect(src,img){const w=src.w,h=src.h,[l,t,r,b]=S.look.crop;return[w*l/100,h*t/100,Math.max(8,w*(1-(l+r)/100)),Math.max(8,h*(1-(t+b)/100))]}
+function fitRect(sw,sh,W,H,fill,z){const sc=(fill?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh))*z;const w=sw*sc,h=sh*sc;return[(W-w)/2,(H-h)/2,w,h]}
+function layer(ctx,W,H,img,cr,z,alpha){
+  const fill=S.look.fit==='fill',[cx,cy,cw,ch]=cr;ctx.globalAlpha=alpha;
+  if(!fill&&Math.abs(cw/ch-W/H)>0.02){tiny.width=24;tiny.height=Math.max(2,Math.round(24*ch/cw));tctx.drawImage(img,cx,cy,cw,ch,0,0,tiny.width,tiny.height);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';const[bx,by,bw,bh]=fitRect(tiny.width,tiny.height,W,H,true,1.2);ctx.drawImage(tiny,bx,by,bw,bh);ctx.fillStyle='rgba(8,9,12,.5)';ctx.fillRect(0,0,W,H)}
+  const[x,y,w,h]=fitRect(cw,ch,W,H,fill,z);ctx.drawImage(img,cx,cy,cw,ch,x,y,w,h);ctx.globalAlpha=1}
+function pill(ctx,x,y,w,h){const r=h/2;ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arc(x+w-r,y+r,r,-Math.PI/2,Math.PI/2);ctx.lineTo(x+r,y+h);ctx.arc(x+r,y+r,r,Math.PI/2,Math.PI*1.5);ctx.closePath()}
+function speedText(v){if(v<=0)return'';if(Math.abs(v-1)<0.04)return'Real speed';if(v<1.6)return v.toFixed(2).replace(/0$/,'')+'×';return(v>=10?Math.round(v):v.toFixed(1))+'× speed'}
+function drawTag(ctx,W,H,v){const txt=speedText(v);if(!txt)return;const fs=Math.round(Math.min(W,H)*0.036);ctx.font=`600 ${fs}px Inter,system-ui,sans-serif`;const pad=fs*0.7,tw=ctx.measureText(txt).width,h=fs*2,m=Math.round(Math.min(W,H)*0.05),y=H>W?Math.round(H*0.09):m;
+  ctx.fillStyle='rgba(10,11,14,.62)';pill(ctx,m,y,tw+pad*2+fs*0.9,h);ctx.fill();ctx.fillStyle=v<1.6?'#7584ff':'#ff6a48';ctx.beginPath();ctx.arc(m+pad+fs*0.28,y+h/2,fs*0.28,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(txt,m+pad+fs*0.9,y+h/2+1)}
+function drawCorner(ctx,W,H){const txt=S.look.corner.trim();if(!txt)return;const fs=Math.round(Math.min(W,H)*0.032),m=Math.round(Math.min(W,H)*0.05);ctx.font=`600 ${fs}px Inter,system-ui,sans-serif`;ctx.textBaseline='middle';ctx.textAlign='right';ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=fs*0.4;ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(txt,W-m,H>W?H*0.09+fs:m+fs);ctx.shadowBlur=0;ctx.textAlign='left'}
+function compose(ctx,W,H,info){
+  ctx.fillStyle='#0b0c0f';ctx.fillRect(0,0,W,H);
+  const src=S.src,img=src.img(),cr=cropRect(src),g=info.g,x=info.x;
+  if(g.k==='reveal'||g.k==='tease'){
+    const z=g.k==='reveal'?1+0.06*(1-easeOut(clamp(x/0.55,0,1)))+0.03*(x/g.d):1.02+0.02*(x/g.d);
+    layer(ctx,W,H,img,cr,z,1);
+    if(S.final)layer(ctx,W,H,S.final.img,[0,0,S.final.w,S.final.h],z,g.k==='reveal'?clamp(x/0.2,0,1):1);
+    if(g.k==='reveal'){const f=1-clamp(x/0.45,0,1);if(f>0){ctx.fillStyle=`rgba(255,255,255,${0.7*f*f})`;ctx.fillRect(0,0,W,H)}}
+  }else{
+    layer(ctx,W,H,img,cr,1,1);
+    const s0=plan.segs[0];if(s0&&s0.k==='tease'){const dt=info.T-s0.d;if(dt>=0&&dt<0.35){const f=1-dt/0.35;ctx.fillStyle=`rgba(255,255,255,${0.6*f*f})`;ctx.fillRect(0,0,W,H)}}
+    if(S.look.tag)drawTag(ctx,W,H,info.v)}
+  drawCorner(ctx,W,H)}
+
+/* ---------- output size ---------- */
+function outDims(scale){const q=S.look.q,f=S.look.fmt;let W,H;
+  if(f==='9:16'){W=q;H=q*16/9}else if(f==='1:1'){W=H=q}else if(f==='16:9'){H=q;W=q*16/9}
+  else{const c=S.src?cropRect(S.src):[0,0,16,9];if(c[2]>=c[3]){H=q;W=q*c[2]/c[3]}else{W=q;H=q*c[3]/c[2]}const lim=q*16/9,mx=Math.max(W,H);if(mx>lim){W*=lim/mx;H*=lim/mx}}
+  W*=scale;H*=scale;return[2*Math.round(W/2),2*Math.round(H/2)]}
+
+/* ---------- sources ---------- */
+function seekVideo(v,t){t=clamp(t,0,Math.max(0,v.duration-0.04));if(Math.abs(v.currentTime-t)<1e-3&&!v.seeking)return Promise.resolve();
+  return new Promise(res=>{let done=false,sd=false,vf=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);res()};const to=setTimeout(fin,5000);
+    if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(()=>{vf=true;if(sd)fin()});
+    v.addEventListener('seeked',()=>{sd=true;if(!v.requestVideoFrameCallback||vf)fin();else setTimeout(fin,60)},{once:true});
+    v.currentTime=t})}
+const once=(el,ev,ms)=>new Promise(r=>{const f=()=>{el.removeEventListener(ev,f);r()};el.addEventListener(ev,f);setTimeout(f,ms)});
+async function loadVideo(file){
+  const el=document.createElement('video');el.muted=true;el.playsInline=true;el.setAttribute('playsinline','');el.setAttribute('muted','');el.preload='auto';
+  $('#vh').replaceChildren(el);el.src=URL.createObjectURL(file);el.play().catch(()=>{});
+  busy('Opening video…',0.1);
+  await new Promise((res,rej)=>{el.onloadedmetadata=res;el.onerror=()=>rej(new Error("This browser can't open that video. Try an MP4 or MOV."))});
+  if(!isFinite(el.duration)){el.currentTime=1e7;await new Promise(r=>{const f=()=>{if(isFinite(el.duration)){el.removeEventListener('durationchange',f);r()}};el.addEventListener('durationchange',f);setTimeout(r,6000)})}
+  el.pause();
+  if(!el.videoWidth||!isFinite(el.duration))throw new Error("This video's length or size couldn't be read.");
+  await seekVideo(el,0);
+  setSource({kind:'video',el,name:file.name,dur:el.duration,w:el.videoWidth,h:el.videoHeight,img:()=>el,seek:t=>seekVideo(el,t)})}
+async function loadImg(file){const img=new Image();img.src=URL.createObjectURL(file);await img.decode();return img}
+async function loadSeq(files){
+  files=[...files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(files.length===1){await setFinal(files[0]);toast('One picture loaded, so it was set as the finished picture. Load two or more for a snapshot time-lapse.');return}
+  const imgs=[];for(let i=0;i<files.length;i++){busy(`Reading snapshots ${i+1} of ${files.length}`,(i+1)/files.length);imgs.push(await loadImg(files[i]))}
+  const iv=S.seqIv||1;const s={kind:'seq',imgs,iv,name:files.length+' snapshots',w:imgs[0].naturalWidth,h:imgs[0].naturalHeight,_i:0,img(){return this.imgs[this._i]},seek(t){this._i=clamp(Math.floor(t/this.iv),0,this.imgs.length-1);return Promise.resolve()}};
+  s.dur=imgs.length*iv;setSource(s)}
+async function setFinal(file){const img=await loadImg(file);S.final={img,w:img.naturalWidth,h:img.naturalHeight,name:file.name};refreshInfo();drawNow()}
+
+/* demo drawing: sacred-geometry figure drawn line by line, shaded, then colored */
+function makeDemo(){
+  const c=document.createElement('canvas');c.width=1280;c.height=720;const x=c.getContext('2d'),D=600,cx=640,cy=388;
+  const st=[],P=Math.PI;
+  const circ=(X,Y,r)=>st.push({c:[X,Y,r],len:2*P*r});
+  circ(cx,cy,300);circ(cx,cy,200);circ(cx,cy,100);
+  for(let i=0;i<6;i++){const a=i*P/3;circ(cx+100*Math.cos(a),cy+100*Math.sin(a),100)}
+  const tri=k=>{const p=[0,2,4].map(j=>{const a=-P/2+(j+k)*P/3;return[cx+300*Math.cos(a),cy+300*Math.sin(a)]});for(let j=0;j<3;j++){const A=p[j],B=p[(j+1)%3];st.push({l:[A[0],A[1],B[0],B[1]],len:Math.hypot(B[0]-A[0],B[1]-A[1])})}};
+  tri(0);tri(1);
+  for(let i=0;i<6;i++){const a=i*P/3+P/6;circ(cx+173.2*Math.cos(a),cy+173.2*Math.sin(a),100)}
+  const L=st.reduce((s,a)=>s+a.len,0),gap=1.4,sp=L/(290-gap*st.length);let t0=6;for(const s of st){s.t0=t0;s.t1=t0+s.len/sp;t0=s.t1+gap}
+  const fills=[];let f0=304;
+  for(let i=0;i<6;i++){const a=i*P/3+P/6;fills.push({c:[cx+173.2*Math.cos(a),cy+173.2*Math.sin(a),100],col:'rgba(20,21,25,.17)',t0:f0,t1:f0+11});f0+=12.5}
+  f0=386;const cols=['#2638f0','#e8401c','#f2b705','#13a39a','#2638f0','#e8401c','#f2b705'];
+  fills.push({ring:true,col:'rgba(14,27,94,.82)',t0:f0,t1:f0+30});f0+=32;
+  fills.push({c:[cx,cy,100],col:cols[0],t0:f0,t1:f0+20});f0+=21;
+  for(let i=0;i<6;i++){const a=i*P/3;fills.push({c:[cx+100*Math.cos(a),cy+100*Math.sin(a),100],col:cols[i+1],t0:f0,t1:f0+21,a:.62});f0+=22}
+  const pal=['#141519','#ffffff','#2638f0','#e8401c','#f2b705','#13a39a','#7b3fe4','#8a8b91'];
+  function render(t){
+    x.fillStyle='#f7f6f1';x.fillRect(0,0,1280,720);
+    x.fillStyle='#e4e5ea';x.fillRect(0,0,1280,64);x.fillStyle='#d3d4da';x.fillRect(0,64,1280,2);
+    pal.forEach((p,i)=>{x.fillStyle=p;x.fillRect(900+i*44,16,32,32);x.strokeStyle='#b9bac2';x.lineWidth=1;x.strokeRect(900.5+i*44,16.5,31,31)});
+    x.fillStyle='#7a7c85';x.font='600 20px Inter,sans-serif';x.textBaseline='middle';x.fillText('File   Home   View',24,32);
+    let pen=null;
+    for(const f of fills){if(t<f.t0)continue;const p=clamp((t-f.t0)/(f.t1-f.t0),0,1);x.save();x.globalAlpha=f.a||1;
+      x.beginPath();if(f.ring){x.arc(cx,cy,300,0,2*P);x.moveTo(cx+200,cy);x.arc(cx,cy,200,0,2*P,true)}else x.arc(f.c[0],f.c[1],f.c[2],0,7);x.clip(f.ring?'evenodd':'nonzero');
+      const R=f.ring?320:f.c[2]+5,X=f.ring?cx:f.c[0],Y=f.ring?cy:f.c[1];x.fillStyle=f.col;if(p>=1)x.fillRect(0,0,1280,720);else{x.beginPath();x.moveTo(X,Y);x.arc(X,Y,R,-P/2,-P/2+2*P*p);x.closePath();x.fill()}x.restore();
+      if(p<1){const a=-P/2+2*P*p,r=f.ring?250:f.c[2]*0.6;pen=[X+r*Math.cos(a),Y+r*Math.sin(a)]}}
+    x.strokeStyle='#18191d';x.lineWidth=3;x.lineCap='round';
+    for(const s of st){if(t<s.t0)break;const p=clamp((t-s.t0)/(s.t1-s.t0),0,1);x.beginPath();
+      if(s.c){const a=-P/2+2*P*p;x.arc(s.c[0],s.c[1],s.c[2],-P/2,a);if(p<1)pen=[s.c[0]+s.c[2]*Math.cos(a),s.c[1]+s.c[2]*Math.sin(a)]}
+      else{const[a,b,c2,d]=s.l,ex=a+(c2-a)*p,ey=b+(d-b)*p;x.moveTo(a,b);x.lineTo(ex,ey);if(p<1)pen=[ex,ey]}x.stroke()}
+    if(pen){x.fillStyle='#fff';x.beginPath();x.arc(pen[0],pen[1],9,0,7);x.fill();x.fillStyle='#18191d';x.beginPath();x.arc(pen[0],pen[1],5,0,7);x.fill()}}
+  render(0);
+  return{kind:'demo',name:'Demo drawing (10 minutes)',dur:D,w:1280,h:720,img:()=>c,seek(t){render(t);return Promise.resolve()}}}
+
+/* ---------- source set ---------- */
+let undoStack=[];let T=0,playing=false,scrubT=0;
+function setSource(s){S.src=s;S.marks=[];undoStack=[];T=0;scrubT=0;playing=false;
+  $('#empty').hidden=true;$('#seqBox').hidden=s.kind!=='seq';$('#ivOut').textContent=(S.seqIv||1)+' s';
+  sizeStage();refreshInfo();rebuild();busy();
+  autoPlan().then(()=>{toast('Slow moments placed. Press play, or change them under Slow moments.')})}
+function refreshInfo(){const s=S.src;
+  $('#srcInfo').innerHTML=s?`<b>${esc(s.name)}</b><br>${hms(s.dur)} long · ${s.w}×${s.h}`:'Nothing loaded yet.';
+  $('#finInfo').innerHTML=S.final?`<b>${esc(S.final.name)}</b> · ${S.final.w}×${S.final.h}`:'Without one, the video ends on the last frame of the recording.';
+  $('#bFinalX').hidden=!S.final;
+  $('#srcD').textContent='/ '+(s?hms(s.dur):'0:00');$('#srcScrub').max=s?s.dur:1}
+
+/* ---------- auto plan ---------- */
+async function analyze(src,K){
+  const W=48,[cx,cy,cw,ch]=cropRect(src),H=Math.max(8,Math.round(W*ch/cw));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});
+  const out=[];let base=null;
+  for(let i=0;i<K;i++){const t=(i+0.5)/K*src.dur;await src.seek(t);x.drawImage(src.img(),cx,cy,cw,ch,0,0,W,H);
+    const d=x.getImageData(0,0,W,H).data,n=W*H;const lum=new Float32Array(n);let sat=0;
+    for(let p=0,j=0;p<n;p++,j+=4){const r=d[j],g=d[j+1],b=d[j+2];lum[p]=0.299*r+0.587*g+0.114*b;sat+=(Math.max(r,g,b)-Math.min(r,g,b))/255}
+    if(!base)base=lum;let ink=0;for(let p=0;p<n;p++)ink+=Math.abs(lum[p]-base[p])/255;
+    out.push({t,ink:ink/n,sat:sat/n});busy('Looking through the recording…',(i+1)/K)}
+  busy();return out}
+async function autoPlan(){
+  const src=S.src;if(!src)return;
+  const R=S.rh,D=src.dur,F=R.fast,H=R.slow,s=R.rate,w=H*s;
+  let n=Math.round((R.target-F-R.reveal-(R.tease?1:0))/(F+H/1));n=clamp(n,1,24);
+  const smp=src.kind==='seq'&&src.imgs.length<4?[]:await analyze(src,src.kind==='video'?40:60);
+  const marks=[];let note='';
+  if(smp.length){
+    const sats=smp.map(a=>a.sat),s0=Math.min(...sats.slice(0,3)),s1=Math.max(...sats),range=s1-s0;
+    let ci=-1;if(range>0.025)ci=smp.findIndex(a=>a.sat>s0+range*0.2);
+    let lineEnd=D*0.97;
+    if(ci>1){const cStart=smp[ci].t;const half=smp.find(a=>a.sat>=s0+range*0.5)||smp[ci];
+      const bwT=clamp(cStart-w-D*0.05,0,cStart-w);lineEnd=bwT;
+      if(n>=2&&bwT>D*0.1)marks.push({t:bwT,kind:'bw'});
+      marks.push({t:clamp(half.t-w/2,cStart,D-w-0.1),kind:'color'});
+      note=`Color goes on at about ${hms(cStart)} of the recording.`}
+    else note='No color stage found, so all moments are on the strokes.';
+    const need=Math.max(n-marks.length,marks.length?0:1);
+    const cand=smp.map((a,i)=>({t:a.t,act:i?a.ink-smp[i-1].ink:a.ink})).filter(a=>a.t>D*0.05&&a.t<lineEnd-w).sort((a,b)=>b.act-a.act);
+    const minGap=D/(n+1)*0.55,picked=[];
+    for(const c of cand){if(picked.length>=need)break;if([...picked,...marks].every(m=>Math.abs(m.t-c.t)>minGap))picked.push({t:Math.max(0,c.t-w/2),kind:'stroke'})}
+    for(let i=0;picked.length<need&&i<need*4;i++){const t=lineEnd*(i+1)/(need+1);if([...picked,...marks].every(m=>Math.abs(m.t-t)>minGap*0.5))picked.push({t,kind:'stroke'})}
+    marks.push(...picked)}
+  else{for(let i=0;i<n;i++)marks.push({t:D*(i+1)/(n+1)-w/2,kind:'stroke'});note='Moments spread evenly.'}
+  pushUndo();S.marks=marks.map(m=>({...m,t:clamp(m.t,0,Math.max(0,D-w-0.05)),id:Math.random().toString(36).slice(2)}));
+  rebuild();$('#autoInfo').textContent=note+` ${S.marks.length} slow moment${S.marks.length===1?'':'s'}, ${mmss(plan.total)} total.`}
+
+/* ---------- marks ui ---------- */
+function pushUndo(){undoStack.push(JSON.stringify(S.marks));if(undoStack.length>40)undoStack.shift();$('#undo').disabled=false}
+function renderMarks(){const D=S.src?S.src.dur:1,w=S.rh.slow*S.rh.rate;
+  const ms=[...S.marks].sort((a,b)=>a.t-b.t);
+  $('#marks').innerHTML=ms.length?ms.map(m=>`<li><span class="k ${m.kind}">${KIND[m.kind]}</span><span class="t" data-go="${m.id}">${hms(m.t)} <small>to ${hms(Math.min(D,m.t+w))}</small></span><button data-nudge="${m.id}" data-d="-5" aria-label="5 seconds earlier">−5</button><button data-nudge="${m.id}" data-d="5" aria-label="5 seconds later">+5</button><button data-del="${m.id}" aria-label="Remove">✕</button></li>`).join(''):'<li class="small">No slow moments yet. The whole drawing will play as one fast run.</li>';
+  $('#srcTrack').innerHTML=ms.map(m=>`<i class="${m.kind}" style="left:${m.t/D*100}%;width:${Math.max(0.8,w/D*100)}%"></i>`).join('')}
+
+/* ---------- strip ---------- */
+function renderStrip(){const st=$('#strip'),tot=plan.total||1;
+  st.innerHTML=plan.segs.map(g=>{let lab='';if(g.k==='fast')lab=Math.round(g.vp)+'×';else if(g.k==='slow')lab=KIND[g.kind];else if(g.k==='reveal')lab='Reveal';else if(g.k==='norm')lab='1×';else lab='Hook';
+    return`<div class="seg ${g.k}" style="flex:${g.d} 0 0" title="${esc(lab)} · ${g.d.toFixed(1)} s"><span>${g.d/tot>0.07?esc(lab):''}</span></div>`}).join('')+'<div id="head"></div>';
+  st.setAttribute('aria-valuemax',Math.round(tot));
+  const nf=plan.segs.filter(g=>g.k==='fast').length,ns=plan.segs.filter(g=>g.k==='slow').length;
+  $('#sum').textContent=S.src?`${mmss(plan.total)} video · ${nf} fast run${nf===1?'':'s'} · ${ns} slow moment${ns===1?'':'s'} · ${S.rh.reveal} s on the finished picture`:'Orange runs are fast time-lapse. Blue blocks play at real speed. White is the finished picture.'}
+function rebuild(){plan=buildPlan();T=clamp(T,0,plan.total);renderStrip();renderMarks();drawNow()}
+
+/* ---------- stage + loop ---------- */
+const stage=$('#stage'),sctx=stage.getContext('2d');
+function sizeStage(){const[W,H]=outDims(0.5);if(stage.width!==W||stage.height!==H){stage.width=W;stage.height=H}}
+let mode='out',needDraw=true,lastNow=0,exporting=false;
+const drawNow=()=>{needDraw=true};
+function syncVideo(t,v,still){const el=S.src.el;t=Math.min(t,S.src.dur-0.05);const native=playing&&!still&&v>0&&v<=2.5;
+  if(native){el.playbackRate=clamp(v,0.25,4);if(el.paused){if(Math.abs(el.currentTime-t)>0.05)el.currentTime=t;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-t)>0.4)el.currentTime=t}
+  else{if(!el.paused)el.pause();if(!el.seeking&&Math.abs(el.currentTime-t)>0.03)el.currentTime=t}}
+function drawRaw(){const s=S.src,W=stage.width,H=stage.height;
+  if(s.kind==='video')syncVideo(scrubT,0,true);else s.seek(scrubT);
+  sctx.fillStyle='#0b0c0f';sctx.fillRect(0,0,W,H);const[x,y,w,h]=fitRect(s.w,s.h,W,H,false,1);sctx.drawImage(s.img(),x,y,w,h);
+  const[cx,cy,cw,ch]=cropRect(s),k=w/s.w;sctx.strokeStyle='#7584ff';sctx.lineWidth=2;sctx.setLineDash([8,6]);sctx.strokeRect(x+cx*k,y+cy*k,cw*k,ch*k);sctx.setLineDash([]);
+  sctx.font='600 15px Inter,sans-serif';sctx.textBaseline='top';sctx.fillStyle='rgba(10,11,14,.7)';pill(sctx,10,10,190,30);sctx.fill();sctx.fillStyle='#fff';sctx.fillText('Raw recording '+hms(scrubT),22,17)}
+let lastUI='';
+function tick(now){requestAnimationFrame(tick);const dt=lastNow?Math.min(0.1,(now-lastNow)/1000):0;lastNow=now;
+  if(!S.src||exporting)return;
+  if(mode==='src'){drawRaw();return}
+  if(playing){T+=dt;if(T>=plan.total){T=plan.total;setPlaying(false)}}
+  if(!playing&&!needDraw&&!(S.src.kind==='video'&&S.src.el.seeking))return;
+  needDraw=false;const info=at(T);if(!info)return;const still=info.g.k==='reveal'||info.g.k==='tease';
+  if(S.src.kind==='video'){syncVideo(info.t,info.v,still);if(S.src.el.seeking)needDraw=true}else S.src.seek(info.t);
+  compose(sctx,stage.width,stage.height,info);
+  const ui=mmss(T)+'|'+mmss(plan.total)+'|'+speedText(info.v)+'|'+info.g.k;
+  if(ui!==lastUI){lastUI=ui;$('#clock').innerHTML=`${mmss(T)} <span>/ ${mmss(plan.total)}</span>`;
+    const sp=$('#speed');sp.className='speed '+(still?'rev':info.v<1.6?'slow':'');
+    $('#speedT').textContent=still?(info.g.k==='reveal'?'Finished picture':'Hook'):info.g.k==='slow'?`${speedText(info.v)} · ${KIND[info.g.kind]}`:speedText(info.v)}
+  $('#head').style.left=(plan.total?T/plan.total*100:0)+'%';$('#strip').setAttribute('aria-valuenow',Math.round(T))}
+requestAnimationFrame(tick);
+function setPlaying(p){playing=p&&!!S.src;if(playing&&T>=plan.total-0.01)T=0;if(playing&&mode==='src')switchTab('rhythm');
+  $('#playIco').setAttribute('d',playing?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4.5v15l12-7.5z');$('#play').setAttribute('aria-label',playing?'Pause':'Play');
+  $('#bigplay').hidden=playing||!S.src;if(!playing&&S.src&&S.src.kind==='video')S.src.el.pause();drawNow()}
+
+/* ---------- busy / toast ---------- */
+function busy(txt,p){const b=$('#busy');if(!txt){b.hidden=true;return}b.hidden=false;$('#busyT').textContent=txt;$('#busyB').style.width=((p||0)*100)+'%'}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4200)}
+
+/* ---------- export ---------- */
+function u32(n){return[n>>>24&255,n>>>16&255,n>>>8&255,n&255]}
+function u16(n){return[n>>>8&255,n&255]}
+function str(s){return[...s].map(c=>c.charCodeAt(0))}
+function box(type,...parts){const body=[];for(const p of parts){if(p instanceof Uint8Array)for(const b of p)body.push(b);else body.push(...p)}return[...u32(8+body.length),...str(type),...body]}
+const fb=(v,f)=>[v,f>>16&255,f>>8&255,f&255];
+const MAT=[0x00010000,0,0,0,0x00010000,0,0,0,0x40000000].flatMap(u32);
+function muxMP4(samples,desc,W,H,fps){
+  const TS=90000,dl=Math.round(TS/fps),N=samples.length,dur=N*dl,ms=Math.round(N*1000/fps),Z=n=>new Array(n).fill(0);
+  const ftyp=box('ftyp',str('isom'),u32(512),str('isom'),str('iso2'),str('avc1'),str('mp41'));
+  const keys=[];samples.forEach((s,i)=>{if(s.key)keys.push(i+1)});
+  const mdatSize=8+samples.reduce((a,s)=>a+s.data.length,0);
+  const moov=off=>box('moov',
+    box('mvhd',fb(0,0),u32(0),u32(0),u32(1000),u32(ms),u32(0x00010000),u16(0x0100),Z(10),MAT,Z(24),u32(2)),
+    box('trak',
+      box('tkhd',fb(0,3),u32(0),u32(0),u32(1),u32(0),u32(ms),Z(8),u16(0),u16(0),u16(0),u16(0),MAT,u32(W*65536),u32(H*65536)),
+      box('mdia',
+        box('mdhd',fb(0,0),u32(0),u32(0),u32(TS),u32(dur),u16(0x55c4),u16(0)),
+        box('hdlr',fb(0,0),u32(0),str('vide'),Z(12),str('VideoHandler'),[0]),
+        box('minf',
+          box('vmhd',fb(0,1),Z(8)),
+          box('dinf',box('dref',fb(0,0),u32(1),box('url ',fb(0,1)))),
+          box('stbl',
+            box('stsd',fb(0,0),u32(1),box('avc1',Z(6),u16(1),Z(16),u16(W),u16(H),u32(0x00480000),u32(0x00480000),u32(0),u16(1),Z(32),u16(0x18),u16(0xffff),box('avcC',desc))),
+            box('stts',fb(0,0),u32(1),u32(N),u32(dl)),
+            box('stss',fb(0,0),u32(keys.length),keys.flatMap(u32)),
+            box('stsc',fb(0,0),u32(1),u32(1),u32(N),u32(1)),
+            box('stsz',fb(0,0),u32(0),u32(N),samples.flatMap(s=>u32(s.data.length))),
+            box('stco',fb(0,0),u32(1),u32(off)))))));
+  const L=moov(0).length,mv=moov(ftyp.length+L+8);
+  return new Blob([new Uint8Array(ftyp),new Uint8Array(mv),new Uint8Array([...u32(mdatSize),...str('mdat')]),...samples.map(s=>s.data)],{type:'video/mp4'})}
+let cancel=false;
+async function renderFrame(ctx,W,H,Tt){const info=at(Tt);await S.src.seek(info.t);compose(ctx,W,H,info)}
+async function viaWebCodecs(cv,ctx,W,H,fps,N,prog){
+  if(!('VideoEncoder' in window))return null;
+  let cfg=null;for(const codec of['avc1.42E028','avc1.42E01F','avc1.42001E']){const c={codec,width:W,height:H,bitrate:Math.round(W*H*fps*0.16),framerate:fps,avc:{format:'avc'}};try{const r=await VideoEncoder.isConfigSupported(c);if(r.supported){cfg=c;break}}catch(e){}}
+  if(!cfg)return null;
+  const samples=[];let desc=null,err=null;
+  const enc=new VideoEncoder({output:(ch,meta)=>{if(meta&&meta.decoderConfig&&meta.decoderConfig.description){const d=meta.decoderConfig.description;desc=new Uint8Array(d.buffer?d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength):d)}const b=new Uint8Array(ch.byteLength);ch.copyTo(b);samples.push({data:b,key:ch.type==='key',ts:ch.timestamp})},error:e=>{err=e}});
+  enc.configure(cfg);$('#encInfo').textContent='Encoder: H.264 MP4 ('+cfg.codec+')';
+  for(let i=0;i<N;i++){if(cancel||err)break;await renderFrame(ctx,W,H,i/fps);
+    const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:i%(fps*2)===0});f.close();
+    while(enc.encodeQueueSize>3)await sleep(2);prog(i+1)}
+  if(cancel){try{enc.close()}catch(e){}return'cancel'}
+  await enc.flush();enc.close();if(err)throw err;
+  if(!desc||!samples.length)return null;
+  for(let i=1;i<samples.length;i++)if(samples[i].ts<samples[i-1].ts)return null;
+  return{blob:muxMP4(samples,desc,W,H,fps),ext:'mp4'}}
+async function viaRecorder(cv,ctx,W,H,fps,N,prog){
+  if(!cv.captureStream||!window.MediaRecorder)throw new Error("This browser can't make video files. Try Chrome or Safari.");
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];const type=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const stream=cv.captureStream(0),track=stream.getVideoTracks()[0];const rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:Math.round(W*H*fps*0.16)}:{});const parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  $('#encInfo').textContent='Encoder: canvas recording ('+(type||'browser default')+')';
+  await renderFrame(ctx,W,H,0);rec.start(1000);await sleep(50);
+  for(let i=0;i<N;i++){if(cancel)break;if(i)await renderFrame(ctx,W,H,i/fps);if(rec.state==='paused')rec.resume();if(track.requestFrame)track.requestFrame();await sleep(1000/fps);if(i<N-1)rec.pause();prog(i+1)}
+  if(rec.state==='paused')rec.resume();const done=new Promise(r=>rec.onstop=r);rec.stop();await done;track.stop();
+  if(cancel)return'cancel';const mt=rec.mimeType||type||'video/webm';return{blob:new Blob(parts,{type:mt}),ext:mt.includes('mp4')?'mp4':'webm'}}
+let result=null,outURL=null;
+async function doExport(){
+  if(!S.src||exporting)return;setPlaying(false);exporting=true;cancel=false;
+  const fps=30,[W,H]=outDims(1),N=Math.ceil(plan.total*fps);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
+  $('#go').disabled=true;$('#stop').hidden=false;$('#prog').hidden=false;$('#save').hidden=true;$('#saveMsg').textContent='';$('#outvid').hidden=true;
+  const t0=performance.now();const prog=i=>{const el=(performance.now()-t0)/1000,left=el/i*(N-i);$('#progB').style.width=(i/N*100)+'%';$('#progT').textContent=`Frame ${i} of ${N} · about ${mmss(left)} left`;
+    if(i%6===0){sctx.drawImage(cv,0,0,stage.width,stage.height)}};
+  try{let r=await viaWebCodecs(cv,ctx,W,H,fps,N,prog);if(r===null)r=await viaRecorder(cv,ctx,W,H,fps,N,prog);
+    if(r==='cancel'){$('#progT').textContent='Export cancelled.'}else{result=r;if(outURL)URL.revokeObjectURL(outURL);outURL=URL.createObjectURL(r.blob);const v=$('#outvid');v.src=outURL;v.hidden=false;
+      $('#progT').textContent=`Done: ${W}×${H}, ${mmss(plan.total)}, ${(r.blob.size/1048576).toFixed(1)} MB ${r.ext.toUpperCase()}, made in ${mmss((performance.now()-t0)/1000)}.`;$('#save').hidden=false;
+      if(dl===null)$('#saveMsg').textContent='Saving files is not available in this view. Open this page in Claude on the web or in the Claude app to save it.'}}
+  catch(e){$('#progT').textContent='Export stopped: '+(e&&e.message||e)}
+  finally{exporting=false;$('#go').disabled=false;$('#stop').hidden=true;drawNow()}}
+let dl;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{dl=null});else dl=null}catch(e){dl=null}
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`}
+$('#save').onclick=()=>{if(!result)return;if(!dl){$('#saveMsg').textContent=dl===null?'Saving files is not available in this view. Open this page in Claude on the web or in the Claude app to save it.':'Still connecting. Try again in a moment.';return}
+  dl.save({filename:`lapse369-${stamp()}.${result.ext}`,data:result.blob}).then(r=>{$('#saveMsg').textContent=r.status==='delivered'?'Sent where you chose.':'Saved.'}).catch(e=>{const c=e&&e.code;$('#saveMsg').textContent=c==='declined'?'Not saved.':c==='rate_limited'?'A save is already waiting for an answer. Try again in a moment.':c==='host_unavailable'?'This app can\'t save files. Open the page in a browser or on a computer to save it.':'Saving did not work here: '+(e&&e.message||c||'unknown')})};
+
+/* ---------- controls ---------- */
+function switchTab(id){$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===id)));$$('.panel').forEach(p=>p.hidden=p.dataset.panel!==id);
+  mode=id==='moments'&&S.src?'src':'out';if(mode==='src'){setPlaying(false);const g=at(T);if(g)scrubT=g.t;$('#srcScrub').value=scrubT;$('#srcT').textContent=hms(scrubT)}drawNow()}
+$$('nav.tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$('#play').onclick=()=>setPlaying(!playing);$('#bigplay').onclick=()=>setPlaying(true);$('#stage').onclick=()=>{if(S.src&&mode==='out')setPlaying(!playing)};
+$('#restart').onclick=()=>{T=0;drawNow()};
+const pick=id=>$(id).click();
+$('#bVideo').onclick=$('#eVideo').onclick=()=>pick('#fVideo');$('#bSeq').onclick=()=>pick('#fSeq');$('#bFinal').onclick=()=>pick('#fFinal');
+$('#bDemo').onclick=$('#eDemo').onclick=()=>setSource(makeDemo());
+$('#bFinalX').onclick=()=>{S.final=null;refreshInfo();drawNow()};
+$('#fVideo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await loadVideo(f)}catch(err){busy();toast(err.message||String(err))}};
+$('#fSeq').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;try{await loadSeq(f)}catch(err){busy();toast("Those pictures couldn't be read.")}};
+$('#fFinal').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await setFinal(f)}catch(err){toast("That picture couldn't be read.")}};
+$$('[data-iv]').forEach(b=>b.onclick=()=>{const steps=[0.25,0.5,1,2,5,10,15,30,60];const cur=S.seqIv||1;let i=steps.indexOf(cur);i=clamp((i<0?2:i)+Number(b.dataset.iv),0,steps.length-1);const nv=steps[i];S.seqIv=nv;$('#ivOut').textContent=nv+' s';
+  const s=S.src;if(s&&s.kind==='seq'){const k=nv/s.iv;s.iv=nv;s.dur=s.imgs.length*nv;S.marks.forEach(m=>m.t*=k);refreshInfo();rebuild()}});
+/* strip seeking */
+const strip=$('#strip');let dragging=false;
+const seekAt=e=>{const r=strip.getBoundingClientRect();T=clamp((e.clientX-r.left)/r.width,0,1)*plan.total;drawNow()};
+strip.onpointerdown=e=>{if(!S.src)return;if(mode==='src')switchTab('rhythm');dragging=true;strip.setPointerCapture(e.pointerId);seekAt(e)};
+strip.onpointermove=e=>{if(dragging)seekAt(e)};strip.onpointerup=strip.onpointercancel=()=>{dragging=false};
+strip.onkeydown=e=>{if(e.key==='ArrowRight'){T=Math.min(plan.total,T+1);drawNow();e.preventDefault()}if(e.key==='ArrowLeft'){T=Math.max(0,T-1);drawNow();e.preventDefault()}};
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.code==='Space'&&S.src){e.preventDefault();setPlaying(!playing)}});
+/* rhythm */
+function renderPresets(){$('#presets').innerHTML=PRESETS.map(p=>`<button class="chip" data-pre="${p.id}" aria-pressed="${S.rh.preset===p.id}">${p.name}<small>${p.d}</small></button>`).join('')+`<button class="chip" disabled aria-pressed="${S.rh.preset==='custom'}">Custom<small>Your own numbers</small></button>`;
+  $$('[data-pre]').forEach(b=>b.onclick=()=>{const p=PRESETS.find(x=>x.id===b.dataset.pre);Object.assign(S.rh,p.v,{preset:p.id});save();renderRhythm();rebuild()})}
+function fmtNum(n,u){return(Number.isInteger(n)?n:n.toFixed(2).replace(/0$/,''))+(u==='×'?'×':' '+u)}
+function renderRhythm(){renderPresets();
+  $('#nums').innerHTML=NUMS.map(n=>`<div class="num"><label>${n.l}<small>${n.h}</small></label><div class="ctl"><button data-n="${n.k}" data-s="-1" aria-label="Less">−</button><output>${fmtNum(S.rh[n.k],n.u)}</output><button data-n="${n.k}" data-s="1" aria-label="More">+</button></div></div>`).join('');
+  $$('[data-n]').forEach(b=>b.onclick=()=>{const n=NUMS.find(x=>x.k===b.dataset.n);S.rh[n.k]=clamp(Math.round((S.rh[n.k]+n.st*Number(b.dataset.s))*100)/100,n.min,n.max);if(['fast','slow','reveal'].includes(n.k))S.rh.preset='custom';save();renderRhythm();rebuild()});
+  $('#tease').checked=!!S.rh.tease;$('#tgOut').textContent=S.rh.target+' s'}
+$('#tease').onchange=e=>{S.rh.tease=e.target.checked;save();rebuild()};
+$$('[data-tg]').forEach(b=>b.onclick=()=>{S.rh.target=clamp(S.rh.target+Number(b.dataset.tg),10,180);save();$('#tgOut').textContent=S.rh.target+' s'});
+$('#auto').onclick=()=>{if(!S.src){toast('Load a recording first.');return}autoPlan()};
+/* moments */
+$('#srcScrub').oninput=e=>{scrubT=Number(e.target.value);$('#srcT').textContent=hms(scrubT)};
+$$('[data-add]').forEach(b=>b.onclick=()=>{if(!S.src){toast('Load a recording first.');return}pushUndo();S.marks.push({t:scrubT,kind:b.dataset.add,id:Math.random().toString(36).slice(2)});rebuild();toast(KIND[b.dataset.add]+' moment added at '+hms(scrubT))});
+$('#marks').onclick=e=>{const t=e.target.closest('button,[data-go]');if(!t)return;
+  if(t.dataset.go){const m=S.marks.find(x=>x.id===t.dataset.go);if(m){scrubT=m.t;$('#srcScrub').value=m.t;$('#srcT').textContent=hms(m.t)}}
+  if(t.dataset.del){pushUndo();S.marks=S.marks.filter(x=>x.id!==t.dataset.del);rebuild()}
+  if(t.dataset.nudge){const m=S.marks.find(x=>x.id===t.dataset.nudge);if(m){pushUndo();m.t=clamp(m.t+Number(t.dataset.d),0,S.src.dur-0.1);scrubT=m.t;$('#srcScrub').value=m.t;$('#srcT').textContent=hms(m.t);rebuild()}}};
+$('#undo').onclick=()=>{if(!undoStack.length)return;S.marks=JSON.parse(undoStack.pop());$('#undo').disabled=!undoStack.length;rebuild()};
+$('#clear').onclick=()=>{if(!S.marks.length)return;pushUndo();S.marks=[];rebuild()};
+/* look */
+const FMTS=[['9:16','9:16 vertical'],['1:1','1:1 square'],['16:9','16:9 wide'],['orig','Original']],FITS=[['fit','Fit, blurred edges'],['fill','Fill and crop']],QS=[[720,'720p'],[1080,'1080p']];
+function chips(el,list,key){$(el).innerHTML=list.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${String(S.look[key])===String(v)}">${l}</button>`).join('');
+  $$(el+' .chip').forEach(b=>b.onclick=()=>{S.look[key]=typeof list[0][0]==='number'?Number(b.dataset.v):b.dataset.v;save();renderLook();sizeStage();drawNow()})}
+const CROPS=['Left','Top','Right','Bottom'];
+function renderLook(){chips('#fmts',FMTS,'fmt');chips('#fits',FITS,'fit');chips('#qs',QS,'q');$('#tag').checked=!!S.look.tag;
+  $('#crops').innerHTML=CROPS.map((l,i)=>`<div class="crop"><label for="cr${i}">${l}</label><input type="range" id="cr${i}" min="0" max="45" step="0.5" value="${S.look.crop[i]}" data-cr="${i}"><output>${S.look.crop[i]}%</output></div>`).join('');
+  $$('[data-cr]').forEach(r=>r.oninput=()=>{const i=Number(r.dataset.cr);S.look.crop[i]=Number(r.value);r.nextElementSibling.textContent=r.value+'%';save();if(S.look.fmt==='orig')sizeStage();drawNow()})}
+$('#tag').onchange=e=>{S.look.tag=e.target.checked;save();drawNow()};
+$('#corner').value=S.look.corner;$('#corner').oninput=e=>{S.look.corner=e.target.value;save();drawNow()};
+$('#cropX').onclick=()=>{S.look.crop=[0,0,0,0];save();renderLook();sizeStage();drawNow()};
+$('#go').onclick=doExport;$('#stop').onclick=()=>{cancel=true};
+renderRhythm();renderLook();renderStrip();renderMarks();
+$('#encInfo').textContent='VideoEncoder' in window?'This browser has a video encoder, so exports will be MP4.':'This browser has no video encoder, so exports use canvas recording.';
+/* empty stage art */
+(function(){const W=stage.width,H=stage.height;sctx.fillStyle='#0b0c0f';sctx.fillRect(0,0,W,H)})();
+window.__lapse={S,at,buildPlan:()=>plan,makeDemo,setSource,muxMP4,compose,outDims};
+}
+</script>
+</body>
+</html>

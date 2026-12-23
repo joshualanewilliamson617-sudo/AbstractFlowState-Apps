@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:07 EST
+- **Written:** 2026-12-23 06:09 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -24,8 +24,8 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
 | Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | yes (13 fixes; API key in backup waits for Lane) |
 | Canvas Drop | `canvas-drop.html` | minor problems | 5 | not fixed yet |
-| Lapse 369 | `lapse-369.html` | broken | 7 | not fixed yet |
-| Paint Lapse | `paint-lapse.html` | minor problems | 7 | not fixed yet |
+| Lapse 369 | `lapse-369.html` | broken | 7 | yes (was broken on the GitHub page; 7 fixes; nothing left for Lane) |
+| Paint Lapse | `paint-lapse.html` | minor problems | 7 | yes (7 fixes; nothing left for Lane) |
 | Photo Bench | `Photo-bench.html` | broken | 10 | not fixed yet |
 | Analyzer | `Analyzer.html` | minor problems | 12 | yes (12 fixes; nothing left for Lane) |
 | CP3 | `CP3.html` | minor problems | 7 | not fixed yet |
@@ -953,6 +953,22 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "JSON.parse on lines 298, 656": 298 has try/catch and a default (but see problem 7 for the shape); 656 parses the page's own undo text.
 - "@media rules: 1": the layout uses auto-fit grids and `min()` sizes instead of media rules; nothing has a fixed width.
 
+## After the fix (2026-12-23)
+
+- **Status now:** clean.
+- **Fixed (all 7 problems; line numbers are the new ones):**
+  1. Hidden things are hidden again: `[hidden]{display:none!important}` (line 60). Tested: with no source, `#busy`, `#bigplay`, "Remove", "Cancel" and "Save video" all have `display:none`; before the fix they were `grid` / `flex`.
+  2. "Save video" works on the plain page: when the Claude helper is not there at all, it clicks a plain blob link with a `download` name and says "Download started." (lines 614, 617, 619). Tested on a temp copy with no host: one link click, address starts `blob:`, name `lapse369-20261223-0600.mp4`, no error, link removed afterwards. The untouched original in the same test made no click and showed the "open in Claude" line. Inside Claude the helper path is unchanged (if the helper is there but refuses, the old message still shows).
+  3. The Source, Rhythm, Slow moments and Look panels are locked (`inert`) during an export and unlocked after (lines 608, 616). Tested: locked right after the export starts, unlocked after a cancelled export.
+  4. `setSource` calls `setPlaying(false)` (line 450). Tested: the big Play button shows after loading the demo.
+  5. "Export video" with nothing loaded says "Load a recording first." (line 675). Tested.
+  6. Fallback colours for browsers without `light-dark()` (lines 118 to 123). Proven by reading only; no old browser here to try it on. Newer browsers skip the block.
+  7. A damaged saved crop no longer stops the page (line 306). Tested: with a bad saved crop the original threw "is not iterable" at line 299 and the page stopped; the fixed page loads with 0 errors.
+- **Leftover removed:** the unused helper `once`.
+- **Left, and why:** the `window.__lapse` test hook, the unused `data-theme` / `details` / `summary` / `select` style rules, the unused second input of `cropRect`, and the unreleased temporary addresses: harmless, and not sure enough to remove. Nothing needs Lane.
+- **Not tested:** a real export to the end and a real file landing in Downloads (the no-window browser cannot do that), and the save inside Claude (code path unchanged).
+- **Checks:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice. `fleet_run.py` at 390 and 1280: 0 errors, same as the original (0 and 0). The original's first words on screen included "Working…"; the fixed page's do not.
+
 ## Paint Lapse
 
 - **Path:** `paint-lapse.html`
@@ -1001,6 +1017,21 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "JSON.parse on line 2300": inside try/catch with a null default.
 - "console.error: 1": line 2912, error path only.
 - "showSaveFilePicker/download links: 3": the single-file picker (line 2739), and the download link's address and name (lines 2929, 2930).
+
+## After the fix (2026-12-23)
+
+- **Status now:** clean.
+- **Fixed (all 7 problems; line numbers are the new ones):**
+  1. File names now carry the seconds (line 2277). Tested: stamp reads `2026-12-23-060440`; the original gave `2026-12-23-0604`.
+  2. "Real time" cannot be chosen in the middle of a time-lapse: the speed stays at 2× or more and the status says "Real time can only be chosen before you start." (lines 2384, 2385). Tested on a temp copy: speed 2, badge "Recording at 2×"; the original went to 1 with "Recording at real time" and the sound words.
+  3. Label reads "Shape (time-lapse only)" (line 217).
+  4. Step 2 says "Press Choose a folder and pick a folder…", step 5 says "Come back and press Stop and save." (lines 251, 254).
+  5. A noted save error ends the recording at the next 15-second health check (line 2718). Tested on a temp copy: with an error noted the check calls Stop once; without one it does not; the original never did.
+  6. Stop waits for a piece change that is under way (line 2882). Proven by reading only; needs a real screen share to try.
+  7. Pieces are only used in folder mode (line 2796) and the piece-length choices are greyed out otherwise (line 3007). Tested on a temp copy with the folder picker taken away: all four choices greyed out; in the original they were not.
+- **Left, and why:** the `console.error` in the save-failed path and the first HTML button labels (harmless leftovers). Nothing needs Lane.
+- **Not tested:** a real recording (the no-window browser cannot share a screen), so fixes 5, 6 and 7 were not seen on a real drive.
+- **Checks:** `fleet_check.py`: 2 of 2 script blocks parse clean, 0 tag problems, 0 ids missing (29 asked, 39 defined), no id used twice. `fleet_run.py` at 390 and 1280: 0 errors, same as the original (0 and 0).
 
 ## Photo Bench
 

@@ -57,6 +57,7 @@ nav.tabs button{flex:none;min-height:48px;padding:0 14px;border:0;background:non
 nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
 main{padding:18px 0 60px}
 .panel[hidden]{display:none}
+[hidden]{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .card h3{margin:0 0 4px;font-size:18px}
@@ -114,6 +115,12 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(92vw,560px);background:#141519;color:#f1f0ea;padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:15px;z-index:20}
 .vh{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}
 .small{font-size:13px;color:var(--mute)}
+@supports not (color:light-dark(#000,#fff)){
+:root{--bg:#f4f4f1;--ink:#141519;--card:#ffffff;--line:#dcdbd4;--mute:#5b5d65;--blue:#2638f0;--blueInk:#ffffff;--red:#d93a17}
+.chip[aria-pressed=true]{background:#eef0ff}.srctrack i.bw{background:#3b3c42}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1013;--ink:#ecebe6;--card:#17181c;--line:#2b2d33;--mute:#9b9da6;--blue:#7584ff;--blueInk:#0f1013;--red:#ff6a48}
+.chip[aria-pressed=true]{background:#1d2040}.srctrack i.bw{background:#c9c8c2}}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -296,7 +303,7 @@ const KIND={stroke:'Strokes',bw:'Black & white',color:'Color'};
 const KEY='lapse369.v1';
 const DEF={rh:{preset:'beats',fast:6,slow:3,reveal:9,rate:1,ramp:0.6,target:45,tease:false},look:{fmt:'9:16',fit:'fit',crop:[0,0,0,0],tag:true,corner:'',q:1080}};
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
-const S={src:null,final:null,marks:[],rh:{...DEF.rh,...(saved.rh||{})},look:{...DEF.look,...(saved.look||{}),crop:[...((saved.look&&saved.look.crop)||DEF.look.crop)]}};
+const S={src:null,final:null,marks:[],rh:{...DEF.rh,...(saved.rh||{})},look:{...DEF.look,...(saved.look||{}),crop:[...(saved.look&&Array.isArray(saved.look.crop)&&saved.look.crop.length===4?saved.look.crop:DEF.look.crop)]}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({rh:S.rh,look:S.look}))}catch(e){}};
 const PRESETS=[
   {id:'beats',name:'3 · 6 · 9 beats',d:'Slow 3 s, fast 6 s, reveal 9 s',v:{slow:3,fast:6,reveal:9}},
@@ -381,7 +388,6 @@ function seekVideo(v,t){t=clamp(t,0,Math.max(0,v.duration-0.04));if(Math.abs(v.c
     if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(()=>{vf=true;if(sd)fin()});
     v.addEventListener('seeked',()=>{sd=true;if(!v.requestVideoFrameCallback||vf)fin();else setTimeout(fin,60)},{once:true});
     v.currentTime=t})}
-const once=(el,ev,ms)=>new Promise(r=>{const f=()=>{el.removeEventListener(ev,f);r()};el.addEventListener(ev,f);setTimeout(f,ms)});
 async function loadVideo(file){
   const el=document.createElement('video');el.muted=true;el.playsInline=true;el.setAttribute('playsinline','');el.setAttribute('muted','');el.preload='auto';
   $('#vh').replaceChildren(el);el.src=URL.createObjectURL(file);el.play().catch(()=>{});
@@ -441,7 +447,7 @@ function makeDemo(){
 let undoStack=[];let T=0,playing=false,scrubT=0;
 function setSource(s){S.src=s;S.marks=[];undoStack=[];T=0;scrubT=0;playing=false;
   $('#empty').hidden=true;$('#seqBox').hidden=s.kind!=='seq';$('#ivOut').textContent=(S.seqIv||1)+' s';
-  sizeStage();refreshInfo();rebuild();busy();
+  sizeStage();refreshInfo();rebuild();busy();setPlaying(false);
   autoPlan().then(()=>{toast('Slow moments placed. Press play, or change them under Slow moments.')})}
 function refreshInfo(){const s=S.src;
   $('#srcInfo').innerHTML=s?`<b>${esc(s.name)}</b><br>${hms(s.dur)} long · ${s.w}×${s.h}`:'Nothing loaded yet.';
@@ -599,18 +605,18 @@ let result=null,outURL=null;
 async function doExport(){
   if(!S.src||exporting)return;setPlaying(false);exporting=true;cancel=false;
   const fps=30,[W,H]=outDims(1),N=Math.ceil(plan.total*fps);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
-  $('#go').disabled=true;$('#stop').hidden=false;$('#prog').hidden=false;$('#save').hidden=true;$('#saveMsg').textContent='';$('#outvid').hidden=true;
+  $('#go').disabled=true;$$('.panel').forEach(p=>{if(p.dataset.panel!=='export')p.inert=true});$('#stop').hidden=false;$('#prog').hidden=false;$('#save').hidden=true;$('#saveMsg').textContent='';$('#outvid').hidden=true;
   const t0=performance.now();const prog=i=>{const el=(performance.now()-t0)/1000,left=el/i*(N-i);$('#progB').style.width=(i/N*100)+'%';$('#progT').textContent=`Frame ${i} of ${N} · about ${mmss(left)} left`;
     if(i%6===0){sctx.drawImage(cv,0,0,stage.width,stage.height)}};
   try{let r=await viaWebCodecs(cv,ctx,W,H,fps,N,prog);if(r===null)r=await viaRecorder(cv,ctx,W,H,fps,N,prog);
     if(r==='cancel'){$('#progT').textContent='Export cancelled.'}else{result=r;if(outURL)URL.revokeObjectURL(outURL);outURL=URL.createObjectURL(r.blob);const v=$('#outvid');v.src=outURL;v.hidden=false;
       $('#progT').textContent=`Done: ${W}×${H}, ${mmss(plan.total)}, ${(r.blob.size/1048576).toFixed(1)} MB ${r.ext.toUpperCase()}, made in ${mmss((performance.now()-t0)/1000)}.`;$('#save').hidden=false;
-      if(dl===null)$('#saveMsg').textContent='Saving files is not available in this view. Open this page in Claude on the web or in the Claude app to save it.'}}
+      if(dl===null&&!plainSave)$('#saveMsg').textContent='Saving files is not available in this view. Open this page in Claude on the web or in the Claude app to save it.'}}
   catch(e){$('#progT').textContent='Export stopped: '+(e&&e.message||e)}
-  finally{exporting=false;$('#go').disabled=false;$('#stop').hidden=true;drawNow()}}
-let dl;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{dl=null});else dl=null}catch(e){dl=null}
+  finally{exporting=false;$('#go').disabled=false;$$('.panel').forEach(p=>{p.inert=false});$('#stop').hidden=true;drawNow()}}
+let dl,plainSave=false;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{dl=null});else{dl=null;plainSave=true}}catch(e){dl=null}
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`}
-$('#save').onclick=()=>{if(!result)return;if(!dl){$('#saveMsg').textContent=dl===null?'Saving files is not available in this view. Open this page in Claude on the web or in the Claude app to save it.':'Still connecting. Try again in a moment.';return}
+$('#save').onclick=()=>{if(!result)return;if(plainSave){const a=document.createElement('a');a.href=outURL;a.download=`lapse369-${stamp()}.${result.ext}`;document.body.appendChild(a);a.click();a.remove();$('#saveMsg').textContent='Download started.';return}if(!dl){$('#saveMsg').textContent=dl===null?'Saving files is not available in this view. Open this page in Claude on the web or in the Claude app to save it.':'Still connecting. Try again in a moment.';return}
   dl.save({filename:`lapse369-${stamp()}.${result.ext}`,data:result.blob}).then(r=>{$('#saveMsg').textContent=r.status==='delivered'?'Sent where you chose.':'Saved.'}).catch(e=>{const c=e&&e.code;$('#saveMsg').textContent=c==='declined'?'Not saved.':c==='rate_limited'?'A save is already waiting for an answer. Try again in a moment.':c==='host_unavailable'?'This app can\'t save files. Open the page in a browser or on a computer to save it.':'Saving did not work here: '+(e&&e.message||c||'unknown')})};
 
 /* ---------- controls ---------- */
@@ -666,7 +672,7 @@ function renderLook(){chips('#fmts',FMTS,'fmt');chips('#fits',FITS,'fit');chips(
 $('#tag').onchange=e=>{S.look.tag=e.target.checked;save();drawNow()};
 $('#corner').value=S.look.corner;$('#corner').oninput=e=>{S.look.corner=e.target.value;save();drawNow()};
 $('#cropX').onclick=()=>{S.look.crop=[0,0,0,0];save();renderLook();sizeStage();drawNow()};
-$('#go').onclick=doExport;$('#stop').onclick=()=>{cancel=true};
+$('#go').onclick=()=>{if(!S.src){toast('Load a recording first.');return}doExport()};$('#stop').onclick=()=>{cancel=true};
 renderRhythm();renderLook();renderStrip();renderMarks();
 $('#encInfo').textContent='VideoEncoder' in window?'This browser has a video encoder, so exports will be MP4.':'This browser has no video encoder, so exports use canvas recording.';
 /* empty stage art */
