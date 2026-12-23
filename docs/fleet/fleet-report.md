@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 05:53 EST
+- **Written:** 2026-12-23 05:56 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -22,7 +22,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Star Atlas | `star-atlas-pwa/` | minor problems | 11 | yes (10 fixes; duplicate sky rows wait for Lane) |
 | Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | not fixed yet |
 | Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
-| Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | not fixed yet |
+| Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | yes (13 fixes; API key in backup waits for Lane) |
 | Canvas Drop | `canvas-drop.html` | minor problems | 5 | not fixed yet |
 | Lapse 369 | `lapse-369.html` | broken | 7 | not fixed yet |
 | Paint Lapse | `paint-lapse.html` | minor problems | 7 | not fixed yet |
@@ -833,6 +833,17 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "touch events: 0, pointer events: 0, mouse events: 0": everything is buttons and form fields on `click`, `change`, `input` and `keydown`.
 - "fixed widths of 480px or more: 3": all three are `min-width` media rules for wide screens.
 - "inline handlers: 1": `closeSettings()` on the Cancel button; the function exists.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (one item left, and it needs Lane).
+- **Fixed (13 of the 14 problems, all parts):** 1 wipe (page reloads after "Delete everything"), 2 restore keeps all five missing parts, 3 turned-off schemes can be turned back on, 4 empty scheme lists refused, 6 all three "key built in" weak spots, 7 calendar months on the 29th to 31st, 8 queue delete redraws the calendar, 9 X thread stays within 280, 10 focus timer follows the clock, 11 old AI suggestions no longer come back, 12 Back button opens the right tab, 13 Stylize number, 14 sequence note text. Details and line numbers are in `docs/fleet/history/vextrix-nexus/CHANGELOG.md`.
+- **Proved by test** (temp copies with a test script, original against fixed, since deleted): wipe, backup then restore (all 14 parts of the saved data come back the same and are saved the same), calendar on the 31st, timer, scheme off and on, empty lists, queue delete, X thread (292 before, 280 at most after), Stylize number, AI suggestions, Back button, built-in key against an empty saved key, and that Edge will not let the page read its own file from the disk. The second "key built in" copy was proved with python on the file text. The original failed every one of these; the fixed file passed every one.
+- **Saved data:** still one key, `vextrix.nexus.v1`, same parts, same shapes. Nothing a person already saved is read differently.
+- **Leftovers removed:** five unused icons and the comment naming two files that do not exist. The other leftovers were left alone: some are saved fields (`postedAt`) or are harmless, and the "Delete everything" question text was not listed as a problem.
+- **Left:** problem 5 (the API key is inside the backup file in plain text): needs Lane's choice, not changed.
+- **Checker:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice. `fleet_run.py` at 390 and at 1280 x 800: 0 errors, the same as the untouched original (0 and 0).
+- **Original kept:** `docs/fleet/history/vextrix-nexus/original/Vextrix-Nexus.html` (commit f76fa61, 2026-11-22).
 
 ## Canvas Drop
 

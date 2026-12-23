@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
-- **Last finished app or step:** fix batch 1: Core 83, Core 43, Vitals, Prism Byte, Apex Prism solo
-- **Next app or step:** push batch 1, then fleet/fix-batch-2
-- **Updated:** 2026-12-23 05:53 EST
+- **Last finished app or step:** fix batch 2: Burn-Out pwa, Oil Wheel pwa, Star Atlas, Gift Box Unblocker, Vextrix Nexus
+- **Next app or step:** fleet/fix-batch-3: Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer
+- **Updated:** 2026-12-23 05:56 EST
 
 ## How to pick up after a crash
 
@@ -30,7 +30,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Star Atlas | yes | minor problems | yes (10 fixes; duplicate sky rows wait for Lane) | no | installable app; `star-atlas-pwa/`; 11 problems, 1 needs Lane; same service worker fault as the other two |
 | Idea Verdict | yes | minor problems | no | no | paid tool; `Idea-Verdict.html`; 3 problems, all need Lane (email box promise, unused description, no payment) |
 | Gift Box Unblocker | yes | minor problems | yes (3 fixes; 2 items wait for Lane) | no | ask Lane; `Gift-Box-Unblocker.html`; 5 problems, 2 need Lane (AI parts only work inside claude.ai) |
-| Vextrix Nexus | yes | minor problems | no | no | ask Lane; `Vextrix-Nexus.html`; 14 problems, 1 needs Lane (API key in backup file) |
+| Vextrix Nexus | yes | minor problems | yes (13 fixes; API key in backup waits for Lane) | no | ask Lane; `Vextrix-Nexus.html`; 14 problems, 1 needs Lane (API key in backup file) |
 | Canvas Drop | yes | minor problems | no | no | ask Lane; `canvas-drop.html`; 5 problems, 2 need Lane; Back up makes no file outside claude.ai |
 | Lapse 369 | yes | broken | no | no | ask Lane; `lapse-369.html`; 7 problems; a Working cover blocks the start screen and Save video cannot save on the GitHub page |
 | Paint Lapse | yes | minor problems | no | no | ask Lane; `paint-lapse.html`; 7 problems, none need Lane |
