@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 03:15 EST
+- **Written:** 2026-12-23 05:30 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -11,7 +11,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 
 | App | Path | Status when tested | Problems | Status after fixes |
 |---|---|---|---|---|
-| Core 83 | `Core-83.html` | minor problems | 8 | not fixed yet |
+| Core 83 | `Core-83.html` | minor problems | 8 | yes (4 fixes; 4 items wait for Lane) |
 | Core 43 | `core-43/` | minor problems | 4 | not fixed yet |
 | Core 83 Vitals | `Core-83-Vitals.html` | minor problems | 4 | not fixed yet |
 | Prism Byte | `Apex-Prism.html` | minor problems | 4 | not fixed yet |
@@ -148,6 +148,22 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 - The default vidIQ handle is "@abstract_flow_state" (9483).
 - Outside Claude the AI buttons are switched off and say to open Core 83 inside Claude. Nothing crashes.
 - If this file is fixed, it must be re-attached to its Claude artifact in Claude chat.
+
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (was: minor problems). The four sure faults that did not need Lane are fixed; the four that are left all need Lane's choice.
+- **Fixed:**
+  - Problem 1 (line 3539): idea file "Remove from file" now uses the in-page `askYes` box, so it works inside Claude.
+  - Problem 2 (line 5134): `whereNow()` no longer counts the missing "You" page as showing; the chat is told the real layer.
+  - Problem 7 (line 5825): the done-notice Play button uses the guarded `synth`, so it cannot get stuck on "Stop".
+  - Problem 8 (lines 10103-10104): `galBlob()` decodes `data:` pictures with `dataURLToBlob` and does not fetch them.
+- **Left, and why:**
+  - Problem 3 (Plan my day), problem 4 (Research findings page), problem 5 (Theous page), problem 6 (build list): each needs Lane to pick option (a) or (b).
+  - Visible "brain" wording and the name "Joshua" in prompts: Lane's wording to choose. Not touched.
+  - Leftover unused code: all left in place (nothing breaks; no need to risk it in this app).
+- **Checks after the fix:** fleet_check: 1 of 1 script blocks parse clean, 0 tag problems, no duplicate ids, the same 2 known id flags. fleet_run at 390 and at 1280x800: 0 errors, 251 buttons, 201 inputs, 6 canvases; the same as the untouched original.
+- **Not tested by clicking:** the four fixes were checked by reading the code, a clean parse and a clean page load. They were not clicked through, and the inside-Claude behaviour cannot be run on this laptop.
+- The file must be re-attached to its Claude artifact in Claude chat after Lane's OK.
 
 ## Core 43
 
