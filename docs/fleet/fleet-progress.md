@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22 and 2026-12-23: the 17 new builds in Documents\meta ai are in the pass. Lane said YES: copy them into the repo (the meta ai files stay untouched as the originals), then debug them before any push; he knows they have missing buttons, missing objectives and glitches. NOTHING is pushed until the small bugs are fixed
-- **Last finished app or step:** Earth Scope (described and tested)
-- **Next app or step:** Soul System
-- **Updated:** 2026-12-23 01:21 EST
+- **Last finished app or step:** Soul System (described and tested)
+- **Next app or step:** The Root Field Ant Colony
+- **Updated:** 2026-12-23 01:33 EST
 
 ## How to pick up after a crash
 
@@ -43,7 +43,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Print Prep | yes | minor problems | no | no | ask Lane; `Print-Prep.html`; 6 problems, none need Lane |
 | 3D Anatomy | yes | minor problems | no | no | everything else; `3D-Anatomy/`; 18 items (11 real problems, 4 need Lane); if mind.js, repro.js or games.js is edited, change KIT_VER in index.html |
 | Earth Scope | yes | minor problems | no | no | everything else; `Earth-Scope/`; 4 problems, 2 need Lane (3 outside sites not on the approved list; one fact says brain) |
-| Soul System | no | no | no | no | everything else; `Soul-System/` |
+| Soul System | yes | minor problems | no | no | everything else; `Soul-System/`; 8 problems, 1 needs Lane; zoom lock, swipe-back edge and pentagon trail all present |
 | The Root Field · Ant Colony | no | no | no | no | everything else; `root-field-colony/root-field-colony-latest.html` |
 | Burn-Out | no | no | no | no | everything else; `Burn-Out.html` |
 | Byte Pyramid | no | no | no | no | everything else; `Byte-Pyramid.html` |
