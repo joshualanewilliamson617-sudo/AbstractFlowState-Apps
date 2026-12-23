@@ -3,7 +3,7 @@
 - **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
 - **Last finished app or step:** fix batch 5: 3D Anatomy, Earth Scope, Soul System, Root Field Ant Colony, Byte Pyramid; branch report written
 - **Next app or step:** fleet/fix-batch-6: Dead Block AR, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle; then the final report
-- **Updated:** 2026-12-23 06:46 EST
+- **Updated:** 2026-12-23 07:23 EST
 
 ## How to pick up after a crash
 
@@ -47,9 +47,9 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | The Root Field · Ant Colony | yes | minor problems | yes (12 fixes; 3 items wait for Lane; black video in light mode not proven) | no | everything else; `root-field-colony/root-field-colony-latest.html`; 16 problems, 3 need Lane |
 | Burn-Out | yes | clean | no | no | everything else; `Burn-Out.html`; no problems; game code shared with burn-out-pwa, fixes go in both |
 | Byte Pyramid | yes | minor problems | yes (4 fixes; nothing left for Lane) | no | everything else; `Byte-Pyramid.html`; 4 problems, none need Lane; 2 are the same as Prism Byte |
-| Dead Block AR | yes | minor problems | no | no | everything else; `Dead-Block-AR.html`; 10 problems, 2 need Lane |
+| Dead Block AR | yes | minor problems | yes (5 fixes; 2 items wait for Lane, 3 more left) | no | everything else; `Dead-Block-AR.html`; 10 problems, 2 need Lane |
 | Dirt Derby 5 | no | quick check: no faults found | no | no | everything else; `Dirt-Derby.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
-| Draft Line Racer | yes | minor problems | no | no | everything else; `Draft-Line-Racer.html`; 4 problems, none need Lane; a wreck spoils the saved best |
+| Draft Line Racer | yes | minor problems | yes (4 fixes; nothing left for Lane) | no | everything else; `Draft-Line-Racer.html`; 4 problems, none need Lane; a wreck spoils the saved best |
 | Fighter Jet Cockpit | yes | minor problems | no | no | everything else; `fighter-jet-cockpit.html`; 10 problems, 2 need Lane |
 | Geometry Battle | yes | minor problems | no | no | everything else; `Geometry-Battle.html`; 10 problems, 3 need Lane |
 | Lasers and Mirrors 2 | no | quick check: no faults found | no | no | everything else; `Lasers-and-Mirrors-2.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |

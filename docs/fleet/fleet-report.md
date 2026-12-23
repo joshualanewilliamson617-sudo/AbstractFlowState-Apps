@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:46 EST
+- **Written:** 2026-12-23 07:23 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -39,8 +39,8 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | The Root Field · Ant Colony | `root-field-colony/root-field-colony-latest.html` | minor problems | 16 | yes (12 fixes; 3 items wait for Lane; black video in light mode not proven) |
 | Burn-Out | `Burn-Out.html` | clean | 0 | nothing to fix |
 | Byte Pyramid | `Byte-Pyramid.html` | minor problems | 0 | yes (4 fixes; nothing left for Lane) |
-| Dead Block AR | `Dead-Block-AR.html` | minor problems | 10 | not fixed yet |
-| Draft Line Racer | `Draft-Line-Racer.html` | minor problems | 4 | not fixed yet |
+| Dead Block AR | `Dead-Block-AR.html` | minor problems | 10 | yes (5 fixes; 2 items wait for Lane, 3 more left) |
+| Draft Line Racer | `Draft-Line-Racer.html` | minor problems | 4 | yes (4 fixes; nothing left for Lane) |
 | Fighter Jet Cockpit | `fighter-jet-cockpit.html` | minor problems | 10 | not fixed yet |
 | Geometry Battle | `Geometry-Battle.html` | minor problems | 10 | not fixed yet |
 | 18 wheeler drop highway (new build) | `C:\Users\joshu\Documents\meta ai\18_x5f_wheeler_x5f_drop_x5f_highway.html` | minor problems | 7 | yes (4 fixes) |
@@ -2202,6 +2202,25 @@ Both are in this file too.
 - "fixed width 560px in .binds": it is a `@media (min-width:560px)` rule, not a fixed width.
 - "touch events: 0": the game uses pointer events, which cover touch.
 
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (what is left needs Lane or could not be proven).
+- **Fixed (5), all in `Dead-Block-AR.html`:**
+  - Problem 1: on a desktop the four top-right buttons now sit above the pause and menu screens, so SND and LO/MED/HI can be clicked (line 69).
+  - Problem 2: P (and the II button) no longer resume the game while CONTROLS or AIM SETTINGS is open (line 1793, inside `setPause`).
+  - Problem 6: a damaged saved quality value no longer stops the start (line 284). Proven by test: the original stayed on "BUILDING STREETS…" with a script error, the fixed file starts.
+  - Problem 7: a chained car blast waits while the game is paused (lines 1164 and 1165). Proven by reading (`hurt` and `gameOver` do not test for pause) and by test.
+  - Problem 10: Esc pauses while playing even when the mouse is not locked (line 1853). The help text was not reworded.
+- **Leftovers removed:** unused `best`, `input`, `_sv2`, `fwdV`, and `u` / `vm` in `muzzleWorld`. The other leftovers were left (they touch several lines or the CSS; harmless).
+- **Left:**
+  - Problem 3 (boss mode levels up by kills): needs Lane.
+  - Problem 5 (teleporter can lose a Supply Run): needs Lane.
+  - Problem 4 ("REACH SECTOR n" in every mode): a wording choice, not listed as sure; left for Lane.
+  - Problem 8 (no doctype, no charset): not proven. Edge read the file as UTF-8 when opened from a folder; a doctype would switch the layout mode. Left.
+  - Problem 9 (fire button over move stick under about 362 px wide): real by the numbers, but the suggested fix still overlaps at 320 px and crowds the aim stick. Needs a layout choice; left.
+- **Checks:** fleet_check: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice (same as the original). fleet_run at 390 and at 1280 x 800: 0 errors, same as the untouched original. Temp-copy tests (deleted): all six modes start; pause, resume, quit, game over, REDEPLOY and MAIN MENU work.
+- **Original kept:** `docs/fleet/history/dead-block-ar/original/Dead-Block-AR.html`. Changes logged in `docs/fleet/history/dead-block-ar/CHANGELOG.md`.
+
 ## Draft Line Racer
 
 - **Path:** `Draft-Line-Racer.html`
@@ -2248,6 +2267,23 @@ Both are in this file too.
 - "ids asked for: 3": the checker does not follow `$('#id')`; checked by hand, all exist. `boxSeg` and `diffSeg` are reached as `#diffSeg button` / `#boxSeg button` (lines 2102, 2103, 2110, 2111).
 - "key names tested in code: none found": keys are compared through `e.key.toLowerCase()` (lines 1076 to 1088), which the checker does not see.
 - "mouse events: 0": there is no mouse driving by design; desktop uses the keyboard, and buttons use click.
+
+## After the fix (2026-12-23)
+
+- **Status:** clean.
+- **Fixed (4), all in `Draft-Line-Racer.html`:**
+  - Problem 1: a wreck no longer replaces a saved lap time or race place (line 2157), and a Race record already spoiled by a wreck is replaced by the next finish (line 2154).
+  - Problem 2: a saved value of `null` no longer stops the page (line 975). Proven by test: the original stopped with a script error, the fixed file shows the garage.
+  - Problem 3: taps on buttons are no longer cancelled within 350 ms of another finger lifting (line 1165). Proven by reading and by test; the pedals and steer area keep their protection.
+  - Problem 4: the game also pauses when focus is lost during the countdown (lines 1091 and 1092). Proven by test.
+- **Save test (temp copies, original against fixed, 34 cases):**
+  - Time Attack, both tracks: wreck against a saved lap: original replaced it with "1,234 pts", fixed keeps the lap. Slower lap: kept. Faster lap: replaced. Wreck with nothing saved: nothing is saved. Lap over an old spoiled record: replaced by the lap.
+  - Race: wreck against a saved 2nd place: original replaced it, fixed keeps it. Worse place, or same place and slower: kept. Same place and faster, or better place: replaced. Finish over an old spoiled record: original never saved it, fixed saves it.
+  - Traffic Run, Rush Hour, Survival: lower score kept, higher score replaces, first result is saved; the same in the original and the fixed file.
+  - Old saved records of all three kinds still show in the garage ("Your best here: ...").
+- **Left:** nothing that needs Lane. The leftovers were not removed (harmless; the test hook is kept on purpose).
+- **Checks:** fleet_check: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice (same as the original). fleet_run at 390 and at 1280 x 800: 0 errors, same as the untouched original. Played by the game's own bot in a temp copy: both Time Attack laps and the 2-lap race finish; time up and wreck endings work; pause, restart, RACE AGAIN and GARAGE lead to a new race.
+- **Original kept:** `docs/fleet/history/draft-line-racer/original/Draft-Line-Racer.html`. Changes logged in `docs/fleet/history/draft-line-racer/CHANGELOG.md`.
 
 ## Fighter Jet Cockpit
 
@@ -2303,6 +2339,15 @@ Both are in this file too.
 - "@media rules: 0": by design, see above.
 - "console.warn: 1": line 1044, a real warning.
 - "l:bk" under Saving: `bk` is the name built on line 552 (`'fjc2_best_'` + difficulty number); read and written on the same line.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (only the two "needs Lane" choices are left).
+- **Fixed (8):** problem 1 engine hum when not flying (line 1055); 3 Enter pressing the pause button (lines 300, 835); 4 QUIT TO MENU losing a best score (lines 553, 555, 837); 6 held keys stuck after switching away (lines 308 to 310); 7 zero time step in a barrel roll (lines 1055, 832); 8 HD switch reading ON when HD cannot start, now N/A (line 1052); 9 arrow keys on the sensitivity slider (line 300); 10 pause button past the edge on a 320 px phone (line 17).
+- **Proven by test before fixing:** 3, 4, 6, 7, 8 and 10 were each shown in Edge on a temp copy of the original, and shown gone on a temp copy of the fixed file. For 6 the keys are cleared only on window blur and tab hide (not on every pause), so a key held through a normal pause still works.
+- **Left, needs Lane:** problem 2 (no ammo left and a ship afloat), problem 5 (difficulty changed mid-fight and the best score).
+- **Left, leftovers:** the 12 unused cloud groups, the unused `f` in `updJet` and the unused `renderer` were left alone (no effect, not worth the risk).
+- **Checks:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems, 0 ids missing. `fleet_run.py` at 390 and at 1280: 0 errors, 23 buttons, 1 input, 2 canvases, same first words; the same as the original. In a test copy: a wave can be cleared and the next one starts, pause and resume work, QUIT TO MENU, FLY AGAIN and MENU all lead back to a new game.
 
 ## Geometry Battle
 
