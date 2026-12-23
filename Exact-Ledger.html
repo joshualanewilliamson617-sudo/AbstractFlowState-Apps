@@ -452,6 +452,7 @@ var Engine = (function () {
     return R(neg ? -r : r, d * S, false);
   }
 
+  function clipNum(x) { var s = x.toString(); return s.length > 20 ? s.slice(0, 10) + "…" + s.slice(-6) + " (" + s.length + " digits)" : s; }
   function power(a, b, prec) {
     var exact = a.exact && b.exact;
     if (b.d === 1n) {
@@ -467,7 +468,7 @@ var Engine = (function () {
       return r;
     }
     var p = b.n, q = b.d;
-    if (q > 1000n) throw new CalcError("A fractional power needs a simple fraction (denominator up to 1000), like 0.5, 1.25 or 2/3 written as (3/2). This one reduces to " + p + "/" + q + ".");
+    if (q > 1000n) throw new CalcError("A fractional power needs a simple fraction (denominator up to 1000), like 0.5, 1.25 or 2/3 written as (3/2). This one reduces to " + clipNum(p) + "/" + clipNum(q) + ".");
     var base = power(a, R(p < 0n ? -p : p, 1n, true), prec);
     var root = rationalRoot(R(base.n, base.d, base.exact), Number(q), prec);
     if (p < 0n) { if (root.n === 0n) throw new CalcError("Can't divide by zero."); root = R(root.d, root.n, root.exact); }
@@ -681,17 +682,6 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 function groupInt(s){ if(s.length<=4) return s; return s.replace(/\B(?=(\d{3})+(?!\d))/g,","); }
 function clip(s,n){ return s.length>n ? s.slice(0,n)+"…" : s; }
 function fmtTime(t){var d=new Date(t);return d.toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
-// readable decimal from an expansion
-function decText(x, maxFrac, html){
-  var sign=x.neg?"−":"", ip=groupInt(x.int);
-  if(x.zeroFrac) return sign+ip;
-  if(x.terminating && x.pre<=x.frac.length) return sign+ip+"."+x.frac.slice(0,x.pre);
-  if(x.period && x.period<=40 && x.pre+x.period<=x.frac.length){
-    var a=x.frac.slice(0,x.pre), r=x.frac.slice(x.pre,x.pre+x.period);
-    return sign+ip+"."+a+(html?'<span class="rep">'+r+"</span>":"("+r+")");
-  }
-  return sign+ip+"."+x.frac.slice(0,maxFrac)+"…";
-}
 function longText(x,n){
   var sign=x.neg?"−":"", ip=groupInt(x.int);
   if(x.zeroFrac) return sign+ip;
@@ -748,6 +738,7 @@ function calculate(record){
     call({type:"expand",n:r.n,d:r.d,N:res.prec}).then(function(x){
       if(my!==busy) return;
       res.x=x.x; res.short=longText(x.x,60);
+      if(!res.exact){ var kn=Math.max(0,res.d.length-7,res.prec+6-x.x.int.length); if(kn<res.prec) res.prec=kn; }
       state.last=res; showResult(res);
       if(record) addHistory(res);
     });
@@ -819,7 +810,9 @@ $("dldigits").onclick=function(){ if(!state.last) return; var r=state.last;
 function copyText(t){ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){toast("Copied")},function(){fallbackCopy(t)}); } else fallbackCopy(t); }
 function fallbackCopy(t){ var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");toast("Copied")}catch(e){toast("Select the text and copy it")} ta.remove(); }
 function save(filename,data){
-  if(!downloads){ copyText(data); toast("Downloads aren't available here, so the text was copied instead"); return; }
+  if(!downloads){
+    if(!(window.claude&&window.claude.use)){ try{ var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"})); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },5000); toast("Saved "+filename); return; }catch(e){} }
+    copyText(data); toast("Downloads aren't available here, so the text was copied instead"); return; }
   downloads.save({filename:filename,data:data}).then(function(){toast("Saved "+filename)},function(e){ if(e&&e.code==="declined") return; copyText(data); toast("Couldn't save the file, so the text was copied"); });
 }
 
@@ -872,7 +865,7 @@ function renderFolders(){
 function folderForm(kind){
   var bar=$("folderbar"); bar.innerHTML='<input id="fname" type="text" placeholder="Folder name" maxlength="40"><button class="btn primary" id="fok">'+(kind==="new"?"Create":"Rename")+'</button><button class="btn" id="fcancel">Cancel</button>';
   var inp=$("fname"); if(kind==="rename") inp.value=state.activeFolder; inp.focus();
-  var ok=function(){ var v=inp.value.trim(); if(!v){inp.focus();return;} if(state.folders.indexOf(v)>=0&&v!==state.activeFolder){toast("A folder with that name exists");return;}
+  var ok=function(){ var v=inp.value.trim(); if(!v){inp.focus();return;} if(state.folders.indexOf(v)>=0&&(kind==="new"||v!==state.activeFolder)){toast("A folder with that name exists");return;}
     if(kind==="new"){ state.folders.push(v); state.activeFolder=v; state.activeNote=null; }
     else { var old=state.activeFolder; state.folders[state.folders.indexOf(old)]=v; noteIds(old).forEach(function(id){state.notes[id].folder=v; persistNote(id);}); state.activeFolder=v; }
     persistFolders(); renderNotes(); };
@@ -939,17 +932,19 @@ $("tab-h").onclick=function(){selectTab("h")}; $("tab-n").onclick=function(){sel
 
 // ---------- persistence ----------
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem("exactLedger."+k)); }catch(e){ return null; } }
-function lsSet(k,v){ try{ localStorage.setItem("exactLedger."+k, JSON.stringify(v)); }catch(e){} }
+function lsSet(k,v){ try{ localStorage.setItem("exactLedger."+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 var timers={}, dirty={};
 function setSaved(t){ $("savestate").textContent=t; }
 function debounce(key,fn){ dirty[key]=true; setSaved("Saving…"); clearTimeout(timers[key]); timers[key]=setTimeout(function(){ fn().then(function(){ delete dirty[key]; setSaved(store.kind==="db"?"Saved to your account":"Saved in this browser"); }, function(){ setSaved("Couldn't save. Your changes are still on screen; try again in a moment."); }); },700); }
-function persistLocal(){ lsSet("data",{folders:state.folders,notes:state.notes,history:state.history,hseq:state.hseq}); return Promise.resolve(); }
+function persistLocal(){ return lsSet("data",{folders:state.folders,notes:state.notes,history:state.history,hseq:state.hseq}) ? Promise.resolve() : Promise.reject(new Error("Couldn't save in this browser")); }
 function persistNote(id){ debounce("n:"+id,function(){ if(store.kind!=="db") return persistLocal(); var n=state.notes[id]; if(!n) return Promise.resolve(); return store.coll.doc(id).set({kind:"note",title:n.title,body:n.body,folder:n.folder,updated:n.updated}); }); }
-function removeNote(id){ clearTimeout(timers["n:"+id]); delete dirty["n:"+id]; if(store.kind!=="db"){persistLocal();return;} store.coll.doc(id).delete().catch(function(){toast("Couldn't delete that note from your account")}); }
+function removeNote(id){ clearTimeout(timers["n:"+id]); delete dirty["n:"+id]; if(store.kind!=="db"){persistLocal().catch(function(){});return;} store.coll.doc(id).delete().catch(function(){toast("Couldn't delete that note from your account")}); }
 function persistFolders(){ debounce("folders",function(){ return store.kind==="db" ? store.coll.doc("folders").set({kind:"folders",names:state.folders}) : persistLocal(); }); }
 function persistHistory(){ debounce("history",function(){ if(store.kind!=="db") return persistLocal();
   var items=state.history.map(function(h){ var big=h.n.length+h.d.length>40000; return {num:h.num,expr:h.expr,mode:h.mode,n:big?"0":h.n,d:big?"1":h.d,exact:h.exact,short:h.short,t:h.t,big:big}; });
   return store.coll.doc("history").set({kind:"history",items:items,seq:state.hseq}); }); }
+
+window.addEventListener("pagehide",function(){ if(store.kind!=="db"&&Object.keys(dirty).length) persistLocal().catch(function(){}); });
 
 function applyData(folders, notes, hist, seq){
   if(folders&&folders.length){ state.folders=folders.indexOf("General")>=0?folders:["General"].concat(folders); }

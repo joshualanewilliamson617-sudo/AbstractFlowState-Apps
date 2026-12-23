@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:25 EST
+- **Written:** 2026-12-23 06:27 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -30,7 +30,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Analyzer | `Analyzer.html` | minor problems | 12 | yes (12 fixes; nothing left for Lane) |
 | CP3 | `CP3.html` | minor problems | 7 | yes (4 fixes: Save/Export on the GitHub page; 3 items wait for Lane) |
 | Deal Time | `deal-time.html` | minor problems | 6 | yes (5 fixes; 2 items wait for Lane) |
-| Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | not fixed yet |
+| Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | yes (6 fixes; stopping a long calculation waits for Lane) |
 | File Organizer | `Local-File-Organizer.html` | minor problems | 5 | yes (3 fixes; #selftest hook and code-project warning wait for Lane) |
 | Print Prep | `Print-Prep.html` | minor problems | 6 | yes (6 fixes; nothing left for Lane) |
 | 3D Anatomy | `3D-Anatomy/` | minor problems | 18 | not fixed yet |
@@ -1395,6 +1395,7 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - **Proven on temp copies:** with no host, all four downloads click a blob link with the right file name and text, and nothing is copied; with a stand-in host, the host's `save` gets all four and no link is made; with a host that has no download helper, the text is copied as before. The original copied all four. Problems 2, 4, 5, 6 and 7 were each run before and after.
 - **Left:** 3 (no way to stop a very long calculation): not proven here, and the time limit is Lane's choice. The small leftovers on lines 441, 627, 630, 661 and in `addHistory` were left alone.
 - **Checks:** `fleet_check.py`: 2 of 2 scripts parse clean, 0 tag problems. `fleet_run.py` at 390 and 1280: 0 errors, 46 buttons, same as the original.
+- **Extra check of fix 2 (same day):** `π×10^70`, `π-π` and `√2×1000` at 50 digits were each run alone on the original and the fixed file. All six finished at once (under 60 ms) with the same answer text. Only the label for `π×10^70` differs: the original said "correct to 50 digits" for a whole number whose last 8 digits are filler zeros; the fixed file says 0 and the finder refuses. The other two still say 50.
 
 ## File Organizer
 
