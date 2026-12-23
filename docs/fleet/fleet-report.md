@@ -1,11 +1,11 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 01:45 EST
+- **Written:** 2026-12-23 01:58 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
-- **Apps tested:** 28 of 96
-- **Clean:** 1. **Minor problems:** 25. **Broken:** 2.
+- **Apps tested:** 31 of 96
+- **Clean:** 1. **Minor problems:** 28. **Broken:** 2.
 
-Not tested yet: Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
+Not tested yet: Dirt Derby 5, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
 
 ## Summary
 
@@ -39,6 +39,9 @@ Not tested yet: Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockp
 | The Root Field · Ant Colony | `root-field-colony/root-field-colony-latest.html` | minor problems | 16 | not fixed yet |
 | Burn-Out | `Burn-Out.html` | clean | 0 | nothing to fix |
 | Byte Pyramid | `Byte-Pyramid.html` | minor problems | 0 | nothing to fix |
+| Dead Block AR | `Dead-Block-AR.html` | minor problems | 10 | not fixed yet |
+| Draft Line Racer | `Draft-Line-Racer.html` | minor problems | 4 | not fixed yet |
+| Fighter Jet Cockpit | `fighter-jet-cockpit.html` | minor problems | 10 | not fixed yet |
 
 ## Every app
 
@@ -1754,4 +1757,160 @@ Both are in this file too.
 - "Leftovers" on lines 253, 407, 488, 840: the checker matched the letters "todo" inside the function name `toDoz` (to base 12). Not a to-do.
 - "Fixed widths of 480px or more" (4): all are `min-width` screen-size rules (lines 34, 48, 52, 59), not fixed widths.
 - "key names tested in code: none": right, there are no keyboard controls.
+
+## Dead Block AR
+
+- **Path:** `Dead-Block-AR.html`
+- **Status:** minor problems
+- **Read:** all 1,927 lines, with the Read tool, in six pieces. Nothing stepped over. No line is longer than 3,000 characters (checked first with python). There are no data blobs: every texture, model and sound is made by code, and that code was read.
+- **Script check:** pass. `fleet_check.py Dead-Block-AR.html`: 1 of 1 inline script blocks parse clean, 0 tag problems, no id used twice. The app uses its own `$('#id')` helper, which the checker does not follow, so ids were checked with a python pass: every id the script asks for exists in the page.
+- **Controls checked:** 41 fixed ones in the page (31 buttons, 5 sliders, 1 tick box, 3 drop-downs, 1 fold-out), 21 built by script (7 weapon buttons, 14 key-binding boxes), 3 touch zones (move stick, aim stick, swipe-look), about 28 keys and mouse inputs (14 bindable actions, 4 arrows, 1 to 7, P, Esc through mouse lock, wheel, mouse look, Esc to cancel a rebind) and 13 controller inputs. All have working code behind them. Two of the four small top-right buttons cannot be reached with the mouse in normal desktop play (problem 1).
+- **Goals traced:** every mode can be played to its end. Endless/Hardcore: sector goes up at 12 + 6 × sector kills (line 1352). Timed: the clock reaching zero ends the run as "SURVIVED" and saves the score (line 1504). Waves: a wave ends when its count is spawned and none are alive (line 1503); zombies that wander more than 95 m away are removed, so a lost one cannot hold a wave open (line 1529). Supply: drops are put on a road, within reach in the time given (lines 1285 to 1290). Boss: all five weak spots can be destroyed (the BACK spot is blocked by the body from the front, but shots from the side, melee at close range (line 1371, no line-of-sight test) and car explosions (line 1162) reach it); the wave then clears (lines 1239, 1503). Game over leads to REDEPLOY or MAIN MENU, both work (lines 1892, 1914).
+
+### Problems
+
+1. **Sound and quality buttons cannot be clicked on a desktop** (lines 68, 53, 1795, sure): while playing, the mouse is locked for looking, so it cannot click the four small top-right buttons. Pressing Esc frees the mouse but opens the PAUSED screen at once, and every overlay (`.ov`, z-index 6) sits on top of the buttons (`#tools`, z-index 4). LIGHT has the F key and pause has Esc/P, but SND (sound on/off) and LO/MED/HI (quality) have no key, so a desktop player has no normal way to mute the game or lower the quality. On a phone the buttons work. **Fix:** in the CSS make the buttons sit above the overlays on desktop: `body:not(.touch) #tools{z-index:7}`. They are then clickable on the pause screen. No look or feature changes.
+2. **Pressing P while CONTROLS or AIM SETTINGS is open restarts the game behind the screen** (lines 1852, 1792/1793, 1891, 1912, sure): pause, open CONTROLS, press P: `setPause(false)` puts the game back in play while the settings screen still covers it, so zombies attack unseen. Pressing DONE then shows the PAUSED card again although the game is running, and its RESUME button does nothing (state is already "play"). Pressing P again, or Esc when the mouse is locked, recovers. **Fix:** in the key handler at line 1852 only toggle pause when both screens are closed: `if(e.code==='KeyP'&&!bound&&$('#controls').hidden&&$('#settings').hidden)setPause(state==='play');`.
+3. **Boss Challenge also levels up by kill count** (line 1352, possible, needs Lane): the kill-count "sector up" is switched off for Horde Waves and Supply Run but not for Boss Challenge. Kills are never reset between waves, so in boss mode a "SECTOR n" banner, +20 vitals, ammo and bonus score fire in the middle of waves (first at the 24th kill, the end of wave 2), and the sector number (zombie strength) jumps ahead of the wave until the next wave resets it. It may be meant as a bonus. **Fix:** Lane's choice: (a) add `&&G.mode!=='boss'` to the test on line 1352 so boss mode behaves like Horde Waves, or (b) leave it.
+4. **Objectives box shows "REACH SECTOR n" in every mode** (line 1715, possible): the third line of the OBJECTIVES box always reads "◇ REACH SECTOR <sector+1>" (unless a teleporter is near), also in Horde Waves, Boss, Supply Run and Timed, where the goal is a wave, a boss, a drop or the clock. The first line of the box is right for each mode. **Fix:** on line 1715 pick the words by mode, for example "REACH WAVE n+1" for waves and boss, "REACH DROP n+1" for supply, "SURVIVE THE CLOCK" for timed, and keep the sector words for endless and hardcore.
+5. **A teleporter can lose a Supply Run** (lines 1396 to 1401 and 1290, possible, needs Lane): teleporter pads sit in the middle of every third crossroads, the same road lines the drops are on. Stepping on one warps the player 120 m or up to several hundred metres away; the drop stays where it was and its timer keeps running, so the drop is usually missed and the run ends. The game never warns about this. **Fix:** Lane's choice: (a) after a teleport in supply mode call `placeDrop()` so a new drop is marked near the new spot, (b) switch the pads off in supply mode, or (c) leave it as a hazard.
+6. **A damaged quality setting stops the game from starting** (line 283, possible): `deadblock.q` is read with `clamp(+s,0,2)`. A value that is not 0, 1 or 2 (for example text, or 1.5) gives no quality row, and `applyQuality` (line 818) then fails, so the page stays on "BUILDING STREETS…". The game itself only ever writes 0, 1 or 2, so this needs outside damage to the saved value. **Fix:** `if(s!==null&&[0,1,2].includes(+s))Q=+s;`.
+7. **Timers keep running while paused** (line 1164, possible): a second car set off by an explosion blows up 250 ms later through `setTimeout`, even if the game was paused in between. If that blast kills the player, the game-over screen opens under the PAUSED card and RESUME does nothing (QUIT TO MAIN MENU still works). Needs a pause inside a quarter second; could not be proven by reading alone. **Fix:** in the timer on line 1164 skip when the run changed or is not in play: `setTimeout(()=>{if(state==='play')damageCar(o,90,null)},250)` (or keep a small list and count it down in `updateEnv`).
+8. **No doctype and no charset line** (line 1, possible): the file starts straight at the viewport tag, with no `<!DOCTYPE html>`, `<html>`, `<head>`, `<body>` or `<meta charset>`. GitHub sends the page as UTF-8, so it shows right there. Opened from a folder on a computer, a browser may guess the wrong letter set and show the 103 special signs (· … × ∞ ◆ ◇ arrows) as garbage; the page also runs in the browser's old "quirks" layout mode. **Fix:** add `<!DOCTYPE html><meta charset="utf-8">` as the first line. Nothing else changes.
+9. **Fire button and move stick overlap on very narrow phones** (lines 76, 92, 136, possible): the fire button's left edge is 230 px from the right side and the move stick ends 132 px from the left, so on screens narrower than about 362 px they overlap (by about 42 px at 320 px wide). A thumb on the overlap fires instead of moving. Fine at 375 px and wider. **Fix:** on small screens pull the button in, for example inside the `@media (max-width:480px)` rule: `#fireBtn{right:calc(max(14px,env(safe-area-inset-right,0px)) + 126px);width:72px;height:72px}`.
+10. **"ESC" is listed as Pause but only works through mouse lock** (lines 186, 1795, possible): there is no Escape key handler; Esc pauses only because it ends mouse lock. If the browser refused the lock (for example right after RESUME), Esc does nothing. P always pauses but is not listed. **Fix:** in the key handler add `if(e.code==='Escape'&&state==='play')setPause(true);`, and change the help text to "F · ESC / P".
+
+### Leftovers (no effect for the person playing)
+
+- Line 1108/1110: `best` is read from `deadblock.best` at start and never used (the best score is read again by `saveBest`, line 1777). `input`, also line 1108, is never used.
+- Lines 1107, 1738, 1803: `fireLock` is only ever set to false, so the "FIRE LOCK" tag can never show. `aim.fire` (1812, 1839) and `aim.lastTap` (1107, 1803) are set and never read; the CSS for `#aim.fire` (lines 83 to 85) is never used.
+- Lines 1828 and 1832: the `'run'` branches of the phone pad can never run; "run" is not one of the pad choices. The page's own button labels JUMP / RUN / SLIDE (lines 148 to 150) are replaced at start by JUMP / SLIDE / DIVE (or the saved choices).
+- Line 145 and lines 38, 50, 75: the `#stickHint` element is always hidden (`display:none!important`).
+- Lines 39 to 41, 86, 91, 92: the fire button's CSS is written three times over, each rule replacing parts of the one before.
+- Line 1362: `u` and `vm` in `muzzleWorld` are unused. Line 1303 `_sv2`, line 1426 `fwdV`, line 144 id `aimLab`: unused. Lines 693 to 695 `a0` (kept quiet with `void a0`), line 1552 `hp` (`void hp`), line 990 `G.caches` (counted, never shown): unused.
+- No `console.log`, no commented-out code blocks, no duplicate functions, no "TODO", no "coming soon", no lorem ipsum, no empty tabs.
+
+### Checked and fine
+
+- Loads: one style block and two script tags, all closed. Outside files: three.js r128 from cdnjs and Google Fonts, both real web addresses. No path points to this laptop. If three.js does not load the start button says "3D ENGINE FAILED TO LOAD"; if WebGL is missing it says "WEBGL NOT AVAILABLE" (lines 270, 289).
+- Script order: functions near the top use things declared lower down (`G`, `WIRE_MAT`, `vmHemi`, `zoomOn`, `selMode`, `_sv`), but nothing runs until the boot lines at the very end (1922 to 1925), after everything is declared.
+- Every function called exists. three.js features used (`lerpColors`, `PMREMGenerator`, `InstancedMesh.setColorAt`, the two shader includes) are all in r128.
+- Saving: every key written is read back with the same name. The three `JSON.parse` calls (lines 1099, 1106, 1894) sit in try/catch with defaults; saved pad actions and the saved mode are checked before use.
+- Phone and desktop: viewport tag present; pointer events for touch, mouse events for desktop, a controller poll; `touch-action:none` on the play area and the touch buttons; overlays scroll on small screens; safe-area padding.
+- Pause on tab switch or window blur (lines 1902, 1903); sound stops on pause and game over.
+- The home page links it as `Dead-Block-AR.html` (repo `index.html` line 66), same letters.
+- The word "brain" is not in the file.
+- No `window.claude`, no `window.storage`: it runs the same on GitHub as anywhere.
+
+### Checker flags that turned out fine
+
+- "doctype: NO; </html>: NO; </body>: NO": true, kept as problem 8 (browsers still build the page).
+- 7 buttons with no id (JUMP, RUN, SLIDE, two CONTROLS, two AIM SETTINGS): handled by class. `.pb` through the play-area pointer handler (line 1806), `.ctlOpen` (line 1890), `.setOpen` (line 1911).
+- `pad0`, `pad1`, `pad2` "never appear in script": they are reached as `'#pad'+i` (lines 1885, 1887).
+- "ids asked for: 0": the checker does not follow `$('#id')`; checked by hand, all exist.
+- `deadblock.best` "read but never written": it is written through `bestKey()` (line 1777) in endless mode.
+- "fixed width 560px in .binds": it is a `@media (min-width:560px)` rule, not a fixed width.
+- "touch events: 0": the game uses pointer events, which cover touch.
+
+## Draft Line Racer
+
+- **Path:** `Draft-Line-Racer.html`
+- **Status:** minor problems
+- **Read:** all 2,192 lines, with the Read tool, in six pieces. Nothing stepped over. No line is longer than 3,000 characters (checked first with python). No data blobs: tracks, sprites, cars and sounds are all made by code, and that code was read.
+- **Script check:** pass. `fleet_check.py Draft-Line-Racer.html`: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice. The app uses its own `$('#id')` helper; a python pass confirmed every id the script asks for exists.
+- **Controls checked:** 16 fixed buttons (2 rides, 4 difficulties, 2 gearboxes, RACE, pause, mute, RESUME, RESTART, GARAGE, RACE AGAIN, GARAGE), 6 track cards built by script, 6 touch controls (▲, ▼, BRK, DRIFT, GAS, the steer area), about 20 keys (Up/W, Down/S/Space, Left/Right/A/D, E/X, Q/Z, Shift, P/Esc, M, R, Enter) and 9 controller inputs. All have working code behind them and match the Controls list in the garage (Space as brake and Start as pause work but are not listed).
+- **Goals traced:** every mode can be finished. Traffic Run / Rush Hour: checkpoints every quarter lap add time (line 1611 to 1614), the run ends on time up (line 1631) or wreck. Time Attack: the lap ends at the fourth split (line 1617). Race: ends when the player completes 2 laps (line 1624); rivals keep running and are ranked by finish time (lines 1588, 1596 to 1601). Survival: ends on a wreck (line 1233). Each ending opens the results card (line 1649), and RACE AGAIN / GARAGE / R / Enter all lead to a new race. Saving the result has a real fault in Race and Time Attack (problem 1).
+
+### Problems
+
+1. **A wreck spoils the saved best on the Race and Time Attack tracks** (lines 2153 to 2159, sure): all results for one track + ride + difficulty share one saved record. A wreck is saved as a score record, and the test `P.score > (prev.score || 0)` is true against any saved lap time or race place (they have no score), so:
+   - Time Attack (Hairpin Pass, Rainforest Rally): one wreck replaces the best lap time and its splits with "1,234 pts · 0.52 km" and the card says "New personal best!". The next finished lap, even a slow one, becomes the new best.
+   - Race (Canyon Grand Prix): after any wreck the saved record has no place in it, and the race test on line 2154 (`pos < prev.pos`) can then never be true, so finishing the race, even in first place, is never saved again for that ride and difficulty. The garage keeps showing the wreck score.
+   **Fix:** in the last branch (line 2157/2158) only save a score for the two score modes: `better = (m === 'run' || m === 'surv') && (!prev || P.score > (prev.score || 0));` and on line 2154 treat a record without a place as empty: `better = !prev || prev.pos === undefined || pos < prev.pos || (pos === prev.pos && P.finT < prev.time);`. Line 2151 already copes with a record that has no time. Old spoiled records then heal on the next finish.
+2. **A damaged save stops the page** (line 975, possible): `pickBest()` guards against broken text, but if the saved value is the word `null` it returns nothing, and `pickBest()[...]` in `refreshMenu` (line 2105) then fails during start-up, so the garage never appears. The game never writes that itself. **Fix:** `const b = JSON.parse(localStorage.getItem('dlr-best') || '{}'); return b && typeof b === 'object' ? b : {};`.
+3. **A quick tap on pause or mute can be swallowed on a phone** (line 1165, possible): to block double-tap zoom, any finger lifted within 350 ms of another lifted finger has its tap cancelled. While racing, fingers lift all the time (GAS re-tap to shift, BRK), so a tap on II or ♪ right after can do nothing and needs a second tap. The same can happen to the first tap on a garage button right after a scroll. The pedals themselves are not affected (they use pointer events). **Fix:** do not cancel taps on buttons: `if (now - lastTouchEnd < 350 && !e.target.closest('button')) e.preventDefault();`. Zoom stays blocked by `touch-action:none` and the viewport tag.
+4. **The countdown keeps running when the window loses focus** (lines 1091, 1092, possible): the auto-pause on blur or a hidden tab only works once the race has started (`state === 'race'`). Switching away during 3-2-1 lets the race start unseen. **Fix:** use `(state === 'race' || state === 'count')` in both lines; `togglePause` already remembers which state to go back to (line 2134).
+
+### Leftovers (no effect for the person playing)
+
+- Lines 86, 102, 122: CSS for `.tb.steer` buttons that do not exist; line 1098 reads `touch.left` / `touch.right`, which nothing ever sets (steering on a phone is the slide area).
+- Line 340: `fmtS` is never used. Line 1011: `overT` and `revFree` are set and never read; line 1435 `over: 0` likewise. Line 1703: `const pct = 0` is unused. Line 1482: both sides of the `? :` are the same.
+- Line 9: `<meta name="claude:viewport-fit-sides">` only means something inside claude.ai; harmless elsewhere.
+- Line 2190 and 1278: `window.DLR` and `window.__bot` are a test hook (lets a test drive the car and step time). Kept on purpose for testing; it does nothing unless something calls it.
+- No `console.log`, no commented-out code blocks, no duplicate functions, no "TODO", no "coming soon", no lorem ipsum, no empty tabs.
+
+### Checked and fine
+
+- Loads: doctype, `lang`, charset and viewport tag are present; one style block and one script block, both closed; the script is after every element it uses. Outside files: Google Fonts only. No path points to this laptop.
+- Script order: `resize()` uses `nightMask` and `skyGrad`, the key handler uses `menuEl`, `resEl` and `sfx`, `newRace` uses `carCache`, all declared lower down; none of them run before the whole script has been read (first calls are on lines 2183 to 2186).
+- Every function called exists. Gate sprites get their width per track in `buildSprites` (line 686) before anything draws them.
+- Enter in the garage: `startGame` first takes focus off the clicked button (line 2123), so Enter does not also "click" a track card.
+- Saving: `dlr-best` is written (line 976) and read (line 975) with the same name, inside try/catch.
+- Phone and desktop: pointer events for pedals and steering with pointer capture; keyboard and controller for desktop; touch controls show and hide by what is used; pinch and double-tap zoom blocked; the garage and the cards scroll; safe-area padding; layouts for short and narrow screens.
+- Sound starts only after a tap or click and is silent while paused or in the garage.
+- "6 tracks" in the garage matches the six tracks in the code.
+- The home page links it as `Draft-Line-Racer.html` (repo `index.html` line 68), same letters.
+- The word "brain" is not in the file. No `window.claude`, no `window.storage`: it runs the same on GitHub as anywhere.
+
+### Checker flags that turned out fine
+
+- "</html>: NO; </body>: NO": the closing tags are left out, which HTML allows; the doctype and `<html lang>` are there.
+- "ids asked for: 3": the checker does not follow `$('#id')`; checked by hand, all exist. `boxSeg` and `diffSeg` are reached as `#diffSeg button` / `#boxSeg button` (lines 2102, 2103, 2110, 2111).
+- "key names tested in code: none found": keys are compared through `e.key.toLowerCase()` (lines 1076 to 1088), which the checker does not see.
+- "mouse events: 0": there is no mouse driving by design; desktop uses the keyboard, and buttons use click.
+
+## Fighter Jet Cockpit
+
+- **Path:** `fighter-jet-cockpit.html`
+- **Status:** minor problems
+- **Read:** all 1,056 lines, with the Read tool, in three pieces. Nothing stepped over. No line is longer than 3,000 characters (checked first with python). No data blobs: the two long text blocks (lines 859 to 868 and 890 to 910) are shader code for the sky and sea, and were read.
+- **Script check:** pass. `fleet_check.py fighter-jet-cockpit.html`: 1 of 1 inline script blocks parse clean, 0 tag problems, 0 ids asked for but missing, no id used twice. Nothing was run in a browser (not allowed on this laptop), so whether the HD sky and sea shaders compile on a real device is unclear from the code.
+- **Controls checked:** 15 fixed buttons (pause, ROLL, MSL, GUN, TAP TO ENTER COCKPIT, SETTINGS, 5 on/off switches, RESUME/BACK, QUIT TO MENU, FLY AGAIN, MENU), 8 difficulty buttons built by script (4 on the start card, 4 in settings), 1 slider, the throttle slider, the thumb stick area, and 17 keys (4 arrows, A, D, W, S, Space, M, X, Enter, R, Q, E, P, Esc). All have working code behind them. No game controller code.
+- **Goals traced:**
+  - A wave can be finished: every enemy can be destroyed (jet 100 health: 8 gun hits or 1 missile; ship 260 health: 29 gun hits, or 2 missiles, or 1 missile and 13 hits), dead ones are removed on line 441, and the empty list starts the next wave 3 seconds later (lines 442 to 445). Jets and ships that drift too far are brought back near the player (lines 480, 534), so none can be lost out of reach.
+  - There is no win; the run ends only when the jet is lost. Each ending (shot down, water, island, ramming at 0 hull) goes through `gameOver` (line 551), which saves the best score and shows the end card 0.9 seconds later. FLY AGAIN and MENU both work from there.
+  - One way a wave cannot be finished is in problem 2.
+
+### Problems
+
+1. **Engine sound keeps playing when paused, after the run ends, and on the menu** (lines 805, 806, 451, 1051, sure): the engine hum is only turned down inside `audioTick`, and `audioTick` is only called at the end of `update`, which only runs while flying. Pausing, dying (line 382, 421 and 430 leave `update` early) or quitting leaves the hum at its last level until a new flight starts or Sound is switched off. **Fix:** call it from the loop when not flying. Line 1051: `if(state==='play')update(dt);else{if(state==='start')demo(dt);audioTick();}`.
+2. **With no ammo left and a ship still afloat, the wave cannot be finished** (lines 389, 347, 445, possible, needs Lane): gun rounds (1,200) and missiles only come back after a wave is cleared. If both run out, nothing can sink a ship, so the wave never ends; the only way on is to crash or get shot down (the end card still works, so the player is not locked in). Late waves have up to 10 jets and 4 ships. **Fix, pick one:** (a) let the repair ring also top up the gun while healing; (b) give back a few rounds a second when the gun is empty; (c) leave it as part of the challenge and show "OUT OF AMMO" so the player knows.
+3. **Enter can pause the game instead of only firing a missile** (lines 302, 300, 832, possible): after the pause button is clicked with a mouse and the game is resumed with P or Esc, the pause button still has keyboard focus. Enter then fires a missile and also "presses" the pause button. Space may do the same in some browsers. **Fix:** in the pause click, drop focus first: `$('pause').onclick=()=>{$('pause').blur();if(state==='play')openSettings();};` and add `'Enter'` to the list on line 300.
+4. **QUIT TO MENU throws the score away** (line 834 against line 552, possible): the best score is only saved when the jet is lost. Quitting a good run from the pause card saves nothing. **Fix:** move the three best-score lines of `gameOver` into a small function and call it from the quit button too.
+5. **The difficulty picked at the moment of death decides which best score is written** (lines 552, 838, possible, needs Lane): difficulty can be changed mid-fight by design. A run flown on ROOKIE and switched to TOP GUN just before the end is saved as a TOP GUN best. **Fix, pick one:** (a) remember the easiest difficulty used in the run and save under that; (b) lock difficulty once a run starts; (c) leave it.
+6. **Held keys stay "pressed" after switching away** (lines 299, 305, 308, 826, possible): if a key is down when the tab is hidden or the window loses focus, its key-up never arrives. Back in the game the jet keeps rolling, pitching or changing throttle until that key is tapped again. **Fix:** clear them when pausing and on blur: in `openSettings` add `for(const k in keys)keys[k]=false;` and add `window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(P)P.firing=false;});`.
+7. **Resuming in the middle of a barrel roll can, rarely, break the view** (lines 369, 829, 1050, possible): `closeSettings` resets the frame clock by hand, so the first frame after RESUME can have a time step of zero (or slightly below). During a roll line 369 divides by that step; zero gives a not-a-number that spreads to the whole jet position and the screen never recovers. Needs a pause during the 0.85 second roll and an unlucky timer value, so it is rare. **Fix:** line 1051: `if(state==='play'){if(dt>0)update(dt);}` (the hand reset on line 829 is not needed; the loop already keeps the clock fresh while paused).
+8. **HD graphics switch reads ON when HD is not available** (lines 132, 846, 870, 1044, possible): with no connection (three.js missing) or no WebGL the game quietly uses the simple drawing, but the switch still says ON and does nothing. **Fix:** after line 1048, if `GL` is null, set the switch text to "N/A" and disable it.
+9. **Arrow keys cannot move the sensitivity slider** (line 300, possible): the arrow keys are blocked for the whole page at all times, so the slider only works by mouse or touch. **Fix:** only block them while flying: `if(state==='play'&&[...].includes(e.code))e.preventDefault();`.
+10. **Top bar may push the pause button partly off a 320 px wide phone** (lines 14 to 20, possible): at wave 10 and up the three readouts and the button need about 320 px and 304 px is free; none of them can shrink. Worked out from the sizes in the CSS, not measured. **Fix:** let the hull bar give way: add `min-width:0` and `flex-shrink:1` to `.hpw`, or hide the word "left" under 340 px.
+
+### Leftovers (no effect for the person playing)
+
+- Line 924: 48 cloud groups are built for HD, but only 36 clouds exist (line 217), so 12 groups are never shown.
+- Line 463: `updJet` takes a third value `f` it never uses. Line 1043: `renderer` is handed back and never used.
+- Line 829: `last=performance.now()` is not needed (see problem 7).
+- Line 1044: one `console.warn` when HD cannot start; it is a real warning, not debug noise.
+- No `console.log`, no commented-out code blocks, no duplicate functions, no "TODO", no "coming soon", no lorem ipsum, no empty tabs or pages.
+
+### Checked and fine
+
+- Loads: doctype, `lang`, charset, viewport tag, title, head and body are all there and closed. One outside file (three.js r128 on cdnjs). No path points to this laptop.
+- Without three.js or WebGL: `initGL` returns nothing (line 870, or the catch on line 1044) and every use goes through `useGL()` (line 846), so the simple drawing takes over; islands are then neither drawn nor solid.
+- Script order: `resetGame()` (line 1047) runs after everything it needs is declared; `lockG`, `last`, `useGL` and `GL` are only touched inside functions that run later.
+- Every function called exists; every id asked for exists (checker and by eye).
+- Pause: button, P, Esc and hiding the tab all open the settings card as a pause; RESUME, P and Esc continue. QUIT TO MENU returns to the start screen and resets the flight. While the 0.9 second end delay runs, pause and keys do nothing, which is right.
+- Settings opened from the start screen show BACK and no QUIT; opened mid-flight show RESUME and QUIT.
+- Space is let through on key-repeat (line 299) so a held gun key keeps firing after a pause.
+- Saving: `fjc2_settings` and `fjc2_best_<n>` are written and read with the same names, inside try/catch. A broken settings value falls back to the defaults.
+- Phone and desktop: all controls use pointer events with pointer capture, so finger and mouse both work and several fingers work at once; keyboard for desktop; cards scroll (`touch-action:pan-y`, `overflow:auto`); safe-area padding; zoom and long-press menu blocked. No `@media` rules: sizes are worked out from the screen in code.
+- Enemy jets that fly into the water or an island are counted as kills for the player (line 519). That reads as intended, so it is only noted here.
+- The home page links it as `fighter-jet-cockpit.html` (repo `index.html` line 69), same letters.
+- The word "brain" is not in the file. No `window.claude`, no `window.storage`: it runs the same on GitHub as anywhere.
+
+### Checker flags that turned out fine
+
+- "mouse events: 0, touch events: 0": by design, everything is pointer events.
+- "@media rules: 0": by design, see above.
+- "console.warn: 1": line 1044, a real warning.
+- "l:bk" under Saving: `bk` is the name built on line 552 (`'fjc2_best_'` + difficulty number); read and written on the same line.
 

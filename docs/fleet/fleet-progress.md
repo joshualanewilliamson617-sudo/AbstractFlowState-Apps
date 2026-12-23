@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22 and 2026-12-23: the 17 new builds in Documents\meta ai are in the pass. Lane said YES: copy them into the repo (the meta ai files stay untouched as the originals), then debug them before any push; he knows they have missing buttons, missing objectives and glitches. NOTHING is pushed until the small bugs are fixed
-- **Last finished app or step:** Byte Pyramid (described and tested)
-- **Next app or step:** Dead Block AR
-- **Updated:** 2026-12-23 01:45 EST
+- **Last finished app or step:** Fighter Jet Cockpit (described and tested)
+- **Next app or step:** Geometry Battle
+- **Updated:** 2026-12-23 01:58 EST
 
 ## How to pick up after a crash
 
@@ -47,10 +47,10 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | The Root Field · Ant Colony | yes | minor problems | no | no | everything else; `root-field-colony/root-field-colony-latest.html`; 16 problems, 3 need Lane |
 | Burn-Out | yes | clean | no | no | everything else; `Burn-Out.html`; no problems; game code shared with burn-out-pwa, fixes go in both |
 | Byte Pyramid | yes | minor problems | no | no | everything else; `Byte-Pyramid.html`; 4 problems, none need Lane; 2 are the same as Prism Byte |
-| Dead Block AR | no | no | no | no | everything else; `Dead-Block-AR.html` |
+| Dead Block AR | yes | minor problems | no | no | everything else; `Dead-Block-AR.html`; 10 problems, 2 need Lane |
 | Dirt Derby 5 | no | no | no | no | everything else; `Dirt-Derby.html` |
-| Draft Line Racer | no | no | no | no | everything else; `Draft-Line-Racer.html` |
-| Fighter Jet Cockpit | no | no | no | no | everything else; `fighter-jet-cockpit.html` |
+| Draft Line Racer | yes | minor problems | no | no | everything else; `Draft-Line-Racer.html`; 4 problems, none need Lane; a wreck spoils the saved best |
+| Fighter Jet Cockpit | yes | minor problems | no | no | everything else; `fighter-jet-cockpit.html`; 10 problems, 2 need Lane |
 | Geometry Battle | no | no | no | no | everything else; `Geometry-Battle.html` |
 | Lasers and Mirrors 2 | no | no | no | no | everything else; `Lasers-and-Mirrors-2.html` |
 | Longbow Sortie | no | no | no | no | everything else; `Longbow-Sortie.html` |

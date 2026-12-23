@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-23 01:45 EST
+- **Written:** 2026-12-23 01:58 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -1036,4 +1036,107 @@
 - **Needs from the internet:** nothing. No outside file, font, library or data. It works offline.
 - **Notes file:** none.
 - **Tour:** no. A subtitle and a hint line change with the mode, and each arcade mode has its rules on the game card.
+
+## Dead Block AR
+
+- **Path:** `Dead-Block-AR.html`
+- **What it is:** a first-person 3D zombie survival game set in an endless night-time neighborhood, drawn with a see-through "AR visor" style readout on top (the "AR" is only the look; the camera of the device is never used).
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Main menu:** title, a short story line, a "Last run" line (after you quit a run), six mode buttons, a "HOW TO PLAY" fold-out, the start button (reads "BUILDING STREETS…" while the city is made, then "ENGAGE · <mode>"), and two buttons: CONTROLS and AIM SETTINGS. The city turns slowly behind the menu.
+  - **Modes:**
+    - ENDLESS: kill 12 + 6 × sector zombies to clear a block and move to the next sector (+20 vitals, ammo, score). No end; it goes until vitals reach zero.
+    - TIMED SURVIVAL: the same, on a clock of 3, 5 or 10 minutes (three chips show when this mode is picked). Lasting the whole clock ends the run as "SURVIVED", with 50 points added per kill.
+    - HORDE WAVES: numbered waves of 6 + 4 × wave zombies, then a 15 second break with +20 vitals and ammo.
+    - SUPPLY RUN: run to a marked supply drop 70 to 115 m away before its timer ends (95 seconds, 5 less each drop, never under 45). Missing one ends the run as "DROP MISSED".
+    - BOSS CHALLENGE: horde waves, and every 3rd wave ends with a giant boss ("THE TOWER") with 5 glowing weak spots (head, chest, left arm, right arm, back). It stomps, throws cars, swings and calls more zombies. Every 3rd boss is "ENRAGED" (tougher and faster). Killing it leaves three crates.
+    - HARDCORE: endless, with faster and harder-hitting zombies, half the starting ammo, fewer crates and no healing between sectors.
+  - **The city:** made block by block around the player from a fixed recipe, so the same place always looks the same: roads, sidewalks, houses you can walk into (two rooms, furniture, two doors), parks, burnt ruins, trees, street lamps, power lines, parked cars, fences, bins. Five looks take turns by sector (Maple Row, Cinder Avenue, Hollow Court with rain, Ashgrove Lane, Red Moon Blvd with rain).
+  - **Zombies:** walkers, runners (from sector 2) and brutes (from sector 3). They get more health, speed and damage each sector. They come out of the fog and out of houses, and walk through doors to reach you. Headshots do double damage.
+  - **Weapons (rail of 7 buttons at the bottom):** Knife, Machete (hits several), Chainsaw (uses fuel), Pistol (endless ammo), Shotgun, Rifle, Heavy MG. Zoom depends on the weapon.
+  - **Moves:** walk, run, jump, slide, crouch, dive. Combos: run + jump = Leap, run + slide = Power Slide (knocks zombies over), slide in the air = Ground Pound. You can jump onto car hoods and roofs.
+  - **World events:** glowing crates give ammo, fuel or +30 vitals; teleporter pads on every third street corner warp you to another corner or a random far spot; lightning hits a tree and it falls and crushes what is under it; cars blow up after a few shots and can set off other cars; crouching without shooting makes zombies more than 9 m away lose you.
+  - **On-screen readout while playing:** mode and sector/wave/drop, a clock, heart rate, compass, countdown (timed and supply), boss bar with the five spots, score and kills, a round scan map (roads, buildings, crates, zombies, teleporters, boss, drop), an OBJECTIVES box, weapon and ammo, crosshair with hit marks, zoom scope, damage direction, labels on zombies, crates, teleporters and the drop.
+  - **Four small buttons, top right:** LIGHT (flashlight), LO/MED/HI (graphics quality), SND (sound on/off), II (pause).
+  - **Vitals bar** above the weapon rail.
+  - **Pause screen:** RESUME, CONTROLS, AIM SETTINGS, QUIT TO MAIN MENU.
+  - **Game over screen:** why it ended, sector/wave/drops/bosses/time, kills, score, best score for that mode on this device, REDEPLOY (same mode again), MAIN MENU.
+  - **CONTROLS screen:** 14 key boxes you can rebind (click a box, press a key or mouse button; two actions swap if they clash; Esc cancels), Crouch HOLD or TOGGLE, three drop-downs for the phone action pad (Jump, Slide, Dive or Crouch on each), RESET ALL, DONE.
+  - **AIM SETTINGS screen:** five sliders (aim stick turn speed, aim stick precision, swipe look, mouse, controller right stick) and "Invert look up / down", DONE.
+- **On a phone:** left stick moves (push all the way to run; double-tap to lock auto-run), right stick aims (tap it to zoom), a green radar button fires (slide the thumb on it to fine-aim), swiping elsewhere on the right looks around, three action buttons above the aim stick, weapon rail at the bottom, the four small buttons top right. Quality starts at MED. Portrait gets a wider view angle.
+- **On a desktop:** click to lock the mouse and look; left click fires; W A S D or arrows move; Shift runs; Space jumps; Q slides; C crouches; V dives; F flashlight; E / Z next / previous weapon; 1 to 7 or the mouse wheel pick a weapon; wheel click zooms; Esc (leaving mouse lock) or P pauses. A game controller also works: left stick move, right stick aim, RT fire, A jump, B slide, X dive, Y crouch, L3 run, R3 zoom, LB/RB weapons, Start pause (pause only; menus need a click or tap).
+- **What it saves (localStorage):**
+  - `deadblock.q`: graphics quality (0, 1 or 2).
+  - `deadblock.controls`: key bindings, crouch hold/toggle, the three phone pad actions.
+  - `deadblock.sens`: the five aim sliders and the invert tick.
+  - `deadblock.mode`: last picked mode and timed length.
+  - Best scores, one per mode: `deadblock.best` (endless), `deadblock.best.timed3`, `deadblock.best.timed5`, `deadblock.best.timed10`, `deadblock.best.waves`, `deadblock.best.supply`, `deadblock.best.boss`, `deadblock.best.hardcore`.
+  - No files.
+- **Needs from the internet:** three.js r128 from cdnjs (the 3D engine) and two Google fonts (Chakra Petch, Share Tech Mono). With no connection the fonts fall back to device fonts, but without three.js the start button reads "3D ENGINE FAILED TO LOAD" and the game cannot start. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 13 says it is heavy on phones: soft shadows, several lights, 900 raindrops.)
+- **Tour:** no. The menu has a "HOW TO PLAY" fold-out with the controls and tips; each run opens with a banner naming the mode.
+
+## Draft Line Racer
+
+- **Path:** `Draft-Line-Racer.html`
+- **What it is:** a behind-the-car road racing game with manual gears, traffic, slipstream and drifting on six tracks (Lane also calls it "Drift Line Racer").
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Garage menu** (over a live demo lap driven by the game itself):
+    - Track: six cards with a small picture and track outline. Picking one restarts the demo lap on it. A line of text and tags describe the track.
+    - Ride: GT COUPE (car: tough, wide, 8,000 rpm) or R-SIX MOTO (bike: quicker, narrow, weak armor, 13,000 rpm; any real hit puts the rider down for about 2 seconds).
+    - Traffic difficulty: EASY, NORMAL, HARD, INSANE (more and faster traffic, lane cutting, brake checks, more damage, tighter clocks and medal times, faster rivals).
+    - Gearbox: MANUAL or AUTOMATIC.
+    - RACE button, a "Your best here" line for the picked track + ride + difficulty, a turn-your-phone tip (portrait phones only), and a Controls list.
+  - **The six tracks and their goals:**
+    - 01 Sunset Coast, "Traffic Run": 4 lanes one way. A clock counts down; each quarter-lap checkpoint adds time and 500 points; each lap adds traffic. Ends when the clock hits zero or the car is wrecked.
+    - 02 Hairpin Pass, "Time Attack": 2 lanes with oncoming traffic, one timed lap with three split times, gold / silver / bronze medal times.
+    - 03 Neon Boulevard, "Rush Hour": 5 packed lanes at night, same rules as Traffic Run.
+    - 04 Canyon Grand Prix, "Race · 2 laps": start last on a grid of six against five rivals (VEX, ORO, KAI, NYX, ROOK); finish place and time are the result.
+    - 05 Rainforest Rally, "Wet Time Attack": like Time Attack, in rain, grip 74%.
+    - 06 Glacier Night, "Survival": ice, snow, grip 70%, no clock. Traffic goes up a level every 25 seconds. Ends only when the car is wrecked.
+  - **Race screen:**
+    - Countdown 3-2-1-GO (2-1-GO on "race again"). Revving into the green part of the dial at GO gives "PERFECT LAUNCH" (+200); too much gives "WHEELSPIN", too little "BOGGED DOWN".
+    - Top left: time left / lap time / position / distance, by mode. Top middle: a pace note for the next bend (left or right, how sharp from 6 to 1 or HP for hairpin, a speed and gear to take it in, metres to go; it turns red when you are too fast). Top right: score and combo, and a track map with you and the rivals.
+    - Bottom left: Damage bar (100% = wrecked) and Slipstream bar. Bottom right: rev dial with shift lights (they turn blue when it is time to shift), gear, km/h.
+    - Two small buttons: II pause and ♪ sound on/off.
+    - Points: distance, passing cars (50), near misses (150, oncoming 250), checkpoints, clean bends (Clean Line 150, Perfect Exit 300, Apex Cut 250, Saved It 60), drift combos that bank when you straighten up, overtaking a rival (200), sitting in a slipstream (20 a second). A chain of awards raises a multiplier up to ×5; a crash or 6 quiet seconds resets it.
+    - Crashes: scrape, bump, wreck, head-on, rear-ended, off the road into scenery. Driving off the road slows the car.
+  - **Pause card:** RESUME, RESTART, GARAGE.
+  - **Results card:** how it ended (finished, wrecked, time up), place or lap time or score, medal line (time attack), 12 numbers (score, distance, top speed, time, clean corners, perfect exits, cars passed, near misses, drifts, longest drift, crashes, damage), best line, RACE AGAIN, GARAGE.
+- **On a phone:** touch controls appear by themselves: hold anywhere on the lower part of the screen and slide to steer (the car drives toward your finger), and on the right ▲ / ▼ shift paddles, BRK, DRIFT (also holds the gas) and GAS. Lifting off GAS and tapping it again at high revs shifts up; double-tapping BRK shifts down; gears also drop by themselves when revs fall. Pinch zoom and double-tap zoom are switched off. The readouts shrink and move for small and sideways screens.
+- **On a desktop:** Up / W gas, Down / S / Space brake, Left Right / A D steer, E or X shift up, Q or Z shift down, Shift drift, P or Esc pause, M mute, R race again at any time, Enter starts from the garage and races again from the results. A game controller also works: stick steer, RT gas, LT brake, B drift, A / RB shift up, X / LB shift down, Start pause. Pressing a driving key hides the touch controls; touching the screen brings them back. The game pauses when the window loses focus.
+- **What it saves:** one localStorage key, `dlr-best`: a list of best results, one per track + ride + difficulty (lap time and splits for time attack, place and time for the race, score for the others, plus the text shown in the garage). No files.
+- **Needs from the internet:** Google Fonts only (Saira Condensed, Saira, JetBrains Mono). With no connection it uses device fonts and everything else works. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 25 says it runs the car physics up to 8 times per frame and redraws the whole track.)
+- **Tour:** no. The garage has a Controls list, on a phone each race starts with a "HOLD THE CAR · SLIDE TO STEER" label that fades at the first steering touch, and the countdown shows "REV INTO THE GREEN · LAUNCH ON GO".
+
+## Fighter Jet Cockpit
+
+- **Path:** `fighter-jet-cockpit.html`
+- **What it is:** a from-the-cockpit jet combat game over open ocean: endless waves of enemy jets and warships, fought with a gun and lock-on missiles.
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Start screen** (over a slow demo flight): title "FIGHTER JET COCKPIT · STRIKE WING v2", seven short how-to boxes (stick, full control, gun, missile, throttle, repair ring, barrel roll), four ENEMY DIFFICULTY buttons (ROOKIE, PILOT, ACE, TOP GUN) with a one-line note, TAP TO ENTER COCKPIT, SETTINGS, and a line listing the keyboard keys.
+  - **Flying:** full loops, rolls and upside-down flight. Banking turns the jet. Slower throttle turns tighter. Speed 90 to 340 (shown in knots), height capped at 6,000 m. Hitting the water ends the run ("HIT THE WATER"); in HD mode hitting an island does too ("HIT AN ISLAND").
+  - **Waves:** wave 1 starts about a second in. Each wave brings jets (by difficulty: 2 to 4 on wave 1, growing by one a wave up to 6 / 8 / 9 / 10) and ships (1, growing to 4 by wave 6). When all are gone: "WAVE CLEAR", three seconds, then +30 hull, +4 missiles (8 at most), gun refilled to 1,200 rounds, and the next wave. There is no last wave; the run goes until the jet is lost.
+  - **Enemy jets:** five flying styles (weave in front, circle, chase your tail, head-on pass, break away). Only 1 to 4 of the nearest may shoot at once, by difficulty. They break off when hit or when a missile comes, and on higher difficulty can drop flares that shake a missile off.
+  - **Ships:** fire flak bursts when you are within 2 km and under 1,800 m high.
+  - **Gun:** 15 rounds a second, heats up and locks out for a moment at 100% ("GUN OVERHEAT"). Aim assist bends rounds toward a target near the cross. A white circle shows where to aim.
+  - **Missiles:** keep a target inside the big circle for 0.6 seconds to lock (box turns green, button reads FIRE). Without a lock the missile flies straight ("NO LOCK · DUMBFIRE").
+  - **Barrel roll:** a full roll with a sideways jump; enemy rounds and flak miss during it. 2.5 second wait before the next one.
+  - **Repair ring:** a green ring drifts around the sky; flying through it heals the hull while its charge lasts, then it recharges. A green arrow and a green radar circle point to it.
+  - **Points:** jet 100, ship 250, +25 if a missile did it.
+  - **Readout while playing:** top bar with points, wave number, enemies left, hull bar and a pause button; on the glass: pitch lines, aiming cross and lock circle, target boxes with distance and health, arrows to off-screen targets, heading tape, speed and height boxes, a 4 km radar, "PULL UP" when low and sinking, cracks in the glass when hull is under 45, red edges when hit.
+  - **Settings card (from the start screen or the pause button):** enemy difficulty (changes at once, even mid-fight), Invert pitch, Aim assist, Auto-level, HD graphics (3D ocean, lit jets, islands), Sound, Stick sensitivity slider (0.5× to 1.6×), RESUME / BACK, and QUIT TO MENU when opened mid-flight.
+  - **End card:** "SHOT DOWN", "HIT THE WATER" or "HIT AN ISLAND", score, kills, wave, the best score for that difficulty or "New best score!", FLY AGAIN, MENU.
+- **On a phone:** put a thumb anywhere on the left 62% of the screen and a stick appears under it and follows the thumb. On the right: GUN (hold), MSL, ROLL, and a throttle slider above them. Pause button top right. Pinch zoom and long-press menus are switched off. The start and settings cards scroll if they are taller than the screen.
+- **On a desktop:** arrows fly (left / right roll, up / down pitch), A / D also roll, W / S throttle, Space gun, M or X or Enter missile, R roll toward the side you are steering, Q / E roll left / right, P or Esc pause and resume. The mouse also works on everything: drag on the left side for the stick, click the buttons, drag the throttle. Menus need a click (no key starts the game). No game controller support.
+- **What it saves (localStorage):**
+  - `fjc2_settings`: difficulty, invert, aim assist, auto-level, HD, sound, stick sensitivity.
+  - `fjc2_best_0`, `fjc2_best_1`, `fjc2_best_2`, `fjc2_best_3`: best score for each difficulty.
+  - No files.
+- **Needs from the internet:** three.js r128 from cdnjs, used only for the HD graphics. Without it (or without WebGL) the game still runs with its own simpler drawing: flat sky and sea, a grid on the water, flat-shaded jets and ships, no islands. No fonts or other files. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 35 says: 3D plus several 2D gauges redrawn every frame, though it keeps the screen sharpness capped.)
+- **Tour:** no. The start screen has seven how-to boxes and a keyboard line; a dashed "STICK" circle shows where to put the thumb.
 
