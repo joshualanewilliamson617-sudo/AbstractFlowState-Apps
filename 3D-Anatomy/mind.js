@@ -132,7 +132,7 @@ const GRP={
  olfactory:{t:'Olfactory bulb and tract',c:'#c7e36b',L:4,job:'Smell: cranial nerve I ends here.',d:'Under the frontal lobes, above the nose. Smell is the one sense that does not pass through the thalamus first.'},
  cerebellum:{t:'Cerebellum',c:'#d9a37a',L:5,job:'Balance, posture, timing and smooth, practised movement.',d:'The "little brain" (its Latin name) under the back of the cerebrum. It compares what you meant to do with what your body is doing and corrects it, many times a second.'},
  white:{t:'White matter',c:'#eee8dc',L:5,job:'Carries signals between areas.',d:'Bundles of nerve fibres wrapped in fatty myelin, which makes them look white. They join each area of cortex to the others and to the deep parts and spinal cord.'},
- cc:{t:'Corpus callosum',c:'#f6f1e3',L:6,job:'Joins the left and right halves.',d:'The thick bridge of nerve fibres between the two hemispheres, the largest such bridge in the mind. Split the halves to see its cut face.'},
+ cc:{t:'Corpus callosum',c:'#f6f1e3',L:6,job:'Joins the left and right halves.',d:'The thick bridge of nerve fibres between the two hemispheres, the largest such bridge in the mind. Open the halves halfway to see it between them.'},
  tracts:{t:'Commissures and tracts',c:'#efe3c6',L:6,job:'Smaller bridges and cables.',d:'Bundles of fibres such as the anterior and posterior commissures, which cross the midline, and the internal capsule, the main cable between the cortex and the brainstem.'},
  fornix:{t:'Fornix',c:'#ffe7a3',L:6,job:'Carries memory signals out of the hippocampus.',d:'An arch of fibres curving from each hippocampus over the thalamus to the mammillary bodies of the hypothalamus.'},
  septum:{t:'Septum and basal forebrain',c:'#ffd0e0',L:6,job:'Links memory and emotion areas.',d:'The thin wall between the two lateral ventricles and the cluster of nerve cells below it, which send acetylcholine across the cortex for attention.'},
@@ -323,7 +323,7 @@ VIEWS.push({id:'mind3d',t:'The mind in 3D',
   $q(el,'#m3Csf').onclick=e=>{M3.csf=!M3.csf;const b=e.currentTarget;b.setAttribute('aria-pressed',String(M3.csf));b.textContent=M3.csf?'Hide the ventricle cast':'Show the ventricle cast and CSF flow';
     $q(el,'#m3CsfTxt').hidden=!M3.csf;m3Flow(M3.csf);m3Peel(M3.peel);if(!M3.csf)m3Say();if(M3.csf){const v=M3.grp.get('vent');if(v){const bb=new THREE.Box3();v.forEach(o=>bb.union(o.m.geometry.boundingBox.clone().applyMatrix4(o.m.matrix)));s.frame(bb,new V3(.7,.3,1),1.9);}}K.snd.play('whoosh');};
   $q(el,'#m3Lbl').onclick=e=>{M3.lbl=!M3.lbl;e.currentTarget.textContent=M3.lbl?'Hide the name labels':'Show the name labels';e.currentTarget.setAttribute('aria-pressed',String(M3.lbl));m3Peel(M3.peel);};
-  $q(el,'#m3Reset').onclick=()=>{$q(el,'#m3Split').value=0;m3Split(0);s.frame(M3.box,new V3(.55,.25,1),.82);};
+  $q(el,'#m3Reset').onclick=()=>{$q(el,'#m3Split').value=0;m3Split(0);$q(el,'#m3SplitTxt').textContent='Closed';m3Say();s.frame(M3.box,new V3(.55,.25,1),.82);};
   el.addEventListener('click',e=>{const a=e.target.closest('[data-area]');if(a){M3.area=M3.area===a.dataset.area?null:a.dataset.area;m3Legend();return;}
     const g=e.target.closest('[data-g]');if(g){const os=(M3.grp.get(g.dataset.g)||[]).filter(o=>!o.shell);if(os.length){if(GRP[g.dataset.g].L<6&&GRP[g.dataset.g].L+1<=M3.peel){}m3Pick(os[0]);const bb=new THREE.Box3();os.forEach(o=>bb.union(o.m.geometry.boundingBox.clone().applyMatrix4(o.m.matrix)));s.frame(bb,new V3(.6,.3,1),2.2);}return;}
     if(e.target.closest('#m3Card [data-x]')){m3Pick(null);return;}
@@ -501,7 +501,7 @@ async function nsLoad(N){const sex=SEX(),s=N.s;if(N.sex===sex&&N.objs.length)ret
         if(M.length){c=new V3();M.forEach(r=>c.add(new V3(...r[10])));c.multiplyScalar(1/M.length);rad=clamp(Math.max(...M.map(r=>r[11]||0))*.5,.008,.035);}
         else if(O.id==='tear'){const e=eyeC(sd);c=e.clone().add(new V3(sd*.012,.012,.002));rad=.006;}
         else if(O.id==='saliva'){c=new V3(0,md.y-.05,md.z+.045);rad=.012;}
-        else if(O.id==='stomach'){const lv=N.org.find(q=>q.id==='liver');if(lv){c=new V3(-lv.c.x*.9+.02,lv.c.y-.01,lv.c.z+.01);rad=.035;}}
+        else if(O.id==='stomach'){const lr=rows.filter(r=>/liver/i.test(r[0])&&r[2]==='dig');if(lr.length){const lc=new V3();lr.forEach(r=>lc.add(new V3(...r[10])));lc.multiplyScalar(1/lr.length);c=new V3(-lc.x*.9+.02,lc.y-.01,lc.z+.01);rad=.035;}}
         else if(O.id==='adrenal'){const k=rows.filter(r=>/kidney/i.test(r[0])&&r[2]==='uri');if(k.length){c=new V3();k.forEach(r=>c.add(new V3(...r[10])));c.multiplyScalar(1/k.length);c.y+=.06;rad=.012;}}
         if(!c)continue;const o=own(ballGeo(c,rad,16,12),'#9fb0bb','organ',{org:O,c,name:O.t,mo:{transparent:true,opacity:.55,depthWrite:false}});o.m.visible=false;N.org.push(Object.assign({id:O.id,c,o},{O}));}}}
   nsLabels(N);N.sex=sex;N.busy=false;}
@@ -867,7 +867,7 @@ SC.fold=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[1.9,.7,1.2],[0,0,0]],lo
     for(let i=0;i<18;i++){const a=VV([sd*(.2+R()*.8),R()*1.6-.6,R()*2-1]),b=a.clone().add(VV([0,(R()-.5)*.2,(R()-.5)*.25]));all.push({t:'Tertiary sulci',h:36,m:null,pts:[ell(a,1.005),ell(b,1.005)]});}}
   const mat=kmat('#6b2d3a',{roughness:.8});all.forEach(G=>{G.mesh=new THREE.Mesh(tubeGeo(G.pts,G.h<20?.016:G.h<30?.012:.008,null,5),mat);G.n=G.mesh.geometry.index.count;G.mesh.geometry.setDrawRange(0,0);sc.g.add(G.mesh);});
   sc.tick=(dt,t)=>{const gw=8+Math.min(32,t*3.2),mri=GW.opt.fold==='mri';surf.scale.setScalar(.6+.4*sstep(8,40,gw));all.forEach(G=>{G.mesh.scale.copy(surf.scale);const at=mri?G.m:G.h;const k=at==null?0:clamp((gw-at)/2.5,0,1);G.mesh.geometry.setDrawRange(0,Math.floor(G.n*k/3)*3);});
-    sc.lbls.forEach((l,i)=>{const at=[[8,8],[14,16],[20,25]][i][mri?1:0];l.userData.want=GW.lbl!==false&&gw>=at;});
+    sc.lbls.forEach((l,i)=>{const at=[[8,null],[14,16],[20,25]][i][mri?1:0];l.userData.want=GW.lbl!==false&&at!=null&&gw>=at;});
     const el=GW.root&&$q(GW.root,'.gwLive');if(el)el.textContent=`Gestational week ${Math.floor(gw)} (about ${Math.max(6,Math.floor(gw)-2)} weeks after fertilization)`+(mri?' · fetal MRI view':' · tissue (histology) view');};
   lblAt(sc,'Longitudinal fissure (GW 8)',[0,.7,.1],'#6b2d3a',.06);lblAt(sc,'Sylvian fissure (GW 14–16; MRI 16)',[.85,-.1,.45],'#6b2d3a',.06);lblAt(sc,'Central sulcus (GW 20–24; MRI 25)',[.6,.68,.1],'#6b2d3a',.06);return sc;};
 // thalamic threads wait in the subplate, then dive into the cortical plate; an EEG trace changes
@@ -1008,7 +1008,7 @@ const HONEST=[
   say:'About 86 billion neurons (a 2009 count of four adult male brains, about ±10%). A 2024 analysis argues the data support a range of about 61–99 billion, and replies defend about 86 billion. Non-neuron cells and neurons are about equal in number (roughly 1:1). The old "10 glia per neuron" figure is not supported.',
   src:[L_('https://onlinelibrary.wiley.com/doi/full/10.1002/cne.21974','Azevedo 2009'),L_('https://pmc.ncbi.nlm.nih.gov/articles/PMC11884752','Goriely, Brain 2024'),L_('https://academic.oup.com/brain/article/148/5/e37/8003626','Brain 2025 reply'),L_('https://www.pnas.org/doi/10.1073/pnas.1201895109','Herculano-Houzel, PNAS 2012')]},
  {h:'"A fetus makes 250,000 neurons a minute"',b:[['est','Not a measurement: an average over all of pregnancy (National Academies), an estimated peak (Purves), and almost exactly the old "100 billion" spread over 270 days.']],
-  say:'The famous "250,000 neurons per minute" is not a measurement. Show it as "hundreds of thousands per minute (rough estimate)".',
+  say:'The famous "250,000 neurons per minute" is not a measurement. A fairer way to say it: "hundreds of thousands per minute", as a rough estimate.',
   src:[L_('https://www.ncbi.nlm.nih.gov/books/NBK234146','NCBI NBK234146'),L_('http://www.ncbi.nlm.nih.gov/books/NBK11144','NCBI NBK11144 (Purves)')]},
  {h:'"The window for learning languages slams shut"',b:[],
   say:'Language windows narrow gradually; they do not slam shut. Babies of 6–8 months tell apart sounds from any language, but by 10–12 months they mostly lose non-native contrasts. Live social exposure keeps those contrasts, and video does not.',
@@ -1048,7 +1048,7 @@ VIEWS.push({id:'honest',t:'Honest labels',
 /* ================= the section's frame: a strip of views; where you are joins the Back history */
 /* ================= Tests (plan Part 3): built from this section's own data ================= */
 const TX=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim();};
-const first=s=>String(s).split(/(?<=\.)\s/)[0];
+const first=s=>{s=String(s);const m=/\.\s/.exec(s);return m?s.slice(0,m.index+1):s;};
 const pickN=(arr,n,not)=>{const a=arr.filter(x=>x!==not);for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n);};
 const mcQ=(q,right,pool,why)=>{const w=pickN([...new Set(pool)],3,right);return w.length<3?null:{q,opts:[right,...w],a:0,why};};
 function mindMC(){const Q=[],G=Object.values(GRP);
@@ -1065,7 +1065,7 @@ function mindOrder(){return [{t:'Put these steps of the growing mind in order',i
 async function tqGo(id){await show(id);await new Promise(r=>setTimeout(r,300));}
 function mindPick(){const Q=[],outer=['frontal','parietal','temporal','occipital','cerebellum'],deep=['hippocampus','thalamus','hypothalamus','midbrain','pons','basal','cc'];
   const m3q=(g,peel)=>({q:'Tap the '+GRP[g].t.replace(/ \(.*\)$/,'').toLowerCase(),ans:GRP[g].t,why:GRP[g].job,
-    go:async()=>{await tqGo('mind3d');if(M3.objs.length){m3Pick(null);const sp=peel>4?1:0;m3Split(sp,true);m3Peel(peel,true);const r=$q(M3.root,'#m3Peel'),q=$q(M3.root,'#m3Split');if(r)r.value=peel;if(q){q.value=sp;$q(M3.root,'#m3SplitTxt').textContent=sp?'Open':'Closed';}}},ok:i=>i.g===g,show:()=>{const o=M3.objs.find(x=>x.g===g);if(o)m3Pick(o);}});
+    go:async()=>{await tqGo('mind3d');if(M3.objs.length){m3Pick(null);const sp=peel>4?(g==='cc'?.5:1):0;m3Split(sp,true);m3Peel(peel,true);const r=$q(M3.root,'#m3Peel'),q=$q(M3.root,'#m3Split');if(r)r.value=peel;if(q){q.value=sp;$q(M3.root,'#m3SplitTxt').textContent=sp>.98?'Open':sp?'Opening':'Closed';}}},ok:i=>i.g===g,show:()=>{const o=M3.objs.find(x=>x.g===g);if(o)m3Pick(o);}});
   outer.forEach(g=>Q.push(m3q(g,4)));deep.forEach(g=>Q.push(m3q(g,6)));
   const nsGo=mode=>async()=>{await tqGo('nerves');const b=$q(ROOT,`[data-seg="nsmode"] [data-v="${mode}"]`);if(b&&b.getAttribute('aria-pressed')!=='true')b.click();await new Promise(r=>setTimeout(r,300));};
   [6,2,4,9,10,1].forEach(i=>Q.push({q:'Tap cranial nerve '+ROMAN[i]+' ('+CN[i].t.toLowerCase()+')',ans:'Cranial nerve '+ROMAN[i]+', '+CN[i].t,why:CN[i].job,go:nsGo('cranial'),ok:x=>x.kind==='cn'&&x.cn===i,

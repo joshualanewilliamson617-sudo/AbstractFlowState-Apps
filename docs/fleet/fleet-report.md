@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:27 EST
+- **Written:** 2026-12-23 06:37 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -33,7 +33,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | yes (6 fixes; stopping a long calculation waits for Lane) |
 | File Organizer | `Local-File-Organizer.html` | minor problems | 5 | yes (3 fixes; #selftest hook and code-project warning wait for Lane) |
 | Print Prep | `Print-Prep.html` | minor problems | 6 | yes (6 fixes; nothing left for Lane) |
-| 3D Anatomy | `3D-Anatomy/` | minor problems | 18 | not fixed yet |
+| 3D Anatomy | `3D-Anatomy/` | minor problems | 18 | yes (12 fixes; 4 items wait for Lane; not seen on a screen) |
 | Earth Scope | `Earth-Scope/` | minor problems | 4 | not fixed yet |
 | Soul System | `Soul-System/` | minor problems | 8 | not fixed yet |
 | The Root Field · Ant Colony | `root-field-colony/root-field-colony-latest.html` | minor problems | 16 | not fixed yet |
@@ -1697,6 +1697,30 @@ Odd wording left by the earlier wording pass in index.html (the rule was applied
 - Part A's odd-wording line numbers in the last list carry no words; Part B did not re-read those lines.
 - Problem 6 was the only Part A problem Part B re-checked. Problems 1 to 5 and 7 are carried over as Part A wrote them and were not re-traced.
 
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (was: minor problems). Every sure fix that does not need Lane is in; what is left needs Lane or is unseen leftover code.
+- **Fixed (line numbers are the new ones):**
+  - Problem 2: "Sound is off" message now points to Unmute on a tour or lesson card, and says "This device has no built-in voice." where there is none (index.html 6480).
+  - Problem 3: a message shows when the 3D library does not load (index.html 1541). Proven on a light temp copy: before 1 script error and no words, after 0 errors and the message.
+  - Problem 8: the look-behind is gone from both files (mind.js 1051, repro.js 655). Same output on 202,735 strings in python and 100,019 in real JavaScript.
+  - Problem 9: the corpus callosum question opens the halves halfway; the card text was changed to match (mind.js 1068, 135).
+  - Problem 10: "Reset the view" sets the word to "Closed" and refreshes the caption (mind.js 326).
+  - Problem 11: the female stomach marker is placed from the liver rows of the body list (mind.js 504). The organ list order was left alone, so the cards keep their order.
+  - Problem 12: the Organs level finds 9 organs on the female patient (games.js 364, 365, 368, 384). Her kidneys are split by side and keep the names "Right kidney" and "Left kidney".
+  - Problem 13: `momLoad` is one shared promise (repro.js 183 to 185).
+  - Problem 14: the Longitudinal fissure label is not shown in the fetal MRI view (mind.js 870).
+  - Problem 15: the Honest labels line was reworded (mind.js 1011).
+  - Problem 16: the three live lines are written only when their text changes (repro.js 11, 142, 446, 552 to 554).
+  - Problem 17: `KIT_VER` is now `20261223` (index.html 5828; its one use is on 5827).
+- **Left, and why:**
+  - Problem 1 (Side by side tick box), problem 4 (hidden tutor), problem 5 (`?pack=` loads any script), problem 6 (6 "Image coming soon" entries): need Lane.
+  - Problems 7 and 18 (leftover code and comments): left in place. The user cannot see any of it, and the full page could not be run to prove each piece unused.
+  - Wording under Lane's "the mind" rule: not touched; the list above is for Lane.
+- **Checks after the fix:** `fleet_check.py` on index.html: 2 of 2 scripts parse clean, tag problems 0, ids missing 0 (the same as before). `fleet_check.py --js`: ok for mind.js, repro.js, games.js (the same as before).
+- **Not run:** the full 3D page was not opened in a browser before or after, as in the report itself. Problems 9, 11, 12 and 14 are fixed from the code and the body data and were not seen on a screen. Lane should check on a phone: the female Organs level, the corpus callosum question on the male body, the stomach in the female Autonomic view.
+- **Original kept:** `docs/fleet/history/3d-anatomy/original/3D-Anatomy/` (the four code files and the notes file). Change log: `docs/fleet/history/3d-anatomy/CHANGELOG.md`.
+
 ## Earth Scope
 
 - **Path:** `Earth-Scope/` (entry `Earth-Scope/index.html`)
@@ -1882,6 +1906,24 @@ All three are present, and by reading they work.
 - "JSON.parse on line 2104": inside an outer try; a bad saved copy ends in the "couldn't load" state with a retry button.
 - "3 inline handlers": two `onerror` on pictures (one is problem 2) and one that hides the picture-of-the-day box if its picture fails.
 
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (one left, and it needs Lane).
+- **Fixed (7), all in `Soul-System/index.html`:**
+  - Problem 1: Moon trips from another planet now plan as a trip to Earth (line 5489).
+  - Problem 2: the "This photo didn't load from NASA." message now shows (line 2289).
+  - Problem 4: Pluto is no longer under "Climate, ocean & ice" (line 3571).
+  - Problem 5: Download follows "Show: infrared / original" (line 3423).
+  - Problem 6: the build-chat note is gone from the James Webb card (line 1827).
+  - Problem 7: light-speed answers are stored per day (line 5491).
+  - Problem 8: the `ss-fov` read is inside try/catch (lines 3503 and 3504). Proven by reading: it was a top-level statement outside any try.
+- **Left:**
+  - Problem 3 (Ask on the GitHub page): needs Lane. Not changed.
+  - The leftovers (hidden "Ask AI" button, `[data-pastgo]`, `colPausedMain`): left; harmless, and removing them was not needed.
+- **The three kept features:** zoom lock (lines 984 to 1040), pentagon trail (lines 1281 to 1304) and swipe-back edge (lines 1523 to 1540) are unchanged; the diff has no change on those lines.
+- **Checks:** fleet_check: 1 of 1 script blocks parse clean, 0 tag problems, 0 ids missing; same as the untouched original. fleet_run was NOT used: the page is heavy for this laptop, so the fixes rest on the parse check and on reading.
+- **Original kept:** `docs/fleet/history/soul-system/original/Soul-System/index.html`. Changes logged in `docs/fleet/history/soul-system/CHANGELOG.md`.
+
 ## The Root Field · Ant Colony
 
 - **Path:** `root-field-colony/root-field-colony-latest.html`
@@ -2052,6 +2094,19 @@ Both are in this file too.
 - "Leftovers" on lines 253, 407, 488, 840: the checker matched the letters "todo" inside the function name `toDoz` (to base 12). Not a to-do.
 - "Fixed widths of 480px or more" (4): all are `min-width` screen-size rules (lines 34, 48, 52, 59), not fixed widths.
 - "key names tested in code: none": right, there are no keyboard controls.
+
+## After the fix (2026-12-23)
+
+- **Status:** clean.
+- **Fixed (4), all in `Byte-Pyramid.html`:**
+  - Problem 1 (Tap It picks square 0 after a slide): draw before and after the move is counted, the same as `Apex-Prism.html` (lines 807 and 809).
+  - Problem 2 (second finger leaves a ring stuck): each drag remembers its finger, the same as `Apex-Prism.html` (lines 755, 758, 761, 796).
+  - Problem 3 (Bit Echo keeps running in Challenge or Free play): `newGame` now stops the arcade game (line 471).
+  - Problem 4 (Bit Echo plays while the tab is hidden; was "possible"): proven with a made-up `visibilitychange` test on the original, then fixed. The sequence plays again on coming back, only when it was shown while hidden (lines 954 to 960).
+- **Left:** nothing. The needless `RINGS[G.q.k] &&` in the notes was left (harmless).
+- **Note:** the Byte half of `Apex-Prism.html` still has problem 3 (its `newGame` does not stop a running arcade game). It was not in that app's report and that file was not touched here.
+- **Checks:** fleet_check: 1 of 1 script blocks parse clean, 0 tag problems, 0 ids missing. fleet_run at 390 and at 1280x800: 0 errors, same as the untouched original (0 and 0). Temp-copy tests with made-up pointer events: see the change log.
+- **Original kept:** `docs/fleet/history/byte-pyramid/original/Byte-Pyramid.html`. Changes logged in `docs/fleet/history/byte-pyramid/CHANGELOG.md`.
 
 ## Dead Block AR
 

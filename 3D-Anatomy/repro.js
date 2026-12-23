@@ -8,6 +8,7 @@
 'use strict';
 const K=window.AnatomyKit,C=K.core,esc=K.esc,cap1=K.cap1,PHONE=K.phone,V3=THREE.Vector3,B=(k,t)=>K.badge(k,t);
 const $q=(r,s)=>r.querySelector(s),$a=(r,s)=>[...r.querySelectorAll(s)];
+const setLive=(el,h,p)=>{if(el.__v!==h){el.__v=h;el[p||'innerHTML']=h;}};   // write a live line only when its text changes
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const lin=(P,x)=>{if(x<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(x<=P[i][0])return P[i-1][1]+(P[i][1]-P[i-1][1])*(x-P[i-1][0])/(P[i][0]-P[i-1][0]);return P[P.length-1][1];};
@@ -138,7 +139,7 @@ PSC.fert=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,.4,3.8],[0,0,0]],loo
     chip.material.color.copy(col(PR.xy==='Y'?'#18dcff':'#b38cf0'));chip.material.emissive.copy(chip.material.color);
     const w=t*14;tail.geometry.dispose();tail.geometry=tubeGeo(tailPts().map((p,i)=>p.setY(Math.sin(w-i*.9)*.025*i/9)),.012,.004,5);
     egg.material.emissive.copy(col('#fff3b0'));egg.material.emissiveIntensity=t>3.6&&t<5?.5*(1-Math.abs(t-4.3)/.7):0;
-    const el=kary();if(el){const done=t>4.2;el.innerHTML=done?`<span class="prK on">46,X${PR.xy}</span> <span>${PR.xy==='Y'?'An X from the egg and a Y from the sperm.':'An X from the egg and an X from the sperm.'}</span>`:'<span class="prK">46,X?</span> <span>Waiting for the sperm…</span>';}};
+    const el=kary();if(el){const done=t>4.2;setLive(el,done?`<span class="prK on">46,X${PR.xy}</span> <span>${PR.xy==='Y'?'An X from the egg and a Y from the sperm.':'An X from the egg and an X from the sperm.'}</span>`:'<span class="prK">46,X?</span> <span>Waiting for the sperm…</span>');}};
   prLbl(sc,'Egg (always carries X)',[0,.75,.4],'#f6e7c8');prLbl(sc,'Zona pellucida',[.55,-.6,.3],'#cfe8ff',.06);prLbl(sc,'Corona cells',[-.6,-.75,.2],'#f4c9a8',.06);prLbl(sc,'Sperm with its X or Y',[-1.4,.3,0],'#b38cf0',.06);return sc;};
 PSC.cleave=()=>{const sc={g:new THREE.Group(),lbls:[],cam:[[0,.4,2.6],[0,0,0]],loop:8};sc.g.add(new THREE.Mesh(new THREE.SphereGeometry(.62,32,24),kmat('#cfe8ff',{transparent:true,opacity:.15,depthWrite:false})));
   const im=new THREE.InstancedMesh(new THREE.SphereGeometry(1,20,16),kmat('#f6e7c8'),16),M=new THREE.Matrix4(),R=rnd(8),dirs=[...Array(16)].map(()=>new V3(R()-.5,R()-.5,R()-.5).normalize());sc.g.add(im);
@@ -179,7 +180,9 @@ PSC.baby=g=>{const sc={g:new THREE.Group(),lbls:[],cam:[[2.3,.8,1.6],[0,.5,0]],l
    The fundus height follows Merck: at the pubic bone at 12 weeks, halfway to the navel at 16, at the navel at 20,
    then about 1 cm per week above the pubic bone. The belly of the skin is pushed out to fit. */
 const MOM={ready:false,busy:false,g:null,skin:null,base:null,cand:null,sym:null,navel:null,ut:null,baby:null,lbls:[]};
-async function momLoad(s){if(MOM.ready||MOM.busy)return;MOM.busy=true;s.say('Loading the female body…');
+let MOMP=null;   // one shared load: a second caller waits for the first instead of going on with no body
+function momLoad(s){return MOM.ready?Promise.resolve():(MOMP||(MOMP=momLoad1(s)));}
+async function momLoad1(s){MOM.busy=true;s.say('Loading the female body…');
   const [integ,skel,repro,man]=await Promise.all([C.ensure('integ','female').catch(()=>[]),C.ensure('skel','female').catch(()=>[]),C.ensure('repro','female').catch(()=>[]),C.manifest('female').catch(()=>null)]);
   const g=new THREE.Group();MOM.g=g;
   const sk=integ.find(p=>/skin of body/i.test(p.name))||integ[0];
@@ -440,7 +443,7 @@ function sdFrame(dt){const S=SDSTOPS[SD.i],sc=SD.cur;if(!sc)return;SD.t+=dt;cons
   if(S.sc==='inner'){const d=S.d[0]+(S.d[1]-S.d[0])*k;sc.parts.forEach(p=>sdInnerSet(p,d));SD.s.say(`Day ${Math.round(d)} after fertilization (gestational age about ${Math.floor(ga(d))} weeks). Schematic, not to scale.`);}
   else if(S.sc==='outer'){const mm=SD.m!=null?SD.m:k;sc.parts.forEach(p=>sdOuterSet(p,mm));const r=$q(SD.root,'.sdMorph');if(r&&SD.m==null)r.value=Math.round(mm*100);SD.s.say(SD.m!=null?'Moved by hand. Press Replay to watch it again.':'Both shapes grow from the same start. Schematic, not to scale.');}
   else if(S.sc==='desc'){const w=SD.wk!=null?SD.wk:8+30*k;sdDescentSet(sc.D,w);const r=$q(SD.root,'.sdWk'),v=$q(SD.root,'.sdWkV');if(r&&SD.wk==null)r.value=Math.round(w);
-    if(v)v.textContent=`Week ${Math.round(w)} after fertilization: ${w<10?'starting high, near the kidney':w<=23?'phase 1 (INSL3 and the gubernaculum)':w<24?'at the inguinal ring':w<=34?'phase 2 (androgens)':'in the scrotum'}`;SD.s.say('Side view. Schematic, not to scale.');}
+    if(v)setLive(v,`Week ${Math.round(w)} after fertilization: ${w<10?'starting high, near the kidney':w<=23?'phase 1 (INSL3 and the gubernaculum)':w<24?'at the inguinal ring':w<=34?'phase 2 (androgens)':'in the scrotum'}`,'textContent');SD.s.say('Side view. Schematic, not to scale.');}
   else if(S.sc==='germ'){sdGermSet(sc.D,k);SD.s.say(`Day ${Math.round(22+14*k)} after fertilization.`);}
   else{sc.g.rotation.y=Math.sin(SD.t*.3)*.25;SD.s.say('Pinch or scroll to zoom into the outer layer.');}}
 VIEWS.push({id:'sexdev',t:'How male and female develop',
@@ -546,9 +549,9 @@ function biSet(){const L=MOM.last,cv=MOM.cerv,k=BI.k,st=BI.st;const s=BI.bs;
   BI.pl.position.copy(pp);BI.pl.visible=true;
   BI.lC.position.copy(cv).add(new V3(.09,-.01,.05));BI.lC.userData.want=st!==1;BI.lP.position.copy(pp).add(new V3(.1,.02,0));BI.lP.userData.want=st===2;BI.lU.position.set(L.c.x+.13,cv.y+uh*.8,L.c.z);BI.lU.userData.want=st!==1;
   if(MOM.skin)MOM.skin.visible=st!==1;
-  const el=$q(BI.root,'.biNow');if(el){if(st===0)el.innerHTML=`<b>Cervix: ${cm.toFixed(1)} cm open</b> · ${cm<6?'latent phase (slow)':cm<10?'active phase (1–2 cm an hour for about 95%)':'fully open: stage 2 begins'}<div class="biBar"><i style="width:${cm*10}%"></i></div>`;
-    else if(st===1){$a(BI.root,'.biMv li').forEach((li,i)=>li.classList.toggle('on',i===BI.mv));const m=BMOV[BI.mv||0];el.innerHTML=`<b>${esc(m[0])}:</b> ${esc(m[1])}`;}
-    else el.innerHTML=`<b>${k<.1?'The baby is born':k<.45?'The placenta separates':k<.9?'The placenta is delivered':'The uterus contracts and shrinks'}</b> · usually 5–30 minutes after the birth`;}
+  const el=$q(BI.root,'.biNow');if(el){if(st===0)setLive(el,`<b>Cervix: ${cm.toFixed(1)} cm open</b> · ${cm<6?'latent phase (slow)':cm<10?'active phase (1–2 cm an hour for about 95%)':'fully open: stage 2 begins'}<div class="biBar"><i style="width:${cm*10}%"></i></div>`);
+    else if(st===1){$a(BI.root,'.biMv li').forEach((li,i)=>li.classList.toggle('on',i===BI.mv));const m=BMOV[BI.mv||0];setLive(el,`<b>${esc(m[0])}:</b> ${esc(m[1])}`);}
+    else setLive(el,`<b>${k<.1?'The baby is born':k<.45?'The placenta separates':k<.9?'The placenta is delivered':'The uterus contracts and shrinks'}</b> · usually 5–30 minutes after the birth`);}
   const r2=$q(BI.root,'.biRange');if(r2&&BI.play)r2.value=Math.round(k*100);}
 function biStage(st){BI.st=st;BI.k=0;BI.t=0;BI.play=true;const S=BST[st];segSet(BI.root,'bist',String(st));
   $q(BI.root,'.biInfo').innerHTML=`<h4>${esc(S.t)}</h4><p>${esc(S.txt)} ${B('out',BSRC)}</p>${st===1?`<ol class="biMv">${BMOV.map(m=>`<li>${esc(m[0])}</li>`).join('')}</ol>`:''}<p class="biNow" aria-live="polite"></p>${bioLink('3.9')}<p class="ksrc">${esc(BSRC)}</p>`;
@@ -649,7 +652,7 @@ VIEWS.push({id:'life',t:'Birth to old age',
 
 /* ================= Tests (plan Part 3): built from this section's own data ================= */
 const TX=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim();};
-const first=s=>String(s).split(/(?<=\.)\s/)[0];
+const first=s=>{s=String(s);const m=/\.\s/.exec(s);return m?s.slice(0,m.index+1):s;};
 const pickN=(arr,n,not)=>{const a=arr.filter(x=>x!==not);for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n);};
 const mcQ=(q,right,pool,why)=>{const w=pickN([...new Set(pool)],3,right);return w.length<3?null:{q,opts:[right,...w],a:0,why};};
 function reproMC(){const Q=[];

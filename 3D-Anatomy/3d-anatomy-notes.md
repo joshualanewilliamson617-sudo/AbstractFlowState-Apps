@@ -1090,6 +1090,16 @@ Rounds A to L, shown to Lane round by round; nothing goes to main until Lane say
 - Learn topic t-surg ("Surgery and medicine") now has 16 words, added in games.js.
 - Next: push (Lane said to push once the build is complete).
 
+## 2026-12-23 Fleet fix pass (branch fleet/fix-batch-5; findings in docs/fleet/parts/3d-anatomy.report.md)
+Only faults from the report were fixed. Nothing was added or removed; tours, menus and the Stops list were not touched. Full list: docs/fleet/history/3d-anatomy/CHANGELOG.md. The untouched files are in docs/fleet/history/3d-anatomy/original/.
+- index.html: a message when three.js or OrbitControls does not load ("The 3D viewer could not load. Check your connection and reload."); the Vocabulary "Sound is off" message now points to Unmute on a tour or lesson card; `KIT_VER` is `20261223`. **Change `KIT_VER` every time mind.js, repro.js or games.js changes**, or phones keep the old files.
+- mind.js: `first()` no longer uses a regex look-behind (Safari before 16.4 cannot read one, and the whole file would fail); the corpus callosum test question opens the halves halfway (a full split hides middle parts, and the male corpus callosum is one middle part); Reset the view sets "Closed" and the caption; the female stomach marker in the Autonomic view is placed from the liver rows of the body list; the Longitudinal fissure label is hidden in the fetal MRI view; one Honest labels line reworded.
+- repro.js: `first()` as above; `momLoad` is one shared promise (`MOMP`, `momLoad1`), so Birth and "On the body" wait for a load already running; `setLive()` writes the three aria-live lines only when their text changes.
+- games.js: the Organs level finds 9 organs on the female patient. `HEART` takes her heart names; `FKID` is her kidney parts, split into Right and Left by the side they sit on (an item may carry a 4th value, -1 right or 1 left, read in `sgItems`); bladder, pancreas and appendix patterns take her names.
+- Do not use regex look-behind `(?<=` or `(?<!` anywhere in this app.
+- Tested by parse checks and small temp pages only; the full 3D page was not run. Lane to check on a phone: the female Organs level, "Tap the corpus callosum" on the male body, the stomach in the female Autonomic view.
+- Left for Lane: the dead "Side by side" tick box, the hidden tutor, `?pack=` loading any script from a link, the 6 "Image coming soon" entries, and the leftover code listed in the report.
+
 ## Next on the roadmap
 Items 1 to 8 of the owner's 2026-12-14 list are done (rounds 1 to 6 above).
 1. **Multiple languages** (left for another day by the owner).
