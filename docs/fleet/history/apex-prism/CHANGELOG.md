@@ -22,3 +22,8 @@ Tested on temp copies with made-up pointer events (two pointers down, lift one, 
 - The clocks count the time spent in the other section (Beat the clock, Memory Flash, Challenge, Bit Storm). It may be meant. Lane's choice: stop the clocks while a section is closed, or leave it. Not changed.
 - Small, not changed (the report gave no fix for it): in Apex Prism, pressing New game with one finger while another finger is sliding a ring throws a script error, with no lasting harm.
 - Unused CSS and unused function inputs listed in the report's notes were left alone (no effect for the player).
+
+## 2026-12-23, later the same day (fleet fix pass, batch 5)
+
+- **What was broken:** in the Byte Pyramid section, leaving a running Bit Echo for Challenge or Free play did not stop it. Its timers kept going and replaced the new mode's message with "Your turn". This was found while fixing the solo `Byte-Pyramid.html`, which had the same fault.
+  **What I changed:** the Byte section's `newGame` (about line 1439) now stops the arcade game first, with the same one line the solo file got: `G.id++; G.on = false; G.over = false; G.call = null;`. Made in both `Apex-Prism.html` and `apex-prism/index.html`, which are still the same file. Proven by test on the solo file only; here it was checked by reading and a clean parse and page load.

@@ -1,0 +1,16 @@
+# Change log: Earth-Scope/index.html
+
+## 2026-12-23 (fleet fix pass)
+
+- **What was broken:** seen fun facts are stored by their place number in the whole list, but "any left?" only compared how many numbers were stored with how many facts the topic has. After a change to the facts file, old numbers could make a topic say "you have seen all" while none were shown, or show a count like "5 of 2 seen".
+  **What I changed:** "any left?" now asks whether the topic still has a fact whose number is not stored (line 2195), and the count shown is how many of the topic's own facts are stored (line 2203). The stored data keeps its name and shape.
+- **What was broken:** the Ask AI code (Anthropic SDK) was loaded with no version number, so the newest release was used each time and a later release could break Ask AI and the key check.
+  **What I changed:** pinned to the exact version `@anthropic-ai/sdk@1.25.0` (line 2273). It is the version cdn.jsdelivr.net gave as newest on 2026-12-23 (its own `package.json`), the pinned address answers 200 with "X-JSD-Version: 1.25.0", and its file has the default export, `beta.messages.stream`, `messages.stream`, `finalMessage` and `models.list`. So the page loads the same code today as before the pin.
+- Also added a short dated entry at the end of `Earth-Scope/CHANGELOG.md` and `Earth-Scope/earth-scope-notes.md`.
+- Not touched: the tour, the tutorial, the packed data, `Earth-Scope/originals/`. `embed.py` was not run.
+
+### Left for Lane
+
+- Problem 1: three sites are contacted that are not on the approved list (www.gmrt.org, api.gbif.org, api.inaturalist.org). Yes or no?
+- Problem 3: the fun fact "Dolphins sleep with one half of the brain at a time." Reword or keep? (Needs `facts/facts.json` and the packing script.)
+- Ask AI has never been run with a real key, before or after the pin.

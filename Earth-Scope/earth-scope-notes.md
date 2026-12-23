@@ -235,3 +235,9 @@ The user asked to add it to the "Continental Drift lessons". None existed, so th
 ## Completion build (2026-12-19, branch claude-code/earth-scope-complete)
 The working plan, decisions, blocked sites and test results are in `docs/earth-scope-plan.md`. Read that first.
 New outside sites used by the app: www.gmrt.org (ship-sonar sea floor), api.gbif.org (animal sightings), api.inaturalist.org (everyday animal names). No longer used: cdnjs and Google Fonts (both are packed in the file).
+
+## Fleet fix pass (2026-12-23)
+- Findings and details: `docs/fleet/parts/earth-scope.report.md` and `docs/fleet/history/earth-scope/` (the untouched file comes back with `git show 2f2a5f7:Earth-Scope/index.html`).
+- Changed in `index.html` only, three lines: `factsLeft` (line 2195) and the seen count in `nextFact` (line 2203) now test the topic's own fact numbers; the Anthropic SDK import (line 2273) is pinned to `@anthropic-ai/sdk@1.25.0`. That was the newest version on cdn.jsdelivr.net on 2026-12-23; its file was checked to have the default export, `beta.messages.stream`, `messages.stream`, `finalMessage` and `models.list`. Ask AI has still never been run with a real key. When the SDK is updated on purpose, change the number on that line.
+- Not changed, waiting for Lane: the three outside sites not on the approved list (www.gmrt.org, api.gbif.org, api.inaturalist.org), and the one fun fact with the word "brain" (needs `facts/facts.json` and the packing script).
+- `embed.py` was not run; the packed data is untouched.
