@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:21 EST
+- **Written:** 2026-12-23 06:25 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -32,7 +32,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Deal Time | `deal-time.html` | minor problems | 6 | yes (5 fixes; 2 items wait for Lane) |
 | Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | not fixed yet |
 | File Organizer | `Local-File-Organizer.html` | minor problems | 5 | yes (3 fixes; #selftest hook and code-project warning wait for Lane) |
-| Print Prep | `Print-Prep.html` | minor problems | 6 | not fixed yet |
+| Print Prep | `Print-Prep.html` | minor problems | 6 | yes (6 fixes; nothing left for Lane) |
 | 3D Anatomy | `3D-Anatomy/` | minor problems | 18 | not fixed yet |
 | Earth Scope | `Earth-Scope/` | minor problems | 4 | not fixed yet |
 | Soul System | `Soul-System/` | minor problems | 8 | not fixed yet |
@@ -1388,6 +1388,14 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "showSaveFilePicker/download links: 0": true, and that is problem 1.
 - "JSON.parse on line 941": inside a try/catch that gives back nothing on bad data.
 
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (one possible problem left, number 3).
+- **Fixed:** 1 (Download buttons now make a real file on the GitHub page; line 812), 2 (known digits for a made-bigger root or π; line 741), 4 (same-name folder; line 868), 5 (note saved when the page closes; line 947), 6 ("Couldn't save" shows when storage is full; lines 935, 939, 941), 7 (long error message shortened; lines 455, 471). Leftover `decText()` removed.
+- **Proven on temp copies:** with no host, all four downloads click a blob link with the right file name and text, and nothing is copied; with a stand-in host, the host's `save` gets all four and no link is made; with a host that has no download helper, the text is copied as before. The original copied all four. Problems 2, 4, 5, 6 and 7 were each run before and after.
+- **Left:** 3 (no way to stop a very long calculation): not proven here, and the time limit is Lane's choice. The small leftovers on lines 441, 627, 630, 661 and in `addHistory` were left alone.
+- **Checks:** `fleet_check.py`: 2 of 2 scripts parse clean, 0 tag problems. `fleet_run.py` at 390 and 1280: 0 errors, 46 buttons, same as the original.
+
 ## File Organizer
 
 - **Path:** `Local-File-Organizer.html`
@@ -1508,6 +1516,14 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "key names tested in code: declined": it is an error code from the Claude download helper (line 216), not a key.
 - "ids asked for: 0": the app uses `$('#id')`; checked by hand, see above.
 - "touch events: 0": the app needs only taps; drag and drop is a computer action and the two Choose buttons do the same job.
+
+## After the fix (2026-12-23)
+
+- **Status:** clean.
+- **Fixed:** 1 (same-name files in the ZIP get `_2`, `_3`; lines 379, 384 to 387), 2 (unreadable file has its own status and is not counted; lines 232, 240, 299, 327), 3 (ZIP button redrawn after a single PNG; line 423), 4 (settings copied once per save; lines 227, 344 to 357, 369, 379, 393, 421), 5 (drop outside the box ignored; line 435), 6 (empty canvas result gives a clear message; line 366).
+- **Proven on temp copies** with stand-in pictures and a stand-in ZIP tool, before and after: the original put two files in the ZIP under one name, showed "1 × 1 px", said "Save 4 as ZIP" for 3, left the ZIP button grey, and said "Saved" for a ZIP of empty pictures. The fixed copy does none of these. With no host both saves click a blob link with the file name; with a stand-in host the host's `save` gets both and no link is made.
+- **Left:** nothing that needs Lane. Problem 6 was not tried on a real phone. The preview leftover (lines 318 to 328 of the original) is unchanged.
+- **Checks:** `fleet_check.py`: 1 of 1 inline script parses clean, 0 tag problems. `fleet_run.py` at 390 and 1280: 0 errors, 14 buttons, same as the original.
 
 ## 3D Anatomy
 

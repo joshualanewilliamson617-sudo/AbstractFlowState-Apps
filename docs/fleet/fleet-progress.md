@@ -3,7 +3,7 @@
 - **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
 - **Last finished app or step:** fix batch 3: Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer
 - **Next app or step:** fleet/fix-batch-4: CP3, Deal Time, Exact Ledger, File Organizer, Print Prep
-- **Updated:** 2026-12-23 06:21 EST
+- **Updated:** 2026-12-23 06:25 EST
 
 ## How to pick up after a crash
 
@@ -40,7 +40,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Deal Time | yes | minor problems | yes (5 fixes; 2 items wait for Lane) | no | ask Lane; `deal-time.html`; 6 problems, 2 need Lane; all deals shown are built-in samples |
 | Exact Ledger | yes | minor problems | no | no | ask Lane; `Exact-Ledger.html`; 7 problems, none need Lane; Download buttons do not download on the GitHub page |
 | File Organizer | yes | minor problems | yes (3 fixes; #selftest hook and code-project warning wait for Lane) | no | ask Lane; `Local-File-Organizer.html`; 5 problems, 2 need Lane |
-| Print Prep | yes | minor problems | no | no | ask Lane; `Print-Prep.html`; 6 problems, none need Lane |
+| Print Prep | yes | minor problems | yes (6 fixes; nothing left for Lane) | no | ask Lane; `Print-Prep.html`; 6 problems, none need Lane |
 | 3D Anatomy | yes | minor problems | no | no | everything else; `3D-Anatomy/`; 18 items (11 real problems, 4 need Lane); if mind.js, repro.js or games.js is edited, change KIT_VER in index.html |
 | Earth Scope | yes | minor problems | no | no | everything else; `Earth-Scope/`; 4 problems, 2 need Lane (3 outside sites not on the approved list; one fact says brain) |
 | Soul System | yes | minor problems | no | no | everything else; `Soul-System/`; 8 problems, 1 needs Lane; zoom lock, swipe-back edge and pentagon trail all present |
