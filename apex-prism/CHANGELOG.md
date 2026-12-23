@@ -46,6 +46,12 @@ Branch `apex-prism-byte-pyramid-merge`.
 - `Apex-Prism-solo.html` (new) is an editable copy of the solo Apex Prism, exactly as it was before the merge. It has no home page button.
 - The files in `apex-prism/originals/` are locked backups. Edit the two files above, not these.
 
+## 2026-12-23: fleet fix pass
+
+- Fixed in `Apex-Prism.html` and `apex-prism/index.html` (still the same file twice): Tap It picking square 0 after a slide, a ring getting stuck when a second finger touched during a drag (both sections), and Bit Echo playing while its section was closed.
+- `Apex-Prism-solo.html` got the two-finger fix too, so it is no longer exactly as it was before the merge. The untouched versions are in `apex-prism/originals/` and in `docs/fleet/history/`.
+- Full details: `docs/fleet/history/apex-prism/CHANGELOG.md` and `docs/fleet/history/apex-prism-solo/CHANGELOG.md`.
+
 ## What it is now
 
 **Prism Byte**: one self-contained file (about 114 KB) holding Apex Prism, which plays exactly as before, with Byte Pyramid as its own section. You reach it with **Byte Pyramid ▶** and come back with **◀ Apex Prism**. It works on its own from the home page and inside Core 83's opening frame.

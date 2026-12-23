@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
-- **Last finished app or step:** PUSHED 2026-12-23: merge 0501612 put the 17 meta ai builds (15 fixed) and the fleet docs on main
-- **Next app or step:** fix batches for the older apps (fleet/fix-batch-1: Core 83 group), branch report
-- **Updated:** 2026-12-23 03:16 EST
+- **Last finished app or step:** fix batch 1: Core 83, Core 43, Vitals, Prism Byte, Apex Prism solo
+- **Next app or step:** push batch 1, then fleet/fix-batch-2
+- **Updated:** 2026-12-23 05:40 EST
 
 ## How to pick up after a crash
 
@@ -19,12 +19,12 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 
 | Name | Described | Tested | Fixed | Pushed | Notes |
 |---|---|---|---|---|---|
-| Core 83 | yes | minor problems | no | no | Core 83 group; `Core-83.html`; 8 problems, 4 need Lane; re-attach to its Claude artifact after any update |
-| Core 43 | yes | minor problems | no | no | Core 83 group; `core-43/`; 4 problems, none need Lane; re-attach to its Claude artifact after any update |
-| Core 83 Vitals | yes | minor problems | no | no | Core 83 group; `Core-83-Vitals.html`; 4 problems, 1 needs Lane |
-| Prism Byte | yes | minor problems | no | no | Core 83 group; `Apex-Prism.html`; 4 problems, 1 needs Lane; two identical copies, fix both |
-| Prism Byte (the copy Core 83 opens) | yes | minor problems | no | no | Core 83 group; `apex-prism/index.html`; same file as Apex-Prism.html; fix both |
-| Apex Prism (solo copy) | yes | minor problems | no | no | Core 83 group; `Apex-Prism-solo.html`; 1 problem; same as the locked original today |
+| Core 83 | yes | minor problems | yes (4 fixes; 4 items wait for Lane) | no | Core 83 group; `Core-83.html`; 8 problems, 4 need Lane; re-attach to its Claude artifact after any update |
+| Core 43 | yes | minor problems | yes (4 fixes; nothing left for Lane) | no | Core 83 group; `core-43/`; 4 problems, none need Lane; re-attach to its Claude artifact after any update |
+| Core 83 Vitals | yes | minor problems | yes (3 fixes; Refilled number waits for Lane) | no | Core 83 group; `Core-83-Vitals.html`; 4 problems, 1 needs Lane |
+| Prism Byte | yes | minor problems | yes (Tap It, two-finger ring, Bit Echo; clocks wait for Lane) | no | Core 83 group; `Apex-Prism.html`; 4 problems, 1 needs Lane; two identical copies, fix both |
+| Prism Byte (the copy Core 83 opens) | yes | minor problems | yes (same file as Apex-Prism.html) | no | Core 83 group; `apex-prism/index.html`; same file as Apex-Prism.html; fix both |
+| Apex Prism (solo copy) | yes | minor problems | yes (two-finger ring) | no | Core 83 group; `Apex-Prism-solo.html`; 1 problem; same as the locked original today |
 | Burn-Out | yes | minor problems | no | no | installable app; `burn-out-pwa/`; 1 problem (service worker wipes other apps' offline copies); game code shared with Burn-Out.html |
 | Oil Wheel | yes | minor problems | no | no | installable app; `oil-wheel-pwa/`; 1 problem (same service worker fault); game code shared with oil-wheel.html |
 | Star Atlas | yes | minor problems | no | no | installable app; `star-atlas-pwa/`; 11 problems, 1 needs Lane; same service worker fault as the other two |

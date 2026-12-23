@@ -695,6 +695,7 @@ body{background:var(--bg);color:var(--text)}
   // ---------- input ----------
   let drag = null;
   cv.addEventListener("pointerdown", (e) => {
+    if (drag && !e.isPrimary) return; // a second finger must not take over a drag that is under way
     const [x, y] = pt(e);
     cv.setPointerCapture(e.pointerId);
     if (e.button === 0 && !S.busy && !S.over) {
@@ -703,12 +704,13 @@ body{background:var(--bg);color:var(--text)}
       if (k >= 0 && canGrab(k)) {
         captureVis(k);
         const p0 = pickS(k, x, y);
-        if (p0 !== null) { drag = { mode: "ring", k, x, y, px: x, last: p0.s, rate: frontRate(k), off: 0, moved: false }; S.anim = { k, off: 0 }; cv.style.cursor = "grabbing"; return; }
+        if (p0 !== null) { drag = { mode: "ring", id: e.pointerId, k, x, y, px: x, last: p0.s, rate: frontRate(k), off: 0, moved: false }; S.anim = { k, off: 0 }; cv.style.cursor = "grabbing"; return; }
       }
     }
-    drag = { mode: "orbit", x, y, yaw: S.yaw, pitch: S.pitch, moved: false, btn: e.button };
+    drag = { mode: "orbit", id: e.pointerId, x, y, yaw: S.yaw, pitch: S.pitch, moved: false, btn: e.button };
   });
   cv.addEventListener("pointermove", (e) => {
+    if (drag && e.pointerId !== drag.id) return;
     const [x, y] = pt(e);
     if (!drag) {
       hoverK = bandAt(x, y);
@@ -741,6 +743,7 @@ body{background:var(--bg);color:var(--text)}
   });
   function end(e) {
     if (!drag) return;
+    if (e && e.pointerId !== drag.id) return;
     const d = drag; drag = null;
     cv.style.cursor = "";
     if (d.mode === "orbit") {

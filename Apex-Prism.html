@@ -882,6 +882,7 @@ body.bp-on{background-image:radial-gradient(900px 500px at 70% -10%,rgba(56,189,
   // ---------- input ----------
   let drag = null;
   cv.addEventListener("pointerdown", (e) => {
+    if (drag && !e.isPrimary) return; // a second finger must not take over a drag that is under way
     const [x, y] = pt(e);
     cv.setPointerCapture(e.pointerId);
     if (e.button === 0 && !S.busy && !S.over) {
@@ -890,12 +891,13 @@ body.bp-on{background-image:radial-gradient(900px 500px at 70% -10%,rgba(56,189,
       if (k >= 0 && canGrab(k)) {
         captureVis(k);
         const p0 = pickS(k, x, y);
-        if (p0 !== null) { drag = { mode: "ring", k, x, y, px: x, last: p0.s, rate: frontRate(k), off: 0, moved: false }; S.anim = { k, off: 0 }; cv.style.cursor = "grabbing"; return; }
+        if (p0 !== null) { drag = { mode: "ring", id: e.pointerId, k, x, y, px: x, last: p0.s, rate: frontRate(k), off: 0, moved: false }; S.anim = { k, off: 0 }; cv.style.cursor = "grabbing"; return; }
       }
     }
-    drag = { mode: "orbit", x, y, yaw: S.yaw, pitch: S.pitch, moved: false, btn: e.button };
+    drag = { mode: "orbit", id: e.pointerId, x, y, yaw: S.yaw, pitch: S.pitch, moved: false, btn: e.button };
   });
   cv.addEventListener("pointermove", (e) => {
+    if (drag && e.pointerId !== drag.id) return;
     const [x, y] = pt(e);
     if (!drag) {
       hoverK = bandAt(x, y);
@@ -928,6 +930,7 @@ body.bp-on{background-image:radial-gradient(900px 500px at 70% -10%,rgba(56,189,
   });
   function end(e) {
     if (!drag) return;
+    if (e && e.pointerId !== drag.id) return;
     const d = drag; drag = null;
     cv.style.cursor = "";
     if (d.mode === "orbit") {
@@ -1717,11 +1720,13 @@ body.bp-on{background-image:radial-gradient(900px 500px at 70% -10%,rgba(56,189,
   const pt = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   let drag = null;
   cv.addEventListener("pointerdown", (e) => {
+    if (drag && !e.isPrimary) return; // a second finger must not take over a drag that is under way
     const [x, y] = pt(e);
     cv.setPointerCapture(e.pointerId);
-    drag = { mode: "pending", x, y, px: x, hit: S.busy ? null : hitAt(x, y), band: S.busy ? -1 : bandAt(x, y), yaw: S.yaw, pitch: S.pitch, btn: e.button };
+    drag = { mode: "pending", id: e.pointerId, x, y, px: x, hit: S.busy ? null : hitAt(x, y), band: S.busy ? -1 : bandAt(x, y), yaw: S.yaw, pitch: S.pitch, btn: e.button };
   });
   cv.addEventListener("pointermove", (e) => {
+    if (drag && e.pointerId !== drag.id) return;
     const [x, y] = pt(e);
     if (!drag) {
       hoverHit = hitAt(x, y); hoverBand = bandAt(x, y);
@@ -1756,6 +1761,7 @@ body.bp-on{background-image:radial-gradient(900px 500px at 70% -10%,rgba(56,189,
   });
   function end(e) {
     if (!drag) return;
+    if (e && e.pointerId !== drag.id) return;
     const d = drag; drag = null; cv.style.cursor = "";
     if (d.mode === "pending") { if (e.type === "pointerup" && d.btn === 0 && d.hit) flip(d.hit.k, d.hit.i); return; }
     if (d.mode !== "ring") return;
@@ -1766,7 +1772,9 @@ body.bp-on{background-image:radial-gradient(900px 500px at 70% -10%,rgba(56,189,
       S.anim.off = from + (n - from) * ez;
       if (q < 1) return requestAnimationFrame(step);
       S.anim = null; S.busy = false;
+      if (W && H) draw(now); // list the squares on screen again before the next call is picked
       commitRotate(k, n);
+      if (W && H) draw(now);
     };
     requestAnimationFrame(step);
   }
@@ -1893,9 +1901,10 @@ body.bp-on{background-image:radial-gradient(900px 500px at 70% -10%,rgba(56,189,
   $("bpResetView").addEventListener("click", () => { S.yaw = 0.5; S.pitch = 0.38; });
   $("bpSound").addEventListener("click", () => { S.sound = !S.sound; ui(); });
 
-  let lastT = performance.now(), lastSec = -1;
+  let lastT = performance.now(), lastSec = -1, echoMissed = false;
   function frame(now) {
-    if (bpPane.hidden) { lastT = now; requestAnimationFrame(frame); return; }
+    if (bpPane.hidden) { if (G.on && S.mode === "echo" && G.phase === "show") echoMissed = true; lastT = now; requestAnimationFrame(frame); return; }
+    if (echoMissed) { echoMissed = false; if (G.on && S.mode === "echo") { G.id++; playSeq(G.id); } } // Bit Echo showed its squares while this section was closed: show them again
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
     const k = Math.min(1, dt * 12);
     for (let a = 0; a < 2; a++) for (let i = 0; i < S.bits[a].length; i++) {

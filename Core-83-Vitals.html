@@ -224,11 +224,14 @@ button.ghost{border-color:var(--line);color:var(--silver)}
   }
 
   // ---------- energy math ----------
-  function coreEnergy(t = now()){
+  function rawEnergy(t = now()){
     const gained = (t - state.energyAt) / MS_PER_UNIT;
     return Math.max(0, Math.min(MAX, state.energy + gained));
   }
-  function settleEnergy(){ state.energy = coreEnergy(); state.energyAt = now(); }
+  // cost of the programs still running: shown as spent at once, taken off the saved energy when each one finishes
+  function pendingCost(){ let c = 0; running.forEach((v, id) => { if (byId[id]) c += byId[id].cost; }); return c; }
+  function coreEnergy(t = now()){ return Math.max(0, rawEnergy(t) - pendingCost()); }
+  function settleEnergy(){ state.energy = rawEnergy(); state.energyAt = now(); }
   function youLevel(){ return state.you.level == null ? 42 : state.you.level; }
   const bin7 = n => Math.max(0, Math.min(127, Math.floor(n))).toString(2).padStart(7, '0');
 
@@ -246,7 +249,7 @@ button.ghost{border-color:var(--line);color:var(--silver)}
   }
   function untilFull(){
     const e = coreEnergy(); if (e >= MAX) return 'Full. Refills 83 per day, 1 every 17m 21s.';
-    const ms = (MAX - e) * MS_PER_UNIT; const h = Math.floor(ms/36e5), m = Math.ceil((ms%36e5)/6e4);
+    const ms = (MAX - e) * MS_PER_UNIT; const tot = Math.ceil(ms/6e4), h = Math.floor(tot/60), m = tot % 60;
     return 'Full again in ' + (h ? h + 'h ' : '') + m + 'm. 1 unit every 17m 21s.';
   }
 
@@ -280,10 +283,10 @@ button.ghost{border-color:var(--line);color:var(--silver)}
     $('coreNote').textContent = untilFull();
     $('coreMeter').classList.toggle('low', cf < 13);
 
-    const yl = youLevel();
-    $('youNum').innerHTML = yl + '<small>/83</small>';
-    renderBits($('youBits'), yl); $('youBin').textContent = bin7(yl);
-    if (document.activeElement !== $('youRange')) $('youRange').value = yl;
+    const yl = youLevel(), pl = previewYou ?? yl;
+    $('youNum').innerHTML = pl + '<small>/83</small>';
+    renderBits($('youBits'), pl); $('youBin').textContent = bin7(pl);
+    if (document.activeElement !== $('youRange')) $('youRange').value = pl;
     $('youWhen').textContent = state.you.at ? ago(state.you.at) : 'no check-in yet';
     $('figReadout').textContent = 'YOU ' + yl + '/83 · CORE ' + cf + '/83';
 
@@ -312,13 +315,12 @@ button.ghost{border-color:var(--line);color:var(--silver)}
   $('programs').addEventListener('click', e => {
     const b = e.target.closest('button[data-run]'); if (!b) return;
     const p = byId[b.dataset.run]; if (!p || running.has(p.id)) return;
-    settleEnergy();
-    if (state.energy < p.cost){ toast('Not enough core energy for ' + p.name); return; }
-    state.energy -= p.cost;
+    if (coreEnergy() < p.cost){ toast('Not enough core energy for ' + p.name); return; }
     running.set(p.id, performance.now());
     renderAll();
     setTimeout(() => {
       running.delete(p.id);
+      settleEnergy(); state.energy = Math.max(0, state.energy - p.cost);
       state.runs.push({ id: Math.random().toString(36).slice(2,10), program: p.id, cost: p.cost, at: now(), by: 'you' });
       persist(); renderAll(); toast(p.name + ' finished · −' + p.cost);
     }, 2600);

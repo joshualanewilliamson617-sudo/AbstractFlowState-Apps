@@ -3536,7 +3536,7 @@ $("#bpOn").onchange = async e => { const d = await loadIFile(); d.bigPicture = e
 $("#bsub-file").addEventListener("click", async e=>{
   const f = e.target.closest("[data-iff]"); if(f){ IFile.filter = f.dataset.iff; renderIFile(); return; }
   const r = e.target.closest("[data-ifrun]"); if(r){ e.preventDefault(); IFile.openId = r.dataset.ifrun; researchFiledNow(r.dataset.ifrun).catch(x=>toast(errCopy(x))); renderIFile(); return; }
-  const del = e.target.closest("[data-ifdel]"); if(del){ e.preventDefault(); const d = await loadIFile(), it = ifById(del.dataset.ifdel); if(!it || !confirm(`Remove “${it.title}” from your idea file?`)) return; d.items = d.items.filter(x=>x.id!==it.id); await saveIFile(); renderIFile(); anRefresh(); }
+  const del = e.target.closest("[data-ifdel]"); if(del){ e.preventDefault(); const d = await loadIFile(), it = ifById(del.dataset.ifdel); if(!it || !(await askYes(`Remove “${it.title}” from your idea file?`))) return; d.items = d.items.filter(x=>x.id!==it.id); await saveIFile(); renderIFile(); anRefresh(); }
 });
 $("#bsub-file").addEventListener("change", async e=>{ const c = e.target.closest("[data-iffollow]"); if(!c) return; const it = ifById(c.dataset.iffollow); if(!it) return; it.follow = c.checked; await saveIFile(); toast(c.checked ? `“${it.title}” will be researched again each day once it has a first run.` : "Daily research off for that item."); anRefresh(); });
 
@@ -5131,7 +5131,7 @@ async function askCortana(q){
    A live overview of the whole platform, rebuilt before every answer (records are cached, so it's fast). */
 const cut = (t, n) => { t = String(t||""); return t.length > n ? t.slice(0, n-1) + "…" : t; };
 function whereNow(){
-  const tab = ["you","command","business","swarm","sessions","predictions","action","vault","learned","path","roadmap","gallery","notes"].find(t=>!$("#tab-"+t)?.hidden) || "business";
+  const tab = ["you","command","business","swarm","sessions","predictions","action","vault","learned","path","roadmap","gallery","notes"].find(t=>{ const el = $("#tab-"+t); return el && !el.hidden; }) || "business";
   const names = {gallery:"Gallery (his images: made with Canva or uploaded)", notes:"Notes (his note sessions)", action:"Today (briefing, workflow, schedule, next actions, numbers)", learned:"Learned (daily lessons)", vault:"Vault Orchestrator", you:"You (his foundation)", command:"Command (numbers, divisions, hive map)", business:"Business", swarm:"Research", sessions:"Sessions", predictions:"Predictions", path:"Builder path (and the Core 83 build roadmap)", roadmap:"Road Map (his projects outside Core 83)"};
   const sub = tab==="business" ? ["partners","clients","assets","meetings","history"].find(k=>!$("#bsub-"+k)?.hidden) : null;
   return `He is looking at the ${names[tab]} tab${sub?` (${sub} view)`:""}. Open business: ${curBiz()?.name||"Core 83"}. Open research session: ${S.id?`"${S.mission}"`:"none"}.`;
@@ -5822,7 +5822,7 @@ function doneNotice({kind, title, text, open}){
     if(pb.dataset.on){ stopSpeaking(); delete pb.dataset.on; pb.lastChild.textContent = "Play"; return; }
     pb.dataset.on = "1"; pb.lastChild.textContent = "Stop"; clearTimeout(n._t);
     const was = V.pref.speak; V.pref.speak = true; speak(text, {who:"cortana"}); V.pref.speak = was;
-    const w = setInterval(()=>{ if(!speechSynthesis.speaking && !speechSynthesis.pending){ clearInterval(w); delete pb.dataset.on; pb.lastChild.textContent = "Play"; n._t = setTimeout(hide, 20000); } }, 800);
+    const w = setInterval(()=>{ if(!synth || (!synth.speaking && !synth.pending)){ clearInterval(w); delete pb.dataset.on; pb.lastChild.textContent = "Play"; n._t = setTimeout(hide, 20000); } }, 800);
   };
   n.querySelector("[data-dnopen]").onclick = () => { hide(); try{ open?.(); }catch(e){} };
   n.querySelector("[data-dnx]").onclick = () => { if(pb.dataset.on) stopSpeaking(); hide(); };
@@ -10100,7 +10100,8 @@ function openViewer(id){
 }
 async function galBlob(g){
   if(g.kind==="text"){ const t = (await Store.get("gtxt_"+g.id)) || ""; return new Blob([t], {type:g.ext==="csv"?"text/csv":g.ext==="json"?"application/json":"text/plain"}); }
-  const r = await fetch(galSrc(g)); return await r.blob();
+  const src = galSrc(g); if(String(src).startsWith("data:")) return await dataURLToBlob(src);
+  const r = await fetch(src); return await r.blob();
 }
 async function galToCortana(g){
   if(g.kind==="text"){ const t = (await Store.get("gtxt_"+g.id)) || ""; cTxt = {name:`${g.title}.${g.ext||"txt"}`, text:t.slice(0, 12000)};
