@@ -80,7 +80,7 @@ def edge_parse(scripts):
                 "var S=" + payload + ";var R={};var cur=null;\n"
                 "window.onerror=function(m,src,l,c){R[cur]={m:String(m),l:l,c:c};return true;};\n"
                 "for(var i=0;i<S.length;i++){cur=S[i][0];R[cur]=null;var e=document.createElement('script');"
-                "e.text='function __fleet_never_called_'+i+'(){\\n'+S[i][1]+'\\n}';document.body.appendChild(e);e.remove();}\n"
+                "e.text='async function __fleet_never_called_'+i+'(){\\n'+S[i][1]+'\\n}';document.body.appendChild(e);e.remove();}\n"
                 "document.getElementById('out').textContent='FLEETJSON'+JSON.stringify(R)+'FLEETEND';\n"
                 "</script>")
         hp = os.path.join(tmp, "h.html")
@@ -99,7 +99,39 @@ def edge_parse(scripts):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+def demodule(src):
+    """Turn an ES module into text a plain parser accepts, keeping every line number.
+    Only import/export wording is changed; nothing is run."""
+    def blank(m): return "\n" * m.group(0).count("\n")
+    src = re.sub(r"(?m)^[ \t]*import\s+(?:[\w$*{},\s]+?\s+from\s+)?[\"'][^\"']+[\"']\s*;?", blank, src)
+    src = re.sub(r"(?m)^[ \t]*export\s+\*\s*(?:as\s+[\w$]+\s+)?from\s+[\"'][^\"']+[\"']\s*;?", blank, src)
+    src = re.sub(r"(?m)^[ \t]*export\s*\{[^}]*\}\s*(?:from\s+[\"'][^\"']+[\"'])?\s*;?", blank, src)
+    src = re.sub(r"(?m)^([ \t]*)export\s+default\s+(?=(?:async\s+)?function\s*\*?\s*[\w$]+|class\s+[\w$]+)", r"\1", src)
+    src = re.sub(r"(?m)^([ \t]*)export\s+default\s+", r"\1void ", src)
+    src = re.sub(r"(?m)^([ \t]*)export\s+(?=(?:const|let|var|function|class|async)\b)", r"\1", src)
+    src = src.replace("import.meta", "__import_meta")
+    return src
+
+def is_module(src):
+    return bool(re.search(r"(?m)^[ \t]*(?:import\s+(?:[\w$*{]|[\"'])|export\s+(?:default|const|let|var|function|class|async|\{|\*))", src))
+
+def js_mode(paths):
+    todo = []
+    for p in paths:
+        src = open(p, encoding="utf-8", errors="replace").read()
+        mod = is_module(src)
+        todo.append((p + ("|module" if mod else "|classic"), demodule(src) if mod else src))
+    res = edge_parse(todo)
+    if res is None:
+        print("SYNTAX CHECK DID NOT RUN (Edge gave no answer)."); return
+    for label, _ in todo:
+        p, kind = label.rsplit("|", 1); r = res.get(label)
+        if r: print(f"SYNTAX ERROR {p} ({kind}): {r['m']} at line {r['l'] - 1}, column {r['c']}")
+        else: print(f"ok  {p} ({kind})")
+
 def main():
+    if "--js" in sys.argv:
+        js_mode([a for a in sys.argv[1:] if not a.startswith("--")]); return
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     use_edge = "--no-edge" not in sys.argv
     path = args[0]
@@ -179,6 +211,11 @@ def main():
         if kind in ("", "classic", "text/javascript", "application/javascript"):
             todo.append((str(i), s["body"]))
             P(f"  block {i + 1} line {s['line']}: classic inline script, {n} lines, {len(s['body'])} chars")
+        elif kind == "module":
+            todo.append((str(i), demodule(s["body"])))
+            P(f"  block {i + 1} line {s['line']}: module inline script, {n} lines, {len(s['body'])} chars (import/export wording blanked for the parse)")
+        elif kind in ("importmap", "application/json", "application/ld+json", "text/plain", "x-shader/x-vertex", "x-shader/x-fragment"):
+            P(f"  block {i + 1} line {s['line']}: type={kind}, {n} lines: data, not code")
         else:
             P(f"  block {i + 1} line {s['line']}: type={kind}, {n} lines: NOT machine-parsed, read by hand")
     if todo and use_edge:
@@ -192,7 +229,7 @@ def main():
                 if r:
                     bad += 1
                     P(f"  SYNTAX ERROR in block {i + 1}: {r['m']} at file line {s['line'] + r['l'] - 2}, column {r['c']}")
-            P(f"  syntax result: {len(todo) - bad} of {len(todo)} classic blocks parse clean")
+            P(f"  syntax result: {len(todo) - bad} of {len(todo)} script blocks parse clean")
     elif todo:
         P("  syntax check skipped (--no-edge)")
 
