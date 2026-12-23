@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
-- **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup
+- **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22: the 17 new builds in Documents\meta ai are added to the pass, and NOTHING is pushed until the small bugs are fixed
 - **Last finished app or step:** Paint Lapse (described and tested)
 - **Next app or step:** Photo Bench
-- **Updated:** 2026-12-22 22:35 EST
+- **Updated:** 2026-12-22 22:36 EST
 
 ## How to pick up after a crash
 
@@ -98,3 +98,20 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Wand Cursor | no | no | no | no | everything else; `wand-cursor/` |
 | Earth Scope map data scripts | no | no | no | no | everything else; `tools/earth-scope/`; 8 Python scripts |
 | Windows desktop setup script | no | no | no | no | everything else; `windows-startup/desktop-setup.ps1`; PowerShell |
+| 18 wheeler drop highway (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\18_x5f_wheeler_x5f_drop_x5f_highway.html`; not in the repo; tested where it sits |
+| 72x72 multiples grid visualizer (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\72x72_multiples_grid_visualizer.html`; not in the repo; tested where it sits |
+| infinite number grid (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\infinite_number_grid.html`; not in the repo; tested where it sits |
+| level platformer prototype (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\level_platformer_prototype.html`; not in the repo; tested where it sits |
+| mathematics roadmap v2 improved (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\mathematics_x5f_roadmap_x5f_v2_x5f_improved.html`; not in the repo; tested where it sits |
+| mhd pump lab (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\mhd_x5f_pump_x5f_lab.html`; not in the repo; tested where it sits |
+| multiplicative cubic node lattice (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\multiplicative_cubic_node_lattice.html`; not in the repo; tested where it sits |
+| neon blaster overdrive (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\neon_x5f_blaster_x5f_overdrive.html`; not in the repo; tested where it sits |
+| orbital node matrix (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\orbital-node-matrix.html`; not in the repo; tested where it sits |
+| playable 3d rubik cube (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\playable_x5f_3d_x5f_rubik_x5f_cube.html`; not in the repo; tested where it sits |
+| precise diff calculator (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\precise-diff-calculator.html`; not in the repo; tested where it sits |
+| prime matrix 3d explorer (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\prime_matrix_3d_explorer.html`; not in the repo; tested where it sits |
+| ring stack numerical rotator (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\ring_stack_numerical_rotator.html`; not in the repo; tested where it sits |
+| voxel stack complete (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\voxel-stack-complete.html`; not in the repo; tested where it sits |
+| voxel stack lab (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\voxel-stack-lab.html`; not in the repo; tested where it sits |
+| Infinite Open World Basis (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\Infinite+Open+World+Basis`; not in the repo; tested where it sits; App.tsx and index.css, not a single HTML file |
+| Infinite Topdown World (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\Infinite+Topdown+World`; not in the repo; tested where it sits; App.tsx and index.css, not a single HTML file |
