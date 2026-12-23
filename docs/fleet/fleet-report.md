@@ -1,11 +1,11 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-22 21:54 EST
+- **Written:** 2026-12-22 22:02 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
-- **Apps tested:** 2 of 79
-- **Clean:** 0. **Minor problems:** 2. **Broken:** 0.
+- **Apps tested:** 6 of 79
+- **Clean:** 0. **Minor problems:** 6. **Broken:** 0.
 
-Not tested yet: Core 83 Vitals, Prism Byte, Prism Byte (the copy Core 83 opens), Apex Prism (solo copy), Burn-Out, Oil Wheel, Star Atlas, Idea Verdict, Gift Box Unblocker, Vextrix Nexus, Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script.
+Not tested yet: Burn-Out, Oil Wheel, Star Atlas, Idea Verdict, Gift Box Unblocker, Vextrix Nexus, Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script.
 
 ## Summary
 
@@ -13,6 +13,10 @@ Not tested yet: Core 83 Vitals, Prism Byte, Prism Byte (the copy Core 83 opens),
 |---|---|---|---|---|
 | Core 83 | `Core-83.html` | minor problems | 8 | not fixed yet |
 | Core 43 | `core-43/` | minor problems | 4 | not fixed yet |
+| Core 83 Vitals | `Core-83-Vitals.html` | minor problems | 4 | not fixed yet |
+| Prism Byte | `Apex-Prism.html` | minor problems | 4 | not fixed yet |
+| Prism Byte (the copy Core 83 opens) | `apex-prism/index.html` | minor problems | 4 | not fixed yet |
+| Apex Prism (solo copy) | `Apex-Prism-solo.html` | minor problems | 1 | not fixed yet |
 
 ## Every app
 
@@ -152,4 +156,131 @@ Not tested yet: Core 83 Vitals, Prism Byte, Prism Byte (the copy Core 83 opens),
 - `preview/looks.html` lines 335 to 337, 392 to 394, 448 to 450 (Publish, Preview, Cancel): style samples on the Phase 0 look page, meant to do nothing; the page is not linked from the app.
 - `index.html` "2 outside scripts": both are the app's own files (`js/theme-boot.js`, `js/app.js`), and both exist.
 - `preview/looks.html` web links: Google Fonts only; the page still works without them.
+
+## Core 83 Vitals
+
+- **Path:** `Core-83-Vitals.html`
+- **Status:** minor problems
+- **Read:** all 497 lines, with the Read tool. Nothing stepped over.
+- **Script check:** 1 of 1 script blocks parse clean. Tags: 0 problems.
+- **Controls checked:** 12 (the slider, the note box, Check in, Mark all seen, and 8 Run buttons built in script). All 12 have real code behind them. 1 does the wrong thing in one case (the slider, problem 1). No key shortcuts.
+
+### Problems
+
+1. **The slider jumps back before Check in is pressed** (line 286, with lines 326 to 333 and line 462; sure): the page redraws every 30 seconds, and also when a program finishes. The redraw puts the slider and the big number back to the last saved level unless the slider itself holds the focus. So: move the slider to a new level, tap into the note box and type, and if a redraw lands while typing, the slider goes back to the old level. "Check in" then saves the old level, not the one Lane picked (line 329 reads the slider). On an iPhone a slider does not keep the focus after a touch, so there it can jump back just by waiting. The body drawing keeps showing the picked level, so the two do not match. **Fix:** in `renderAll` use the picked level while one is waiting: at line 283 keep `yl` as it is for the figure readout, and for lines 284 to 286 use `previewYou ?? yl` (number, boxes, binary string, slider). `previewYou` is already cleared by Check in at line 332.
+2. **"Full again in 1h 60m"** (line 249; sure): the minutes are rounded up after the hours are taken off, so with just under a whole hour left to go it prints 60 minutes ("1h 60m", or "60m" where it should say "1h 0m"). **Fix:** work out the whole minutes first: `const tot = Math.ceil(ms/6e4), h = Math.floor(tot/60), m = tot % 60;`.
+3. **"Refilled" can show more than was refilled** (lines 293 to 294; possible): the number is only the time since the last check turned into units (up to 999). The core stops filling at 83, so after two days away with a full core it shows 166 when nothing was refilled. **Fix:** needs a choice: either cap what is shown at what the core could really take, or leave it as "units of time passed". Marked possible because the code may mean it as time passed. Needs Lane only if he wants it changed.
+4. **A cloud update in the 2.6 seconds a program is running can lose the cost** (lines 317 to 324 with lines 476 and 480; possible, only inside a Claude artifact): Run takes the cost off `state.energy` at once but saves after 2.6 seconds. If the cloud copy arrives in between, `state` is replaced by the cloud copy and the cost is gone, but the run is still logged. Cannot happen on the apps page (no cloud there). **Fix:** take the cost off inside the 2.6-second finish step (settle the energy, subtract, push the run, save) and keep the "Running" look as it is; or subtract again from the fresh state there.
+
+### Notes (not problems)
+
+- Inside a Claude artifact, the first cloud copy replaces the copy on the device (lines 474 to 477). Runs made on a device before it first reached the cloud copy are dropped if a cloud copy already exists. This is how the code is written to work (the cloud is the master).
+- The empty-log text says "have Claude log a run here while you work on Core 83". That only works inside a Claude artifact, where Claude can write to the database. On the apps page only the Run buttons add runs.
+- The Run buttons only count energy. They do not open the named programs. That is how the page is built, not a broken link.
+- `Core-83.html` does not link to this page, and the home page does not list it.
+
+### Checker flags that turned out fine
+
+- "viewport tag: MISSING": false alarm. Line 1 has `<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">` (the name has no quotes, so the checker missed it).
+- "key names tested in code: unavailable": there are no key handlers in the file.
+- `<title>`, `<meta>` and `<link>` (lines 2 to 6) come after `<body>` opens on line 1. Browsers still use them: the tab title, fonts and styles work.
+- JSON.parse on lines 211, 218, 476, 480: line 211 is inside try/catch and checks `v === 1`; the others copy objects that already exist.
+- `previewYou` is used on line 326 one line before it is declared (line 327): fine, the handler only runs later, after the whole script has run.
+- Saving: `core83-vitals-v1` is written on line 212 and read on line 211 with the same key, both in try/catch.
+- Leftovers: no console output, no commented-out code, no duplicate functions. No placeholder text. The word "brain" is not in the file.
+
+## Prism Byte
+
+- **Path:** `Apex-Prism.html`
+- **Status:** minor problems
+- **Read:** all 1,936 lines, with the Read tool. Nothing stepped over. (Line 1169 is the 256-entry EBCDIC table; it was read, and also checked by a small script: 256 entries, space at 40, A–I at C1–C9, J–R at D1–D9, S–Z at E2–E9, 0–9 at F0–F9, and all 70 characters the games can ask for are in it exactly once.)
+- **Script check:** 3 of 3 script blocks parse clean. Tags: 0 problems. No outside files.
+- **Controls checked:** 36 buttons (20 in Apex Prism, 16 in Byte Pyramid) and the 2 pyramids (each takes a tap, a ring drag and a turn-the-view drag). All have real code behind them. 1 does the wrong thing in one case (the Tap It call after a slide, problem 1). No links, sliders, text boxes or key shortcuts.
+
+### Problems
+
+1. **Tap It: after a right SLIDE IT, the next TAP IT square is not picked from the squares you can see** (line 1296, with lines 1762 to 1769 and line 1630; sure): the list of squares on screen is empty while a ring is sliding, and the next call is picked the moment the slide ends, before the pyramid is drawn again. So the pick falls back to square 0 (the START square) of a random ring every time. If the pyramid has been turned (SPIN IT asks for that), the glowing square is round the back and the clock drains while Lane hunts for it. **Fix:** at line 1768 draw once before the move is counted: `S.anim = null; S.busy = false; if (W && H) draw(now); commitRotate(k, n);`.
+2. **Two fingers on a pyramid at once can leave a ring stuck out of place** (Apex: lines 884 to 897 and 929 to 941; Byte: lines 1719 to 1723 and 1757 to 1772; sure, needs two fingers down at the same time): a second finger starts a new drag over the first one, and the half-slid ring is never put back. In Apex Prism the ring stays drawn part-way round and stones stop answering taps until the ring is grabbed again or New game is pressed. In Byte Pyramid squares stop answering taps until a ring is dragged again, and New game does not clear it; in Bit Echo and Bit Storm rings cannot be dragged, so there the only way out is to switch mode and drag a ring. (In Apex, pressing New game with one finger while another is sliding a ring also throws an error on line 927, with no lasting harm.) **Fix:** remember which finger started the drag and ignore the others: in both `pointerdown` handlers start with `if (drag) return;` and store `id: e.pointerId` in `drag`; in both `pointermove` handlers and both `end` functions return when `drag && e.pointerId !== drag.id`.
+3. **Bit Echo plays its sequence while the Byte Pyramid section is closed** (lines 1341 to 1349, with line 1898; sure, rare): the sequence runs on timers that do not look at whether the section is open. Pressing "◀ Apex Prism" while it is showing means the lights and tones are missed, and on coming back it says "Your turn" for a sequence that was never seen. **Fix:** in the closed branch of `frame` (line 1898) note when Echo is in its "show" phase; on the first frame after coming back, add 1 to `G.id` and call `playSeq(G.id)` so the same sequence plays again from the start.
+4. **Clocks count the time spent in the other section** (lines 1136 to 1150, 1417 and 1906; possible, needs Lane): Apex Prism's game loop keeps running while Byte Pyramid is open, so Beat the clock can run out and Memory Flash can hide its pattern while Lane is not looking at it. Byte Pyramid's Challenge clock and Bit Storm clock jump forward by the time away when Lane comes back, so a Challenge time (and the saved best) comes out longer. The change log says a closed section "rests the way a background browser tab does", and a background tab also loses this time, so this may be meant. **Fix, if Lane wants the clocks to stop:** shift `S.t0` (both games), `S.showUntil` (Memory Flash) and `G.t0` / `G.nextSpawn` (Bit Storm) by the time the section was closed. The other choice is to leave it. Not changed without Lane's word.
+
+### Notes (not problems)
+
+- Apex Prism's "Sound on / off" button is only on the Calm card. Flip also plays the tap tone, and there is no sound button on the Flip card. That is how the solo game was built too.
+- Leftovers, no effect for the player: unused CSS (`.pz-check`, `#pzPct`, the three-column `.pz-ctl` and `.pz-call` rules, `--pz-body`, `--pz-red`, `--pz-mono`); unused function inputs (`flipTap` x and y, `fadeTo` x); a needless `RINGS[G.q.k] &&` on line 1385; the CSS comment on line 96 says "Byte-Pyramid.bp-html" (a slip from the rename; it is only a comment). No console output, no commented-out code.
+- The word "brain" is not in the file.
+- No placeholder text. Every mode and card has real content.
+
+### Checker flags that turned out fine
+
+- "viewport tag: MISSING": false alarm. Line 1 has the viewport tag (written without quotes, so the checker missed it).
+- 22 buttons "whose id never appears in any script": all are wired by their `data-` attributes (`data-mode`, `data-key`, `data-diff`, `data-call`, `data-bp-mode`, `data-bp-key`, `data-bp-read`) on lines 1098 to 1101 and 1882 to 1884.
+- `bytePyr_` + mode "written but never read": false alarm. Line 1289 writes `bytePyr_tapit`, `_echo`, `_rush`, `_storm` and line 1258 reads the same four names.
+- "Leftovers" on lines 1219, 1373, 1454, 1806: the checker matched the letters "todo" inside the function name `toDoz` (to base 12). Not a to-do.
+- 19 function names declared twice: each game's script is inside its own closed function, so the names do not clash.
+- "Fixed widths of 480px or more": all six are `min-width` screen-size rules, not fixed widths.
+- `<title>` and `<meta>` on lines 2 and 3 come after `<body>` opens on line 1; browsers still use them.
+- `drag` (line 883) and `hits` (line 1575) are used in functions written above them; those functions only run later, so nothing is used too early.
+- Saving: all six keys are read and written inside try/catch, and read as numbers with 0 as the fallback. No JSON.parse anywhere.
+- Home page: `index.html` line 63 links "Prism Byte" to `Apex-Prism.html`, which exists.
+
+## Prism Byte (the copy Core 83 opens)
+
+- **Path:** `apex-prism/index.html`
+- **Status:** minor problems (the same file as `Apex-Prism.html`, so the same status)
+- **Read:** not read a second time. `cmp Apex-Prism.html apex-prism/index.html` reports no difference: the two files are the same, byte for byte (114,089 bytes, 1,936 lines). All 1,936 lines were read in `Apex-Prism.html`. Also read for this copy: `Core-83.html` lines 1436 to 1448 and 11719 to 11737 (how Core 83 opens it), and a search of this file for `parent`, `top`, `postMessage`, `location`, `opener`, `frameElement` and key handlers (none found in code; the only hits are CSS words).
+- **Script check:** same file as `Apex-Prism.html`: 3 of 3 script blocks parse clean, 0 tag problems, no outside files.
+- **Controls checked:** the same 36 buttons and 2 pyramids. All have real code behind them; 1 does the wrong thing in one case (problem 1). No key shortcuts.
+
+### Problems
+
+The same four as `Apex-Prism.html`, at the same line numbers. Each fix must go into both files so they stay identical.
+
+1. **Tap It: after a right SLIDE IT, the next TAP IT square is not picked from the squares you can see** (line 1296, with lines 1762 to 1769 and line 1630; sure): the next call is picked before the pyramid is drawn again, so it always falls back to square 0 (the START square) of a random ring, which can be round the back. **Fix:** at line 1768: `S.anim = null; S.busy = false; if (W && H) draw(now); commitRotate(k, n);`.
+2. **Two fingers on a pyramid at once can leave a ring stuck out of place** (Apex: lines 884 to 897 and 929 to 941; Byte: lines 1719 to 1723 and 1757 to 1772; sure, needs two fingers down at the same time): a second finger starts a new drag over the first, and the half-slid ring is never put back. Taps on stones or squares stop working until a ring is dragged again (Apex: or New game). **Fix:** in both `pointerdown` handlers start with `if (drag) return;` and store `id: e.pointerId` in `drag`; in both `pointermove` handlers and both `end` functions return when `drag && e.pointerId !== drag.id`.
+3. **Bit Echo plays its sequence while the Byte Pyramid section is closed** (lines 1341 to 1349, with line 1898; sure, rare): leaving the section during the "watch" part means the sequence is missed and "Your turn" is waiting on return. **Fix:** in the closed branch of `frame` (line 1898) note when Echo is in its "show" phase; on the first frame after coming back, add 1 to `G.id` and call `playSeq(G.id)`.
+4. **Clocks count the time spent in the other section** (lines 1136 to 1150, 1417 and 1906; possible, needs Lane): Beat the clock can run out and Memory Flash can hide its pattern while Byte Pyramid is open; Byte Pyramid's Challenge and Bit Storm clocks jump forward by the time away. May be meant (the change log says a closed section rests like a background tab). **Fix, if Lane wants the clocks to stop:** shift `S.t0`, `S.showUntil`, `G.t0` and `G.nextSpawn` by the time the section was closed. Not changed without Lane's word.
+
+### Inside Core 83's frame (checked by reading)
+
+- Core 83 only loads the file and focuses the frame. Nothing in the game talks to the parent page, so nothing breaks or changes in the frame.
+- Unclear from the code: after "Open Core 83 →" the frame is hidden (`display:none`), not stopped. Whether the game's loop keeps running in a hidden frame is up to the browser, so it cannot be told by reading. If a Byte Pyramid arcade game (Tap It, Bit Storm) is running at that moment and the browser keeps the loop going, its tones could play for a few more seconds until that game ends by itself. This is in `Core-83.html` (lines 11723 to 11728), not in this file. Possible only; not seen.
+- Core 83's bar and the frame's title say "APEX PRISM" while the game now calls itself Prism Byte. That text is in `Core-83.html` line 1447 and 1448. The change log already notes it. Lane's call whether to rename it.
+- If a fix here changes this file, `Apex-Prism.html` must get the same change, and Core 83's Claude artifact does not hold this file (it is loaded from the folder beside `Core-83.html`).
+
+### Checker flags that turned out fine
+
+- The same as `Apex-Prism.html`: viewport "MISSING" (it is on line 1, unquoted); 22 buttons wired by `data-` attributes; `bytePyr_` + mode read on line 1258 and written on line 1289; "todo" matched inside the name `toDoz`; 19 function names twice in two closed scripts; six `min-width` rules; `<title>` after `<body>`.
+- The word "brain" is not in the file.
+
+## Apex Prism (solo copy)
+
+- **Path:** `Apex-Prism-solo.html`
+- **Status:** minor problems
+- **Read:** 976 lines. A line-by-line compare (a small script, plus `diff`) shows 975 of them are word for word the same as lines already read with the Read tool in `Apex-Prism.html`: solo lines 1 and 3 to 94 are its lines 1 and 3 to 94; solo 95 to 128 are its 180 to 213; solo 129 to 199 are its 215 to 285; solo 200 to 972 (the whole script) are its 387 to 1159; solo 973 to 976 are its 1933 to 1936. The one line that differs is line 2, the title ("Apex Prism" here, "Prism Byte" there). Those 975 lines were not read a second time in this file; line 2 and the join points (lines 93 to 132 and 966 to 976) were read here to confirm. Nothing stepped over. `cmp` also shows this file is the same, byte for byte, as `apex-prism/originals/Apex-Prism-original-2026-12-17.html`.
+- **Script check:** 1 of 1 script blocks parse clean. Tags: 0 problems. No outside files.
+- **Controls checked:** 19 buttons (5 modes, 2 patterns, 3 difficulties, New game, Reset view, Auto-spin, ◀ Slide, Slide ▶, Restart this puzzle, Sound, Call black, Call white) and the pyramid (tap, ring drag, turn-the-view drag). All have real code behind them and all work. No links, sliders, text boxes or key shortcuts.
+
+### Problems
+
+1. **Two fingers on the pyramid at once can leave a ring stuck out of place** (lines 697 to 710 and 742 to 754; sure, needs two fingers down at the same time): a second finger starts a new drag over the first one, and the half-slid ring is never put back. The ring stays drawn part-way round and stones stop answering taps until the ring is grabbed again, a Slide button is pressed, or New game is pressed. (Pressing New game with one finger while another is sliding a ring also throws an error on line 740, with no lasting harm.) **Fix:** in the `pointerdown` handler start with `if (drag) return;` and store `id: e.pointerId` in `drag`; in the `pointermove` handler and in `end` return when `drag && e.pointerId !== drag.id`. This is problem 2 of `Apex-Prism.html` (there at lines 884 to 897 and 929 to 941).
+
+The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in the switch between the two sections, which this file does not have.
+
+### Notes (not problems)
+
+- This copy is meant to stay "exactly as it was before the merge" (change log). A fix here would make it differ from the locked original, which is fine (the original in `apex-prism/originals/` stays untouched), but Lane may want the solo copy and `Apex-Prism.html` fixed together.
+- The "Sound on / off" button is only on the Calm card. Flip also plays the tap tone, and there is no sound button on the Flip card.
+- It has no home page button (on purpose, per the change log). It is reached only by its file name.
+- Leftovers, no effect for the player: unused CSS (`.pz-check`, `#pzPct`, the three-column `.pz-ctl` and `.pz-call` rules, `--pz-body`, `--pz-red`, `--pz-mono`); unused function inputs (`flipTap` x and y, `fadeTo` x). No console output, no commented-out code.
+- The word "brain" is not in the file. No placeholder text.
+
+### Checker flags that turned out fine
+
+- "viewport tag: MISSING": false alarm. Line 1 has the viewport tag (written without quotes).
+- 12 buttons "whose id never appears in any script": all are wired by `data-mode`, `data-key`, `data-diff` and `data-call` on lines 911 to 914.
+- "Fixed widths of 480px or more": both are `min-width` screen-size rules.
+- `<title>` and `<meta>` on lines 2 and 3 come after `<body>` opens on line 1; browsers still use them.
+- `drag` (line 696) is used in `draw` above it; `draw` only runs later.
+- Saving: `apexMemBest` is read on line 239 and written on line 373, both in try/catch, read as a number with 0 as the fallback.
 

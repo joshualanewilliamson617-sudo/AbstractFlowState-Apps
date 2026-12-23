@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup
-- **Last finished app or step:** Core 43 (described and tested)
-- **Next app or step:** Core 83 Vitals
-- **Updated:** 2026-12-22 21:54 EST
+- **Last finished app or step:** Apex Prism solo (described and tested)
+- **Next app or step:** Burn-Out installable (burn-out-pwa/)
+- **Updated:** 2026-12-22 22:02 EST
 
 ## How to pick up after a crash
 
@@ -21,10 +21,10 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 |---|---|---|---|---|---|
 | Core 83 | yes | minor problems | no | no | Core 83 group; `Core-83.html`; 8 problems, 4 need Lane; re-attach to its Claude artifact after any update |
 | Core 43 | yes | minor problems | no | no | Core 83 group; `core-43/`; 4 problems, none need Lane; re-attach to its Claude artifact after any update |
-| Core 83 Vitals | no | no | no | no | Core 83 group; `Core-83-Vitals.html` |
-| Prism Byte | no | no | no | no | Core 83 group; `Apex-Prism.html`; two identical copies, fix both |
-| Prism Byte (the copy Core 83 opens) | no | no | no | no | Core 83 group; `apex-prism/index.html`; two identical copies, fix both |
-| Apex Prism (solo copy) | no | no | no | no | Core 83 group; `Apex-Prism-solo.html` |
+| Core 83 Vitals | yes | minor problems | no | no | Core 83 group; `Core-83-Vitals.html`; 4 problems, 1 needs Lane |
+| Prism Byte | yes | minor problems | no | no | Core 83 group; `Apex-Prism.html`; 4 problems, 1 needs Lane; two identical copies, fix both |
+| Prism Byte (the copy Core 83 opens) | yes | minor problems | no | no | Core 83 group; `apex-prism/index.html`; same file as Apex-Prism.html; fix both |
+| Apex Prism (solo copy) | yes | minor problems | no | no | Core 83 group; `Apex-Prism-solo.html`; 1 problem; same as the locked original today |
 | Burn-Out | no | no | no | no | installable app; `burn-out-pwa/` |
 | Oil Wheel | no | no | no | no | installable app; `oil-wheel-pwa/` |
 | Star Atlas | no | no | no | no | installable app; `star-atlas-pwa/` |

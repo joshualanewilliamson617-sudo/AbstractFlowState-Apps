@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-22 21:54 EST
+- **Written:** 2026-12-22 22:02 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -81,4 +81,103 @@
   - Still to do by PLAN.md: the rest of Phase 3 (per-element overrides, nav editor) and Phase 4 (store, cart, booking, blog, sitemap, Google Business helper), Phase 5 selling (pitch deck, proposals, more file types to import), Phase 6 backend and own web address, Phase 7 publishing, Phase 8 chat and follow-up, Phase 9 contracts and billing, Phase 10 client login, Phase 11 reviews, reports and analytics (ask Lane the analytics question first), Phase 12 API and backups, Phase 13 polish.
   - Known issues in the notes: the bundled leads CSV is a copy of the research file and must be re-copied if the research changes; imported projects drop custom CSS and the form address on purpose; GitHub Pages status was not checked.
 - **Tour:** no.
+
+## Core 83 Vitals
+
+- **Path:** `Core-83-Vitals.html`
+- **What it is:** a one-screen energy board that shows Lane's own energy next to Core 83's energy (83 units a day) on a drawing of a body, and keeps a log of the programs that ran.
+- **What it does:**
+  - **Header:** the title, "First session" or "Last session … ago", a line that says "Saved on this device" or "Synced to your account", and a STANDBY / LIVE badge (LIVE while a program is running).
+  - **Body // Node map:** a canvas drawing of a human figure. The fill height is your energy. The ring of 83 ticks on the chest is the core energy. Eight small nodes (Crown, Brow, Temple, Throat, Gut, Right hand, Left hand, Feet) stand for the eight programs. A node lights up when its program ran since the last check, and spins with dots moving to the chest while it runs. A legend sits under it. The drawing is not tappable.
+  - **Core energy:** a big number out of 83, the same number as seven binary boxes (64 32 16 8 4 2 1) and a 7-digit binary string, a bar, and a line saying how long until full. It refills 1 unit every 17 min 21 s. It turns orange under 13.
+  - **Your energy:** a big number out of 83 with the same binary boxes, a slider "Set your level" (0 to 83), a text box "One line on how you feel" (80 letters at most), and a "Check in" button that saves the level, the time and the note.
+  - **Programs:** eight rows, each with a name, a body spot, a cost and a "Run" button: Research Swarm (21), Predictions (13), Memory Recap (3), Cortana's Daily Brief (8), Vault Check (5), E's Office (8), Build CMD (3), Your Next Actions (2). Run takes the cost off the core energy, shows "Running" for 2.6 seconds, then writes the run to the log. The button is off when there is not enough core energy. The programs do not open or start anything else; the page only counts energy.
+  - **Since last check:** three numbers (Runs, Spent, Refilled), a list of runs since the last check (time, name, who ran it, a note if it has one, cost), a count of all runs ever, and a "Mark all seen" button that clears the list and starts a new "since" time.
+  - A small message pops up at the bottom after each action.
+  - The numbers redraw every 30 seconds.
+- **On a phone:** the body map goes on top and the meters, programs and log stack under it in one column (under 860 px wide; the two meters stack under 520 px). Everything works by tap; the slider drags by finger. It keeps clear of the notch and home bar.
+- **On a desktop:** body map on the left, meters, programs and log on the right. Mouse clicks and the slider. No key shortcuts.
+- **What it saves:**
+  - localStorage `core83-vitals-v1`: one record with the core energy and when it was last worked out, the "seen" time, the last time the page was opened, the last 300 runs (program, cost, time, who), your last check-in (level, time, note) and the last 60 check-ins.
+  - Inside a Claude artifact only: the same record is also kept in the artifact's database at `core83/vitals`, so it follows the account. When the cloud copy exists it replaces the copy on the device. Opened from the apps page there is no Claude database, so it stays on the device.
+- **Needs from the internet:** Google Fonts (Michroma, JetBrains Mono, Instrument Sans). With no connection the page uses the device's own fonts and everything still works. The cloud copy needs Claude; without it the page says "Saved on this device".
+- **Notes file:** none.
+- **Tour:** no.
+
+## Prism Byte
+
+- **Path:** `Apex-Prism.html`
+- **What it is:** two pyramid puzzle games in one file: Apex Prism (a three-sided pyramid of black and white stones) and Byte Pyramid (a four-sided pyramid of 20 bits that reads as a base-12 number and a character).
+- **What it does:**
+  - **Two sections, one shown at a time.** The page opens on Apex Prism. "Byte Pyramid ▶" opens the Byte Pyramid section; "◀ Apex Prism" goes back. Each switch scrolls to the top. The tab title is "Prism Byte".
+  - **Apex Prism, the pyramid:** a 3D pyramid drawn on a canvas, with rings of 5, 4, 3 and 2 stones per side (42 stones) and a point (the apex). Drag a ring sideways to slide its stones around; drag the background to turn the view; tap for the tap modes.
+  - **Apex mode, Beat the clock:** each ring has a hidden pattern. Slide the top ring until every stone is right, then it locks and the next ring down opens. Crack all four before the time runs out (Easy 3:00, Medium 2:00, Hard 1:15).
+  - **Apex mode, Turn mode:** the same game with a turn limit and no clock (Easy 40, Medium 28, Hard 18).
+  - **Apex mode, Memory Flash:** the whole pattern shows for a few seconds, then every ring spins away. Slide the rings back from memory within a move limit. Each round shows it for less time. The best round is saved.
+  - **Apex mode, Flip:** tap a stone to flip it and the stones touching it. Make all 42 stones one color. Shows par, taps, a black and white count, and "Restart this puzzle".
+  - **Apex mode, Calm:** a small pyramid (two rings and the point). Every tap flips everything, with a soft tone. Has a "Sound on / off" button.
+  - **Pattern buttons (clock and turn modes):** "Hidden cipher" (random hidden pattern) or "Alternating" (a checker pattern shown on the map).
+  - **Difficulty buttons:** Easy, Medium, Hard (hidden in Calm).
+  - **New game, Reset view, Auto-spin on/off.**
+  - **Side cards (shown by mode):** OPEN RING (how many stones are right, "◀ Slide" and "Slide ▶" buttons); ROUND (Memory Flash round, best, time bar); FLIP; CALM; BLACK vs WHITE (points per move for each color; each slide scores stones moved × steps × ring rating); THE PATTERN (a flat map of the apex and rings, with "?" until a ring is cracked); THE APEX ("Call black" / "Call white" to guess which color wins the apex; the leader takes it when the bottom ring locks, a tie splits it).
+  - **Chips at the top:** state (READY, PLAYING, CRACKED, GAME OVER and so on), time, and moves or turns. A message box under the cards says what just happened. A yellow banner pops up on win or loss.
+  - **Byte Pyramid, the pyramid:** four sides. The bottom ring has 12 squares (three colored groups of 4 = three base-12 digits). The middle ring has 8 squares (one byte, read in ASCII and in EBCDIC). Black = 1, white = 0. A dot and "START" mark where reading begins. The point lights gold when both rings are right.
+  - **Byte mode, Challenge:** 8 rounds. The right bits are already on the rings but rotated. Slide each ring until it reads the target number and character. A ring that reads right locks green. Timed; the best total time is saved. "Hidden key" shows only how many bits are right; "Open key" shows the targets.
+  - **Byte mode, Free play:** tap squares to flip bits, slide rings, watch the readings. "Clear bits" sets all to white. The point lights when all three digits are valid and the byte is a printable character in both codes.
+  - **Byte mode, Tap It:** follow calls against a draining clock: TAP IT (hit the glowing square), SLIDE IT (drag the glowing ring), SPIN IT (turn the named face to the front). Hits add time, wrong moves cost time.
+  - **Byte mode, Bit Echo:** squares light up with tones; tap them back in order. One more each round. One wrong tap ends it.
+  - **Byte mode, Byte Rush:** build the asked number or character by tapping squares (sliding helps). Each one built adds time.
+  - **Byte mode, Bit Storm:** squares turn black on their own, faster and faster. Tap them back to white before a whole ring is black.
+  - **Byte buttons:** six mode buttons, Hidden key / Open key (Challenge only), Live reading on / Off (hard), ◀ Apex Prism, New game, Clear bits (Free play only), Reset view, Sound on / off, and Start / Restart / Play again on the game card (the four arcade modes).
+  - **Byte side cards:** the game card (name, best, score, meter, Start); TARGET; BOTTOM RING • BASE 12 (bits, weights, digits, value in base 10); MIDDLE RING • ONE BYTE (bits, hex, decimal, ASCII, EBCDIC); HOW IT READS (the rules).
+- **On a phone:** the pyramid sits on top and the cards stack under it. Everything works by touch: drag a ring, drag the background to turn, tap squares. The pyramid area does not scroll the page under a finger (on purpose), so scroll from the header, bar or cards. "Hover to preview" in Flip is desktop only. Buttons wrap onto more lines.
+- **On a desktop:** from 1000 px wide the cards sit in a column to the right of the pyramid. Mouse drag and click do the same as touch; hovering shows which ring or stone will be used. No key shortcuts (buttons can be reached with Tab and pressed with Enter or Space, the pyramids need a pointer).
+- **What it saves:** localStorage, all numbers:
+  - `apexMemBest`: best round reached in Memory Flash.
+  - `bytePyrBest`: best total time in seconds for the 8 Challenge rounds.
+  - `bytePyr_tapit`, `bytePyr_echo`, `bytePyr_rush`, `bytePyr_storm`: best score in each arcade game.
+  - Mode, difficulty, sound and view are not saved.
+- **Needs from the internet:** nothing. No outside files, fonts or data. Works fully offline. Sounds are made in the browser.
+- **Notes file:** `apex-prism/CHANGELOG.md`. It is a history, with no to-do list: how Apex Prism and Byte Pyramid were merged on 2026-12-17, the new name Prism Byte, and where the editable solo copies and locked originals are. It notes that Core 83's own bar still says "APEX PRISM" (that text is in `Core-83.html`).
+- **Tour:** no. Each mode has a hint line under the pyramid and a message box, but there is no step-by-step tour.
+
+## Prism Byte (the copy Core 83 opens)
+
+- **Path:** `apex-prism/index.html`
+- **What it is:** the same file as `Apex-Prism.html`, byte for byte (checked with `cmp`): Apex Prism and Byte Pyramid, two pyramid puzzle games in one file. This copy is the one Core 83 shows as its opening screen.
+- **What it does:**
+  - Everything `Apex-Prism.html` does. See the Prism Byte description: the Apex Prism section (Beat the clock, Turn mode, Memory Flash, Flip, Calm; Hidden cipher / Alternating; Easy / Medium / Hard; New game, Reset view, Auto-spin; the ring, score, pattern and apex cards) and the Byte Pyramid section (Challenge, Free play, Tap It, Bit Echo, Byte Rush, Bit Storm; Hidden / Open key; Live reading on / off; New game, Clear bits, Reset view, Sound), with "Byte Pyramid ▶" and "◀ Apex Prism" to switch.
+  - **How Core 83 opens it** (`Core-83.html` lines 1446 to 1448 and 11719 to 11737): Core 83 has a full-screen black cover holding a bar and a frame. The frame loads `apex-prism/index.html`. The bar says "APEX PRISM" and has one button, "Open Core 83 →". While the cover is up, the rest of Core 83 is switched off behind it (cannot be clicked or tabbed to) and the page behind does not scroll. Core 83 puts the focus in the frame after a moment. Core 83's opening briefing waits until the cover is closed.
+  - **"Open Core 83 →"** hides the cover and switches Core 83 back on. The frame is hidden, not removed or reloaded. There is no button in Core 83 to bring the game back without reloading Core 83.
+  - **Inside the frame the game behaves the same as on its own.** The game sends no messages to Core 83 and reads nothing from it: there is no `postMessage`, no use of the parent window, no links and no key handling in the file. Core 83 sends nothing in. The only differences come from the frame itself: the game gets the frame's size (the screen minus Core 83's bar), and "scroll to top" on a section switch scrolls the frame, not Core 83.
+- **On a phone:** as `Apex-Prism.html`. Inside Core 83 the bar at the top takes a little height and keeps clear of the notch.
+- **On a desktop:** as `Apex-Prism.html`.
+- **What it saves:** the same six localStorage keys as `Apex-Prism.html`: `apexMemBest`, `bytePyrBest`, `bytePyr_tapit`, `bytePyr_echo`, `bytePyr_rush`, `bytePyr_storm`. On the apps site both copies and the frame share one storage, so bests carry over between them. Every read and write is inside try/catch, so if a frame blocks storage the game still runs and just does not keep bests.
+- **Needs from the internet:** nothing. Works offline.
+- **Notes file:** `apex-prism/CHANGELOG.md` (same folder). A history with no to-do list. It says this copy must stay identical to `Apex-Prism.html`.
+- **Tour:** no.
+
+## Apex Prism (solo copy)
+
+- **Path:** `Apex-Prism-solo.html`
+- **What it is:** Apex Prism on its own, as it was before Byte Pyramid was merged in: a puzzle game on a three-sided pyramid of black and white stones. It is the editable solo copy; it is byte for byte the same as the locked original `apex-prism/originals/Apex-Prism-original-2026-12-17.html` (checked with `cmp`).
+- **What it does:**
+  - **The pyramid:** a 3D pyramid drawn on a canvas, with rings of 5, 4, 3 and 2 stones per side (42 stones) and a point (the apex). Drag a ring sideways to slide its stones around; drag the background to turn the view; tap for the tap modes.
+  - **Beat the clock:** each ring has a hidden pattern. Slide the top ring until every stone is right, then it locks and the next ring down opens. Crack all four before the time runs out (Easy 3:00, Medium 2:00, Hard 1:15).
+  - **Turn mode:** the same game with a turn limit and no clock (Easy 40, Medium 28, Hard 18).
+  - **Memory Flash:** the whole pattern shows for a few seconds, then every ring spins away. Slide the rings back from memory within a move limit. Each round shows it for less time. The best round is saved.
+  - **Flip:** tap a stone to flip it and the stones touching it. Make all 42 stones one color. Shows par, taps, a black and white count, and "Restart this puzzle".
+  - **Calm:** a small pyramid (two rings and the point). Every tap flips everything, with a soft tone. Has a "Sound on / off" button.
+  - **Pattern buttons (clock and turn modes):** "Hidden cipher" (random hidden pattern) or "Alternating" (a checker pattern shown on the map).
+  - **Difficulty buttons:** Easy, Medium, Hard (hidden in Calm).
+  - **New game, Reset view, Auto-spin on/off.**
+  - **Side cards (shown by mode):** OPEN RING (how many stones are right, "◀ Slide" and "Slide ▶"); ROUND (Memory Flash round, best, time bar); FLIP; CALM; BLACK vs WHITE (points per move for each color); THE PATTERN (a flat map of the apex and rings, "?" until a ring is cracked); THE APEX ("Call black" / "Call white" to guess which color wins the apex).
+  - **Chips at the top:** state, time, and moves or turns. A message box says what just happened. A yellow banner pops up on win or loss.
+  - There is no "Byte Pyramid ▶" button and no Byte Pyramid section in this copy. The tab title is "Apex Prism".
+- **On a phone:** the pyramid sits on top and the cards stack under it. Everything works by touch. The pyramid area does not scroll the page under a finger (on purpose). "Hover to preview" in Flip is desktop only.
+- **On a desktop:** from 1000 px wide the cards sit in a column to the right of the pyramid. Mouse drag and click; hovering shows which ring or stone will be used. No key shortcuts.
+- **What it saves:** localStorage `apexMemBest`: the best round reached in Memory Flash (a number). The same key Prism Byte uses, so the best is shared. Nothing else is saved.
+- **Needs from the internet:** nothing. Works offline.
+- **Notes file:** `apex-prism/CHANGELOG.md` covers it: this file is the editable copy of the solo game "exactly as it was before the merge", it has no home page button, and the files in `apex-prism/originals/` are locked backups. No to-do list.
+- **Tour:** no. A hint line and a message box only.
 

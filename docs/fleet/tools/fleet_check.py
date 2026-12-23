@@ -342,7 +342,7 @@ def main():
 
     # 9 phone
     P("\n## 9. Phone and desktop")
-    vp = re.search(r"<meta[^>]*name\s*=\s*[\"']viewport[\"'][^>]*>", text, re.I)
+    vp = re.search(r"<meta[^>]*name\s*=\s*[\"']?viewport[\"']?[^>]*>", text, re.I)
     P(f"  viewport tag: {vp.group(0)[:200] if vp else 'MISSING'}")
     P("  touch events: %d, pointer events: %d, mouse events: %d, click: %d, keydown/keyup: %d, wheel: %d" % (
         len(re.findall(r"[\"']touch(?:start|move|end|cancel)[\"']|ontouch", text)), len(re.findall(r"[\"']pointer(?:down|move|up|cancel)[\"']|onpointer", text)),
