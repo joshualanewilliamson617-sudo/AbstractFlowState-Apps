@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:09 EST
+- **Written:** 2026-12-23 06:11 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -23,10 +23,10 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | not fixed yet |
 | Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
 | Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | yes (13 fixes; API key in backup waits for Lane) |
-| Canvas Drop | `canvas-drop.html` | minor problems | 5 | not fixed yet |
+| Canvas Drop | `canvas-drop.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
 | Lapse 369 | `lapse-369.html` | broken | 7 | yes (was broken on the GitHub page; 7 fixes; nothing left for Lane) |
 | Paint Lapse | `paint-lapse.html` | minor problems | 7 | yes (7 fixes; nothing left for Lane) |
-| Photo Bench | `Photo-bench.html` | broken | 10 | not fixed yet |
+| Photo Bench | `Photo-bench.html` | broken | 10 | yes (was broken on the GitHub page; 10 fixes; thumbnail reorder by finger waits for Lane) |
 | Analyzer | `Analyzer.html` | minor problems | 12 | yes (12 fixes; nothing left for Lane) |
 | CP3 | `CP3.html` | minor problems | 7 | not fixed yet |
 | Deal Time | `deal-time.html` | minor problems | 6 | not fixed yet |
@@ -893,6 +893,21 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "JSON.parse on lines 760, 923": both are inside try/catch with a fallback.
 - "web hosts named inside scripts: https://www.youtube.com": the owner's sample profile link (line 523), shown as a link pill; nothing is loaded from it.
 - "showSaveFilePicker/download links: 0": true, and that is problem 1.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (same as before; what is left are the two choices for Lane).
+- **Fixed (3 of 5; line numbers are the new ones):**
+  1. "Back up" and "Export PNG" now save a real file on the plain GitHub page through a plain blob download when the claude.ai helper does not exist (line 478). Inside claude.ai the helper path is unchanged, and the picture sheet and the old message stay as the last fallback. Proven by a test.
+  4. Storage that opens after the 4 second wait has ended is now closed and not used (line 436). Proven by reading only.
+  5. A broken address such as `#%` no longer stops the page; it opens Explore (line 563). Proven by a test.
+- **Leftover removed:** `studioBlob` (line 660).
+- **Left, and why:**
+  - Problem 2 (two "Coming later" tiles): needs Lane.
+  - Problem 3 (backup does not hold Studio drawings): needs Lane.
+  - Other leftovers (`pendingFromStudio`, the unused `old` and `ST.size` swap, the `else` branch of `seed()`, the `data-theme` rules, the id `pDropTxt`) are harmless and were left.
+- **Checks:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems. `fleet_run.py` at phone width and at 1280 x 800: 0 errors on the original, 0 errors on the fixed file.
+- **History:** `docs/fleet/history/canvas-drop/` (ORIGINAL.md, original/canvas-drop.html, CHANGELOG.md).
 
 ## Lapse 369
 

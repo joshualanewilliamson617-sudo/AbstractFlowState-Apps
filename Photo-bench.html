@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
 <html lang="en">
 <head>
@@ -380,7 +379,8 @@ SLIDERS.forEach(([key,label,min,max])=>{
   $('sliders').appendChild(d);
   const inp=d.querySelector('input'); inp.oninput=()=>{ const p=current(); if(!p) return; snapAction('s-'+key); p.edit[key]=+inp.value; $('o-'+key).textContent=inp.value+(SUFFIX[key]||''); draw(); };
   inp.ondblclick=()=>{ inp.value=0; inp.oninput(); }; });
-$('turn').onclick=()=>{ const p=current(); if(!p) return; snapAction('turn'); p.edit.turn=(p.edit.turn+1)%4; draw(); };
+$('turn').onclick=()=>{ const p=current(); if(!p) return; snapAction('turn'); p.edit.turn=(p.edit.turn+1)%4;
+  if(p.crop){ const c=p.crop; p.crop=clampCrop({x:1-c.y-c.h,y:c.x,w:c.h,h:c.w}); } draw(); };
 $('resetEdits').onclick=()=>{ const p=current(); if(!p) return; snapAction('reset'); p.edit=blankEdit(); syncControls(); draw(); };
 
 /* ---------- nodes ---------- */
@@ -433,8 +433,9 @@ view.addEventListener('pointermove',e=>{
     else { const west=cropGrab.mode[1]==='w', north=cropGrab.mode[0]==='n';
       if(west){ r.x=r0.x+dx; r.w=r0.w-dx; } else r.w=r0.w+dx;
       if(north){ r.y=r0.y+dy; r.h=r0.h-dy; } else r.h=r0.h+dy;
-      if(p.ar&&p.ar!=='free'){ const im=render(p,400,false,null,true), target=aspectOf(p,im);
-        r.h=r.w*(im.width/im.height)/target; if(north) r.y=r0.y+r0.h-r.h; } }
+      if(p.ar&&p.ar!=='free'){ const im=render(p,400,false,null,true), target=aspectOf(p,im), kk=(im.width/im.height)/target;
+        r.w=Math.max(.06,.06/kk,Math.min(r.w, west?r0.x+r0.w:1-r0.x, (north?r0.y+r0.h:1-r0.y)/kk));
+        r.h=r.w*kk; if(west) r.x=r0.x+r0.w-r.w; if(north) r.y=r0.y+r0.h-r.h; } }
     p.crop=clampCrop(r); draw(); return; }
   if(textGrab){ const p=current(), n=norm(e);
     p.text.x=Math.max(0,Math.min(1,n.x)); p.text.y=Math.max(0,Math.min(1,n.y)); draw(); return; }
@@ -455,7 +456,7 @@ function setAspect(p,a){ p.ar=a; if(a==='free'){ draw(); return; }
 document.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{ const p=current(); if(!p) return;
   snapAction('crop'); setAspect(p,b.dataset.ar); syncControls(); });
 $('cropReset').onclick=()=>{ const p=current(); if(!p) return; snapAction('crop'); p.crop=null; p.ar='free'; syncControls(); draw(); };
-$('cropApplyAll').onclick=()=>{ const p=current(); if(!p||!p.crop) { toast('Set a crop first'); return; }
+$('cropApplyAll').onclick=()=>{ const p=current(); if(!p||!p.crop||(p.crop.x===0&&p.crop.y===0&&p.crop.w===1&&p.crop.h===1&&(!p.ar||p.ar==='free'))) { toast('Set a crop first'); return; }
   photos.forEach(q=>{ if(q!==p){ q.crop={...p.crop}; q.ar=p.ar; q.thumb=null; } });
   strip(); draw(); toast('Crop used on all photos'); };
 
@@ -467,11 +468,11 @@ $('txtShadow').onclick=()=>{ const p=current(); if(!p) return; p.text.shadow=!p.
 [['txtSize','size','%'],['txtOpacity','op','%']].forEach(([id,key,suf])=>{ const i=$('s-'+id);
   i.oninput=()=>{ const p=current(); if(!p) return; p.text[key]=+i.value; $('o-'+id).textContent=i.value+suf; draw(); }; });
 $('txtAll').onclick=()=>{ const p=current(); if(!p) return;
-  photos.forEach(q=>{ if(q!==p){ q.text={...p.text}; q.thumb=null; } }); strip(); toast('Text put on all photos'); };
+  photos.forEach(q=>{ if(q!==p){ q.text={...p.text}; q.thumb=null; } }); strip(); saveSoon(); toast('Text put on all photos'); };
 
 /* ---------- undo + copy edits ---------- */
 const HIST=[]; let lastSnap={tag:'',t:0};
-const stateOf=p=>JSON.parse(JSON.stringify({edit:p.edit,groups:groupsOf(p),gi:p.gi,crop:p.crop,ar:p.ar,text:p.text}));
+const stateOf=p=>JSON.parse(JSON.stringify({edit:p.edit,groups:groupsOf(p),gi:p.gi,crop:p.crop,ar:p.ar||'free',text:p.text}));
 function snapAction(tag){ const p=current(); if(!p) return; const now=Date.now();
   if(lastSnap.tag===tag&&now-lastSnap.t<900){ lastSnap.t=now; return; }
   lastSnap={tag,t:now}; HIST.push({id:p.id,json:JSON.stringify(stateOf(p))});
@@ -482,7 +483,7 @@ $('undoEdit').onclick=()=>{ const h=HIST.pop(); if(!h){ toast('Nothing to undo')
   lastSnap={tag:'',t:0}; $('undoEdit').disabled=!HIST.length; syncControls(); strip(); draw(); };
 $('copyAll').onclick=()=>{ const p=current(); if(!p) return;
   photos.forEach(q=>{ if(q!==p){ q.edit={...q.edit,...p.edit,turn:q.edit.turn,straighten:p.edit.straighten}; q.thumb=null; } });
-  strip(); toast('Edits copied to every photo'); };
+  strip(); saveSoon(); toast('Edits copied to every photo'); };
 
 /* ---------- merge ---------- */
 function mergeList(){ const box=$('mergeList'); box.innerHTML='';
@@ -559,7 +560,9 @@ async function saveFile(filename,data){ if(!dl) return;
 $('save').onclick=()=>{ const p=current(); if(!p) return; const c=render(p,4096);
   c.toBlob(b=>saveFile(p.name.replace(/\.[a-z0-9]+$/i,'').replace(/[^\w\- ]+/g,'').trim()+'-edited.jpg',b),'image/jpeg',.92); };
 (async()=>{ for(let t=0;t<30&&!(window.claude&&window.claude.use);t++) await new Promise(r=>setTimeout(r,100));
-  try{ if(window.claude&&window.claude.use) dl=await window.claude.use('downloads'); }catch(e){ dl=null; }
+  try{ if(window.claude&&window.claude.use) dl=await window.claude.use('downloads');
+    else dl={save:async({filename,data})=>{ const u=URL.createObjectURL(data), a=document.createElement('a'); a.href=u; a.download=filename; a.style.display='none';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),10000); return {status:'saved'}; }}; }catch(e){ dl=null; }
   $('save').hidden=!dl; $('clip').hidden=!dl||typeof MediaRecorder==='undefined'; $('cSave').hidden=$('clip').hidden; })();
 
 /* ---------- import / remove ---------- */
@@ -622,7 +625,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ tab=b.dataset
   ['looks','adjust','crop','nodes','text','merge','flicker'].forEach(n=>$('p-'+n).hidden=n!==tab);
   $('stage').classList.toggle('nodes',tab==='nodes'||tab==='crop'||tab==='text');
   if(tab==='crop'&&current()&&!current().crop) current().crop={x:0,y:0,w:1,h:1}; if(tab!=='flicker') stopPlay();
-  if(tab==='looks') looks(); if(tab==='merge') mergeList(); syncControls(); });
+  if(tab==='looks') looks(); if(tab==='merge') mergeList(); syncControls(); draw(); });
 new ResizeObserver(()=>{ if(!playing) draw(); }).observe($('stage'));
 
 
@@ -664,7 +667,7 @@ async function cineOpen(){
   try{ if(el.requestFullscreen){ await el.requestFullscreen(); cine.fs=true; } }catch(e){ cine.fs=false; }
   cineSize(); const side=Math.min(2600,Math.max(cc.width,cc.height)*1.15);
   cine.frames=photos.map(p=>render(p,side)); cine.i=cur; cine.from=-1; cine.t0=0;
-  cineSpeed(); cineShowUI(); cancelAnimationFrame(cine.raf); cine.raf=requestAnimationFrame(cineLoop); $('cExit').focus();
+  cineSpeed(); cineShowUI(); cancelAnimationFrame(cine.raf); cine.raf=requestAnimationFrame(cineLoop); $('cPlay').focus();
 }
 function cineClose(){ if(!cine.open) return; if(recording) recording.cancel=true; cine.open=false; cancelAnimationFrame(cine.raf); cine.frames=[]; $('cinema').hidden=true;
   if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); cine.fs=false; $('cineOpen').focus(); }
@@ -678,7 +681,7 @@ function setFps(v){ fps=Math.max(1,Math.min(30,v)); $('speed').value=fps; $('spe
 $('cSlow').onclick=()=>setFps(fps-(fps>10?4:1)); $('cFast').onclick=()=>setFps(fps+(fps>=10?4:1));
 $('cBars').onclick=()=>cineToggle('bars','cBars'); $('cFill').onclick=()=>cineToggle('fill','cFill'); $('cDrift').onclick=()=>cineToggle('drift','cDrift');
 let swipe=null;
-cc.addEventListener('pointerdown',e=>{ swipe={x:e.clientX,t:performance.now()}; });
+cc.addEventListener('pointerdown',e=>{ swipe={x:e.clientX}; });
 cc.addEventListener('pointerup',e=>{ if(!swipe) return; const dx=e.clientX-swipe.x; if(Math.abs(dx)>50) cineGo(dx<0?1:-1); else cineShowUI(); swipe=null; });
 $('cinema').addEventListener('pointermove',()=>cineShowUI());
 addEventListener('keydown',e=>{ if(!cine.open) return;
@@ -770,5 +773,3 @@ $('remove').addEventListener('click',saveSoon);
 $('undoEdit').disabled=true;
 draw();
 </script></body></html>
-
-</body></html>

@@ -433,7 +433,7 @@ function paintIcons(r=document){$$("i[data-i]",r).forEach(i=>{i.outerHTML=ic(i.d
 /* ---------- storage ---------- */
 const DB={db:null,mem:{posts:new Map(),blobs:new Map(),kv:new Map(),drafts:new Map()}};
 function idbOpen(){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(false),4000);
- try{const r=indexedDB.open("canvasdrop",1);r.onupgradeneeded=()=>{const d=r.result;["posts","blobs","kv","drafts"].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n)})};r.onsuccess=()=>{DB.db=r.result;fin(true)};r.onerror=()=>fin(false);r.onblocked=()=>fin(false)}catch(e){fin(false)}})}
+ try{const r=indexedDB.open("canvasdrop",1);r.onupgradeneeded=()=>{const d=r.result;["posts","blobs","kv","drafts"].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n)})};r.onsuccess=()=>{if(done){r.result.close();return}DB.db=r.result;fin(true)};r.onerror=()=>fin(false);r.onblocked=()=>fin(false)}catch(e){fin(false)}})}
 const S={
  get(st,k){if(!DB.db)return Promise.resolve(DB.mem[st].get(k));return new Promise((res,rej)=>{const r=DB.db.transaction(st).objectStore(st).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
  put(st,k,v){if(!DB.db){DB.mem[st].set(k,v);return Promise.resolve()}return new Promise((res,rej)=>{const t=DB.db.transaction(st,"readwrite");t.objectStore(st).put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
@@ -475,6 +475,7 @@ function ask(title,body,ok,danger){return new Promise(res=>{let done=false;const
 const dlP=new Promise(r=>setTimeout(()=>{try{Promise.resolve(window.claude&&window.claude.use?window.claude.use("downloads"):null).then(r,()=>r(null))}catch(e){r(null)}},0));
 async function saveFile(name,data,isImg){let d=null;try{d=await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),2500))])}catch(e){}
  if(d){try{await d.save({filename:name,data});toast("Saved "+name);return}catch(e){const c=e&&e.code;if(c==="declined"||c==="rate_limited")return;if(c==="host_unavailable"){toast("This app can't save files. Open Canvas Drop in a browser to save it.");return}}}
+ if(!d&&!(window.claude&&window.claude.use)){try{const u=URL.createObjectURL(data),a=document.createElement("a");a.href=u;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast("Saved "+name);return}catch(e){}}
  if(isImg){const u=URL.createObjectURL(data);sheet(`<h2 class="sh">Save your image</h2><p class="note">Press and hold the image, then choose to save or download it.</p><img src="${u}" alt="Your exported image" style="width:100%;border-radius:12px;background:var(--card2)"><button class="btn wide" data-close style="margin-top:12px">Done</button>`,null,()=>setTimeout(()=>URL.revokeObjectURL(u),1000))}
  else toast("Saving files isn't available in this view")}
 
@@ -559,7 +560,7 @@ function ensureGuest(){if(!artists.some(a=>a.id===GUEST)){artists.push({id:GUEST
 /* ---------- routing ---------- */
 const ROUTES=["explore","studio","post","me","review","tools"];
 let cur="",artistView=null;
-function route(){let h=decodeURIComponent(location.hash.slice(1))||"explore";artistView=null;
+function route(){let h="explore";try{h=decodeURIComponent(location.hash.slice(1))||"explore"}catch(e){}artistView=null;
  if(h.startsWith("artist-")){artistView=h.slice(7);h="me"}
  if(!ROUTES.includes(h))h="explore";
  if(h==="review"&&settings.role!=="owner")h="explore";
@@ -656,7 +657,7 @@ async function deletePost(id){const p=posts.find(q=>q.id===id);if(!p)return;post
 function rerender(){updBadge();if(cur==="explore")renderExplore();else if(cur==="me")renderPortfolio(artistView||meId());else if(cur==="review")renderReview()}
 
 /* ---------- post form ---------- */
-let pendingBlob=null,pendingFromStudio=false,studioBlob=null;
+let pendingBlob=null,pendingFromStudio=false;
 $("#pCat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
 function renderPost(){const own=settings.role==="owner"&&!settings.reviewOwn;$("#postSub").textContent=own?"As the owner, your posts show in the feed right away.":"Your post goes to the owner's review list first, then shows in the feed once approved.";
  $("#pStudio").hidden=!(ST.doc&&ST.everDrew);if(!$("#pYear").value)$("#pYear").value=String(new Date().getFullYear())}
