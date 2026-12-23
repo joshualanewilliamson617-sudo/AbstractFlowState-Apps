@@ -214,7 +214,7 @@
 
     <fieldset id="settings">
       <fieldset>
-        <legend>Shape</legend>
+        <legend>Shape (time-lapse only)</legend>
         <div class="chips">
           <input type="radio" name="shape" id="shSource" value="source" checked><label for="shSource">As captured</label>
           <input type="radio" name="shape" id="shSquare" value="square"><label for="shSquare">Square</label>
@@ -248,10 +248,10 @@
 
     <ol class="steps">
       <li>Open Paint.</li>
-      <li>Press Start recording and choose a folder for the video — a local one such as C:\Videos, never a folder inside OneDrive.</li>
+      <li>Press Choose a folder and pick a folder for the video — a local one such as C:\Videos, never a folder inside OneDrive.</li>
       <li>Press it again and pick the Paint window.</li>
       <li>Paint. This tab can sit in the background or be minimized.</li>
-      <li>Come back and press Stop and make MP4.</li>
+      <li>Come back and press Stop and save.</li>
     </ol>
 
     <details class="logbox">
@@ -2274,7 +2274,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 
   function stamp() {
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
   }
 
   // ---- Session log ---------------------------------------------------------
@@ -2381,7 +2381,8 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     speed = clampSpeed(x);
     if (active && (wasOne !== (speed === 1))) {
       // Crossing into or out of real time swaps the whole recording engine.
-      speed = wasOne ? clampSpeed(Math.max(2, x)) : 1;
+      speed = wasOne ? clampSpeed(Math.max(2, x)) : Math.max(2, speed);
+      if (!wasOne) { el.slider.value = posFromSpeed(speed); setStatus('Real time can only be chosen before you start.'); }
     }
     intervalMs = (speed * 1000) / FPS;
     if (source !== 'slider') el.slider.value = posFromSpeed(speed);
@@ -2714,6 +2715,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       log(`nothing has arrived from the shared window for ${fmt(quiet)} — it may be minimized, or sharing may have stopped`);
     }
     if (track && track.readyState === 'ended') { log('the shared track reports it has ended'); finish(); return; }
+    if (failure) { log('saving failed, so the recording is being stopped'); finish(); return; }
     if (engine === 'live') {
       if (mediaRec && mediaRec.state === 'inactive') { log('the recorder stopped on its own'); finish(); return; }
       if (segmentMs && mode !== 'memory' && !rolling && now - segStartedAt >= segmentMs) rollPiece();
@@ -2791,7 +2793,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     intervalMs = (speed * 1000) / FPS;
     skipIdle = el.skipIdle.checked && engine === 'lapse';
     shapeKey = getShape();
-    segmentMs = getSegment();
+    segmentMs = mode === 'folder' ? getSegment() : 0;
     baseName = `paint-lapse-${stamp()}`;
     totalFrames = 0; segIndex = 0; segFrames = 0; idleMs = 0; bytesOut = 0; frozenMs = 0;
     pausedTotal = 0; paintedMs = 0; pieces = []; liveParts = []; liveQueue = Promise.resolve();
@@ -2877,6 +2879,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     updateClock();
     setStatus('Closing out the video…');
     log('stopping');
+    while (rolling) await new Promise((r) => setTimeout(r, 50));
 
     if (engine === 'lapse') {
       try { if (reader) await reader.cancel(); } catch { /* ignore */ }
@@ -3001,8 +3004,8 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   });
 
   if (!SUPPORTED) el.unsupported.hidden = false;
+  if (mode !== 'folder') document.querySelectorAll('input[name="seg"]').forEach((r) => { r.disabled = true; });
   if (mode === 'memory') {
-    document.querySelectorAll('input[name="seg"]').forEach((r) => { r.disabled = true; });
     el.saveTo.textContent = 'This browser can’t write to a folder, so the recording is held in memory until you stop.';
   }
   checkInterrupted();

@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 05:56 EST
+- **Written:** 2026-12-23 06:11 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -23,11 +23,11 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | not fixed yet |
 | Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
 | Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | yes (13 fixes; API key in backup waits for Lane) |
-| Canvas Drop | `canvas-drop.html` | minor problems | 5 | not fixed yet |
-| Lapse 369 | `lapse-369.html` | broken | 7 | not fixed yet |
-| Paint Lapse | `paint-lapse.html` | minor problems | 7 | not fixed yet |
-| Photo Bench | `Photo-bench.html` | broken | 10 | not fixed yet |
-| Analyzer | `Analyzer.html` | minor problems | 12 | not fixed yet |
+| Canvas Drop | `canvas-drop.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
+| Lapse 369 | `lapse-369.html` | broken | 7 | yes (was broken on the GitHub page; 7 fixes; nothing left for Lane) |
+| Paint Lapse | `paint-lapse.html` | minor problems | 7 | yes (7 fixes; nothing left for Lane) |
+| Photo Bench | `Photo-bench.html` | broken | 10 | yes (was broken on the GitHub page; 10 fixes; thumbnail reorder by finger waits for Lane) |
+| Analyzer | `Analyzer.html` | minor problems | 12 | yes (12 fixes; nothing left for Lane) |
 | CP3 | `CP3.html` | minor problems | 7 | not fixed yet |
 | Deal Time | `deal-time.html` | minor problems | 6 | not fixed yet |
 | Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | not fixed yet |
@@ -894,6 +894,21 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "web hosts named inside scripts: https://www.youtube.com": the owner's sample profile link (line 523), shown as a link pill; nothing is loaded from it.
 - "showSaveFilePicker/download links: 0": true, and that is problem 1.
 
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (same as before; what is left are the two choices for Lane).
+- **Fixed (3 of 5; line numbers are the new ones):**
+  1. "Back up" and "Export PNG" now save a real file on the plain GitHub page through a plain blob download when the claude.ai helper does not exist (line 478). Inside claude.ai the helper path is unchanged, and the picture sheet and the old message stay as the last fallback. Proven by a test.
+  4. Storage that opens after the 4 second wait has ended is now closed and not used (line 436). Proven by reading only.
+  5. A broken address such as `#%` no longer stops the page; it opens Explore (line 563). Proven by a test.
+- **Leftover removed:** `studioBlob` (line 660).
+- **Left, and why:**
+  - Problem 2 (two "Coming later" tiles): needs Lane.
+  - Problem 3 (backup does not hold Studio drawings): needs Lane.
+  - Other leftovers (`pendingFromStudio`, the unused `old` and `ST.size` swap, the `else` branch of `seed()`, the `data-theme` rules, the id `pDropTxt`) are harmless and were left.
+- **Checks:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems. `fleet_run.py` at phone width and at 1280 x 800: 0 errors on the original, 0 errors on the fixed file.
+- **History:** `docs/fleet/history/canvas-drop/` (ORIGINAL.md, original/canvas-drop.html, CHANGELOG.md).
+
 ## Lapse 369
 
 - **Path:** `lapse-369.html`
@@ -953,6 +968,22 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "JSON.parse on lines 298, 656": 298 has try/catch and a default (but see problem 7 for the shape); 656 parses the page's own undo text.
 - "@media rules: 1": the layout uses auto-fit grids and `min()` sizes instead of media rules; nothing has a fixed width.
 
+## After the fix (2026-12-23)
+
+- **Status now:** clean.
+- **Fixed (all 7 problems; line numbers are the new ones):**
+  1. Hidden things are hidden again: `[hidden]{display:none!important}` (line 60). Tested: with no source, `#busy`, `#bigplay`, "Remove", "Cancel" and "Save video" all have `display:none`; before the fix they were `grid` / `flex`.
+  2. "Save video" works on the plain page: when the Claude helper is not there at all, it clicks a plain blob link with a `download` name and says "Download started." (lines 614, 617, 619). Tested on a temp copy with no host: one link click, address starts `blob:`, name `lapse369-20261223-0600.mp4`, no error, link removed afterwards. The untouched original in the same test made no click and showed the "open in Claude" line. Inside Claude the helper path is unchanged (if the helper is there but refuses, the old message still shows).
+  3. The Source, Rhythm, Slow moments and Look panels are locked (`inert`) during an export and unlocked after (lines 608, 616). Tested: locked right after the export starts, unlocked after a cancelled export.
+  4. `setSource` calls `setPlaying(false)` (line 450). Tested: the big Play button shows after loading the demo.
+  5. "Export video" with nothing loaded says "Load a recording first." (line 675). Tested.
+  6. Fallback colours for browsers without `light-dark()` (lines 118 to 123). Proven by reading only; no old browser here to try it on. Newer browsers skip the block.
+  7. A damaged saved crop no longer stops the page (line 306). Tested: with a bad saved crop the original threw "is not iterable" at line 299 and the page stopped; the fixed page loads with 0 errors.
+- **Leftover removed:** the unused helper `once`.
+- **Left, and why:** the `window.__lapse` test hook, the unused `data-theme` / `details` / `summary` / `select` style rules, the unused second input of `cropRect`, and the unreleased temporary addresses: harmless, and not sure enough to remove. Nothing needs Lane.
+- **Not tested:** a real export to the end and a real file landing in Downloads (the no-window browser cannot do that), and the save inside Claude (code path unchanged).
+- **Checks:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice. `fleet_run.py` at 390 and 1280: 0 errors, same as the original (0 and 0). The original's first words on screen included "Working…"; the fixed page's do not.
+
 ## Paint Lapse
 
 - **Path:** `paint-lapse.html`
@@ -1001,6 +1032,21 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "JSON.parse on line 2300": inside try/catch with a null default.
 - "console.error: 1": line 2912, error path only.
 - "showSaveFilePicker/download links: 3": the single-file picker (line 2739), and the download link's address and name (lines 2929, 2930).
+
+## After the fix (2026-12-23)
+
+- **Status now:** clean.
+- **Fixed (all 7 problems; line numbers are the new ones):**
+  1. File names now carry the seconds (line 2277). Tested: stamp reads `2026-12-23-060440`; the original gave `2026-12-23-0604`.
+  2. "Real time" cannot be chosen in the middle of a time-lapse: the speed stays at 2× or more and the status says "Real time can only be chosen before you start." (lines 2384, 2385). Tested on a temp copy: speed 2, badge "Recording at 2×"; the original went to 1 with "Recording at real time" and the sound words.
+  3. Label reads "Shape (time-lapse only)" (line 217).
+  4. Step 2 says "Press Choose a folder and pick a folder…", step 5 says "Come back and press Stop and save." (lines 251, 254).
+  5. A noted save error ends the recording at the next 15-second health check (line 2718). Tested on a temp copy: with an error noted the check calls Stop once; without one it does not; the original never did.
+  6. Stop waits for a piece change that is under way (line 2882). Proven by reading only; needs a real screen share to try.
+  7. Pieces are only used in folder mode (line 2796) and the piece-length choices are greyed out otherwise (line 3007). Tested on a temp copy with the folder picker taken away: all four choices greyed out; in the original they were not.
+- **Left, and why:** the `console.error` in the save-failed path and the first HTML button labels (harmless leftovers). Nothing needs Lane.
+- **Not tested:** a real recording (the no-window browser cannot share a screen), so fixes 5, 6 and 7 were not seen on a real drive.
+- **Checks:** `fleet_check.py`: 2 of 2 script blocks parse clean, 0 tag problems, 0 ids missing (29 asked, 39 defined), no id used twice. `fleet_run.py` at 390 and 1280: 0 errors, same as the original (0 and 0).
 
 ## Photo Bench
 
@@ -1058,6 +1104,28 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "JSON.parse on lines 474, 481": see above, safe.
 - "written (setItem): none": correct, the app keeps its work in IndexedDB instead.
 - "id helper found": the checker followed `$('id')` and found 0 missing; the run-time ids were checked by reading.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (was broken). Saving out works on the plain GitHub page. One item waits for Lane.
+- **Fixed (9 of 10; line numbers are the new ones, one less than above because old line 1 is gone):**
+  1. Download and both Save video buttons now work on the GitHub page through a plain blob download when the claude.ai helper is missing (lines 563 to 565). Inside claude.ai the helper is used as before.
+  2. A tab press redraws the photo, so the crop frame shows and clears as it should (line 628).
+  3. A locked crop shape keeps its shape at the photo edge and at the smallest size (lines 436 to 438).
+  4. Undo puts the crop shape button back (line 475).
+  5. "Copy edits to all" and "Put on all photos" are saved right away (lines 486 and 471).
+  7. Turn 90° turns the crop with the photo (lines 382 to 383). Proven by a test: before, the picture after the turn differed from the same area turned; after, it matches.
+  8. "Use this crop on all" with only a full frame and the Free shape now says "Set a crop first" and changes nothing (line 459). Proven by a test.
+  9. Cinema opens with the focus on Pause/Play, so Space plays or pauses (line 670). Proven by reading and a focus test.
+  10. The second page shell is gone (old line 1 and the doubled ending).
+- **Leftover removed:** `swipe.t` (line 684).
+- **Left, and why:**
+  - Problem 6 (thumbnail reorder by finger): needs Lane.
+  - Straighten still does not move the crop (part of problem 7's note; the report's fix covers Turn 90° only).
+  - Other leftovers (the `data-theme` rules, the hand cursor on the empty message, the `typeof cineSpeed` check, the old saved-format reading) are harmless and were left.
+  - Problem 10 could not be looked at on a phone with a notch. The removed shell added notch padding a second time; the page's own notch padding is kept.
+- **Checks:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems, 0 missing ids. `fleet_run.py` at phone width and at 1280 x 800: 0 errors on the original, 0 errors on the fixed file. On the fixed file "Download" shows on the plain page.
+- **History:** `docs/fleet/history/photo-bench/` (ORIGINAL.md, original/Photo-bench.html, CHANGELOG.md).
 
 ## Analyzer
 
@@ -1119,6 +1187,30 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "JSON.parse on lines 1772, 2218": both inside try/catch with a `'null'` fallback.
 - "web hosts named inside scripts: cdnjs.cloudflare.com": the three.js loader, see above.
 - "built inside scripts: button 3, input 1": the saved-line Edit and Delete buttons, the outlier chips and the show tick box; all handled by click code on their parent lists (lines 1581 and 1846).
+
+## After the fix (2026-12-23)
+
+- **Status:** clean.
+- **Fixed, all 12 problems** (line numbers are in the fixed file; the original copy is in `docs/fleet/history/analyzer/original/`):
+  1. Download buttons save a real .csv on the plain page through a blob link (lines 1610-1611). The inside-Claude path is unchanged.
+  2. Undo brings the old table back after any replace (`loadTable` line 1596, `undo` line 1531).
+  3. The tutorial says when it loads the example, and Undo brings the person's table back (line 2211). Tour steps untouched.
+  4. Cutoff, keep-rows mode and main column are saved when changed (lines 1556, 1560).
+  5. Rhythm command written as `--rhythm="…"` (lines 2160, 2162).
+  6. Column names with a space no longer break the Groups and Over time command (lines 1414-1415).
+  7. "Update line" hides after "New rhythm" (lines 1816-1817).
+  8. Insert row clears the search and row filter so the new row shows (line 1518).
+  9. The compare-lines command carries the shared start, or a note when starts differ (lines 2161-2163).
+  10. "Make a new column" picks are stored (line 1585).
+  11. Four spread calls replaced with loops (lines 1054, 1203, 1498, 1605).
+  12. Blocked copy on the Python tab selects the text in place (lines 1612, 1622-1623).
+- **Leftovers removed:** the `'When':'When'` choice (line 1342) and the no-effect name line (line 1827).
+- **Proven by test** (temp copies with a test script, run with `fleet_run.py`, then deleted; the same tests failed on the original): paste a small table, edit a cell, Undo twice (cell back, then old table and file name back); download with no host gives a link named `my_data.csv` holding `a,b / 1,2 / 3,4`; tutorial message and Undo; Insert row with a search on; mode and cutoff saved; spaced column name; Update button; rhythm commands (also run in Python 3.12: `--rhythm "-2,3"` fails, `--rhythm="-2,3"` works); a 300,000-row table (original: "Maximum call stack size exceeded"); blocked copy on the Python tab; new-column pick kept after a redraw.
+- **Checks:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems. `fleet_run.py` at 390 and at 1280x800: 0 errors, same as the original (0 and 0). The embedded Python text and the 20 tour steps are byte-for-byte the same as the original.
+- **Left, and why:**
+  - Undo after a replace does not bring back the old cutoff and keep-rows mode (only the table and its file name). Not in the report; left alone.
+  - Lines 1244 and 1381 (Over time chart) use the same "all at once" calls and could fail past about 125,000 dates. Not in the report; left alone.
+  - The other leftovers in the list above (data-theme hooks, viewport meta tag, `#rhLandMsg`, the half comment, unread tour flags) do no harm and were left.
 
 ## CP3
 
