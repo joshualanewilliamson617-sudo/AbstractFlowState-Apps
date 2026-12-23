@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 05:50 EST
+- **Written:** 2026-12-23 05:53 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -17,11 +17,11 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Prism Byte | `Apex-Prism.html` | minor problems | 4 | yes (Tap It, two-finger ring, Bit Echo; clocks wait for Lane) |
 | Prism Byte (the copy Core 83 opens) | `apex-prism/index.html` | minor problems | 4 | yes (same file as Apex-Prism.html) |
 | Apex Prism (solo copy) | `Apex-Prism-solo.html` | minor problems | 1 | yes (two-finger ring) |
-| Burn-Out | `burn-out-pwa/` | minor problems | 1 | not fixed yet |
-| Oil Wheel | `oil-wheel-pwa/` | minor problems | 1 | not fixed yet |
+| Burn-Out | `burn-out-pwa/` | minor problems | 1 | yes (no longer wipes other apps' offline copies) |
+| Oil Wheel | `oil-wheel-pwa/` | minor problems | 1 | yes (no longer wipes other apps' offline copies) |
 | Star Atlas | `star-atlas-pwa/` | minor problems | 11 | yes (10 fixes; duplicate sky rows wait for Lane) |
 | Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | not fixed yet |
-| Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | not fixed yet |
+| Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
 | Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | not fixed yet |
 | Canvas Drop | `canvas-drop.html` | minor problems | 5 | not fixed yet |
 | Lapse 369 | `lapse-369.html` | broken | 7 | not fixed yet |
@@ -459,6 +459,16 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - `JSON.parse` on lines 367 and 710: line 367 is inside try/catch with a fallback; line 710 parses text the app just made from its own defaults.
 - Web links: Google Fonts only.
 
+## After the fix (2026-12-23)
+
+- **Status now:** clean.
+- **Fixed:** problem 1. `sw.js` line 31 now deletes only this app's own old caches (`k.startsWith('burn-out-') && k !== CACHE`), so it no longer wipes the other apps' offline copies. Checked by reading first: the old line was `keys.filter(k => k !== CACHE)`, as the report says.
+- **Cache name not bumped:** still `burn-out-v1`. The file's note only asks for a bump when icons change. A changed `sw.js` installs as a new service worker by itself (it calls `skipWaiting` and `clients.claim`).
+- **Checks:** `fleet_check.py --js burn-out-pwa/sw.js`: ok. `fleet_run.py burn-out-pwa/index.html` at 390 and at 1280: 1 error both times, the tool's temp copy not finding `icon-192.png` (the page was not changed, so it is the same as before the fix). A service worker does not run from a file opened this way, so the fix itself was checked by reading, not by a run on the live site.
+- **Note:** an installed copy that already wiped the other apps' caches gets them back the next time each of those apps is opened online.
+- Left as they are: every item under Leftovers. None is a fault for the person using the app, and none is clearly unused code that is safe to remove (the hidden D-pad and the `__BO` test hook are there on purpose; `placeFwd` is also in the root twin and was left so the two files stay the same).
+- **Original kept:** `docs/fleet/history/burn-out-pwa/original/sw.js`. Change log: `docs/fleet/history/burn-out-pwa/CHANGELOG.md`.
+
 ## Oil Wheel (installable)
 
 - **Path:** `oil-wheel-pwa/` (entry `oil-wheel-pwa/index.html`)
@@ -530,6 +540,17 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "touch events: 0, pointer events: 0": the app is steered by tilt and by buttons that use click, which works for touch and mouse.
 - "user-scalable=no": on purpose, so a tilt game does not zoom by accident.
 - `JSON.parse` on line 478: inside try/catch with a fallback.
+
+## After the fix (2026-12-23)
+
+- **Status now:** clean.
+- **Fixed:** problem 1. `sw.js` line 31 now deletes only this app's own old caches (`k.startsWith('oil-wheel-') && k !== CACHE`), so it no longer wipes the other apps' offline copies. Checked by reading first: the old line was `keys.filter(k => k !== CACHE)`, as the report says.
+- **Cache name not bumped:** still `oil-wheel-v1`. The file's note only asks for a bump when icons change. A changed `sw.js` installs as a new service worker by itself (it calls `skipWaiting` and `clients.claim`).
+- **Checks:** `fleet_check.py --js oil-wheel-pwa/sw.js`: ok. `fleet_run.py oil-wheel-pwa/index.html` at 390 and at 1280: 0 errors both times (the page was not changed). A service worker does not run from a file opened this way, so the fix itself was checked by reading, not by a run on the live site.
+- **Note:** an installed copy that already wiped the other apps' caches gets them back the next time each of those apps is opened online.
+- Left as they are: every item under Leftovers (comment wording, the `surge` id name, Ctrl+F also flipping on a laptop). The report lists them as leftovers with no effect, not as problems, and none is unused code.
+- Not changed, could not be proven by reading (see above): tilt direction when a phone browser turns the page sideways; whether the top readouts' second row covers Tank A on a narrow phone; the Install button being inside the start card. The report lists these as unproven, not as sure problems, so they were left alone.
+- **Original kept:** `docs/fleet/history/oil-wheel-pwa/original/sw.js`. Change log: `docs/fleet/history/oil-wheel-pwa/CHANGELOG.md`.
 
 ## Star Atlas (installable)
 
@@ -733,6 +754,18 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "fixed widths of 480px or more: 6": all six are `min-width` media rules that add columns on wide screens; none forces a width on a phone.
 - "fetch calls: 0": correct. The page never goes to the internet itself, apart from the fonts.
 - "JSON.parse on lines 470, 613": 470 is inside a try/catch with a default; 613 parses text the page made itself one step earlier.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (the two "needs Lane" items are still open).
+- **Fixed:**
+  - Problem 3 (line 1364): the week plan's last day is now "Carousel", so every day gets an idea of its own kind. Checked by reading (the list has 8 Reel, 2 Carousel, 1 Text post, 1 Photo post ideas) and by 20,000 shuffles of those formats in python: old order wrong every time, new order never.
+  - Problem 4 (line 1024): Stop with no words back now redraws the held brief, or shows "Stopped. Spin again for a new brief." when there is none. Limited to the Stop button (`briefCtl === ctl`), so a new spin or new box that cancels the writing behaves as before. Proven on a temp copy with a stand-in AI host: before, the dots stayed; after, the line shows.
+  - Problem 5 (line 775): `spin()` now returns while `busy`. Proven on the same temp copy: before, a wheel tap while a box was opening started a second brief; after, it does not. The temp copies were deleted.
+- **Left, needs Lane:** problem 1 (the AI half never runs on GitHub and the words do not say so) and problem 2 (wrong-format idea under the picked label, lines 846 to 851). Not touched.
+- **Leftovers:** left as they are. `dayLabel()` (line 1361) and the `data-theme` colour rules are unused but harmless, and were not removed, to keep the change small.
+- **Checks:** `fleet_check.py Gift-Box-Unblocker.html`: 1 of 1 script blocks parse clean, 0 tag problems, 0 ids missing. `fleet_run.py` at 390 and at 1280: 0 errors, 48 buttons, 1 canvas; the untouched original gives the same (0 errors, 48 buttons, 1 canvas) at both sizes.
+- **Original kept:** `docs/fleet/history/gift-box-unblocker/original/Gift-Box-Unblocker.html`. Change log: `docs/fleet/history/gift-box-unblocker/CHANGELOG.md`.
 
 ## Vextrix Nexus
 
