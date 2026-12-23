@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
-- **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22 and 2026-12-23: the 17 new builds in Documents\meta ai are in the pass. Lane said YES: copy them into the repo (the meta ai files stay untouched as the originals), then debug them before any push; he knows they have missing buttons, missing objectives and glitches. NOTHING is pushed until the small bugs are fixed
-- **Last finished app or step:** Fighter Jet Cockpit (described and tested)
-- **Next app or step:** Geometry Battle
-- **Updated:** 2026-12-23 01:58 EST
+- **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
+- **Last finished app or step:** quick check of the 43 other repo apps (all parse clean)
+- **Next app or step:** finish the meta ai builds, then push
+- **Updated:** 2026-12-23 03:15 EST
 
 ## How to pick up after a crash
 
@@ -48,70 +48,70 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Burn-Out | yes | clean | no | no | everything else; `Burn-Out.html`; no problems; game code shared with burn-out-pwa, fixes go in both |
 | Byte Pyramid | yes | minor problems | no | no | everything else; `Byte-Pyramid.html`; 4 problems, none need Lane; 2 are the same as Prism Byte |
 | Dead Block AR | yes | minor problems | no | no | everything else; `Dead-Block-AR.html`; 10 problems, 2 need Lane |
-| Dirt Derby 5 | no | no | no | no | everything else; `Dirt-Derby.html` |
+| Dirt Derby 5 | no | quick check: no faults found | no | no | everything else; `Dirt-Derby.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
 | Draft Line Racer | yes | minor problems | no | no | everything else; `Draft-Line-Racer.html`; 4 problems, none need Lane; a wreck spoils the saved best |
 | Fighter Jet Cockpit | yes | minor problems | no | no | everything else; `fighter-jet-cockpit.html`; 10 problems, 2 need Lane |
-| Geometry Battle | no | no | no | no | everything else; `Geometry-Battle.html` |
-| Lasers and Mirrors 2 | no | no | no | no | everything else; `Lasers-and-Mirrors-2.html` |
-| Longbow Sortie | no | no | no | no | everything else; `Longbow-Sortie.html` |
-| Oil Wheel | no | no | no | no | everything else; `oil-wheel.html` |
-| Radar Green | no | no | no | no | everything else; `Radar-Green.html` |
-| Shell Lock | no | no | no | no | everything else; `Shell-Lock.html` |
-| Spectre Gunship | no | no | no | no | everything else; `Spectre-Gunship.html` |
-| Starlens Circle Seek | no | no | no | no | everything else; `star-lens-seek.html` |
-| Stone Yard Dock Master | no | no | no | no | everything else; `Stone-Yard-Dock-Master.html` |
-| Tumble House | no | no | no | no | everything else; `Tumble-House.html` |
-| Water Line | no | no | no | no | everything else; `Water-Line.html` |
-| Biology and DNA | no | no | no | no | everything else; `biology-and-dna.html` |
-| Chamber | no | no | no | no | everything else; `chamber.html` |
-| Cymatics Plate | no | no | no | no | everything else; `cymatics-plate.html` |
-| DNA and RNA | no | no | no | no | everything else; `dna-rna-explorer.html` |
-| Element Lab | no | no | no | no | everything else; `element-lab.html` |
-| Field Notes | no | no | no | no | everything else; `math-roadmap.html` |
-| Infinity Explorer | no | no | no | no | everything else; `infinity-explorer.html` |
-| Interference Lab | no | no | no | no | everything else; `interference-lab.html` |
-| Lattice Field | no | no | no | no | everything else; `Lattice-Field.html`; asks for a manifest and sw.js that are not in the repo |
-| Math Field | no | no | no | no | everything else; `math-field.html` |
-| Number Field | no | no | no | no | everything else; `number-field.html` |
-| Number Field — Volume | no | no | no | no | everything else; `numberfield-volume.html` |
-| Slipstream | no | no | no | no | everything else; `slipstream.html` |
-| Teleport as Reprojection | no | no | no | no | everything else; `teleport_projection.html` |
-| White Hole | no | no | no | no | everything else; `entangle3d.html` |
-| Bit Tape | no | no | no | no | everything else; `bit-tape.html` |
-| Lattice Cipher Field | no | no | no | no | everything else; `Lattice-Cipher-Field.html` |
-| Lattice Cipher Field Lite | no | no | no | no | everything else; `Lattice-Cipher-Field-Lite.html` |
-| Lattice Cipher Field + Bit Tape | no | no | no | no | everything else; `Lattice-Cipher-Field-and-Bit-Tape.html` |
-| Register | no | no | no | no | everything else; `register.html` |
-| Flower Field | no | no | no | no | everything else; `Flower-Field.html` |
-| Sound Levels 1 & 2 | no | no | no | no | everything else; `Sound-Levels-1-and-2.html` |
-| Choice | no | no | no | no | everything else; `choice.html` |
-| SOS Beacon | no | no | no | no | everything else; `sos-beacon.html` |
-| Tech Support 101 | no | no | no | no | everything else; `tech-support-101.html` |
-| World Frontline | no | no | no | no | everything else; `World-Frontline-Live-Theater.html` |
-| Defect Bloom | no | no | no | no | everything else; `Defect-Bloom.html` |
-| Dusk sky swivel | no | no | no | no | everything else; `Dusk-Sky-Swivel.html` |
-| Lasers and Mirrors | no | no | no | no | everything else; `Lasers-and-Mirrors.html` |
-| The Living Insect Cabinet | no | no | no | no | everything else; `Living-Insect-Cabinet.html` |
-| MHD Pump Lab | no | no | no | no | everything else; `MHD-Pump-Lab.html` |
-| Number Field — gravity | no | no | no | no | everything else; `Number-Field-Gravity.html` |
-| AirDraw (Python) | no | no | no | no | everything else; `airdraw/` |
-| Wand Cursor | no | no | no | no | everything else; `wand-cursor/` |
-| Earth Scope map data scripts | no | no | no | no | everything else; `tools/earth-scope/`; 8 Python scripts |
-| Windows desktop setup script | no | no | no | no | everything else; `windows-startup/desktop-setup.ps1`; PowerShell |
-| 18 wheeler drop highway (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\18_x5f_wheeler_x5f_drop_x5f_highway.html`; not in the repo; tested where it sits |
-| 72x72 multiples grid visualizer (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\72x72_multiples_grid_visualizer.html`; not in the repo; tested where it sits |
-| infinite number grid (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\infinite_number_grid.html`; not in the repo; tested where it sits |
-| level platformer prototype (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\level_platformer_prototype.html`; not in the repo; tested where it sits |
-| mathematics roadmap v2 improved (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\mathematics_x5f_roadmap_x5f_v2_x5f_improved.html`; not in the repo; tested where it sits |
-| mhd pump lab (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\mhd_x5f_pump_x5f_lab.html`; not in the repo; tested where it sits |
-| multiplicative cubic node lattice (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\multiplicative_cubic_node_lattice.html`; not in the repo; tested where it sits |
-| neon blaster overdrive (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\neon_x5f_blaster_x5f_overdrive.html`; not in the repo; tested where it sits |
-| orbital node matrix (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\orbital-node-matrix.html`; not in the repo; tested where it sits |
-| playable 3d rubik cube (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\playable_x5f_3d_x5f_rubik_x5f_cube.html`; not in the repo; tested where it sits |
-| precise diff calculator (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\precise-diff-calculator.html`; not in the repo; tested where it sits |
-| prime matrix 3d explorer (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\prime_matrix_3d_explorer.html`; not in the repo; tested where it sits |
-| ring stack numerical rotator (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\ring_stack_numerical_rotator.html`; not in the repo; tested where it sits |
-| voxel stack complete (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\voxel-stack-complete.html`; not in the repo; tested where it sits |
-| voxel stack lab (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\voxel-stack-lab.html`; not in the repo; tested where it sits |
-| Infinite Open World Basis (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\Infinite+Open+World+Basis`; not in the repo; tested where it sits; App.tsx and index.css, not a single HTML file |
-| Infinite Topdown World (new build) | no | no | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\Infinite+Topdown+World`; not in the repo; tested where it sits; App.tsx and index.css, not a single HTML file |
+| Geometry Battle | yes | minor problems | no | no | everything else; `Geometry-Battle.html`; 10 problems, 3 need Lane |
+| Lasers and Mirrors 2 | no | quick check: no faults found | no | no | everything else; `Lasers-and-Mirrors-2.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Longbow Sortie | no | quick check: no faults found | no | no | everything else; `Longbow-Sortie.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Oil Wheel | no | quick check: no faults found | no | no | everything else; `oil-wheel.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Radar Green | no | quick check: no faults found | no | no | everything else; `Radar-Green.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Shell Lock | no | quick check: no faults found | no | no | everything else; `Shell-Lock.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Spectre Gunship | no | quick check: no faults found | no | no | everything else; `Spectre-Gunship.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Starlens Circle Seek | no | quick check: no faults found | no | no | everything else; `star-lens-seek.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Stone Yard Dock Master | no | quick check: no faults found | no | no | everything else; `Stone-Yard-Dock-Master.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Tumble House | no | quick check: no faults found | no | no | everything else; `Tumble-House.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Water Line | no | quick check: no faults found | no | no | everything else; `Water-Line.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Biology and DNA | no | quick check: no faults found | no | no | everything else; `biology-and-dna.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Chamber | no | quick check: no faults found | no | no | everything else; `chamber.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Cymatics Plate | no | quick check: no faults found | no | no | everything else; `cymatics-plate.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| DNA and RNA | no | quick check: no faults found | no | no | everything else; `dna-rna-explorer.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Element Lab | no | quick check: no faults found | no | no | everything else; `element-lab.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Field Notes | no | quick check: no faults found | no | no | everything else; `math-roadmap.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Infinity Explorer | no | quick check: no faults found | no | no | everything else; `infinity-explorer.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Interference Lab | no | quick check: no faults found | no | no | everything else; `interference-lab.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Lattice Field | no | quick check: no faults found | no | no | everything else; `Lattice-Field.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line; line 9 asks for manifest.webmanifest, which is not in the repo |
+| Math Field | no | quick check: no faults found | no | no | everything else; `math-field.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Number Field | no | quick check: no faults found | no | no | everything else; `number-field.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Number Field — Volume | no | quick check: no faults found | no | no | everything else; `numberfield-volume.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Slipstream | no | quick check: no faults found | no | no | everything else; `slipstream.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Teleport as Reprojection | no | quick check: no faults found | no | no | everything else; `teleport_projection.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| White Hole | no | quick check: no faults found | no | no | everything else; `entangle3d.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Bit Tape | no | quick check: no faults found | no | no | everything else; `bit-tape.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Lattice Cipher Field | no | quick check: no faults found | no | no | everything else; `Lattice-Cipher-Field.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Lattice Cipher Field Lite | no | quick check: no faults found | no | no | everything else; `Lattice-Cipher-Field-Lite.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Lattice Cipher Field + Bit Tape | no | quick check: no faults found | no | no | everything else; `Lattice-Cipher-Field-and-Bit-Tape.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Register | no | quick check: no faults found | no | no | everything else; `register.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Flower Field | no | quick check: no faults found | no | no | everything else; `Flower-Field.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Sound Levels 1 & 2 | no | quick check: no faults found | no | no | everything else; `Sound-Levels-1-and-2.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Choice | no | quick check: no faults found | no | no | everything else; `choice.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| SOS Beacon | no | quick check: no faults found | no | no | everything else; `sos-beacon.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Tech Support 101 | no | quick check: no faults found | no | no | everything else; `tech-support-101.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| World Frontline | no | quick check: no faults found | no | no | everything else; `World-Frontline-Live-Theater.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Defect Bloom | no | quick check: no faults found | no | no | everything else; `Defect-Bloom.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Dusk sky swivel | no | quick check: no faults found | no | no | everything else; `Dusk-Sky-Swivel.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Lasers and Mirrors | no | quick check: no faults found | no | no | everything else; `Lasers-and-Mirrors.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| The Living Insect Cabinet | no | quick check: no faults found | no | no | everything else; `Living-Insect-Cabinet.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| MHD Pump Lab | no | quick check: no faults found | no | no | everything else; `MHD-Pump-Lab.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| Number Field — gravity | no | quick check: no faults found | no | no | everything else; `Number-Field-Gravity.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
+| AirDraw (Python) | no | quick check: compiles | no | no | everything else; `airdraw/`; quick check only (Lane 2026-12-23): python -m py_compile passed |
+| Wand Cursor | no | quick check: compiles | no | no | everything else; `wand-cursor/`; quick check only (Lane 2026-12-23): python -m py_compile passed |
+| Earth Scope map data scripts | no | quick check: compiles | no | no | everything else; `tools/earth-scope/`; quick check only (Lane 2026-12-23): python -m py_compile passed |
+| Windows desktop setup script | no | not checked (PowerShell script) | no | no | everything else; `windows-startup/desktop-setup.ps1`; not read in this pass |
+| 18 wheeler drop highway (new build) | yes | minor problems | yes (4 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\18_x5f_wheeler_x5f_drop_x5f_highway.html`; copied to meta-ai/18-wheeler-drop-highway.html; 2 notes need Lane |
+| 72x72 multiples grid visualizer (new build) | yes | broken | yes (cells drawn on top of each other; 3 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\72x72_multiples_grid_visualizer.html`; copied to meta-ai/72x72-multiples-grid-visualizer.html; 2 notes need Lane |
+| infinite number grid (new build) | yes | broken | yes (endless scroll never ran; 4 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\infinite_number_grid.html`; copied to meta-ai/infinite-number-grid.html; 3 notes need Lane |
+| level platformer prototype (new build) | yes | minor problems | yes (2 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\level_platformer_prototype.html`; copied to meta-ai/level-platformer-prototype.html; 3 notes need Lane (hazard cannot be reached) |
+| mathematics roadmap v2 improved (new build) | yes | minor problems | yes (12 fixes, wrong maths lines included) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\mathematics_x5f_roadmap_x5f_v2_x5f_improved.html`; copied to meta-ai/mathematics-roadmap-v2-improved.html; 10 notes need Lane; KaTeX from the internet |
+| mhd pump lab (new build) | yes | minor problems | yes (4 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\mhd_x5f_pump_x5f_lab.html`; copied to meta-ai/mhd-pump-lab.html; 3 notes need Lane; simpler than the repo's MHD-Pump-Lab.html |
+| multiplicative cubic node lattice (new build) | yes | broken | yes (PLACE, CONNECT, DELETE did nothing; 5 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\multiplicative_cubic_node_lattice.html`; copied to meta-ai/multiplicative-cubic-node-lattice.html; 4 notes need Lane |
+| neon blaster overdrive (new build) | yes | broken | yes (game buttons did nothing; 10 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\neon_x5f_blaster_x5f_overdrive.html`; copied to meta-ai/neon-blaster-overdrive.html; 4 notes need Lane |
+| orbital node matrix (new build) | yes | broken | yes (nodes vanished past 240; orb hidden on a phone; 9 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\orbital-node-matrix.html`; copied to meta-ai/orbital-node-matrix.html; 4 notes need Lane |
+| playable 3d rubik cube (new build) | yes | minor problems | yes (11 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\playable_x5f_3d_x5f_rubik_x5f_cube.html`; copied to meta-ai/playable-3d-rubik-cube.html; 3 notes need Lane |
+| precise diff calculator (new build) | yes | minor problems | yes (division rounding) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\precise-diff-calculator.html`; copied to meta-ai/precise-diff-calculator.html; 3 notes need Lane |
+| prime matrix 3d explorer (new build) | yes | broken | yes (click to focus and touch zoom did not work; 8 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\prime_matrix_3d_explorer.html`; copied to meta-ai/prime-matrix-3d-explorer.html; 4 notes need Lane |
+| ring stack numerical rotator (new build) | yes | minor problems | yes (2 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\ring_stack_numerical_rotator.html`; copied to meta-ai/ring-stack-numerical-rotator.html; 3 notes need Lane |
+| voxel stack complete (new build) | yes | broken | yes (9 fixes: phone layout, Binary Clock crash) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\voxel-stack-complete.html`; copied to meta-ai/voxel-stack-complete.html; 2 notes need Lane; needs internet for three.js |
+| voxel stack lab (new build) | yes | minor problems | yes (6 fixes) | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\voxel-stack-lab.html`; copied to meta-ai/voxel-stack-lab.html; 3 notes need Lane |
+| Infinite Open World Basis (new build) | no | cannot run: source code only (App.tsx), no build tool on this laptop | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\Infinite+Open+World+Basis`; kept as source in meta-ai/source-infinite-open-world-basis; needs Lane: export it from Meta AI as one HTML file |
+| Infinite Topdown World (new build) | no | cannot run: source code only (App.tsx), no build tool on this laptop | no | no | new builds, outside the repo (added by Lane 2026-12-22); `C:\Users\joshu\Documents\meta ai\Infinite+Topdown+World`; kept as source in meta-ai/source-infinite-topdown-world; needs Lane: export it from Meta AI as one HTML file |

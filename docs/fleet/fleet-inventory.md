@@ -215,6 +215,34 @@ Names only, from docs/STATUS.md (written 2026-12-14, not changed since). Copies 
 
 Named in STATUS.md but not counted, because they look like saved web pages or documents and not Lane's apps: Playing Halo: Combat Evolved (browser port), Live Chat Widget, Portfolio, a saved Claude chat page, Choice: recovery research, Choice: Spartanburg outreach list.
 
+## f) New builds from Documents\meta ai (added 2026-12-23)
+
+- Lane asked for these on 2026-12-23. They were copied in from `C:\Users\joshu\Documents\meta ai` (saved there 2026-12-14). Those files stay untouched.
+- **17 builds: 15 single HTML files and 2 source-code folders.** They are not on the home page (Lane has not asked for home page buttons).
+- Each HTML build keeps its untouched original in `docs/fleet/history/meta-ai-<name>/original/` and its change log beside it.
+- The 2 source folders cannot run as a page: each is an `App.tsx` that has to be built first, and this laptop has no build tool. They have no live link.
+- This brings the repo to 96 and everything to 160.
+
+| Name | Category | Path | Live link | Single file or folder | File size | Last change | Notes file | Tour | Money group |
+|---|---|---|---|---|---|---|---|---|---|
+| 18 Wheeler Drop Highway | New build (Meta AI) | meta-ai/18-wheeler-drop-highway.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/18-wheeler-drop-highway.html | Single file | 187 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-18-wheeler-drop-highway/CHANGELOG.md | no | everything else |
+| 72X72 Multiples Grid Visualizer | New build (Meta AI) | meta-ai/72x72-multiples-grid-visualizer.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/72x72-multiples-grid-visualizer.html | Single file | 178 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-72x72-multiples-grid-visualizer/CHANGELOG.md | no | everything else |
+| Infinite Number Grid | New build (Meta AI) | meta-ai/infinite-number-grid.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/infinite-number-grid.html | Single file | 167 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-infinite-number-grid/CHANGELOG.md | no | everything else |
+| Level Platformer Prototype | New build (Meta AI) | meta-ai/level-platformer-prototype.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/level-platformer-prototype.html | Single file | 169 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-level-platformer-prototype/CHANGELOG.md | no | everything else |
+| Mathematics Roadmap V2 Improved | New build (Meta AI) | meta-ai/mathematics-roadmap-v2-improved.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/mathematics-roadmap-v2-improved.html | Single file | 888 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-mathematics-roadmap-v2-improved/CHANGELOG.md | no | everything else |
+| Mhd Pump Lab | New build (Meta AI) | meta-ai/mhd-pump-lab.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/mhd-pump-lab.html | Single file | 177 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-mhd-pump-lab/CHANGELOG.md | no | everything else |
+| Multiplicative Cubic Node Lattice | New build (Meta AI) | meta-ai/multiplicative-cubic-node-lattice.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/multiplicative-cubic-node-lattice.html | Single file | 682 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-multiplicative-cubic-node-lattice/CHANGELOG.md | no | everything else |
+| Neon Blaster Overdrive | New build (Meta AI) | meta-ai/neon-blaster-overdrive.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/neon-blaster-overdrive.html | Single file | 32 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-neon-blaster-overdrive/CHANGELOG.md | no | everything else |
+| Orbital Node Matrix | New build (Meta AI) | meta-ai/orbital-node-matrix.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/orbital-node-matrix.html | Single file | 1031 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-orbital-node-matrix/CHANGELOG.md | no | everything else |
+| Playable 3D Rubik Cube | New build (Meta AI) | meta-ai/playable-3d-rubik-cube.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/playable-3d-rubik-cube.html | Single file | 195 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-playable-3d-rubik-cube/CHANGELOG.md | no | everything else |
+| Precise Diff Calculator | New build (Meta AI) | meta-ai/precise-diff-calculator.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/precise-diff-calculator.html | Single file | 180 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-precise-diff-calculator/CHANGELOG.md | no | everything else |
+| Prime Matrix 3D Explorer | New build (Meta AI) | meta-ai/prime-matrix-3d-explorer.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/prime-matrix-3d-explorer.html | Single file | 190 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-prime-matrix-3d-explorer/CHANGELOG.md | no | everything else |
+| Ring Stack Numerical Rotator | New build (Meta AI) | meta-ai/ring-stack-numerical-rotator.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/ring-stack-numerical-rotator.html | Single file | 169 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-ring-stack-numerical-rotator/CHANGELOG.md | no | everything else |
+| Infinite Open World Basis | New build (Meta AI), source code only | meta-ai/source-infinite-open-world-basis/ |  | Folder (App.tsx and index.css) | 43 KB | 2026-12-23 | no | no | everything else |
+| Infinite Topdown World | New build (Meta AI), source code only | meta-ai/source-infinite-topdown-world/ |  | Folder (App.tsx and index.css) | 31 KB | 2026-12-23 | no | no | everything else |
+| Voxel Stack Complete | New build (Meta AI) | meta-ai/voxel-stack-complete.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/voxel-stack-complete.html | Single file | 34 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-voxel-stack-complete/CHANGELOG.md | no | everything else |
+| Voxel Stack Lab | New build (Meta AI) | meta-ai/voxel-stack-lab.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/voxel-stack-lab.html | Single file | 703 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-voxel-stack-lab/CHANGELOG.md | no | everything else |
+
 ## Not sure about, for Lane
 
 - **Ask Lane, paid tool or not (12):** Gift Box Unblocker, Vextrix Nexus, Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep.

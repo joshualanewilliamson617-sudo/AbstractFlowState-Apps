@@ -1,11 +1,11 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 01:58 EST
+- **Written:** 2026-12-23 03:15 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
-- **Apps tested:** 31 of 96
-- **Clean:** 1. **Minor problems:** 28. **Broken:** 2.
+- **Apps tested:** 47 of 96
+- **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
 
-Not tested yet: Dirt Derby 5, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
+Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, Infinite Open World Basis (new build), Infinite Topdown World (new build).
 
 ## Summary
 
@@ -42,6 +42,22 @@ Not tested yet: Dirt Derby 5, Geometry Battle, Lasers and Mirrors 2, Longbow Sor
 | Dead Block AR | `Dead-Block-AR.html` | minor problems | 10 | not fixed yet |
 | Draft Line Racer | `Draft-Line-Racer.html` | minor problems | 4 | not fixed yet |
 | Fighter Jet Cockpit | `fighter-jet-cockpit.html` | minor problems | 10 | not fixed yet |
+| Geometry Battle | `Geometry-Battle.html` | minor problems | 10 | not fixed yet |
+| 18 wheeler drop highway (new build) | `C:\Users\joshu\Documents\meta ai\18_x5f_wheeler_x5f_drop_x5f_highway.html` | minor problems | 7 | yes (4 fixes) |
+| 72x72 multiples grid visualizer (new build) | `C:\Users\joshu\Documents\meta ai\72x72_multiples_grid_visualizer.html` | broken | 6 | yes (cells drawn on top of each other; 3 fixes) |
+| infinite number grid (new build) | `C:\Users\joshu\Documents\meta ai\infinite_number_grid.html` | broken | 8 | yes (endless scroll never ran; 4 fixes) |
+| level platformer prototype (new build) | `C:\Users\joshu\Documents\meta ai\level_platformer_prototype.html` | minor problems | 5 | yes (2 fixes) |
+| mathematics roadmap v2 improved (new build) | `C:\Users\joshu\Documents\meta ai\mathematics_x5f_roadmap_x5f_v2_x5f_improved.html` | minor problems | 22 | yes (12 fixes, wrong maths lines included) |
+| mhd pump lab (new build) | `C:\Users\joshu\Documents\meta ai\mhd_x5f_pump_x5f_lab.html` | minor problems | 7 | yes (4 fixes) |
+| multiplicative cubic node lattice (new build) | `C:\Users\joshu\Documents\meta ai\multiplicative_cubic_node_lattice.html` | broken | 8 | yes (PLACE, CONNECT, DELETE did nothing; 5 fixes) |
+| neon blaster overdrive (new build) | `C:\Users\joshu\Documents\meta ai\neon_x5f_blaster_x5f_overdrive.html` | broken | 13 | yes (game buttons did nothing; 10 fixes) |
+| orbital node matrix (new build) | `C:\Users\joshu\Documents\meta ai\orbital-node-matrix.html` | broken | 14 | yes (nodes vanished past 240; orb hidden on a phone; 9 fixes) |
+| playable 3d rubik cube (new build) | `C:\Users\joshu\Documents\meta ai\playable_x5f_3d_x5f_rubik_x5f_cube.html` | minor problems | 14 | yes (11 fixes) |
+| precise diff calculator (new build) | `C:\Users\joshu\Documents\meta ai\precise-diff-calculator.html` | minor problems | 5 | yes (division rounding) |
+| prime matrix 3d explorer (new build) | `C:\Users\joshu\Documents\meta ai\prime_matrix_3d_explorer.html` | broken | 13 | yes (click to focus and touch zoom did not work; 8 fixes) |
+| ring stack numerical rotator (new build) | `C:\Users\joshu\Documents\meta ai\ring_stack_numerical_rotator.html` | minor problems | 6 | yes (2 fixes) |
+| voxel stack complete (new build) | `C:\Users\joshu\Documents\meta ai\voxel-stack-complete.html` | minor problems | 11 | yes (9 fixes: phone layout, Binary Clock crash) |
+| voxel stack lab (new build) | `C:\Users\joshu\Documents\meta ai\voxel-stack-lab.html` | minor problems | 9 | yes (6 fixes) |
 
 ## Every app
 
@@ -1913,4 +1929,489 @@ Both are in this file too.
 - "@media rules: 0": by design, see above.
 - "console.warn: 1": line 1044, a real warning.
 - "l:bk" under Saving: `bk` is the name built on line 552 (`'fjc2_best_'` + difficulty number); read and written on the same line.
+
+## Geometry Battle
+
+- **Path:** `Geometry-Battle.html`
+- **Status:** minor problems
+- **Read:** all 3,379 lines (the checker counts 3,379; `wc -l` says 3,378), top to bottom, nothing stepped over. No line is over 3,000 characters. There are no data blobs, embedded libraries or pictures. The page was not run in a browser; everything below is from reading and tracing the code.
+- **Script check:** pass. `fleet_check.py`: 2 of 2 inline script blocks parse clean, 0 tag problems, 113 ids defined, 80 asked for, 0 not found, no duplicate ids, no duplicate function names, no `console.log`. Because the two blocks share one global space and the checker parses them one at a time, a python pass also compared every top-level `const` / `let` / function name across the two blocks: no name is declared twice.
+- **Controls checked:** all work.
+  - 34 buttons, 7 sliders and 3 fold-outs in the page's HTML: every one has real code behind it.
+  - Built in code: 14 "add a form" chips, and per roster row a name button, star, ×, skill slider and 14 move sigils: all have handlers.
+  - 14 keys (Space, F, Q, E, Up, Down, 1, 2, 3, 4, O, H, Esc, R): all handled, and all match the Guide's key list.
+  - Field input: drag a form, pan, orbit, pinch, wheel zoom, wheel on the result card: all present, written with pointer events so they work for mouse and touch.
+  - Pause / Resume, New match, Next match, Watch the capture again and Look at the field were each traced. The game-over path back to a new game works from the result card and from the panel footer.
+  - Goals: a match cannot get stuck. It ends on last form standing, on 70% dominance in Last Stand, or on the clock at the latest (lines 1855 to 1864). No gamepad code exists.
+
+### Problems
+
+1. **Two forms: hand placements are thrown away** (line 1139, sure): with exactly two forms on the platform, `newArena` always overwrites both seats with fixed positions, even when you placed them by hand. So after dragging the two forms, any action that rebuilds the arena (Random skills, All skill 5, a spread or height slider, picking moves back, New match / Next match) snaps them back, while "Clear placements" still shows as if they were kept. With three or more forms placements are kept. **Fix:** on line 1139 skip the fixed seat for a form that has a hand placement (for example apply each of the two seat overrides only when `!(placed&&placed[order[i].slot])`).
+2. **13th and 14th copy of one form are named "undefined"** (line 3010, sure): `previewLabels` uses `ROMAN[n]`, and `ROMAN` stops at XII. If the platform holds 13 or 14 of the same form, the roster rows, their labels and the "Your champion, …, did not" line read "Torus undefined". The engine's own names (line 1119) fall back to the number and are fine. **Fix:** line 3010, use `(ROMAN[seen[e.id]]||seen[e.id])` the same way line 1119 does.
+3. **Keys stop working after touching a slider** (line 3265, sure): the key handler returns for any key while an input has focus. After dragging Speed, Ambient light or any other slider, Space, F, H, R, O, Q, E and 1 to 4 do nothing until you click somewhere else. **Fix:** on line 3265 return for an INPUT only when the key is one the slider itself uses (the arrow keys, Home, End, PageUp, PageDown).
+4. **Pause button can read "Resume" while the capture replay runs** (lines 3327 to 3332 and 3357, sure): after a match is over the Pause button still flips its text. Press it (it now says "Resume"), then press "Watch the capture again": the replay runs but the button still says "Resume". **Fix:** in the replay handler also set `$("pauseBtn").textContent="Pause"`.
+5. **Reclaimed bodies do not stay in their seats** (lines 1591, 1604 and 1673, with the break test at 1271 to 1272; possible, needs Lane): the Tree's "Path reclaiming", the Golden Spiral's repack and the shared `reclaim()` step used by many specials bond a loose body to an empty seat without moving it. They pick bodies up to 320 to 990 units away, but a bond snaps when the body is more than about 66 to 100 units from its seat, and that test runs on the very next step. So unless the body was already close, the bond breaks at once: the body changes owner (that part works and the mass counts), but the seat stays empty, and the log can say "reclaims 2 sephirahs" while the spheres are not rebuilt. This could not be proven without running a match. **Fix (two ways, Lane picks):** give a newly bonded body a short grace time before the break test applies so the spring can pull it home, or place it on its seat when it is bonded.
+6. **Four abilities are described but have no code** (lines 796, 825, 901, 947; code at 1543 to 1610; sure, needs Lane): the ability text for Pentagram ("Golden cut"), Enneagram ("Circulation"), Apollonian Gasket ("Curvature") and Koch Snowflake ("Infinite edge") describes a standing effect. `abilities()` has branches only for Vesica, Seed, Sri Yantra, Tree and Golden Spiral, and the passive effects coded elsewhere are only for Metatron, Torus, Merkaba, Flower and Golden Spiral. These four fall to "passive" with nothing behind the words (Labyrinth's "One path" is at least carried by its high stiffness numbers). Their special moves do work. **Fix:** either reword the four ability lines to what the form really does, or add the effects; Lane's call.
+7. **Torus text says "twice", code gives about 10%** (line 741 against line 1390, sure, needs Lane): the ability text says it "swallows stars from twice the normal distance". The code widens its swallow reach by 10% at skill 5 (up to 14.5% at skill 10). **Fix:** change the wording, or change the number; they play differently.
+8. **Guide still says "nine"** (line 352, sure): "Each of the nine does that differently" was written when there were nine forms; there are 14 now and each has its own capture. **Fix:** change "nine" to "fourteen".
+9. **The winner can be swallowed during its own capture** (lines 1256 and 1360 to 1386, with 1317 to 1327; possible): when a match ends on the clock or on dominance, other cores are still alive and `swallowCores` keeps running through the 5-second capture (and again on each replay). If another core with a heavier core mass is touching the winner, it swallows it; the result card would still say the winner ignites while its roster row says "Taken out by …". Not proven by reading that this happens in play. **Fix:** make `swallowCores` do nothing once `S.ignite` is set.
+10. **The file is a page wrapped inside another page** (line 1 and the last line 3379, sure, harmless today): line 1 is a full `<!doctype html><html><head>…</head><body>` and line 2 starts a second `<!DOCTYPE html><html><head>`, with two closing `</body></html>` pairs at the end. Browsers forgive this and the page loads, but it is not well-formed HTML. **Fix:** delete line 1 and the last line. The inner page's own styles already cover everything the wrapper's style did for this page (checked: the three elements that use the `hidden` attribute outside `.pane` have no display rule that would un-hide them).
+
+### Leftovers (no effect on the player)
+
+- Line 2225: `Math.cos(cam.tilt?cam.spin:cam.spin)`, both sides the same.
+- Never read: `S.events`, `S.order`, `c.tipped`, `curTab`, and `const f` on line 2915.
+- Line 217: the starting text "Standing 9" is replaced as soon as the page runs.
+- Pressing F before the match (with a champion picked) zooms the camera in, because follow has no effect until gravity is released; pressing F again frames everything.
+
+### Checker flags that turned out fine
+
+- `tabForms`, `tabView`, `tabGuide` "never appear in a script": their ids are built at run time on lines 3288 and 3292 (`"tab"+name`). All four tabs work.
+- "Fixed width of 480px or more: `min-width:760px`": that is a media query, not a width. The panel is `min(310px, 88vw)` on a phone and the result card has `max-width: calc(100vw - 40px)`.
+- "Key names tested in code: none": the handler compares a lower-cased `e.key` with `===` (lines 3266 to 3277), which the checker does not follow. All 14 keys were traced by hand.
+- JSON.parse on line 1950: inside try/catch with a default record, and `saveRec` writes the same key in a try/catch. Read and write match.
+- 2 `<style>` tags: one is the wrapper on line 1 (problem 10); both close.
+- No visible text says "brain". No "coming soon", TODO, lorem ipsum or empty tab.
+
+## 18-Wheeler Drop: Highway Hustle
+
+- **Path:** `meta-ai/18-wheeler-drop-highway.html`
+- **Status:** minor problems before (4 real faults); clean after the fixes, with 3 small notes left
+- **Read:** all of the app's own code: the game (the last 14,000 characters of line 1399, from `function Fi(`), lines 1400 to 1401 (font and safe-area style) and line 1402 (all screens, 9,063 characters). Also line 1404 (makes outside links open in a new tab; the page has no links) and line 1405 (an empty media list). Stepped over: lines 7 to 1390 (packed Tailwind styles, one rule per line) and lines 1392 to 1399 up to the app code (packed React and React DOM).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800.
+- **Controls checked:** 4 buttons (DROP THE HAMMER, NITRO, RETRY RUN, MENU), 7 keys (Left, Right, A, D, W, Space, Up) and touch drag. All work after the fixes. Proven in a temp copy in Edge: start button, Left and D keys, W nitro, touch drag, NITRO button by touch, two fingers at once, a real crash, the crash card numbers, RETRY RUN. MENU and the mouse path of NITRO were checked by reading only.
+
+### Problems
+
+1. **Keyboard nitro stuck on** (line 1399; sure; FIXED 2026-12-23): one tap of W, Space or Up burned the whole tank. **Fix made:** the button's "held" mark is kept apart from "nitro is on".
+2. **Phone steering died after a nitro tap, and a second finger could not steer** (line 1399, touch handlers; sure; FIXED): the game always read the first finger and ended the drag when any finger lifted. **Fix made:** the steering finger is remembered by its id; button touches never steer.
+3. **"TOP SPEED" on the crash card was not the top speed** (line 1402; sure; FIXED): it was distance × 18 + 85. **Fix made:** the run's real highest speed is kept and shown.
+4. **Crash card always said "at 0 MPH"** (line 1402; sure; FIXED): it read the speed after the truck had stopped. **Fix made:** the speed at the hit is kept and shown.
+5. **A drag that begins on the start screen may not steer** (line 1399; possible, not fixed): the first touch starts the run and the start card is taken off the screen under the finger. Browsers keep sending that finger's moves to the removed card, so the game may not get them until the finger is lifted and put down again. Could not be proven without a real touch screen.
+6. **"Near misses charge style"** (start screen text; sure, needs Lane): near misses are counted and flash on screen, but they charge nothing (not nitro, not a score). **Choices:** leave the words as flavour, or say what a near miss should give.
+7. **Tab title is "React Artifact"** (line 6; sure, needs Lane): the tab does not show the game's name.
+
+Also seen, no effect: a leftover `W.nitro<100&&… ?null:null` in the speed box draws nothing; two invisible boxes at the bottom corners on phones do nothing. On a very short screen (a phone on its side) the start card is taller than the screen and is cut at top and bottom; a touch anywhere still starts the run.
+
+### Checker flags that turned out fine
+
+- "script opens 4, closes 3": one "<script" is inside React's packed code.
+- `console.error` x4 and the event name "test": inside React.
+- The one fixed width (640px) is a Tailwind media rule.
+
+## 72×72 Multiples Matrix
+
+- **Path:** `meta-ai/72x72-multiples-grid-visualizer.html`
+- **Status:** broken before (the grid, the main part, was drawn with its cells on top of each other); minor problems after (3 faults fixed; notes wait for Lane)
+- **Read:** all of the app's own code (about 18,300 characters at the end of line 19 and lines 20 to 29, read as 187 split lines), plus lines 1 to 11 and 30 to 34. Stepped over: line 7 (packed Tailwind styles), lines 12 to 19 up to the app's start (packed React and React DOM), line 31 (the export's small script that makes outside links open in a new tab).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800.
+- **Controls checked:** number box, Enter, ADD / LIGHT UP, 8 colour dots, ✕ per layer, factor chips, CLEAR ALL, RANDOM, 2 switches, cell hover and click, Escape. All have working code. Proven in a temp copy in Edge at both sizes: add 7 numbers, out of range and empty messages, cell click adds a layer and inspects it, factor chip adds, ✕ removes, CLEAR ALL, RANDOM, Show numbers off, grid scrolls both ways with the top and side numbers staying put. Colour dots and Escape checked by reading.
+
+### Problems
+
+1. **Grid cells drawn on top of each other** (line 29, `gridTemplateColumns`; sure; FIXED 2026-12-23): the columns were `minmax(0, 1fr)` inside a shrink-to-fit box, so 72 columns shared the screen width (9 px each on a desktop, 4 px on a phone) while the cells are 28 to 32 px. **Fix made:** `max-content` columns.
+2. **Top numbers scrolled away, sideways scroll bar far down the page** (line 29, the `flex-1 overflow-auto` box; sure; FIXED): the box had no height limit so the `sticky top-0` headers had nothing to stick to. **Fix made:** `maxHeight: calc(100vh - 117px)`.
+3. **Pointer label left behind after a scroll** (line 29; sure; FIXED): **Fix made:** `onScroll` on the grid box clears it.
+4. **Tab title is "React Artifact"** (line 6; sure, needs Lane): the page's own name is "72×72 MULTIPLES MATRIX". **Choices:** leave, or set the tab title to that name.
+5. **A picked colour that is already in use is swapped without a word** (line 19, in the add function; needs Lane, may be as meant): "TAP TO PICK" a colour that a layer already has gives the first free colour instead. **Choices:** leave, or let two layers share a colour.
+6. **"Hover or click a cell to inspect." never shows** (line 29; needs Lane, harmless): the clicked cell starts as 42 and is never cleared, so INSPECT always has a number.
+
+Leftovers, no effect: the `P` ref on the grid box is never used; the `group` class has no style; the sticky headers sit one padding width below the top of the box, so a thin strip of cells shows above them while scrolling.
+
+### Checker flags that turned out fine
+
+- `<script>` opens 3, closes 2: one "open" is text inside packed React.
+- console.error x4: inside packed React.
+- Fixed widths 640/768/1024: Tailwind's own screen-size steps.
+- Headless Edge will not go narrower than about 490 px, so the "390" run is really 490 wide.
+
+## Infinite Grid
+
+- **Path:** `meta-ai/infinite-number-grid.html`
+- **Status:** broken before (the endless scroll, the main part, never ran, and GO did not show the number); minor problems after (4 faults fixed; notes wait for Lane)
+- **Read:** all of the app's own code (about 13,100 characters at the end of line 19 and lines 20 to 47, read as 189 split lines), plus lines 1 to 11 and 48 to 52. Stepped over: line 7 (packed Tailwind styles), lines 12 to 19 up to the app's start (packed React and React DOM), line 49 (the export's small outside-links script).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800.
+- **Controls checked:** jump box, Enter, GO, 5 column buttons, the cell buttons, 4 arrow keys, scroll to add. All have working code. Proven in a temp copy in Edge at both sizes: scroll adds cells (1,000 to 14,000, with the same number staying in view across each drop of 2,000), GO to 1,000,000 brings it into view in the right column, a wrong entry shakes, prime answers checked against python, Down and Left keys, all 5 column choices.
+
+### Problems
+
+1. **Endless scroll never ran; GO did not show the number** (line 47, the `flex-1 overflow-auto` box; sure; FIXED 2026-12-23): the box had no height limit (the page is `min-h-screen`), so it never scrolled and its scroll listener never fired. **Fix made:** `maxHeight: calc(100vh - 140px)`.
+2. **View jumped back at each drop of 2,000 cells** (line 19, in the add-more function; sure; FIXED): the scroll place was taken off after the browser had already moved it. **Fix made:** `overflowAnchor: none` and the new place worked out from the place noted before the drop.
+3. **Numbers in the wrong column after a jump** (line 19, GO and arrow-key code; sure; FIXED): the grid started at "number − 300", not at the start of a row. **Fix made:** start pulled back to a multiple of 100, plus 1.
+4. **Prime test wrong above 3.4 trillion** (line 19; sure; FIXED): six test numbers are only exact to 3,474,749,660,383. **Fix made:** added 17.
+5. **Tab title is "React Artifact"** (line 6; sure, needs Lane): the page's own name is "INFINITE GRID". **Choices:** leave, or set the tab title to that name.
+6. **No way to scroll back up past a drop** (line 19; needs Lane, may be as meant): after the first 2,000 cells are dropped, scrolling up stops at the new first number; only GO or the Up key gets back. **Choices:** leave, or add cells at the top when scrolling up.
+7. **Prime dots stop at 1,000,000** (line 19; needs Lane, may be as meant): cells above one million get no amber dot, though the SELECTED panel still tests them. **Choices:** leave, or dot primes higher up (slower).
+8. **50 and 100 columns are too narrow to read** (line 47; needs Lane): the cells shrink to fit, so the numbers run over each other, on a phone and on a desktop. **Choices:** leave, or let the grid scroll sideways at those sizes.
+
+Leftovers, no effect: an empty effect on the column count; an Enter check in the window key handler that can never be reached (the jump box handles Enter itself).
+
+### Checker flags that turned out fine
+
+- `<script>` opens 3, closes 2: one "open" is text inside packed React.
+- Headless Edge will not go narrower than about 490 px, so the "390" run is really 490 wide.
+
+## Level Platformer Prototype (Level A, 7 Floors)
+
+- **Path:** `meta-ai/level-platformer-prototype.html`
+- **Status:** minor problems (was minor problems before the fixes; 2 fixed, 1 waits for Lane)
+- **Read:** all of the app's own code: about 5,100 characters of level data and game code plus about 9,000 characters of screen layout, at the end of line 19 (from `var Ct=1200` to the end of the script), and the small script on line 21 (it only makes outside links open in a new tab; the page has no links). Stepped over: line 7 (packed Tailwind styles) and lines 12 to 19 up to the app code (packed React and React DOM).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800.
+- **Controls checked:** 6 buttons (Reset, ←, →, ↑, Play again, Restart) and 8 keys (Left, Right, Up, A, D, W, Space, R). All work. Proven in a temp copy in Edge: the level was played by key presses from the start to the coin (counter went 0/1 to 1/1, the win card showed, Play again put everything back); the three touch buttons moved and jumped the player; R reset after a forced death.
+
+### Problems
+
+1. **Space and arrow keys also scrolled the page, and Space could press Reset** (line 19, key handlers; sure; FIXED 2026-12-23): the keys were not kept from the browser. **Fix made:** `preventDefault` on Left, Right, Up and Space.
+2. **Jump button could miss one press** (line 19, the ↑ button; sure; FIXED 2026-12-23): no pointer-leave handler, so the jump lock could stay on. **Fix made:** pointer-leave now clears it, like the ← → buttons.
+3. **The hazard can never be reached** (line 19, level data `Y0` last entry `null`, hazard `df` at y=890; sure, needs Lane): floor 7 at y=850 has no gap and runs the full width, floors only let the player land on top, and the side walls stop at the level edge. So the player can never touch the hazard strip below it, and the "Fell into the hazard" card and "Restart [R]" button never show in play. (Forced in a test, the death card and restart do work.) The page's own words disagree with each other: "7 floors, 6 gaps" (floor 7 solid) and "Bottom floor at y=890 is instant death". **Choices for Lane:** (a) leave it, the hazard is only the drawn bottom edge; (b) cut a gap in floor 7 so the player can fall onto the hazard; (c) take floor 7 out so floor 6's gap drops onto the hazard.
+4. **Only floors 1 to 3 are needed** (sure, needs Lane, may be as meant): the coin sits just above floor 3, about ten seconds from the start. Floors 4 to 7 hold nothing to collect. Not changed.
+5. **Tab title is "React Artifact"** (line 6; sure, needs Lane): the browser tab does not show the game's name. Not changed, since no name was given for the tab.
+
+### Checker flags that turned out fine
+
+- "script opens 3, closes 2": the third "<script" is inside React's own packed code, not a tag.
+- 7 fixed widths of 480px or more: all are Tailwind `min-width` media rules, not fixed sizes.
+- 4 `console.error`: inside React.
+- Event name "test": inside React.
+
+## Mathematics Roadmap v2 (meta ai build)
+
+- **Path:** `meta-ai/mathematics-roadmap-v2-improved.html`
+- **Status:** minor problems before the fix (several wrong or junk maths lines, impossible practice questions); minor problems after (only "needs Lane" items left).
+- **Read:** 3853 lines. The app's own code is the end of line 3842 (from `var wQ=`, about 14,600 characters) and lines 3843 to 3848 (about 22,000 characters); all of it was read. Stepped over: line 7 (packed Tailwind CSS), lines 12 to 3842 up to the app code (packed React, React DOM, three.js 0.171 with its shader text, OrbitControls). Line 3850 is the exporter's small link helper (read).
+- **Script check:** 2 of 2 script blocks parse clean. fleet_run: 0 errors at 390x800 and 1280x800, before and after.
+- **Controls checked:** 9 topic buttons, 9 tick boxes, 5 level fold buttons, 4 path buttons (two copies: phone row and desktop row), search box, 3 tabs, prerequisite buttons, 6 sliders, Check / Hint / Solution on each problem, Play/Pause, Reset cam, Wire, shape picker: all have working code. Pressed in a temp copy: every topic, all three tabs on every topic, Check three times on one right answer, 25 slider moves.
+- **Topics:** all 9 open; none is an empty placeholder; each has formulas, a 3D shape and 3 problems. Discrete & Logic has no live formula (its Interactive tab shows "a" and "Adjust sliders").
+- **cdn.jsdelivr.net:** loads `katex@0.16.9/dist/katex.min.css` and `katex.min.js`. Real, pinned to an exact version, both answered 200. Offline: formulas fall back to plain code text; nothing else breaks.
+- **Math checked:** every key formula, every problem's answer and solution step, and every read-out. Wrong ones found and fixed are 2, 3 and 5 below. Right as shown: A=πr², c²=a²+b², V=4/3πr³, Euler's formula, power rule, ∫₀¹x dx = 0.5, lim sin x / x = 1, dot product 0, diagonal determinant, inclusion-exclusion, sphere area 4πr², torus volume 2π²Rr².
+
+### Problems
+
+1. **Formulas stay as raw code on first load** (line 3842, sure): FIXED. Formulas re-draw when KaTeX arrives.
+2. **Live Formula line shows junk** (line 3842, sure): FIXED. Letter swap no longer breaks code words; line is drawn as a formula.
+3. **Two live lines state wrong maths** (line 3842, sure): FIXED. Arithmetic: 2.2 × 1.6 = 0.8 is wrong, right value 3.52. 2D Geometry: 0.8 = √(2.2²+1.6²) is wrong, right value 2.72. c is now worked out in these two.
+4. **Impossible practice questions when a or b is under 0.5** (line 3842, sure): FIXED. Numbers are at least 1.
+5. **Trig solution step wrong** (line 3842, sure): FIXED. Showed sqrt(1 − sin); right is sqrt(1 − sin²). Example: sin=0.2 gives sqrt(1−0.04)=0.98.
+6. **Logic problem did not say to answer 1; solution text ran together** (line 3842, sure): FIXED.
+7. **XP can be farmed by pressing Check again** (line 3848, sure): FIXED.
+8. **3D picture leaks memory on every slider move** (line 3842, sure): FIXED. Old picture, controls and resize watcher are closed.
+9. **Graph lines stop short of the topic box** (line 3848, sure): FIXED.
+10. **c slider range differs between the two slider sets** (line 3848, sure): FIXED (both −2 to 2).
+11. **Small text faults** (sure): FIXED. sin²θ+cos²θ=1; proper sin in the limit problem; footer three.js version 0.171.
+12. **Damaged saved data could crash the page or show NaN** (line 3842, possible): FIXED with guards.
+13. **Shape picker choice sticks across topics** (line 3848, sure, needs Lane): after picking a shape by hand, every topic shows that shape, and the 3D Notes text still talks about the topic's own shape. Choices: (a) leave; (b) go back to the topic's own shape when a topic is opened.
+14. **On a phone, tapping a topic seems to do nothing** (sure, needs Lane): the topic opens, but it is below the long list, off screen. Choices: (a) leave; (b) scroll down to the topic when it is tapped.
+15. **Some pictures do not match the topic** (sure, needs Lane): Algebra I shows a curved bowl while the text says "lines become planes"; Discrete & Logic shows a saddle surface, which is not discrete maths; the bowl read-out says z = a·x² + b·y² + c but the drawn bowl uses 0.15·a, 0.15·b and 0.2·c to fit the view. Content choice, left alone.
+16. **Camera jumps back on every slider move** (line 3842, sure, needs Lane): the 3D picture is rebuilt each time, so any orbit or zoom is lost while sliding. Fixing it means keeping one picture alive, a bigger change.
+17. **Phone top bar is tight** (possible): at 390 px the search box is about 65 px wide. It works but shows only a few letters.
+18. **Graph labels use the first word only** (possible): "Euclidean" stands for both 2D and 3D geometry, "Algebra" for Algebra I. Left alone.
+19. **Tips name the mouse only** (possible): "Use mouse wheel to zoom" and "3D mesh on the right" are not true on a phone (pinch; the picture is below). Text only, left alone.
+20. **Sphere volume problem is strict** (possible): the answer is checked to within 0.06, so using π = 3.14 on r=4 (267.95 against 268.1) is marked wrong. The circle-area problem is fine with 3.14.
+21. **Tab title is "React Artifact"** (line 6, needs Lane): left as told.
+22. **Storage names are plain** (possible): `math-xp` and `math-roadmap-v2` are shared with every app on the same web address. The older `math-roadmap.html` saves nothing, so there is no clash today.
+
+### Checker flags that turned out fine
+
+- "script opens 3, closes 2": a "<script>" inside the packed React text.
+- fetch( x3: inside three.js loaders, never called by the app.
+- reactjs.org, w3.org: text inside the packed libraries.
+- console counts: inside the libraries; the app has one console.error for a failed 3D start, with an on-screen message.
+- fixed widths 520/640/768/1024: Tailwind screen-size rules, and the 520 px graph sits in its own scroll box.
+- JSON.parse on line 3842: inside try/catch (now also checked for shape).
+
+## MHD Pump Lab (meta ai build)
+
+- **Path:** `meta-ai/mhd-pump-lab.html`
+- **Status:** minor problems before the fix; minor problems after (four fixed, one "needs Lane" drawing question and the tab title left).
+- **Read:** 57 lines. The app's own code is the end of line 19 (from `function hi()`), lines 20 to 51 (its style block) and line 52; all of it was read. Stepped over: line 7 (packed Tailwind CSS), lines 12 to 19 up to `function hi()` (packed React and React DOM), line 54 (the exporter's small link helper, read), line 55 (empty media list).
+- **Script check:** 2 of 2 script blocks parse clean. fleet_run: 0 errors at 390x800 and at 1280x800, before and after.
+- **Controls checked:** 4 sliders, 4 work. Each one changes the numbers; I, B and h also change the picture; w changes the force and the "w=" tag (the picture has no part that shows w).
+- **Physics checked (python):** I=80 A, B=0.5 T, h=3 mm, w=20 mm gives F = 0.800 N, Δp = 13333 Pa = 13.33 kPa, Q = 2.67e-6 m³/s = 160.00 mL/min. I=200, B=1.2, h=10, w=30 gives 7.200 N, 24.00 kPa, 288.00 mL/min. The page shows the same. F = I·w·B and Δp = F/(w·h) = I·B/h are the right ideal formulas when h is the channel size along the field. Q = Δp/K is the page's own simple model (it says K needs calibrating). Galinstan facts are right: 3.46e6 S/m, 6440 kg/m³, melts at −19 °C, boils above 1300 °C.
+
+### Problems
+
+1. **Legend covers the picture on a phone** (line 19, sure): FIXED. The picture was 300 px tall on a phone; the legend covered the S magnet and Δp label, and the flow label went under the top bar at large h. Now at least 420 px tall, 500 px when narrower than 376 px.
+2. **Dots drift at 0 A** (line 19, sure): FIXED. Dot speed had a floor of 0.00025 even at zero flow. Now 0 when the flow is 0.
+3. **Top bar does not stay put outside Meta AI** (lines 21 and 52, sure): FIXED. `--safe-area-inset-top` was never set, so `top:` was not valid and the sticky bar scrolled away. The page now sets it itself. Tested: after scrolling 400 px the bar is still at 0.
+4. **"Galinstan AgInSn"** (line 52, sure): FIXED to "GaInSn".
+5. **The picture shows the metal flowing the wrong way for the physics** (line 19, sure, needs Lane): the electrodes are at the left and right ends, the current arrows run left to right, the field runs top to bottom, and the dots also flow left to right, along the current. The real push is at right angles to both the current and the field, so in this view it would be toward or away from the viewer. The numbers are not affected. Choices: (a) leave it as a simple sketch; (b) redraw with the electrodes on the near and far walls (current into the screen) so left-to-right flow is right; (c) keep the electrodes and show the flow coming out of the screen. Not changed because it changes the look.
+6. **Tab title is "React Artifact"** (line 6, sure, needs Lane): left as told. The page heading says "MHD Pump Lab".
+7. **"BLUEPRINT VIEW • 1:1" and "SCALE 10mm" are decoration** (line 52, possible, needs Lane): the picture is not to scale and the electrode gap slider does not change it. Left alone; say if the gap should show in the picture.
+
+### Checker flags that turned out fine
+
+- "script opens 4, closes 3": one "<script>" is text inside the packed React library.
+- fixed widths 640px / 1024px: these are Tailwind screen-size rules, not fixed widths.
+- console.error x4, reactjs.org, w3.org: inside the packed React library.
+- No touch code of the app's own is needed: range sliders work by touch by themselves.
+
+## Multiplicative Cube // Node Lattice
+
+- **Path:** `meta-ai/multiplicative-cubic-node-lattice.html`
+- **Status:** broken before (no click in the 3D view did anything, and on a phone the panel covered the view); minor problems after (5 faults fixed; 3 notes wait for Lane)
+- **Read:** all of the app's own code: the last 20,644 characters of the packed script (the end of line 3842, the style text on lines 3843 to 3865, and line 3866), pulled out and split into 194 readable lines. Also read in the packed OrbitControls: its state numbers, mouse and touch settings and its pointer-up step. Stepped over: line 7 (Tailwind CSS), lines 12 to 3842 up to the app code (React, React DOM, three.js r171 with its shader text, OrbitControls), line 3868 (the exporter's small script that makes outside links open in a new tab).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800 (11 buttons, 3 inputs, 1 canvas).
+- **Controls checked:** 3 mode buttons, 3 sliders, 6 switches, RANDOMIZE NODES, CLEAR ALL, click in the 3D view, orbit, zoom. Before: place, connect and delete were dead (0 nodes after every click in the test). After: all work. Proven in a temp copy in Edge at both sizes: place two nodes (NODES 2), click on a node in PLACE adds nothing, a drag adds nothing, CONNECT pick shows SELECTED, second pick makes LINES 1, the same pair again stays 1, DELETE gives NODES 1 LINES 0, RANDOMIZE with AUTO-CONNECT (12 nodes, lines made), CLEAR ALL gives 0 / 0, GRID RESOLUTION 6 shows 6x6x6 and 216 positions, NODE SIZE 0.11, switches pressed with no error; phone panel 283 px high of 708 with the view free under it. Orbit and zoom by mouse and by touch were checked by reading the orbit control (it cannot be dragged in the no-window test).
+
+### Problems
+
+1. **Clicks in the 3D view did nothing** (line 3842; sure; FIXED 2026-12-23): `if(C0.state!==0)return` ran on every click, because the control's idle state is -1. **Fix made:** `-1`, plus a 6 px move check so a drag is not a click.
+2. **Panel covered the 3D view on a phone** (line 3842, style at 3843; sure; FIXED): `max-h-[92dvh]` at full width. **Fix made:** class `lattice-panel` and one media rule, 40dvh under 768 px.
+3. **"Right-drag orbit" slid the view** (line 3842; sure; FIXED): `mouseButtons.RIGHT` set to rotate. Left-drag also turns; Lane may want left-drag to do nothing.
+4. **Hover size stuck, flicker at NODE SIZE 0.10 to 0.12** (line 3842; sure; FIXED): hovered node now remembered by id.
+5. **NODE SIZE applied twice to new nodes** (line 3842; sure; FIXED): base radius fixed at 0.08.
+6. **Tab title "React Artifact"** (line 6; needs Lane): pick a title.
+7. **RANDOMIZE NODES only adds** (line 3842; needs Lane, may be as meant): **Choices:** leave, or clear first.
+8. **Nodes stay put when GRID RESOLUTION changes** (line 3842; sure, needs Lane): old nodes can sit off the new lattice, and two can count as the same point. **Choices:** leave, move them to the nearest new point, or clear on change.
+
+Leftovers, no effect: `d0` is never used; an empty `if` in the draw loop; deleted nodes and lines are taken off the scene but their shapes are not freed; the PULSE number redraws the panel every frame; the 3D view only resizes on a window resize.
+
+### Checker flags that turned out fine
+
+- `<script>` opens 3, closes 2: one "<script>" is text inside React's own code.
+- console counts and the commented-looking line 1881: inside three.js and React.
+- reactjs.org and w3.org: text inside the libraries, nothing is loaded from them.
+- JSON.parse on line 19: inside React.
+
+## Neon Blaster: Overdrive
+
+- **Path:** `meta-ai/neon-blaster-overdrive.html`
+- **Status:** broken before (the on-screen game buttons did not work, so a phone could not shoot); minor problems after (all found faults fixed; 4 notes wait for Lane)
+- **Read:** every line (483 before the fixes, 489 after). Nothing stepped over.
+- **Script check:** 1 of 1 script blocks parse clean, 0 tag problems, every id asked for exists. Opens with 0 errors at 390×800 and 1280×800.
+- **Controls checked:** 13 buttons, 2 mode tiles, the drag strip, and keys Left, Right, A, D, Space, Shift, P. Before: 4 buttons did nothing (◀, DASH, FIRE, ▶). After: all work. Proven in a temp copy in Edge: mode tiles, sound button, PLAY, each game button on top and answering touch (and mouse for ▶), drag strip, pause button, QUIT, game over screen, PLAY AGAIN, P and right Shift, tank takes 3 hits, grunt 1, Slow-mo tint clears. RESUME, RESTART, HOME and HOW TO were checked by reading.
+
+### Problems
+
+1. **Game buttons covered by the drag strip** (lines 39 and 43; sure; FIXED 2026-12-23): `#dragZone` had `z-index:1` and the buttons had none, so the strip took every tap. **Fix made:** `.ctrl{position:relative;z-index:2}`.
+2. **Ship hidden behind the buttons** (lines 202, 219; sure; FIXED, Lane may want another height): ship line was `H-90`, the buttons cover `H-110` to `H-18`. **Fix made:** `H-160`.
+3. **◀ ▶ touch only** (lines 433 to 437; sure; FIXED): mouse handlers added.
+4. **Second finger drag followed the first finger** (lines 444 to 447; sure; FIXED): `touches[0]` changed to `targetTouches[0]`.
+5. **Tank hit points never used** (line 318; sure; FIXED): every enemy died in one hit. **Fix made:** hits take off `hp`.
+6. **Wave 1 "grunts only" line was dead** (line 264; sure; FIXED): `else if`.
+7. **Slow-mo tint never cleared** (lines 287, 364; sure; FIXED).
+8. **Small ones** (sure; FIXED): HIGH box lost its zeros (356); P with Caps Lock, right Shift, Space pressing a focused button (431); one bullet hitting enemy and boss together removed a second bullet (325).
+9. **Page height on phones** (line 12; possible; changed to be safe): `100vh` can hide the bottom of the buttons behind a phone browser's bar. `100dvh` added. Not proven on a real phone.
+10. **SURVIVAL is almost the same as CLASSIC** (line 273; sure, needs Lane): the tile says "Endless density", but the only difference is more tanks; waves and bosses are the same. **Choices:** leave it, or say what Survival should do (for example no bosses and more enemies each wave).
+11. **Combo numbers do not agree** (lines 357, 356, 471, 452; sure, needs Lane): the HUD and the game over screen show "x(combo+1)", the home screen's BEST COMBO shows the plain count (one less), and the real score boost is +50% per combo step, not "x2, x3". **Choices:** leave, or pick one way to show it.
+12. **FIRE button shoots once per tap** (line 438; needs Lane, may be as meant): holding Space auto-fires, holding FIRE does not. **Choices:** leave, or make a held FIRE auto-fire like Space.
+13. **Enemies that reach the bottom cost nothing** (line 350; needs Lane, may be as meant): they are just removed and the wave still counts as cleared.
+
+Leftovers, no effect: `window.gameSpeed` is never set (line 183); `acc` (accuracy) is worked out and never shown (line 472); the `.ui` style is unused; each RESTART adds one more 80 ms fire timer until the game ends; boss bullets that fly sideways are only removed by height, so a few live on off-screen. If the browser blocks localStorage, the page's script stops at line 197 (not seen in normal use).
+
+### Checker flags that turned out fine
+
+- `alert(` x1: the HOW TO box, on purpose.
+- 3 localStorage keys: each is written and read back with a "0" fallback.
+
+## Orbital Node Matrix (meta ai build)
+
+- **Path:** `meta-ai/orbital-node-matrix.html`
+- **Status:** broken on a phone and at high node counts before the fix; minor problems after.
+- **Read:** 4385 lines. The app's own code is the end of line 4380 (from `var k7=` to the end, about 17,000 characters) and line 4381; all of it was read. Stepped over: line 7 (packed Tailwind CSS), lines 12 to 4380 up to the app code (packed React, React DOM, three.js r171 with its shader text, react-three-fiber, drei: OrbitControls, Html, Line, Grid, Stars). The parts of OrbitControls and Html that the app relies on were read for touch and layering. Line 4382 is the exporter's small link helper (read).
+- **Script check:** 2 of 2 script blocks parse clean. fleet_run: 0 errors at 390x800 and 1280x800, before and after.
+- **Controls checked:** 7 buttons, 1 number box, node tap, Core Orb tap, empty-space tap, Esc key, orbit/zoom/pan: all have working code. Pressed in a temp copy: Connect Mode, a touch tap on the Core Orb, the number box, AUTO, LOAD BATCH.
+- **Orbit and zoom by touch:** yes, by code. The packed OrbitControls listens to pointer events, sets `touch-action: none` on the canvas, and maps one finger to rotate and two fingers to zoom and pan. A real finger drag cannot be made in the no-window test, so this part is by reading; a touch-type tap was tested and works.
+
+### Problems
+
+1. **Scene breaks past about 240 nodes** (sure): FIXED. One light per node overflowed the graphics limit; all balls vanished (proved at 306 nodes). Now per-node lights only up to 32 nodes, or while hovered.
+2. **Core Orb hidden under the panel on a phone** (sure): FIXED by moving the 3D view down 235 px on narrow screens.
+3. **3D labels drawn over the panels** (sure): FIXED (panels given a higher layer).
+4. **LINKS shows 4 when 8 are drawn** (sure): FIXED (each line counted once; ring links stored both ways).
+5. **Source tag stuck after Connect Mode is turned off** (sure): FIXED.
+6. **Batch box takes numbers over its own top value of 1000** (sure): FIXED.
+7. **Possible double ids with AUTO: OFF** (sure by the maths, not seen happen): FIXED.
+8. **Panel taller than a short screen** (sure): FIXED (panel scrolls inside itself).
+9. **"Scroll to zoom" on a phone** (sure): FIXED to "Pinch to zoom".
+10. **Phone layout is still crowded** (sure, needs Lane): on a 390 px phone the panel takes the top 460 px and the legend sits at a fixed 470 px from the top. When Connect Mode is on (extra help text and the SOURCE tag) or the over-250 notice shows, the panel grows and the legend overlaps its foot. The legend also covers part of the 3D view. Choices: (a) leave; (b) hide the legend on phones; (c) make the panel fold away on phones (a new button, so not added here).
+11. **CLEAR ALL does not bring back the six ring links** (possible, needs Lane): the page starts with a ring of links, but CLEAR ALL gives 6 nodes with only the 2 core links. Could be meant ("clear"). Choices: leave, or restore the ring.
+12. **The number box cannot be emptied** (possible): deleting the number snaps it to 1, so typing 50 after clearing gives 150 unless the 1 is selected first. Works, but awkward. Left alone: fixing it changes how the box behaves.
+13. **Tab title is "React Artifact"** (line 6, needs Lane): left as told. The page heading says "ORBITAL MATRIX v2.1".
+14. **"Logic supports infinite"** (possible): the notice is a claim, not a control. 1000 nodes at once is heavy on a phone. Left alone.
+
+### Checker flags that turned out fine
+
+- "script opens 3, closes 2": a "<script>" inside the packed React text.
+- fetch( x3: inside three.js loaders; the app loads no files.
+- docs.pmnd.rs, github.com, reactjs.org, w3.org: text inside the packed libraries, never opened.
+- console.log/warn/error counts and "todo - FIX": inside three.js and drei.
+- JSON.parse on lines 29 and 68: inside the libraries.
+
+## Playable 3D Rubik's Cube
+
+- **Path:** `meta-ai/playable-3d-rubik-cube.html`
+- **Status:** minor problems before (the buttons and the solved check worked, but turns were drawn wrong, drags and several buttons misbehaved); clean after the fixes, with 3 notes for Lane
+- **Read:** all of the app's own code: about 27,800 characters at the end of line 1350 (from `var Ea=["U","D","F","B","L","R"]` to the end of the script), the page's own styles (lines 1152 to 1285), line 1352 (makes outside links open in a new tab; the page has none) and line 1353 (an empty media list). Stepped over: lines 7 to 1151 and 1286 to 1340 (packed Tailwind styles) and lines 1343 to 1350 up to the app code (packed React, React DOM and the icon drawings).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800, 31 buttons.
+- **Controls checked:** 31 buttons at start plus the ones that show later (pattern list, Apply Pattern, Solve to Solved, 4 difficulty buttons, New Scramble, Undo Scramble, 6 colour swatches, history rows), sticker drags, background drag, and keys U D L R F B, Shift, arrows. All work after the fixes. Proven in a temp copy in Edge:
+  - all 18 face buttons: each clockwise turn moves the right colours to the right place, X then X’ is solved, X2 equals X X, four turns come back; (R U R’ U’) × 6 is solved;
+  - sticker drags on the top, front and left faces give the right slice, direction and name (M, R’, F, R, E, E’, L); a short drag snaps back;
+  - scramble starts at 0 moves and 0:00; solving an Easy scramble by hand shows "SOLVED! • time • 8 moves" and stops the clock;
+  - Undo ×3 then Redo ×3; history jump; Reset; Undo Scramble after own moves; Solve to Solved with and without a pattern; Fix Colors both ways; Restore; Auto-Rotate; Reset View; keys.
+  - Right-drag and Shift-drag orbit and touch on a real phone were checked by reading only.
+
+### Problems
+
+1. **Side layers came apart while turning** (line 1350, cubie transform; sure; FIXED 2026-12-23): spin sign wrong for the x and z axes.
+2. **Cube drawn off-centre** (line 1350, cubie style; sure; FIXED): cubies had no left/top inside the 186 px frame.
+3. **Some stickers could not be grabbed** (styles `.cube-3d`, `.cubie`, `.sticker`; sure; FIXED): the frame and inner squares took the press.
+4. **Top-face drags turned the wrong slice** (line 1350, screen projection and drag direction; sure; FIXED).
+5. **Dragged turns had a blank name** (line 1350, move naming; sure; FIXED).
+6. **Redo worked only once** (line 1350; sure; FIXED).
+7. **Scramble and pattern turns counted as the player's moves and time** (line 1350; sure; FIXED): see the change log; Lane can ask for the old way back.
+8. **Undo Scramble / Solve to Solved left a mixed cube after own moves** (line 1350; sure; FIXED).
+9. **Fast double key press lost; Ctrl shortcuts turned faces** (line 1350; sure; FIXED).
+10. **Slice stuck half turned when the mouse was let go outside the box** (line 1350; sure by reading; FIXED, not proven with a real mouse).
+11. **Restore Standard Colors left the clock running** (line 1350; sure; FIXED).
+12. **The chip says "TOP • FRONT • RIGHT" but the start view shows top, front and LEFT** (line 1350; sure, needs Lane): the green left face is the one in view. **Choices:** change the words to "TOP • FRONT • LEFT", or turn the start view (and Reset View) the other way so the blue right face shows.
+13. **The chip does not change when the cube is orbited** (same chip; needs Lane, may be as meant): it always shows the same three words.
+14. **Tab title is "React Artifact"** (line 6; sure, needs Lane).
+
+Also seen, no effect: the keyboard code works out a "pressed twice" flag and never uses it (two presses are just two quarter turns); the scramble maker has one empty `if`; a `floaty` animation is defined and unused. Through the thin gaps between stickers the back sides of far stickers can be seen; that is how the cube was built and was left alone.
+
+### Checker flags that turned out fine
+
+- "script opens 4, closes 3": one "<script" is inside React's packed code.
+- `console.error` x4 and the event name "test": inside React.
+- 2 fixed widths (640px, 1024px): Tailwind media rules.
+
+## Precise Diff (Product / Quotient Difference Calculator)
+
+- **Path:** `meta-ai/precise-diff-calculator.html`
+- **Status:** minor problems before (division not rounded, tiny quotients shown as 0); minor problems after (that fault fixed; notes wait for Lane)
+- **Read:** all of the app's own code (about 22,000 characters at the end of line 19 and lines 20 to 23, read as 222 split lines), plus lines 1 to 11 and 24 to 30. Stepped over: line 7 (packed Tailwind styles), lines 12 to 19 up to the app's start (packed React, React DOM and the four icon shapes), line 25 (the export's small outside-links script).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800.
+- **Controls checked:** 4 number boxes, 4 Product/Quotient buttons, 2 copy-result buttons, Copy diff, Reset All, Swap Sets. All have working code. Proven in a temp copy in Edge: 20 sums typed in and read back, then compared with python; Swap, Reset, the "Nothing to copy" message. Copy was proven with a stand-in clipboard (right text copied, "Copied" shown); the real clipboard call does not answer in the no-window browser, so that one step is by reading.
+
+### Problems
+
+1. **Division cut short, not rounded; tiny quotients became 0** (line 19, `div`; sure; FIXED 2026-12-23): the quotient was a whole-number division at 60 decimals with the rest thrown away. **Fix made:** round the last digit half-up; add decimals when the answer is small so 50 real digits are always kept.
+2. **Label says "Decimal.js 10.4.3"** (line 19; sure, needs Lane): the Decimal.js library is not in the file; the page uses its own small maths code (which works). **Choices:** leave, or reword the two labels (top chip and footer).
+3. **Tab title is "React Artifact"** (line 6; sure, needs Lane): **Choices:** leave, or set it to the page's name.
+4. **Reset All does not go back to the opening sums** (line 19; needs Lane, may be as meant): it empties the boxes and sets both sets to Product; the page opens with 2.5 × 4.1 and 10 ÷ 2. The status line says "cleared all fields", so it does what it says.
+5. **"1,000" and "1e5" are "Invalid number"** (line 19; needs Lane, may be as meant). **Choices:** leave, or accept commas.
+
+Leftovers, no effect: the "Loading precision engine…" line can never show; `formula`, `rawA1`, `rawA2`, the `lastAction` prop and the status ref are never used; `rounding` is stored and never read.
+
+### Checker flags that turned out fine
+
+- `<script>` opens 3, closes 2: one "open" is text inside packed React.
+- Headless Edge will not go narrower than about 490 px, so the "390" run is really 490 wide; no sideways overflow there (477 of 492).
+
+## Prime Matrix 3D
+
+- **Path:** `meta-ai/prime-matrix-3d-explorer.html`
+- **Status:** broken before (a main part, "click to focus" in the 3D view, did not reach its code; no touch zoom; wheel scrolled the page); minor problems after (8 faults fixed; notes wait for Lane)
+- **Read:** all of the app's own code (about 23,800 characters at the end of line 19 and lines 20 to 23, read as 248 split lines), plus lines 1 to 11 and 24 to 31. Stepped over: line 7 (packed Tailwind styles), lines 12 to 19 up to the app's start (packed React and React DOM), line 25 (the export's small outside-links script).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800.
+- **Controls checked:** number box, Enter, LOCATE IN 3D, 4 cube sizes, layer tabs, layer matrix tiles, 3D tiles, drag, wheel, pinch, RESET VIEW, EXPAND, FOCUS LOWER, FOCUS HIGHER, SHOW IN LAYER, RESET CAMERA. All have working code after the fixes. Proven in a temp copy in Edge (frame timer swapped for a plain timer and made-up pointer events, in the temp copy only): all 4 sizes with every prime, TOTAL, LARGEST and DENSITY matched to python; 13 searches (primes in and beyond the cube, composites, 1, 0, −7, 2.5, text) matched to python; drag turns the cube and does not select; a tap selects by mouse and by touch; two-finger pinch zooms; wheel zooms and is stopped from scrolling; a cancelled touch frees the view; live readouts move; a focused prime is centred while zoomed; EXPAND for a prime that fits and for one that does not; every button listed. Not proven: a real finger or mouse (the no-window browser cannot make one).
+
+### Problems
+
+1. **Click on a 3D tile did not reach its code** (line 19, the pointer handlers; sure by the browser's rule for a captured pointer, not proven with a real mouse; FIXED 2026-12-23): `setPointerCapture` on the view sends the click to the view. **Fix made:** pointer-up with under 6 px of movement finds the tile under the pointer (`data-pi`) and focuses it.
+2. **No zoom by touch** (line 19; sure; FIXED): wheel only, and `touch-none` blocks the browser's pinch. **Fix made:** two-pointer pinch.
+3. **Wheel zoom also scrolled the page** (line 19; sure; FIXED): React's wheel listener is passive, so `preventDefault` did nothing (measured: not prevented before, prevented after). **Fix made:** a direct, non-passive wheel listener on the view.
+4. **Cancelled touch left the view stuck in "dragging"** (line 19; sure; FIXED): no `pointercancel` handler. **Fix made:** added.
+5. **ROT / FOCUS / SCALE numbers stood still** (line 19; sure; FIXED): they were read from refs only when React redrew. **Fix made:** the frame loop writes them.
+6. **Focused prime off-centre when zoomed** (line 19; sure; FIXED): `translate3d` before `scale`. **Fix made:** order swapped.
+7. **EXPAND flew to empty space or left a blank INSPECTOR** (line 19; sure; FIXED): see the change log.
+8. **0, 1 and negatives called COMPOSITE** (line 19; sure; FIXED): now "NOT PRIME".
+9. **Big numbers freeze the page** (line 19, the prime-index count; sure by reading, not timed, needs Lane): the index of a prime is found by testing every number below it. By the amount of work this takes many seconds from around 50 million up, and a 10-digit number can lock the tab for minutes. The box says "Enter any number...". **Choices:** cap the box (for example at 10 million) with a "too large" message, or count faster and still cap higher up.
+10. **"EXPAND TO 11³" and larger cannot be done** (line 19; sure, needs Lane): the biggest cube is 10³, so for any prime past the 1000th the button can only switch to 10³, which still does not hold it. **Choices:** hide the button above 10³, or add bigger cubes (1,331 tiles and up are heavy on a phone).
+11. **LOWER can be far from the number** (line 19; sure, needs Lane): for a composite beyond the cube, LOWER shows the cube's last prime (for 1,000,000 in the 8³ cube: 3671), not the nearest lower prime (999,983). HIGHER is right. **Choices:** leave (it is the nearest one inside the cube), relabel, or show the true lower prime as "beyond".
+12. **RESET VIEW does not reset rotation or zoom** (line 19; needs Lane, may be as meant): it recentres and clears the pick; RESET CAMERA (shown only after a search or pick) does the rest.
+13. **Tab title is "React Artifact"** (line 6; sure, needs Lane): **Choices:** leave, or set it to "Prime Matrix 3D".
+
+Leftovers, no effect: the old wheel function `M` is no longer used; the Y rotation number keeps counting up past 360° as the cube turns; "LIVE • PERSPECTIVE 1200" and "© 2025" are plain text; the `group` class has no style.
+
+### Checker flags that turned out fine
+
+- `<script>` opens 3, closes 2: one "open" is text inside packed React.
+- Headless Edge will not go narrower than about 490 px, so the "390" run is really 490 wide; no sideways overflow there (477 of 492).
+
+## Ring Stack (Numerical Rotation Lab)
+
+- **Path:** `meta-ai/ring-stack-numerical-rotator.html`
+- **Status:** minor problems before (ring list cut off on a short desktop window; VALUE box could not be emptied); minor problems after (both fixed; notes wait for Lane)
+- **Read:** all of the app's own code (about 15,400 characters at the end of line 19 and lines 20 to 47, read as 166 split lines), plus lines 1 to 11 and 48 to 52. Stepped over: line 7 (packed Tailwind styles), lines 12 to 19 up to the app's start (packed React and React DOM), line 49 (the export's small outside-links script).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800.
+- **Controls checked:** anchor slider, + Add Ring, Randomize, Auto-layout, Clear, Pause/Resume, ANCHOR, TICKS, and per ring: colour, VALUE, ✕, RADIUS, THICK, SPEED. All have working code. Proven in a temp copy in Edge (with the frame timer swapped for a plain timer in the temp copy only): canvas draws and changes over time, Pause holds it still, Add Ring twice (7 rings), Auto-layout restacks without overlap, Randomize, empty VALUE shows "—" and drops out of SUM, typing −5, ANCHOR and TICKS switch, anchor 90° moves the badges, ✕, Clear, Add after Clear. Colour picker and the RADIUS, THICK and SPEED sliders checked by reading.
+
+### Problems
+
+1. **Ring list cut off on a short desktop window** (line 47, the `aside`; sure; FIXED 2026-12-23): `lg:h-screen` with `overflow-hidden`. **Fix made:** `overflowY: auto`.
+2. **VALUE box snapped back to 0** (line 47; sure; FIXED): `parseFloat(...) || 0`. **Fix made:** keep "no number" and show a blank box for it; the badge "—" and the SUM guard that were already there now work.
+3. **On a phone the canvas is far below the controls** (line 47; sure, needs Lane): about 1,370 px of controls and ring list come first, so the rings cannot be seen while a slider is moved. **Choices:** leave, or put the canvas first on a phone, or give the ring list a fixed height there.
+4. **Tab title is "React Artifact"** (line 6; sure, needs Lane): **Choices:** leave, or set it to "Ring Stack".
+5. **New rings pile up at radius 340** (line 19; needs Lane, may be as meant): once the largest ring is at 340, every new ring lands on the same circle with its badge behind the others, until Auto-layout is pressed; Auto-layout also runs out of room past about 9 rings. **Choices:** leave, or run Auto-layout after each add.
+6. **"60 FPS" chip is plain text** (line 47; needs Lane, harmless): it is not measured.
+
+Leftovers, no effect: the first ring after Clear starts at radius 52 (the `|| 72` after it can never be reached); `group` and `custom-scroll` classes have no style; a wrapper ref (`v`) is never used; the canvas is resized on every frame.
+
+### Checker flags that turned out fine
+
+- `<script>` opens 3, closes 2: one "open" is text inside packed React.
+- Headless Edge will not go narrower than about 490 px, so the "390" run is really 490 wide; no sideways overflow there (477 of 492).
+
+## Voxel Stack Lab (single file, plain build)
+
+- **Path:** `meta-ai/voxel-stack-complete.html`
+- **Status:** minor problems before on a desktop, broken before on a phone (half the top buttons off screen, almost no 3D view) and in Binary Clock; minor problems after (all found faults fixed; 2 notes wait for Lane)
+- **Read:** every line (575 before the fixes, 597 after). Nothing stepped over.
+- **Script check:** 1 of 1 script blocks parse clean, 0 tag problems, every id asked for exists. Opens with 0 errors at 390×800 and 1280×800. Both unpkg.com addresses answer 200 and are pinned to three@0.160.0.
+- **Controls checked:** 15 fixed buttons, 8 per layer card, 16 cells per layer, 2 grid boxes, 3 selects, 2 switches, 1 slider, the code box, the 3D click. Before: cell click did not select, ✕ on the selection box did not clear, Binary Clock crashed, 5 top buttons out of reach on a phone. After: all work. Proven in a temp copy in Edge: phone layout sizes, cell click select, LAYER highlight, ✕ clear, `"` in a cell, grid limits, Digital, Binary at 23:59:37, Scroll, Custom, LIVE, DISPLAY, EXPORT, LOAD. Layer card buttons, wireframe, labels, fade, IMPORT, CLEAR and the drag check were checked by reading.
+
+### Problems
+
+1. **Phone layout** (lines 18, 34; sure; FIXED 2026-12-23): one-row top bar and a fixed 440 px editor. In the test CLEAR sat at x=1046 and the 3D view was 52 px wide. **Fix made:** one media block (line 71).
+2. **Cell click did not select** (line 397; sure; FIXED): the help says it does; the handler returned at once for the text box, which fills the cell. **Fix made:** click selects, `markSelected` keeps the editor marks without rebuilding the box being typed in.
+3. **Selection could not be cleared** (line 539; sure; FIXED): ✕ only hid the box. **Fix made:** ✕ sets the selection to none.
+4. **Rotate drag selected a cube** (line 520; sure; FIXED): 6 px move check.
+5. **Binary Clock crash** (lines 471 to 473; sure; FIXED): 5 or 6 bits written into 4 rows (`grid[-1]`). **Fix made:** bits 5 and 6 go in column 2.
+6. **Clock styles on a small grid** (line 439; sure; FIXED): the "make grid big enough" note had no code. **Fix made:** `timeGrid`.
+7. **GRID boxes not limited** (lines 550, 551; sure; FIXED): held to 2..10.
+8. **Graphics memory never freed** (line 301; sure; FIXED): dispose before each rebuild.
+9. **`"` in text lost** (line 364; sure; FIXED): `esc`.
+10. **TIME and DISPLAY wipe the build** (lines 455 to 486, 576; sure, needs Lane): both run the clock style, which empties every layer (Digital also keeps only 3 layers, Scroll only 1). **Choices:** leave; or keep a copy of the EDIT layers and put it back on return to EDIT; or make DISPLAY show the stack as built unless TIME is on.
+11. **DISPLAY clock stands still unless LIVE was on first** (line 576; sure, needs Lane): **Choices:** leave (the help says "Turn on LIVE"), or start LIVE on entering DISPLAY.
+
+Leftovers, no effect: `.seg button.amp` style and the `active` argument of `createTextTexture` are unused; `voxelAPI.setTime` only writes the hour; after moving or deleting a layer the selection keeps its old layer number; Custom JS that returns a layer with no grid leaves the stack broken until CLEAR.
+
+### Checker flags that turned out fine
+
+- `alert(` x1: the "Invalid JSON" message of LOAD, on purpose.
+- JSON.parse x4: three copy the page's own data; the one in LOAD is inside try/catch.
+- touch events 0: OrbitControls uses pointer events and handles touch itself; cells are plain inputs.
+
+## Voxel Stack Lab (React build)
+
+- **Path:** `meta-ai/voxel-stack-lab.html`
+- **Status:** minor problems before; minor problems after (6 faults fixed; 3 notes wait for Lane)
+- **Read:** all of the app's own code: the last 40,763 characters of the packed script (the end of line 3842 after the icon list, and lines 3843 to 3863), pulled out and split into 266 readable lines. Stepped over: line 7 (Tailwind CSS), lines 12 to 3842 up to the icon list (React, React DOM, three.js 0.160 with its shader text, OrbitControls, lucide icons), line 3865 (the exporter's small script that makes outside links open in a new tab).
+- **Script check:** 2 of 2 script blocks parse clean, 0 tag problems. Opens with 0 errors at 390×800 and 1280×800 (34 buttons, 61 inputs, 1 canvas).
+- **Controls checked:** all 34 buttons, 2 sliders + OPAC, 4 switches, 48 cells, 3 name and 3 colour boxes, and the TIME MODE panel (2 selects, 3 number boxes, the code box, 12 more buttons). All have working code. Proven in a temp copy in Edge, before and after: emptying a cell (24 cubes stayed 24 before, 23 after), DISPLAY VIEW clock (stood still before, ticks after), cube click after leaving DISPLAY VIEW (dead before, selects after), TIME MODE with Digital, Binary, Scroll, Custom, back to EDIT MODE with the build still there, EXPORT. The rest by reading.
+
+### Problems
+
+1. **Cube click dead after DISPLAY VIEW** (line 3859; sure; FIXED 2026-12-23): the click effect only re-ran when the cubes changed, not when the 3D view was rebuilt. **Fix made:** `[q0]` to `[q0,H,Z]`.
+2. **Rotate drag changed the selection** (line 3859; sure; FIXED): 6 px move check.
+3. **AUTO stopped after a mode switch** (line 3859; sure; FIXED): `[V,H,X]` to `[V,H,X,Z]`.
+4. **Highlight, OPAC and ISOLATE lost on every redraw** (line 3859; sure; FIXED): `q0,z,Q` added to the highlight effect.
+5. **DISPLAY VIEW clock stood still from EDIT MODE** (line 3859; sure; FIXED): the tick also runs while the display is open.
+6. **A cube could not be removed by emptying its text** (line 3859; sure; FIXED): empty text now stores "no cube".
+7. **Tab title "React Artifact"** (line 6; needs Lane): pick a title.
+8. **LIVE ON with a hand-set time** (line 3859; sure, needs Lane): the clock stays on the set time. **Choices:** leave (RESUME LIVE does it); or make LIVE ON clear the set time; or make the set time tick on from where it was put.
+9. **Blank cube from the cell edge** (line 3859; needs Lane, may be as meant): a click on the 2 px edge of an empty cell makes a cube with no text. **Choices:** leave or take out.
+
+Possible, not proven: on a narrow phone the hint line "DRAG ROTATE • SCROLL ZOOM…" sits at a fixed 68 px and can lie over the wrapped 3D bar (it does not block taps). COPY TO CLIPBOARD gives no sign that it worked.
+Leftovers, no effect: every redraw puts the view's centre back, so a moved (panned) view jumps back on the next edit or clock tick; SET takes numbers past 23 and 59; IMPORT of a grid smaller than 3 or bigger than 10 keeps the old grid size.
+
+### Checker flags that turned out fine
+
+- `<script>` opens 3, closes 2: one "<script>" is text inside React's own code.
+- console.log/warn/error counts and the commented-looking line 1881: inside three.js and React.
+- reactjs.org and w3.org: text inside the libraries, nothing is loaded from them.
+- `alert(` x1: the "Import failed" message, on purpose.
+- JSON.parse: IMPORT and the `#` loader, both inside try/catch.
 

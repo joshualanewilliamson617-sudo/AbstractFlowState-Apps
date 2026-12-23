@@ -27,6 +27,23 @@ VOID = {"area","base","br","col","embed","hr","img","input","link","meta","param
 WATCH = {"script","style","div","section","button","select","table","svg","canvas","main","header",
          "footer","nav","form","label","span","a","ul","ol","textarea","details","dialog","aside","article"}
 
+import time as _t
+class EdgeLock:
+    """Only one Edge no-window run at a time on this small laptop (shared by fleet_check and fleet_run)."""
+    P = os.path.join(tempfile.gettempdir(), "fleet_edge.lock")
+    def __enter__(self):
+        for _ in range(900):
+            try: os.mkdir(self.P); return self
+            except FileExistsError:
+                try:
+                    if _t.time() - os.path.getmtime(self.P) > 300: os.rmdir(self.P); continue
+                except OSError: pass
+                _t.sleep(1)
+        return self
+    def __exit__(self, *a):
+        try: os.rmdir(self.P)
+        except OSError: pass
+
 def line_of(text, pos):
     return text.count("\n", 0, pos) + 1
 
@@ -87,7 +104,7 @@ def edge_parse(scripts):
         with open(hp, "w", encoding="utf-8") as f: f.write(page)
         prof = os.path.join(tmp, "p")
         try:
-            out = subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
+            with EdgeLock(): out = subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
                                   "--user-data-dir=" + prof, "--dump-dom", "file:///" + hp.replace("\\", "/")],
                                  capture_output=True, timeout=180).stdout.decode("utf-8", "replace")
         except Exception as ex:

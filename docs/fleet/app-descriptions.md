@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-23 01:58 EST
+- **Written:** 2026-12-23 03:15 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -1139,4 +1139,321 @@
 - **Needs from the internet:** three.js r128 from cdnjs, used only for the HD graphics. Without it (or without WebGL) the game still runs with its own simpler drawing: flat sky and sea, a grid on the water, flat-shaded jets and ships, no islands. No fonts or other files. All pictures and sounds are made by the code.
 - **Notes file:** none. (`lag-list.md` line 35 says: 3D plus several 2D gauges redrawn every frame, though it keeps the screen sharpness capped.)
 - **Tour:** no. The start screen has seven how-to boxes and a keyboard line; a dashed "STICK" circle shows where to put the thumb.
+
+## Geometry Battle
+
+- **Path:** `Geometry-Battle.html`
+- **What it is:** a watch-and-bet arena game (the page calls itself "White Hole, sacred geometry arena") where you put up to 14 sacred-geometry forms on a platform, release gravity, and watch them fight until one "ignites" and captures the field.
+- **What it does:**
+  - **The field (canvas):** a 3D view of the platform. Each form is a glowing wire shape made of small bodies held on its geometry by springs, with a core in the middle. A small x/y/z compass sits bottom right (desktop only).
+  - **Top bar (HUD):** who is leading and by what share, the act name and seconds left (or "Paused" / "Slow motion"), how many forms are standing, and a mass bar with a mark at 70%.
+  - **Left panel ("White Hole"), four tabs:**
+    - **Forms:** the roster. Each row has the form's name (tap to read about it), a star (back it as your champion), an × (remove), a Skill slider 1 to 10, and a "Move" row of 14 small sigils that picks which special move it fights with (its own or any other form's). Buttons: Random skills, All skill 5, Give every form its own move back (shown only when a move is borrowed). "Add a form" has 14 chips (Vesica Piscis, Seed of Life, Flower of Life, Metatron's Cube, Sri Yantra, Golden Spiral, Merkaba, Torus, Tree of Life, Pentagram, Enneagram, Labyrinth, Apollonian Gasket, Koch Snowflake), plus One of each and Clear platform. A detail card shows the selected form's fact, ability, special and stats. A fold-out explains the star, skill and move row.
+    - **Arena (named "Match" once a match runs):** before the match: Starting spread, Arena height and Time limit (60 to 240 s) sliders; "Dragging a form moves it" switch (Across the floor / Up and down); Shuffle seats; Clear placements; a fold-out about placing by hand. During the match: Speed slider (0.25× to 3×), Follow my champion switch, and a "What just happened" log of the last 8 events.
+    - **View:** Ambient light slider; angle buttons (From above, Angled, From the side); Panorama orbit (with its own Orbit speed slider); Zoom −, Frame all, +; Line glow slider; switches for Fight highlights, Camera cuts, Attack cam, Name tags on the field; a fold-out about moving the camera.
+    - **Guide:** the key list, "The four acts", "How a form dies", "Line glow", and "Record on this device" with a Clear record button.
+  - **Footer:** Release gravity (needs at least two forms). During a match: Pause / Resume and New match.
+  - **The match:** four acts (The Approach, The Clash, Duels, Last Stand), each with its own card. Bodies merge on slow hits and shatter on fast ones; a body over 140 mass blows up. A form is out when a heavier core swallows its core or when under 6% of its geometry is left. Each form charges a special move and fires it when an enemy is near; banners name the move and the hits, and the camera cuts in with slow motion.
+  - **How it ends (always):** last form standing; or one form holding 70% of the forms' mass after 24 s of Last Stand; or the clock runs out and the heaviest form wins. The winner then "captures the field" in a drawn sequence that is different for each of the 14 moves.
+  - **Result card:** who ignited and why, whether your champion won, and three buttons: Next match, Watch the capture again, Look at the field. Touching the field or pressing Esc also puts the card away.
+  - No price, payment step, login or outside AI/API call anywhere in the code.
+- **On a phone:** (screen under 760 px wide) the panel starts hidden behind a "Controls" button; the HUD runs across the top; the compass is hidden; the view starts flatter. One finger on a form drags it, one finger on empty space pans, two fingers orbit and pinch to zoom. Every key has an on-screen button that does the same job. The 14 move sigils in each row are about 12 px wide, which is small for a finger. The Floor / Up-and-down drag switch is only on screen before the match.
+- **On a desktop:** left-drag a form to move it (hold Ctrl, Alt or the Command key to raise and lower it), left-drag empty space to pan, wheel to zoom at the pointer, middle-drag, right-drag or Shift-drag to orbit. Keys: Space pause, F follow champion, Q / E turn, Up / Down tilt, 1 to 4 tabs, O panorama orbit, H hide panel, Esc close result card, R re-frame.
+- **What it saves:** one localStorage key, `whitehole-arena-record-v1`: matches played, wins per form, how many times you backed a champion and how many of those won. Nothing else is saved (the platform, skills, moves and view settings reset on reload). No other app in the repo uses this key.
+- **Needs from the internet:** nothing. No CDN, font, picture or data is loaded. It works fully offline once the page itself is open.
+- **Notes file:** none. (`lag-list.md` line 36 says it redraws every frame but watches its own speed and adjusts.)
+- **Tour:** no. The Guide tab and three fold-out help sections are plain text.
+
+## 18-Wheeler Drop: Highway Hustle
+
+- **Path:** `meta-ai/18-wheeler-drop-highway.html`
+- **What it is:** an endless night highway game on a canvas: steer a "Williamson Freight" truck through 4 lanes of slower traffic for as long as possible.
+- **What it does:**
+  - Start screen: title, three fact tiles, "How to survive" text and one button, "DROP THE HAMMER →", which starts a run (a touch anywhere on this screen starts one too). Starting also turns on an engine hum.
+  - Playing: the truck starts at 85 MPH and the road speeds up with time, to 138 MPH at most. Cars, SUVs, vans and box trucks come down the lanes. Hitting one ends the run. Passing very close counts a "near miss" and flashes "NEAR MISS!".
+  - NITRO: hold for a speed burst. It drains a tank (100% to 0%) and refills when let go.
+  - Top of the screen: speed, distance in miles, near misses, nitro tank.
+  - Crash card ("JACKKNIFED."): distance, near misses, top speed, the speed at the hit, "RETRY RUN" (new run) and "MENU" (back to the start screen).
+- **On a phone:** drag a finger left or right anywhere to steer; hold the round NITRO button (bottom right).
+- **On a desktop:** A/D or Left/Right steer; W, Space or Up is nitro; the NITRO button also works with the mouse.
+- **What it saves:** nothing. There is no best score.
+- **Needs from the internet:** Google Fonts (Barlow Condensed, JetBrains Mono) for the lettering; with no connection the device's own fonts are used and the game still works. React and the styles are packed in the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (the start screen has a short "How to survive" text).
+
+## 72×72 Multiples Matrix
+
+- **Path:** `meta-ai/72x72-multiples-grid-visualizer.html`
+- **What it is:** a 72 by 72 grid of the numbers 1 to 5184 that lights up every multiple of the numbers you pick, each in its own colour.
+- **What it does:**
+  - SELECTOR: a number box (1 to 5184) and "ADD / LIGHT UP" (or Enter) add the number as a coloured layer. A wrong or empty entry shows a red message for 2.5 seconds. While typing, the matching cell pulses ("Ghost locating") and its row and column are shown.
+  - 8 colour dots: tap to pick the next layer's colour. A colour already in use is swapped for a free one.
+  - ACTIVE LAYERS: one row per number with its count of multiples, percent of the grid and a ✕ to remove it. Adding a number that is already there makes its row pulse.
+  - INSPECT: for the cell under the pointer (or the last cell clicked; starts on 42): row, column, PRIME or COMPOSITE, which layers divide it, how many layers overlap, and all its factors as chips. A factor chip adds that factor as a layer.
+  - CLEAR ALL, RANDOM (adds a number from 1 to 72), "Show numbers" and "Dim non-multiples" switches.
+  - Grid: one layer on a cell = solid colour, two = diagonal split, three or more = small dots. The picked number's own cell gets a white ring. Clicking a cell adds it as a layer. Top and side numbers stay in view while the grid scrolls.
+  - Escape clears the pointer label.
+- **On a phone:** the controls sit above the grid; the grid scrolls both ways inside its box; a tap on a cell inspects it and adds it as a layer.
+- **On a desktop:** controls in a left column, grid on the right; hover inspects, click adds.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (JetBrains Mono, Space Grotesk); without a connection plain fonts are used. React and the styles are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Infinite Grid
+
+- **Path:** `meta-ai/infinite-number-grid.html`
+- **What it is:** an endless grid of the whole numbers from 1 up, with a jump box and a panel of facts about the picked number.
+- **What it does:**
+  - Grid: starts with 1 to 1,000. Scrolling near the bottom adds 500 more each time. Past 10,000 cells the first 2,000 are dropped to stay light. Primes (up to 1,000,000) carry a small amber dot. The picked cell is white.
+  - Jump box and GO (or Enter): type any whole number (commas, spaces and underscores allowed, any size). The grid moves there, picks it and flashes it. A wrong entry shakes the box.
+  - COLUMNS: 5, 10, 20, 50 or 100 across.
+  - "Showing X — Y": the first and last number now in the grid.
+  - SELECTED panel: the number, ROW and COL for the column choice, EVEN or ODD, DIGIT SUM, and PRIME ("prime", "not prime", or "too large to check" above 1e13), with a small bar that grows with the digit sum.
+  - Arrow keys move the pick one cell or one row; moving past the end adds cells.
+- **On a phone:** header, then the grid in a box that scrolls by touch, then the SELECTED panel under it. Tap a cell to pick it. No arrow keys.
+- **On a desktop:** grid on the left, SELECTED panel on the right; click, wheel and arrow keys.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (Inter, JetBrains Mono); without a connection plain fonts are used. React and the styles are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Level Platformer Prototype (Level A, 7 Floors)
+
+- **Path:** `meta-ai/level-platformer-prototype.html`
+- **What it is:** a small one-level platform game drawn on a canvas: a pink square walks and jumps over 7 green floors to reach one yellow coin.
+- **What it does:**
+  - Top bar: the name "Level A — 7 Floors", a coin counter ("0/1", becomes "1/1"), and a "Reset [R]" button that puts the player back at the start and counts resets.
+  - Game view: an 800×600 window on a 1200×900 level. The camera follows the player. 7 green floors (the top 6 each have one gap, the 7th has none), 35 black blocks that stop the player, one bobbing coin at 535,355, and a striped hazard strip at the very bottom.
+  - Touching the coin wins: the counter goes to 1/1 and a "You got the coin!" card shows with a "Play again" button.
+  - Touching the hazard shows a "Fell into the hazard" card with a "Restart [R]" button (see the report: the hazard cannot be reached in play).
+  - Under the game: a key guide and a legend of the four things in the level.
+- **On a phone:** three on-screen buttons over the game (←, →, ↑ jump), shown when the screen is under 768 px wide. They work by touch (pointer events).
+- **On a desktop:** Left/Right or A/D move, Up, Space or W jump, R resets. The on-screen buttons are hidden at 768 px and wider.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (Space Grotesk and Syne) for the lettering; with no connection the page uses the device's own font and everything still works. React and the styles are packed inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Mathematics Roadmap v2 (meta ai build)
+
+- **Path:** `meta-ai/mathematics-roadmap-v2-improved.html`
+- **What it is:** A study roadmap of 9 math topics in 5 levels, each with key formulas, a live 3D picture driven by three sliders, and three practice problems that give XP.
+- **What it does:**
+  - Topics: Basic Arithmetic (L1), Pre-Algebra (L2), Algebra I and Euclidean Geometry 2D (L3), Euclidean Geometry 3D, Trigonometry and Discrete & Logic (L4), Calculus and Linear Algebra (L5).
+  - Top bar: search box (topic names and skills), path buttons (All Paths, Game Dev, AI/ML, Physics), XP, streak, and a ring showing percent of topics done.
+  - Learning Path list: level headings fold open and shut; each topic has a tick box (done) and a "! prereq" tag while an earlier topic is not ticked; tapping a topic opens it.
+  - Overview tab: key formulas, prerequisite buttons (jump to that topic), skills, a small prerequisite graph, and a 3D note.
+  - Interactive tab: the live formula with the slider values put in, and sliders a, b, c.
+  - Practice tab: 3 problems built from a and b, each with an answer box, Check (+10 XP, streak), Hint and Solution.
+  - 3D panel: Play/Pause spin, Reset cam, Wire, a shape picker (bars, numberline, paraboloid, torus, sphere, surface, vector, vectorfield, hyperbolic), a read-out line, hours/level/paths tiles and a second set of a, b, c sliders.
+- **On a phone:** One column: topic list first, then the topic, then the 3D panel. Path buttons sit in a row under the top bar. The 3D picture orbits with one finger and zooms with two.
+- **On a desktop:** Three columns: list, topic, 3D panel. Drag to orbit, wheel to zoom.
+- **What it saves:** localStorage `math-roadmap-v2` (which topics are ticked) and `math-xp` (XP number). The streak is not saved.
+- **Needs from the internet:** KaTeX 0.16.9 from cdn.jsdelivr.net (`katex.min.css` and `katex.min.js`; real address, version pinned, both answered 200 on 2026-12-23) and Google Fonts (Inter, JetBrains Mono). With no connection everything still works; formulas show as plain code text such as `\frac{a}{b}` and the device's own fonts are used. React, three.js (0.171) and OrbitControls are packed inside the file. No price, payment, login or outside AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+- **How it differs from the older `math-roadmap.html` ("Field Notes"):** Field Notes is a 100 KB hand-written page with no outside libraries and nothing saved; it is a reading-style roadmap "you can turn the dials on". This build is a React app with a 3D picture for every topic, practice problems with XP and streak, tick-off progress that is saved, and it loads KaTeX from the internet. It covers only 9 topics.
+
+## MHD Pump Lab (meta ai build)
+
+- **Path:** `meta-ai/mhd-pump-lab.html`
+- **What it is:** A one-screen calculator and moving picture of a DC magnetohydrodynamic pump that pushes the liquid metal Galinstan with a current and a magnet.
+- **What it does:**
+  - Four sliders: Current I (0 to 200 A), Magnetic field B (0.1 to 1.2 T), Channel height h (1 to 10 mm), Electrode gap w (5 to 30 mm).
+  - Three formula cards: F = I·w·B, Δp = I·B/h, Q = Δp/K with K = 5e9.
+  - Computed Output panel: force in N, pressure in kPa and Pa, flow in mL/min and m³/s, and a FLOW / NO FLOW tag.
+  - Picture (canvas): N and S magnets, + and − electrodes, the channel (gets taller with h), current arrows, field arrows, 42 silver dots that move faster as the flow rises, a flow arrow that grows and brightens with the flow, and the live B, I, Q and Δp values.
+  - Small flow gauge bar and a "LIVE SIM • PUMPING / STANDBY" tag (tag shows on wide screens only).
+  - Galinstan Facts card: conductivity, density and three handling notes.
+  - No buttons, no modes, no keys.
+- **On a phone:** One column: picture first, then the note, then the sliders and results. Sliders work by touch. The top bar stays in place.
+- **On a desktop:** Two columns: controls and results on the left, picture on the right.
+- **What it saves:** Nothing.
+- **Needs from the internet:** Google Fonts (JetBrains Mono and Syne) through one `@import`. With no connection the page still works and uses the device's own fonts. React and the styles are packed inside the file. No price, payment, login or outside AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+- **How it differs from the older `MHD-Pump-Lab.html`:** The older app (57 KB, hand-written, no React) is a much fuller design tool: five presets (desk demo, bench loop, chip cooler, cooling loop, lab pump), about 11 sliders (current, contact resistance, magnet thickness, channel width, height and length, wall, pipe size and length, loss factor), a magnet grade picker, yoke and bus-bar switches, and reverse-current and reverse-field switches. This new build is a simple four-slider version with three formulas and one picture.
+
+## Multiplicative Cube // Node Lattice
+
+- **Path:** `meta-ai/multiplicative-cubic-node-lattice.html`
+- **What it is:** a sci-fi looking 3D mapping toy: a cube of lattice points inside glowing wire cubes, where you place glowing nodes on the points and join them with lines.
+- **What it does:**
+  - PLACE: click or tap in the 3D view; a node appears on the lattice point nearest to where you pointed (not on a point that already has one).
+  - CONNECT: click one node (it turns pink, "SELECTED" shows), then another; a line joins them. Clicking the same node again lets go.
+  - DELETE: click a node; it and its lines go.
+  - A status line says what the pointer is on and what a click would do.
+  - GRID RESOLUTION 3 to 8 (points per side), NODE SIZE, EXPANSION SPEED (of the three growing cubes).
+  - Switches: EXPANDING CUBES, MULTIPLICATIVE CUBES (five wire cubes at 1, 1.5, 2.2, 3.2, 4.5 times), LATTICE POINTS, AUTO-CONNECT NODES (a new node is joined to nodes within 1.2 cells), GRID HELPER, AXES HELPER.
+  - RANDOMIZE NODES adds 8 to 12 nodes on free points. CLEAR ALL removes every node and line.
+  - TELEMETRY: NODES, LINES, PULSE (size of the biggest growing cube), CELL (distance between points), SCALE FACTORS.
+- **On a phone:** the panel takes the top 40% of the screen and scrolls; the 3D view is under it. Tap to place, connect or delete; one finger turns the view; two fingers zoom and slide it.
+- **On a desktop:** panel on the left (360 px). Click to place, connect or delete; left-drag or right-drag turns the view; wheel zooms; Shift + drag slides it. No keys.
+- **What it saves:** nothing. A reload starts empty.
+- **Needs from the internet:** nothing; React, Tailwind styles and three.js r171 are packed inside. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (one line of instructions at the bottom of the panel).
+
+## Neon Blaster: Overdrive
+
+- **Path:** `meta-ai/neon-blaster-overdrive.html`
+- **What it is:** a neon space shooter on two canvases (stars behind, game in front): a ship at the bottom shoots waves of enemies coming down, with power-ups, combos and a boss every 5 waves.
+- **What it does:**
+  - Start screen: CLASSIC / SURVIVAL mode tiles, "INSERT COIN — PLAY", three saved numbers (high score, best combo, games), a sound on/off button and "HOW TO" (a pop-up box with the controls).
+  - Playing: SCORE with 3 lives, WAVE / COMBO, mode name, HIGH score, a pause button (II). Enemies: grunt, diver (fast), tank (3 hits), weaver (sways). Enemies and the boss shoot back. A hit costs a life, 0 lives ends the game.
+  - Power-ups drop from some kills: Rapid, Spread, Laser, Shield (takes one hit), Slow-mo (tints the screen). Small bars above the buttons show the time left.
+  - Combo: kills within 1.2 seconds raise the combo, which raises the score per kill and flashes "COMBO / MEGA / INSANE".
+  - Boss on waves 5, 10, 15…: a health bar at the top; killing it gives 1000 points and the next wave.
+  - Pause screen: RESUME, RESTART, QUIT. Game over screen: final score, wave, max combo, a rank (D to S+), PLAY AGAIN, HOME.
+  - SURVIVAL differs from CLASSIC in one way only: about 3 in 10 enemies are made tanks.
+- **On a phone:** ◀ ▶ buttons, DASH, FIRE (one shot per tap), or drag along the bottom strip to pull the ship.
+- **On a desktop:** Left/Right or A/D move, Space fires (hold for auto-fire), Shift dashes, P pauses. The on-screen buttons and the drag strip also work with the mouse.
+- **What it saves:** localStorage `nb_high` (high score), `nb_combo` (best combo), `nb_games` (games played).
+- **Needs from the internet:** Google Fonts (Orbitron, Space Grotesk); without a connection plain fonts are used and the game still works. No libraries. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (HOW TO is one pop-up box).
+
+## Orbital Node Matrix (meta ai build)
+
+- **Path:** `meta-ai/orbital-node-matrix.html`
+- **What it is:** A 3D scene ("ORBITAL MATRIX v2.1") of coloured node balls spread evenly on a sphere around a glowing Core Orb, which you can add to, link together and orbit around.
+- **What it does:**
+  - Starts with 6 nodes in a ring; the first two are linked to the Core Orb.
+  - Top tiles: NODES, LINKS, RADIUS (and the time of the last recalibrate).
+  - + ADD NODE adds one node. + ADD 10 adds ten. The number box (1 to 1000) with LOAD BATCH adds that many.
+  - CONNECT MODE ON/OFF: when on, tap a first node (or the Core Orb) as the source, then a second as the target, to draw a link. Tapping the source again, or Esc, cancels.
+  - With Connect Mode off, tapping a node selects it and shows a SELECTED card with its connections; tapping empty space clears it.
+  - RECALIBRATE spreads all nodes evenly again and flashes "DONE". AUTO ON/OFF: when on, every add re-spreads all nodes; when off, new nodes come in as their own shell.
+  - CLEAR ALL • KEEP ORB goes back to the 6 starting nodes (without the ring links).
+  - Nodes sit on a Fibonacci sphere: radius = 6 + 0.9·√n + 0.04·n; nodes past the 50th go on an outer shell at 1.6 times the radius.
+  - Links within 2 hops of the core are bright cyan ("active"); others are grey ("idle"). Legend card explains this and shows the hovered node.
+  - Over 250 nodes: balls are drawn with fewer faces and a notice shows. Over 400: a second notice.
+  - Background: star field, floor grid, two floor rings.
+- **On a phone:** Panel across the top, legend under it on the right, 3D view shown in the space below. One finger drag orbits, two finger pinch zooms and pans, tap selects.
+- **On a desktop:** Panel top left, legend top right. Drag orbits, wheel zooms, Shift+drag or right-drag pans, click selects, Esc cancels a link source.
+- **What it saves:** Nothing.
+- **Needs from the internet:** Nothing. React, three.js (r171), react-three-fiber, drei and the styles are packed inside the file. Works with no connection. No price, payment, login or outside AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Playable 3D Rubik's Cube
+
+- **Path:** `meta-ai/playable-3d-rubik-cube.html`
+- **What it is:** a 3×3 Rubik's cube built from page elements with CSS 3D (no canvas, no three.js) that can be turned, scrambled, timed and solved.
+- **What it does:**
+  - Top bar: status chip (READY / LOCKED — TURNING / SNAPPING BACK), clock, move count; tabs Solved / Pattern / Scramble; Fix Colors; Reset View; Auto-Rotate; Undo; Redo; Reset (back to the start of the current mode).
+  - The cube: drag the background to orbit (also right-drag, Shift-drag, arrow keys). Drag a sticker to turn its slice, middle slices too; let go under 35° and it snaps back, past 35° it locks into the turn.
+  - Face buttons: 18 buttons, U D L R F B each as a clockwise turn, ’ counter-clockwise, and 2 for a half turn.
+  - Solved tab: "Back to Solved". Pattern tab: pick 1 of 5 patterns (Checkerboard, Cross / Flower, Stripes, Cube in a Cube, Superflip), "Apply Pattern", "Solve to Solved". Scramble tab: Easy 8 / Moderate 14 / Hard 22 / Expert 32 moves, "New Scramble", "Undo Scramble"; the scramble is listed in notation.
+  - Move history: every turn by the player; tap a row to jump back to it.
+  - Solved check: when all six faces are one colour after at least one turn by the player, the clock stops and a "SOLVED!" card shows the time and moves, with confetti. A green SOLVED box also shows whenever the cube is solved.
+  - Fix Colors: swap two stickers, or swap two colours everywhere; "Restore Standard Colors" puts back a solved cube. Turns are off while Fix Colors is on.
+- **On a phone:** one column: cube first, then the start-mode panel, then the face buttons. Touch drag orbits and turns slices.
+- **On a desktop:** three columns. Keys U D L R F B turn a face, Shift+key the other way, arrows orbit.
+- **What it saves:** nothing.
+- **Needs from the internet:** nothing. React, the icons and the styles are packed in the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (hint lines under the cube).
+
+## Precise Diff (Product / Quotient Difference Calculator)
+
+- **Path:** `meta-ai/precise-diff-calculator.html`
+- **What it is:** a calculator that works out two results (each a product or a quotient of two numbers) and shows the exact gap between them, with no floating-point errors.
+- **What it does:**
+  - SET A and SET B: two number boxes each, and a "× Product" / "÷ Quotient" switch. The result line shows the sum and its answer, with a copy button. The second box may be left empty to use the first number alone.
+  - A wrong entry turns the box red with "Invalid number"; dividing by 0 shows "Cannot divide by zero". Signs and decimals are allowed; commas and "1e5" style are not.
+  - FINAL DIFFERENCE: | A − B | in big type (cut to 20 decimals if longer), the full answer with its count of decimals, a BREAKDOWN of Result A, Result B and the gap, and "Copy diff".
+  - Reset All: empties all four boxes and sets both sets to Product. Swap Sets: swaps A and B and counts the swaps.
+  - A status line names the last action.
+  - The maths is the page's own whole-number code: products and gaps are exact; quotients are kept to at least 60 decimals and at least 50 real digits, rounded half-up.
+- **On a phone:** the two sets stack with "VS" between them; number boxes open the decimal keypad.
+- **On a desktop:** the two sets sit side by side.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (Inter, JetBrains Mono); without a connection plain fonts are used. React, the styles and the maths are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Prime Matrix 3D
+
+- **Path:** `meta-ai/prime-matrix-3d-explorer.html`
+- **What it is:** the first 64, 216, 512 or 1000 primes laid out as a cube of small number tiles that turns in 3D (CSS 3D, no canvas), with a flat layer view and a number finder.
+- **What it does:**
+  - 3D VIEWPORT: the cube turns slowly by itself. Drag to orbit, wheel or pinch to zoom, click or tap a tile to focus it (the camera glides to it and it glows). RESET VIEW recentres and clears the pick. A small line shows the live rotation.
+  - CUBE SIZE: 4³=64, 6³=216, 8³=512, 10³=1000.
+  - LAYER MATRIX: one flat layer of the cube at a time (L0, L1, …); a tile here focuses the same prime in 3D. Below it: TOTAL, LARGEST prime and DENSITY (count ÷ largest prime).
+  - Number box and LOCATE IN 3D (or Enter): a prime in the cube is focused and its index, x y z and layer shown; a prime beyond the cube shows its index, where it would sit, the cube size it needs and an EXPAND button; any other whole number shows its prime factors and the nearest lower and higher primes (amber tiles) with FOCUS LOWER / FOCUS HIGHER buttons; anything else shows INVALID.
+  - INSPECTOR: the result above, CUBE STATS, live 3D TRANSFORM numbers, and SHOW IN LAYER and RESET CAMERA (rotation, zoom and centre) buttons. With nothing picked it shows HOW IT WORKS, the coordinate rule and a colour legend.
+- **On a phone:** the 3D view comes first; one finger orbits, two fingers zoom, a tap focuses. The page cannot be scrolled by a finger that starts on the 3D view.
+- **On a desktop:** layer matrix on the left, 3D view on the right; mouse drag, wheel and click.
+- **What it saves:** nothing.
+- **Needs from the internet:** nothing. React and the styles are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Ring Stack (Numerical Rotation Lab)
+
+- **Path:** `meta-ai/ring-stack-numerical-rotator.html`
+- **What it is:** a canvas of coloured rings that spin at their own speeds while each ring's number badge stays fixed along one anchor line, to show that the ring moves and the label does not.
+- **What it does:**
+  - Canvas (800×800, scaled to fit): each ring is a faint circle with a bright 24° arc, two faint ticks and a white dot that go round. A dashed anchor line runs from the centre. SUM of all ring values sits under the centre.
+  - Fixed Anchor Angle slider (0 to 360°): moves the anchor line and all the badges.
+  - + Add Ring (random value, colour, speed, placed 52 outside the largest ring, at most 340), Randomize (new speed, colour and value for every ring), Auto-layout (restacks the rings from the centre with a gap so they do not overlap), Clear.
+  - Pause / Resume, ANCHOR ON/OFF (the dashed line), TICKS ON/OFF (the faint ticks and dot).
+  - STACK list, inner to outer: per ring a colour picker, VALUE box, ✕ remove, and RADIUS (36 to 360), THICK (4 to 40) and SPEED (−180 to 180 degrees a second) sliders.
+  - Three text cards explain FIXED, ROTATION and STACK.
+- **On a phone:** the controls and ring list come first, the canvas is below them (a long scroll down). Sliders and buttons work by touch.
+- **On a desktop:** controls in a left column that stays in place (and scrolls if the window is short), canvas on the right.
+- **What it saves:** nothing.
+- **Needs from the internet:** Google Fonts (JetBrains Mono, Inter); without a connection plain fonts are used. React and the styles are inside the file. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Voxel Stack Lab (single file, plain build)
+
+- **Path:** `meta-ai/voxel-stack-complete.html`
+- **What it is:** a 3D stack of lettered cubes built from flat grids of text boxes, one grid per layer, that can also show the time as a clock.
+- **What it does:**
+  - EDIT / TIME: EDIT is for building; TIME shows the time panel and draws the clock into the layers.
+  - GRID X × Y: size of every layer, 2 to 10 each way.
+  - COLUMN / LAYER / VOXEL: what a selection lights up (the whole column, the whole layer, or one cube).
+  - + LAYER adds an empty layer. CLEAR (asks first) empties everything to one layer.
+  - EXPORT opens a box with the stack as JSON text; IMPORT opens the same box to paste into; LOAD reads it; CLOSE shuts it.
+  - Each layer card: name, colour, show/hide (👁), move up, move down, copy (⧉), delete (✕), a grid of text boxes (text in a box = a cube with that text on its faces, up to 6 letters), FILL, CLEAR LAYER, RAND.
+  - Hover or focus a cell: its column glows in 3D. Click a cell or a cube: it is selected, the rest dim, and a box shows position, text and layer; ✕ on the box clears the selection.
+  - 3D view: drag to rotate, scroll or pinch to zoom; WIREFRAME, LABELS, FADE (how much the unselected cubes dim); a cube counter.
+  - TIME panel: ▶ LIVE (updates every second), style (Digital Stack, Binary Clock, Scroll Text, Custom JS), time zone (Local, EST, UTC), 24H/12H. Custom JS shows a code box and RUN CUSTOM; the code is run in the page.
+  - ◰ DISPLAY: full-page wall view that turns slowly, with a big clock; ✕ EXIT leaves it.
+  - `window.voxelAPI`: the same actions for use from the console.
+- **On a phone:** top bar wraps, 3D view on top, editor under it. One finger rotates, two fingers zoom and move, tap selects.
+- **On a desktop:** editor on the left (440 px), 3D view on the right. Mouse drag rotates, wheel zooms, right-drag moves. No keys.
+- **What it saves:** nothing. A reload starts again from the three sample layers. EXPORT/IMPORT is copy and paste only.
+- **Needs from the internet:** three.js 0.160.0 and its OrbitControls from unpkg.com (both addresses answer and are pinned to the version). With no connection the page shows the editor but no 3D and no buttons work, because the whole script waits on that import. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (one help line).
+
+## Voxel Stack Lab (React build)
+
+- **Path:** `meta-ai/voxel-stack-lab.html`
+- **What it is:** a 3D stack of lettered cubes built from flat grids of text boxes, one grid per layer, with a clock mode. It is the React build of the same idea as `meta-ai/voxel-stack-complete.html`.
+- **How it differs from voxel-stack-complete:**
+  - Everything is packed inside the one file (React, Tailwind styles, icons, three.js 0.160), so it needs nothing from the internet. The plain build loads three.js from unpkg.com.
+  - EDIT MODE and TIME MODE keep separate stacks, so the clock does not wipe what was built. In the plain build TIME and DISPLAY replace the build.
+  - Extra here: REBUILD, RESET view, ISOLATE, AUTO (turn by itself), OPAC slider, SET a time by hand with APPLY and RESUME LIVE, ROTATING/STATIC in the display, COPY TO CLIPBOARD, LOAD CURRENT AS EXAMPLE, loading a stack from the address's `#` part, a phone layout made with it from the start.
+  - Different here: grid size is two sliders (3 to 10) not number boxes (2 to 10); FILL writes "X" in empty cells; layers sit 1.05 apart; one 3D view is reused for the display (the plain build has a second one); no RAND button and no FADE slider.
+- **What it does:**
+  - EDIT MODE / TIME MODE; DISPLAY VIEW (full page, big clock, ROTATING/STATIC, EXIT DISPLAY).
+  - GX / GY sliders: grid size for every layer.
+  - EDIT MODE only: ADD (new layer), REBUILD (redraws the cubes), EXPORT (JSON text, COPY TO CLIPBOARD, DONE/CLOSE), IMPORT (paste box, IMPORT, LOAD CURRENT AS EXAMPLE, CLOSE), CLEAR (asks first, empties every cell), and a wide ADD LAYER button under the layers.
+  - Each layer card: Z number, name, show/hide, colour, up, down, copy, delete (not the last one), FILL, CLEAR, an ACTIVE count, the grid of text boxes (text = a cube with that text, up to 12 letters; empty = no cube).
+  - Hover a cell: its column glows. Click or focus a cell, or click a cube: selected; the bottom bar shows POS, TEXT and LAYER.
+  - 3D bar: RESET, WIRE, LABELS, ISOLATE (hide all but the selection), AUTO, OPAC, MODE COLUMN / LAYER / SINGLE.
+  - TIME MODE panel: LIVE ON/OFF, 24H/12H, time zone (EST, Local, UTC), style by list or by buttons (DIGITAL, BINARY, SCROLL, CUSTOM), SET H:M:S with APPLY, CUSTOM code box with RUN (the code is run in the page), CURRENT time, RESUME LIVE.
+  - `window.voxelAPI`: the same actions for use from the console.
+- **On a phone:** top bar stacks and wraps, editor on top (half the height), 3D view under it. One finger rotates, two fingers zoom and move, tap selects.
+- **On a desktop:** from 1024 px wide the editor is on the left and the 3D view on the right. Drag rotates, wheel zooms, Shift+drag or right-drag moves. No keys of its own.
+- **What it saves:** nothing. A reload starts again from the sample stack. EXPORT/IMPORT is copy and paste.
+- **Needs from the internet:** nothing. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (one hint line in the 3D view).
 
