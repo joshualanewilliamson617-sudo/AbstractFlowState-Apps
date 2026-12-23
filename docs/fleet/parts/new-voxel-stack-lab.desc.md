@@ -1,0 +1,24 @@
+## Voxel Stack Lab (React build)
+
+- **Path:** `meta-ai/voxel-stack-lab.html`
+- **What it is:** a 3D stack of lettered cubes built from flat grids of text boxes, one grid per layer, with a clock mode. It is the React build of the same idea as `meta-ai/voxel-stack-complete.html`.
+- **How it differs from voxel-stack-complete:**
+  - Everything is packed inside the one file (React, Tailwind styles, icons, three.js 0.160), so it needs nothing from the internet. The plain build loads three.js from unpkg.com.
+  - EDIT MODE and TIME MODE keep separate stacks, so the clock does not wipe what was built. In the plain build TIME and DISPLAY replace the build.
+  - Extra here: REBUILD, RESET view, ISOLATE, AUTO (turn by itself), OPAC slider, SET a time by hand with APPLY and RESUME LIVE, ROTATING/STATIC in the display, COPY TO CLIPBOARD, LOAD CURRENT AS EXAMPLE, loading a stack from the address's `#` part, a phone layout made with it from the start.
+  - Different here: grid size is two sliders (3 to 10) not number boxes (2 to 10); FILL writes "X" in empty cells; layers sit 1.05 apart; one 3D view is reused for the display (the plain build has a second one); no RAND button and no FADE slider.
+- **What it does:**
+  - EDIT MODE / TIME MODE; DISPLAY VIEW (full page, big clock, ROTATING/STATIC, EXIT DISPLAY).
+  - GX / GY sliders: grid size for every layer.
+  - EDIT MODE only: ADD (new layer), REBUILD (redraws the cubes), EXPORT (JSON text, COPY TO CLIPBOARD, DONE/CLOSE), IMPORT (paste box, IMPORT, LOAD CURRENT AS EXAMPLE, CLOSE), CLEAR (asks first, empties every cell), and a wide ADD LAYER button under the layers.
+  - Each layer card: Z number, name, show/hide, colour, up, down, copy, delete (not the last one), FILL, CLEAR, an ACTIVE count, the grid of text boxes (text = a cube with that text, up to 12 letters; empty = no cube).
+  - Hover a cell: its column glows. Click or focus a cell, or click a cube: selected; the bottom bar shows POS, TEXT and LAYER.
+  - 3D bar: RESET, WIRE, LABELS, ISOLATE (hide all but the selection), AUTO, OPAC, MODE COLUMN / LAYER / SINGLE.
+  - TIME MODE panel: LIVE ON/OFF, 24H/12H, time zone (EST, Local, UTC), style by list or by buttons (DIGITAL, BINARY, SCROLL, CUSTOM), SET H:M:S with APPLY, CUSTOM code box with RUN (the code is run in the page), CURRENT time, RESUME LIVE.
+  - `window.voxelAPI`: the same actions for use from the console.
+- **On a phone:** top bar stacks and wraps, editor on top (half the height), 3D view under it. One finger rotates, two fingers zoom and move, tap selects.
+- **On a desktop:** from 1024 px wide the editor is on the left and the 3D view on the right. Drag rotates, wheel zooms, Shift+drag or right-drag moves. No keys of its own.
+- **What it saves:** nothing. A reload starts again from the sample stack. EXPORT/IMPORT is copy and paste.
+- **Needs from the internet:** nothing. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (one hint line in the 3D view).

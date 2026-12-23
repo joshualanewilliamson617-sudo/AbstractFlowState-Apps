@@ -1,0 +1,46 @@
+## Canvas Drop
+
+- **Path:** `canvas-drop.html`
+- **What it is:** a phone-first art gallery and portfolio app with a built-in drawing studio; everything lives on the one device, there is no server and no other real users yet.
+- **Paid tool or not (what the code holds):** no price to use it, no payment step, no login, no outside AI or API call. "Owner" and "Guest artist (test)" is a plain switch in Tools, not a login. A post can carry a "For sale" label, a price text and a "How buyers get it" text; these are only words on the post, there is no checkout.
+- **What it does:**
+  - **Top bar:** the Canvas Drop name (goes to Explore), a pill that says "Owner" or "Guest test" (goes to Tools), and a sliders icon (goes to Tools).
+  - **Bottom tabs:** Explore, Studio, Post, Portfolio, Review. Review shows a red count of posts waiting or reported. As a guest the Review tab is hidden and the bar has four tabs. On a phone held sideways the tabs become a rail on the left.
+  - **First start:** a "Setting up Canvas Drop…" screen while it draws 15 sample pieces (glow line art, fire bowl, wood slab, mosaic, sunset painting, shape prints, weave) and makes 6 artists: the owner "AbstractFlowState" and 5 marked "Sample artist". One sample piece starts in the review list.
+  - **Explore (the feed):** shows approved, not-reported posts, newest first.
+    - Layout button (top right) steps through Split swipe (two pieces per swipe; side by side when the screen is wide), Full swipe (one piece per swipe) and Grid.
+    - Search button opens a search box (title, medium, category, tags, artist name or handle); tapping it again closes and clears it.
+    - Chips: All, Following, and one for each category that has posts.
+    - A small label counts "Swipe 2 · 4 of 14 seen".
+    - Each piece: tap it to open the detail sheet; tap the artist row for the artist preview (not in Grid); heart button to like.
+  - **Detail sheet:** the full picture with Fit, 2× and 4× buttons (double-click also zooms to 2×), title, artist, "For sale / Open for commissions" line with price, facts (category, medium, size, year, getting it), the story, tags. Buttons: like with count, Report (other people's posts), Edit, "Use as cover" and Delete (your own posts), "Take down" (owner, on other people's posts).
+  - **Report sheet:** six reasons, "Send report". The post is hidden at once and goes to the Review list.
+  - **Artist preview sheet:** name, handle, bio, piece and like counts, three best pieces, Follow / Following (or "Edit my page" for yourself), "Full portfolio".
+  - **Post:** choose a photo or image, or "Use my Studio drawing" (shown once you have drawn). Fields: Title, Category (10 kinds), Year, Medium or materials, Size, About this piece, Tags, Availability (Not for sale, For sale, Open for commissions), Price, How buyers get it. A rules box with a tick box "I made this and it follows these rules". "Post to Canvas Drop". The owner's posts go straight to the feed; a guest's posts (and the owner's, if that setting is on) wait in Review. The original file is kept whole; the feed uses a smaller copy (longest side 960).
+  - **Portfolio:** cover picture, round initial, name, handle, bio, link pills (https only, open in a new tab), piece count, and the pieces in Masonry, Square grid or Showcase layout. Your own page also has "Edit page", a "Check my portfolio out at Canvas Drop" box with a Copy button (copies one line of text with your handle; the box says a web link comes once Canvas Drop is online), and tags on pieces that are waiting or reported. Other artists' pages have Follow.
+  - **Edit your page sheet:** name, handle (letters, numbers, underscore; must be unique), bio, three links, page color (10 swatches or any color), work layout, cover piece.
+  - **Edit piece sheet:** every field of the post can be changed.
+  - **Review (owner only):** three lists, Waiting, Reported and Not approved, each with a count. Buttons: Approve / Decline, "Keep it up" / "Take down", Restore / "Delete for good". Tapping a thumbnail opens the piece. A tick box "Hold my own posts for review too". A note says posts and reviews are on this device only and what is needed before going public.
+  - **Tools and settings:** a Studio tile; two greyed tiles "CP3 3D modeler · Coming later" and "Paint Time Lapse · Coming later" (not tappable); Feed layout (three buttons); Viewing as (Owner / Guest artist (test)); Your data: a line that says how much space is used, "Back up", "Restore backup", "Remove sample art".
+  - **Studio (drawing):**
+    - Top bar: Undo, Redo, the drawing's name (opens the Drawing menu), Zoom out, zoom percent, Zoom in, Fit, Layers, the Drawing menu, Post.
+    - Two upright sliders on the canvas: brush size (1 to 200) and opacity (1 to 100).
+    - Tool bar: Brush, Eraser, Fill, Color picker, Shapes, Symmetry, Color. Tapping the tool you are already on opens its options.
+    - Brushes: Pen, Ink, Pencil, Marker, Airbrush, Glow, with Size, Opacity, Smoothing and "Use stylus pressure for size".
+    - Shapes: Line, Rectangle, Ellipse, Polygon (3 to 16 sides), Outline or Filled, "Keep it even" (squares, circles, lines snap to 15 degree steps).
+    - Fill: fills the tapped area on the current layer; "Gap tolerance" slider.
+    - Symmetry: Off, Mirror, Radial, Kaleido, with "Radial copies" 2 to 24; dashed guide lines show on the canvas.
+    - Color: a color square, a hue strip, a hex box, 12 palette colors and up to 10 recent colors.
+    - Layers: pick, hide/show, rename, opacity, Add, Duplicate, Up, Down, Merge down, Clear, Delete, and Paper (White, Black, Transparent).
+    - Drawing menu: Name, "Save drawing", "Open saved" (list with Open and Delete), "Export PNG", "Post it", and five new canvas sizes (Square 2048, Post 4:5 1600×2000, Logo 1024, Wide 1920×1080, Phone 1080×1920). Up to 40 undo steps.
+    - The drawing saves itself when you leave Studio or hide the page, and opens again next time.
+- **On a phone:** built for it. One finger draws; two fingers zoom and move the canvas; once a stylus has been used, one finger moves the canvas and the stylus draws (with pressure). The feed swipes with snap. Sheets slide up from the bottom. Safe-area padding for notches. Sideways: tabs and the tool bar move to the left side.
+- **On a desktop:** mouse draws; wheel zooms; middle or right button drag, or holding Space, moves the canvas. Keys in Studio: Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Ctrl+S save, B brush, E eraser, G fill, I picker, U shapes, [ and ] brush size, 0 fit. In the feed: Up and Down arrows swipe, Enter or Space opens the focused piece. Escape closes any sheet. Sheets show in the middle on big screens.
+- **What it saves:**
+  - localStorage `cd-studio`: Studio settings (brush, shape, size, opacity, smoothing, pressure, color, symmetry and its count, polygon sides, filled, keep-even, fill tolerance, recent colors).
+  - IndexedDB database `canvasdrop` with four stores: `posts` (each post), `blobs` (original pictures and feed copies), `kv` (`settings`: role, hold-own-posts, feed layout, follows; `artists`; `lastProj`: the drawing to reopen), `drafts` (Studio drawings, layer by layer, with a small preview).
+  - Files: "Back up" makes `canvas-drop-backup-<date>.json` (settings, non-sample artists and posts with their pictures; Studio drawings are not in it). "Export PNG" makes `<drawing name>.png`. Both go through a save helper that only exists inside claude.ai (see the report).
+  - If the device will not open the database, it runs from memory and says "Saving is off in this view…".
+- **Needs from the internet:** only Google Fonts (Inter and Syne). With no connection the page uses the device's own fonts and everything else works. No data is sent anywhere. The owner's sample page has one outside link (YouTube @AbstractFlowState).
+- **Notes file:** none.
+- **Tour:** no. Studio shows one hint line for 6 seconds ("Two fingers zoom and move. With a stylus, one finger moves the canvas.").

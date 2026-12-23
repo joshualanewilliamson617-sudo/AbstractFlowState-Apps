@@ -1,0 +1,34 @@
+## CP3
+
+- **Path:** `CP3.html`
+- **What it is:** a paint program with layers that can also turn drawings and photos into 3D models, with a 3D Modeler and a walkthrough video maker.
+- **What it does:**
+  - **CP3 name menu** (top left, in every screen): jumps between Paint, Extrude 3D, 3D Modeler and Scan.
+  - **Paint, top bar:** Undo, Redo, Edit menu (copy, cut, paste and more; also opens on double-click or double-tap), Layers, Import image, Canvas, Units (in, fractions, ft, mm, m), Extrude 3D, 3D Modeler, Scan, Cursor, Pen mode, Settings, Full screen, Save.
+  - **Paint tools:** 21 tools on a tool strip (17 shown) and a round shortcut ring (17 tools), with 9 brushes and 11 shapes. They include brush, eraser, fill, shapes, text, box / polygon / free-form select, remove background, ruler, compass, and measure with dimensions. Each tool has its own options row (size, opacity, tolerance, color and so on).
+  - **Layers panel:** add, duplicate, merge down, delete, drag to restack, paper color, show or hide paper.
+  - **Canvas panel:** three tabs: Resize image (with 50% and 200%), Canvas size (with an anchor grid), New (presets or your own size).
+  - **Colors panel:** color grid, My colors (save, drag to swap), custom color.
+  - **Pen mode panel:** offset for passive pens and a palm guard.
+  - **Settings panel:** space for the phone notch (Auto, Always, Off), tool bar position (Bottom, Left side, Right side), cursor shape.
+  - **Blueprint:** shows the drawing as a blueprint with its dimensions; can be saved as a PNG.
+  - **Full screen viewer:** shows only the drawing; Esc or the Exit button leaves it.
+  - **Save panel:** Save PNG, Save transparent PNG, Save blueprint PNG.
+  - **Canvas tabs** (desktop only): up to 8 drawings open at once.
+  - **Extrude 3D:** turns the drawing into a 3D piece. Sheet mode or Cutout mode; styles Flat-sided, Puffed, Pixel; depth, size and round sliders; Ignore white; Stack layers; Tilt / lay flat; an orange arrow to pull a piece into a solid; Cut with a straight or freeform blade and a cut width; Measure everything; Blueprint; Edit menu; Copy all to Modeler; Send all to Modeler; Full screen; Reset view; Back to 2D.
+  - **3D Modeler tools:** Select, 2D shapes, 3D shapes, Doodle, Tube, Text, Scan, Walls, Doors & windows, Dimension (with point snaps), Brushes, Stickers, Light, View, Export & video. Also Undo, Redo, Edit menu, Measure, Blueprint, Full screen, Find project, Zoom to selected, Back to Paint.
+  - **Modeler bottom bar:** pointer position, print Scale picker, and a command line (for example `box 12' 10' 8'`; type `help` for the list).
+  - **Scan:** builds a 3D model from 1 to 3 photos (front, side, top) or from a video of you walking around the object. Photo buttons: Camera, Photos, Live (camera with a shutter), Paste photo, Trace around it. Settings: Tolerance, Shape (Ball, Round, Turned, Flat), real size, Detail, Smooth. "Check scan" shows what the phone is blocking. My scans keeps finished scans. A "Phone to desktop link" sends scan photos between devices, only inside claude.ai.
+  - **Export & video:** export STL, OBJ, GLB, DXF, PNG. Walkthrough video: Orbit around, Walk-through (draw a path, set eye height) or Fly-over; 5 to 60 seconds; 720p or 1080p; Title on or off; Preview; Record video. My projects (kept inside the app), Save project file (.json), Open project file, Bring in my Paint drawing, Bring in Extrude 3D pieces, New empty scene.
+  - **Keys, Paint:** Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Delete, Backspace, Enter, Escape; Ctrl+PageUp / PageDown switch canvas tabs.
+  - **Keys, Modeler:** Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Ctrl+A, Ctrl+G, Ctrl+Shift+G, Delete, Backspace, Enter, Escape, W, E, R, F, arrow keys (Shift moves 4 times as far, Alt moves up and down). Command line: Enter, Up, Down, Escape. App menu: Enter, Space, Up, Down, Escape.
+  - **Price, payment, login, outside AI:** none in the code. No price, no payment step, no login, no AI or API call. The only outside address is the three.js library. The save feature and the phone to desktop link use the Claude host (`window.claude`), which exists only inside claude.ai.
+- **On a phone:** works by touch (pointer events). One finger draws, two fingers pinch to zoom and twist to turn. Palm guard and Pen mode for passive pens. Bigger buttons on touch screens; layout changes under 760 px wide. No canvas tabs on a phone. Scan can use the camera, the photo picker, a live camera view or paste. A notch setting keeps the top bar clear on iPhones.
+- **On a desktop:** mouse and keyboard. Wheel zooms, right or middle drag pans, right-click or double-click opens the Edit menu. On a wide screen with a mouse it switches to a desk layout: a side tool panel you can resize, and canvas tabs.
+- **What it saves:**
+  - localStorage `cp3notch`: the notch setting. (`cp3_doc` is only read once, to bring in a drawing from an older version.)
+  - IndexedDB database `cp3`, store `kv`: `doc` and `doc_<id>` (each drawing: size, layers, paper, units, pen settings, colors, brush, ring position, cursor, tool bar side, My colors, dimensions, blueprint, ruler, parked pieces); `tabs` (the list of open canvases); `model` (the Modeler scene, saved by itself); `mp_<id>` (settings of each 3D shape); `mlib` and `mlibp_<id>` (My projects); `scans` and `scanp_<id>` (My scans).
+  - Files: PNG pictures; STL, OBJ, GLB and DXF models (each packed in a .zip); a .json project file; MP4 or WebM video. File saving needs the Claude host; on the plain GitHub page it does not work (see the report).
+- **Needs from the internet:** three.js r128 from cdnjs.cloudflare.com, loaded only when Extrude 3D, the Modeler or Scan is opened. With no connection those show "Could not load the 3D engine. Check your connection." Paint works with no connection. Nothing else is fetched.
+- **Notes file:** none.
+- **Tour:** no. It shows short hints and pop-up messages only. ("Walkthrough" is the video maker, not a tour.)

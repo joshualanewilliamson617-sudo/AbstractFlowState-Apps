@@ -1,0 +1,38 @@
+## Dead Block AR
+
+- **Path:** `Dead-Block-AR.html`
+- **What it is:** a first-person 3D zombie survival game set in an endless night-time neighborhood, drawn with a see-through "AR visor" style readout on top (the "AR" is only the look; the camera of the device is never used).
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is sent anywhere.
+- **What it does:**
+  - **Main menu:** title, a short story line, a "Last run" line (after you quit a run), six mode buttons, a "HOW TO PLAY" fold-out, the start button (reads "BUILDING STREETS…" while the city is made, then "ENGAGE · <mode>"), and two buttons: CONTROLS and AIM SETTINGS. The city turns slowly behind the menu.
+  - **Modes:**
+    - ENDLESS: kill 12 + 6 × sector zombies to clear a block and move to the next sector (+20 vitals, ammo, score). No end; it goes until vitals reach zero.
+    - TIMED SURVIVAL: the same, on a clock of 3, 5 or 10 minutes (three chips show when this mode is picked). Lasting the whole clock ends the run as "SURVIVED", with 50 points added per kill.
+    - HORDE WAVES: numbered waves of 6 + 4 × wave zombies, then a 15 second break with +20 vitals and ammo.
+    - SUPPLY RUN: run to a marked supply drop 70 to 115 m away before its timer ends (95 seconds, 5 less each drop, never under 45). Missing one ends the run as "DROP MISSED".
+    - BOSS CHALLENGE: horde waves, and every 3rd wave ends with a giant boss ("THE TOWER") with 5 glowing weak spots (head, chest, left arm, right arm, back). It stomps, throws cars, swings and calls more zombies. Every 3rd boss is "ENRAGED" (tougher and faster). Killing it leaves three crates.
+    - HARDCORE: endless, with faster and harder-hitting zombies, half the starting ammo, fewer crates and no healing between sectors.
+  - **The city:** made block by block around the player from a fixed recipe, so the same place always looks the same: roads, sidewalks, houses you can walk into (two rooms, furniture, two doors), parks, burnt ruins, trees, street lamps, power lines, parked cars, fences, bins. Five looks take turns by sector (Maple Row, Cinder Avenue, Hollow Court with rain, Ashgrove Lane, Red Moon Blvd with rain).
+  - **Zombies:** walkers, runners (from sector 2) and brutes (from sector 3). They get more health, speed and damage each sector. They come out of the fog and out of houses, and walk through doors to reach you. Headshots do double damage.
+  - **Weapons (rail of 7 buttons at the bottom):** Knife, Machete (hits several), Chainsaw (uses fuel), Pistol (endless ammo), Shotgun, Rifle, Heavy MG. Zoom depends on the weapon.
+  - **Moves:** walk, run, jump, slide, crouch, dive. Combos: run + jump = Leap, run + slide = Power Slide (knocks zombies over), slide in the air = Ground Pound. You can jump onto car hoods and roofs.
+  - **World events:** glowing crates give ammo, fuel or +30 vitals; teleporter pads on every third street corner warp you to another corner or a random far spot; lightning hits a tree and it falls and crushes what is under it; cars blow up after a few shots and can set off other cars; crouching without shooting makes zombies more than 9 m away lose you.
+  - **On-screen readout while playing:** mode and sector/wave/drop, a clock, heart rate, compass, countdown (timed and supply), boss bar with the five spots, score and kills, a round scan map (roads, buildings, crates, zombies, teleporters, boss, drop), an OBJECTIVES box, weapon and ammo, crosshair with hit marks, zoom scope, damage direction, labels on zombies, crates, teleporters and the drop.
+  - **Four small buttons, top right:** LIGHT (flashlight), LO/MED/HI (graphics quality), SND (sound on/off), II (pause).
+  - **Vitals bar** above the weapon rail.
+  - **Pause screen:** RESUME, CONTROLS, AIM SETTINGS, QUIT TO MAIN MENU.
+  - **Game over screen:** why it ended, sector/wave/drops/bosses/time, kills, score, best score for that mode on this device, REDEPLOY (same mode again), MAIN MENU.
+  - **CONTROLS screen:** 14 key boxes you can rebind (click a box, press a key or mouse button; two actions swap if they clash; Esc cancels), Crouch HOLD or TOGGLE, three drop-downs for the phone action pad (Jump, Slide, Dive or Crouch on each), RESET ALL, DONE.
+  - **AIM SETTINGS screen:** five sliders (aim stick turn speed, aim stick precision, swipe look, mouse, controller right stick) and "Invert look up / down", DONE.
+- **On a phone:** left stick moves (push all the way to run; double-tap to lock auto-run), right stick aims (tap it to zoom), a green radar button fires (slide the thumb on it to fine-aim), swiping elsewhere on the right looks around, three action buttons above the aim stick, weapon rail at the bottom, the four small buttons top right. Quality starts at MED. Portrait gets a wider view angle.
+- **On a desktop:** click to lock the mouse and look; left click fires; W A S D or arrows move; Shift runs; Space jumps; Q slides; C crouches; V dives; F flashlight; E / Z next / previous weapon; 1 to 7 or the mouse wheel pick a weapon; wheel click zooms; Esc (leaving mouse lock) or P pauses. A game controller also works: left stick move, right stick aim, RT fire, A jump, B slide, X dive, Y crouch, L3 run, R3 zoom, LB/RB weapons, Start pause (pause only; menus need a click or tap).
+- **What it saves (localStorage):**
+  - `deadblock.q`: graphics quality (0, 1 or 2).
+  - `deadblock.controls`: key bindings, crouch hold/toggle, the three phone pad actions.
+  - `deadblock.sens`: the five aim sliders and the invert tick.
+  - `deadblock.mode`: last picked mode and timed length.
+  - Best scores, one per mode: `deadblock.best` (endless), `deadblock.best.timed3`, `deadblock.best.timed5`, `deadblock.best.timed10`, `deadblock.best.waves`, `deadblock.best.supply`, `deadblock.best.boss`, `deadblock.best.hardcore`.
+  - No files.
+- **Needs from the internet:** three.js r128 from cdnjs (the 3D engine) and two Google fonts (Chakra Petch, Share Tech Mono). With no connection the fonts fall back to device fonts, but without three.js the start button reads "3D ENGINE FAILED TO LOAD" and the game cannot start. All pictures and sounds are made by the code.
+- **Notes file:** none. (`lag-list.md` line 13 says it is heavy on phones: soft shadows, several lights, 900 raindrops.)
+- **Tour:** no. The menu has a "HOW TO PLAY" fold-out with the controls and tips; each run opens with a banner naming the mode.

@@ -1,0 +1,35 @@
+## Byte Pyramid
+
+- **Path:** `Byte-Pyramid.html`
+- **What it is:** a puzzle and arcade game on a 3D four-sided pyramid whose two rings of black and white squares are bits: the bottom ring is a 12-bit base-12 number and the middle ring is one byte read as an ASCII or EBCDIC character.
+- **What it does:**
+  - This is the solo copy. The same game was later merged into Prism Byte (`Apex-Prism.html`) as its second section. The home page still links this file too.
+  - **The pyramid:** drawn on a canvas. Bottom ring 12 squares (3 per face, in 3 colored groups of 4), middle ring 8 squares (2 per face, in 2 groups of 4), and a point on top. Black = 1, white = 0. Faces are lettered A to D and a "START ▸" mark shows where reading begins.
+  - **Top chips:** state (READY, PLAYING, SOLVED, GAME OVER and so on), the clock, and the move or score count.
+  - **Mode buttons (6):**
+    - **Challenge:** 8 rounds. Each round has a target number (1 to 1727, shown in base 12) and a target character in ASCII or EBCDIC. The right bits are already on the rings but slid round. Drag each ring sideways until it reads right; a right ring locks and turns green; the point lights when both are right. Squares cannot be flipped here. The clock starts on the first move. The best total time is saved.
+    - **Free play:** tap squares to flip bits and drag rings to slide them, and watch the readings. The point lights when the byte is a printable character in both codes and all three base-12 digits are valid.
+    - **Tap It:** follow calls before the clock (10 s at the start, 30 s at most) runs out. TAP IT: hit the glowing square (+1 s). SLIDE IT: drag the glowing ring (+1.5 s). SPIN IT: turn the pyramid until the named face is in front (+2 s; only after 3 hits). A wrong square costs 1.5 s, a wrong slide 1 s. The clock drains faster as the score grows.
+    - **Bit Echo:** squares light up one after another, each with its own tone; tap them back in the same order. Each round adds one square. One wrong tap ends the run.
+    - **Byte Rush:** build the asked base-12 number (bottom ring, +6 s) or character (middle ring, +5 s) by tapping squares or sliding rings. 20 s at the start, 45 s at most, draining faster as the score grows.
+    - **Bit Storm:** squares turn black on their own, faster and faster (from one every 1.1 s down to one every 0.28 s). Tap them back to white. If a whole ring turns black the run ends.
+  - **Key buttons (Challenge only):** Hidden key (targets show "???" and a count of bits that are right) or Open key (targets shown).
+  - **Live reading buttons:** on, or Off (hard), which hides the decoded digits and characters.
+  - **New game**, **Clear bits** (Free play only), **Reset view**, **Sound on / off**.
+  - **Game card (arcade modes):** name, best score, rules, score, a meter and Start / Restart / Play again.
+  - **Target card (Challenge):** the two targets with a tick when each ring reads right, and the round number with the best time.
+  - **Bottom ring card:** the three groups of 4 bits, each as a base-12 digit (0 to 9, A, B; 12 to 15 are "not a digit"), and the value in base 10.
+  - **Middle ring card:** the byte as two hex digits, its decimal value, and what it is in ASCII and in EBCDIC.
+  - **How it reads card:** four lines of rules about the two codes.
+  - **Message line and banner:** say what happened after each move (round solved, game over, wrong move and so on).
+  - No price, no payment step, no login and no outside AI or API call.
+- **On a phone:** tap a square to flip or answer, drag a ring sideways to slide it, drag anywhere else on the canvas to turn the view. The canvas is 400 px tall under 520 px wide and the cards stack below it. The page cannot be scrolled by dragging on the canvas itself.
+- **On a desktop:** the same with the mouse: click, drag a ring, drag the background. Squares and rings show a hover outline and cursor. The cards sit in a column to the right from 1000 px wide. There are no keyboard controls.
+- **What it saves:** localStorage, numbers only:
+  - `bytePyrBest`: the best (lowest) total time, in seconds, for all 8 Challenge rounds.
+  - `bytePyr_tapit`, `bytePyr_echo`, `bytePyr_rush`, `bytePyr_storm`: the best score in each arcade mode.
+  - Prism Byte (`Apex-Prism.html`) uses the same key names, so on the live site the two share these bests.
+  - The chosen mode, key, live reading and sound settings are not saved.
+- **Needs from the internet:** nothing. No outside file, font, library or data. It works offline.
+- **Notes file:** none.
+- **Tour:** no. A subtitle and a hint line change with the mode, and each arcade mode has its rules on the game card.

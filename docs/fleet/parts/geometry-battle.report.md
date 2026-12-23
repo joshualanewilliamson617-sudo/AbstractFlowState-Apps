@@ -1,0 +1,52 @@
+## Geometry Battle
+
+- **Path:** `Geometry-Battle.html`
+- **Status:** minor problems
+- **Read:** all 3,379 lines (the checker counts 3,379; `wc -l` says 3,378), top to bottom, nothing stepped over. No line is over 3,000 characters. There are no data blobs, embedded libraries or pictures. The page was not run in a browser; everything below is from reading and tracing the code.
+- **Script check:** pass. `fleet_check.py`: 2 of 2 inline script blocks parse clean, 0 tag problems, 113 ids defined, 80 asked for, 0 not found, no duplicate ids, no duplicate function names, no `console.log`. Because the two blocks share one global space and the checker parses them one at a time, a python pass also compared every top-level `const` / `let` / function name across the two blocks: no name is declared twice.
+- **Controls checked:** all work.
+  - 34 buttons, 7 sliders and 3 fold-outs in the page's HTML: every one has real code behind it.
+  - Built in code: 14 "add a form" chips, and per roster row a name button, star, ×, skill slider and 14 move sigils: all have handlers.
+  - 14 keys (Space, F, Q, E, Up, Down, 1, 2, 3, 4, O, H, Esc, R): all handled, and all match the Guide's key list.
+  - Field input: drag a form, pan, orbit, pinch, wheel zoom, wheel on the result card: all present, written with pointer events so they work for mouse and touch.
+  - Pause / Resume, New match, Next match, Watch the capture again and Look at the field were each traced. The game-over path back to a new game works from the result card and from the panel footer.
+  - Goals: a match cannot get stuck. It ends on last form standing, on 70% dominance in Last Stand, or on the clock at the latest (lines 1855 to 1864). No gamepad code exists.
+
+### Problems
+
+1. **Two forms: hand placements are thrown away** (line 1139, sure): with exactly two forms on the platform, `newArena` always overwrites both seats with fixed positions, even when you placed them by hand. So after dragging the two forms, any action that rebuilds the arena (Random skills, All skill 5, a spread or height slider, picking moves back, New match / Next match) snaps them back, while "Clear placements" still shows as if they were kept. With three or more forms placements are kept. **Fix:** on line 1139 skip the fixed seat for a form that has a hand placement (for example apply each of the two seat overrides only when `!(placed&&placed[order[i].slot])`).
+2. **13th and 14th copy of one form are named "undefined"** (line 3010, sure): `previewLabels` uses `ROMAN[n]`, and `ROMAN` stops at XII. If the platform holds 13 or 14 of the same form, the roster rows, their labels and the "Your champion, …, did not" line read "Torus undefined". The engine's own names (line 1119) fall back to the number and are fine. **Fix:** line 3010, use `(ROMAN[seen[e.id]]||seen[e.id])` the same way line 1119 does.
+3. **Keys stop working after touching a slider** (line 3265, sure): the key handler returns for any key while an input has focus. After dragging Speed, Ambient light or any other slider, Space, F, H, R, O, Q, E and 1 to 4 do nothing until you click somewhere else. **Fix:** on line 3265 return for an INPUT only when the key is one the slider itself uses (the arrow keys, Home, End, PageUp, PageDown).
+4. **Pause button can read "Resume" while the capture replay runs** (lines 3327 to 3332 and 3357, sure): after a match is over the Pause button still flips its text. Press it (it now says "Resume"), then press "Watch the capture again": the replay runs but the button still says "Resume". **Fix:** in the replay handler also set `$("pauseBtn").textContent="Pause"`.
+5. **Reclaimed bodies do not stay in their seats** (lines 1591, 1604 and 1673, with the break test at 1271 to 1272; possible, needs Lane): the Tree's "Path reclaiming", the Golden Spiral's repack and the shared `reclaim()` step used by many specials bond a loose body to an empty seat without moving it. They pick bodies up to 320 to 990 units away, but a bond snaps when the body is more than about 66 to 100 units from its seat, and that test runs on the very next step. So unless the body was already close, the bond breaks at once: the body changes owner (that part works and the mass counts), but the seat stays empty, and the log can say "reclaims 2 sephirahs" while the spheres are not rebuilt. This could not be proven without running a match. **Fix (two ways, Lane picks):** give a newly bonded body a short grace time before the break test applies so the spring can pull it home, or place it on its seat when it is bonded.
+6. **Four abilities are described but have no code** (lines 796, 825, 901, 947; code at 1543 to 1610; sure, needs Lane): the ability text for Pentagram ("Golden cut"), Enneagram ("Circulation"), Apollonian Gasket ("Curvature") and Koch Snowflake ("Infinite edge") describes a standing effect. `abilities()` has branches only for Vesica, Seed, Sri Yantra, Tree and Golden Spiral, and the passive effects coded elsewhere are only for Metatron, Torus, Merkaba, Flower and Golden Spiral. These four fall to "passive" with nothing behind the words (Labyrinth's "One path" is at least carried by its high stiffness numbers). Their special moves do work. **Fix:** either reword the four ability lines to what the form really does, or add the effects; Lane's call.
+7. **Torus text says "twice", code gives about 10%** (line 741 against line 1390, sure, needs Lane): the ability text says it "swallows stars from twice the normal distance". The code widens its swallow reach by 10% at skill 5 (up to 14.5% at skill 10). **Fix:** change the wording, or change the number; they play differently.
+8. **Guide still says "nine"** (line 352, sure): "Each of the nine does that differently" was written when there were nine forms; there are 14 now and each has its own capture. **Fix:** change "nine" to "fourteen".
+9. **The winner can be swallowed during its own capture** (lines 1256 and 1360 to 1386, with 1317 to 1327; possible): when a match ends on the clock or on dominance, other cores are still alive and `swallowCores` keeps running through the 5-second capture (and again on each replay). If another core with a heavier core mass is touching the winner, it swallows it; the result card would still say the winner ignites while its roster row says "Taken out by …". Not proven by reading that this happens in play. **Fix:** make `swallowCores` do nothing once `S.ignite` is set.
+10. **The file is a page wrapped inside another page** (line 1 and the last line 3379, sure, harmless today): line 1 is a full `<!doctype html><html><head>…</head><body>` and line 2 starts a second `<!DOCTYPE html><html><head>`, with two closing `</body></html>` pairs at the end. Browsers forgive this and the page loads, but it is not well-formed HTML. **Fix:** delete line 1 and the last line. The inner page's own styles already cover everything the wrapper's style did for this page (checked: the three elements that use the `hidden` attribute outside `.pane` have no display rule that would un-hide them).
+
+### Leftovers (no effect on the player)
+
+- Line 2225: `Math.cos(cam.tilt?cam.spin:cam.spin)`, both sides the same.
+- Never read: `S.events`, `S.order`, `c.tipped`, `curTab`, and `const f` on line 2915.
+- Line 217: the starting text "Standing 9" is replaced as soon as the page runs.
+- Pressing F before the match (with a champion picked) zooms the camera in, because follow has no effect until gravity is released; pressing F again frames everything.
+
+### Checker flags that turned out fine
+
+- `tabForms`, `tabView`, `tabGuide` "never appear in a script": their ids are built at run time on lines 3288 and 3292 (`"tab"+name`). All four tabs work.
+- "Fixed width of 480px or more: `min-width:760px`": that is a media query, not a width. The panel is `min(310px, 88vw)` on a phone and the result card has `max-width: calc(100vw - 40px)`.
+- "Key names tested in code: none": the handler compares a lower-cased `e.key` with `===` (lines 3266 to 3277), which the checker does not follow. All 14 keys were traced by hand.
+- JSON.parse on line 1950: inside try/catch with a default record, and `saveRec` writes the same key in a try/catch. Read and write match.
+- 2 `<style>` tags: one is the wrapper on line 1 (problem 10); both close.
+- No visible text says "brain". No "coming soon", TODO, lorem ipsum or empty tab.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (only the three "needs Lane" choices are left).
+- **Fixed (7):** problem 1 two-form hand placements kept (lines 1140 to 1144); 2 "undefined" names for the 13th and 14th copy (line 3016); 3 keys after touching a slider (line 3271); 4 Pause button reading "Resume" during the replay (line 3337); 8 Guide says "fourteen" (line 353); 9 the winner can no longer be swallowed during its own capture (line 1374); 10 the outer wrapper page is removed (old line 1 and old last line), with its two rules the inner page lacked moved into the inner style block (lines 8 and 9). All line numbers are one lower than before from line 2 on, then shift by the added lines.
+- **Problem 9 was proven before fixing:** 33 auto-played matches on a test copy of the original. Clock wins with other cores still alive are common at low skill; in several the winner did not have the strongest core. In one (seed 22, spread 2600, skill 1, 60 s) the winner was swallowed during the sixth "Watch the capture again". The fix skips only a swallow that would take the winner; other swallows during the capture are unchanged.
+- **Problem 10 check:** computed styles, hidden items, canvas size, button, input and canvas counts and first words are the same before and after at both widths. After the fix the page has one doctype, one head, and no head tags inside the body.
+- **Left, needs Lane:** problem 5 (reclaimed bodies), problem 6 (four ability texts with no code), problem 7 (Torus "twice" text).
+- **Left, leftovers:** none removed (no effect on the player).
+- **Checks:** `fleet_check.py`: 2 of 2 script blocks parse clean, 0 tag problems, 113 ids defined, 80 asked for, 0 missing, 1 style block. `fleet_run.py` at 390 and at 1280: 0 errors, 201 buttons, 16 inputs, 2 canvases; the same as the original. In a test copy: a match runs to its end, the result card shows, Pause and Resume work, "Watch the capture again" replays and ends, Next match and New match both lead back to setup and a new match can be released.

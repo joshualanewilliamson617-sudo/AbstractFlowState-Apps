@@ -1,0 +1,27 @@
+## Paint Lapse
+
+- **Path:** `paint-lapse.html`
+- **What it is:** a screen recorder for a computer that turns a painting session (in Paint or any window) into a time-lapse video file, or a normal-speed recording with sound.
+- **Paid tool or not (what the code holds):** no price, no payment step, no login, no outside AI or API call. Nothing is uploaded; the video is made in the browser and written straight to a folder on the computer. It does not use any claude.ai host feature, so it works the same on the GitHub page.
+- **What it does:**
+  - **Preview box (left):** shows the shared window live while recording, with a badge "Recording at 30×" or "Paused". Before that it says "The window you share will show up here."
+  - **Result (left, after stopping):** a player with the finished video, a button ("Save a copy" when it is already in the folder, "Download video" when it was held in memory), a line with video length, recording length, size and picture size, and a list of file names when the recording was split into pieces.
+  - **Two clocks (right):** "painting time" and "video length". A note line under them tells how much still time was skipped, how long the shared window sent nothing, and how many pieces are already saved.
+  - **Speed:** a number box (1 to 1000), a slider (1× to 1000× on a stepped scale) and six quick buttons: Real time, 10×, 30×, 60×, 120×, 300×. A line under it says how often a frame is grabbed and how long and how big an hour of painting becomes. At "Real time" the browser's own recorder is used and sound is kept; at any other speed frames are grabbed and there is no sound. Speed can be changed while a time-lapse is recording; it stays fixed during a real-time recording.
+  - **Shape:** As captured (fitted inside 1920×1080, or 1080×1920 for a tall window), Square (1080×1080), Vertical 9:16 (1080×1920). The picture is fitted with black bars, not cut.
+  - **Start a fresh file every:** 15 min, 30 min, 1 hour, or One long file. Each finished piece is a full video file in the folder.
+  - **Three tick boxes:** keep the tab awake with a silent tone; skip stretches where nothing on screen changes (time-lapse only); hold the finished painting for 3 seconds at the end (time-lapse only).
+  - **Main button:** first press reads "Choose a folder" and opens the folder picker; after that it reads "Start recording" and opens the browser's share picker; after a recording it reads "Record another".
+  - **Pause / Resume** and **Stop and save** show while recording.
+  - **A line that names the save folder**, a status line, a 5-step how-to list, a fold-out "Session log" (time-stamped lines: started, writing which file, still going every 2 minutes, tab went to the background, the browser froze this tab, and so on) and a fold-out "If a recording stops on its own" with eight tips (do not save into OneDrive, how to catch sound, sleeping tabs, keep plugged in, free space).
+  - **After a crash or reload during a recording:** a banner says a recording was running, how many pieces were finished, and points to the Session log.
+  - **Leaving the page** while recording, or with an unsaved video, brings up the browser's "leave site?" question.
+- **On a phone:** the page fits (one column under 920 px wide), but phones cannot share their screen this way, so a notice says "This recorder needs Microsoft Edge or Google Chrome on a computer" and the main button is greyed out.
+- **On a desktop:** mouse and keyboard. Needs Edge or Chrome. Enter in the speed box confirms the number. No other key shortcuts.
+- **What it saves:**
+  - sessionStorage `paint-lapse` (this tab only): whether a recording is running, the time, the names of the pieces, and the last 80 log lines. Used only for the "was interrupted" banner.
+  - Files: `paint-lapse-<date>-<hour and minute>-001.mp4`, `-002.mp4` and so on in the chosen folder (`.webm` at real speed if the browser cannot record MP4). Without folder access the video is held in memory (up to about 1.4 GB) and offered as a download.
+  - No localStorage. Settings (speed, shape, piece length, tick boxes) are not remembered.
+- **Needs from the internet:** only Google Fonts (Manrope); with no connection it uses the device's font. The MP4 writing library (mp4-muxer 5.2.2) is inside the file. The page must be opened over https or from a file for screen sharing to be allowed.
+- **Notes file:** none of its own. `lag-list.md` line 53 has one line: no animation, but screen recording itself uses a lot of power.
+- **Tour:** no. A 5-step list and a troubleshooting fold-out are on the page.

@@ -1,0 +1,43 @@
+## Core 43
+
+- **Path:** `core-43/` (folder app; entry page `core-43/index.html`; also `frame.html`, `preview/looks.html`, `sw.js`, `manifest.webmanifest`, 5 css files, 56 script files in `js/`, tests in `tests/`)
+- **What it is:** Lane's website-builder and lead tracker for his AbstractFlowState web business: it keeps leads, takes in a client's business info, builds a client website from it, previews it, and exports it as a file.
+- **What it does:**
+  - **Shell:** top bar with the emblem, the page name, a save light, a Save button (only when autosave is off) and a light/dark button. A side rail on wide screens and a bottom tab bar on phones, both with Home, Leads, Projects, Style kits, My profile and Settings. The Leads item shows a count of follow-ups that are due.
+  - **Home:** counts of leads and projects, follow-up reminders in three lists (overdue, today, this week), "Add all to calendar", recent project cards, the packages list, and New project.
+  - **Leads list:** loads the 90 Spartanburg research leads that ship with the app, or imports a CSV file, with a preview of every change before it is saved. Status pills, a Filters box (search, category, area, status, follow-up, score from/to, sort, 6 "gap" pills), views for Active / Not in latest import / Deleted, Clear filters, Export CSV, Show more, Add lead by hand.
+  - **Lead page:** contact info, the gaps found for that business, status with a dated history, notes that save as you type, a follow-up date, time and "what to do", 5 quick-set buttons, Done, a Google Calendar link and a .ics calendar file, an outreach draft (built-in template, or written by Claude), Copy, Edit info, Delete with undo, Restore, and Start project from this lead.
+  - **Projects:** list with search, category filter, sort, Active / Archived / Trash views, New project, Import project (.json), and per card Duplicate, Archive, Delete (with undo), Restore and Delete forever.
+  - **Project workspace:** Undo and Redo (buttons and Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y), Rename, a link to the lead, five tabs, and a live preview of the site beside them.
+    - **Info tab:** a 10-step guided intake (Basics, Location, Services & prices, Hours, About & team, FAQs, Testimonials, Social, What they need, Photos) with Back / Next, a progress bar, "Paste notes" (sorts pasted text into the right fields and shows a review list first), "Import file", logo and main photo upload, a photo gallery with drag and drop, and AI buttons for tagline, about text, service descriptions and FAQs (each shows a review box first, and each has a no-key template version).
+    - **Style tab:** pick one of the style kits for the site, dark mode switch, "Customize for this client", "Edit kit".
+    - **Pages tab:** add a page from 9 page templates, show / settings / sections / move / copy / delete per page, header switches, footer note, custom CSS box.
+    - **Sections tab:** pick a page, add a section from the section list, drag a section by its grip (or arrow keys) to reorder, choose its layout, show or hide it, open its settings (words, photo, link, items, events, extra contact-form questions, custom HTML, look, where it shows), view it, remove it with undo, copy its HTML.
+    - **Export tab:** site address, credit-link switch, Google result preview with title and description boxes and length meters, a health check list, Download .html (one self-contained file), Download .zip, Copy HTML, Copy one section's HTML, Project .json, Project .csv.
+    - **Preview:** Desktop / Tablet / Phone sizes, Rotate, and "Tap to edit" (tap words in the preview to change them; Enter saves, Escape leaves). The preview runs in a locked-down frame (`frame.html`).
+  - **Style kits:** 21 starter kits plus Lane's own. Kit editor: name, 7 colors (and 7 dark-mode colors) with color pickers and hex boxes, fonts, weight, letter case, spacing, corner roundness slider, button style, shadow, image style, colors from a logo or photo, "Suggest with AI", a contrast check with one-tap Fix buttons, Duplicate, Export, Import, Reset or Delete.
+  - **My profile:** four tabs. Details (name, business, logo, phone, email, area, website), Signature (draw with finger or mouse, or type in one of 3 styles), Payment details, Packages & prices (the research packages, editable, reorder, archive, add-ons, New package, Restore research defaults).
+  - **Settings:** four tabs. App (Dark / Light / Match device, autosave switch, credit-link default), Backups (Download backup, Restore from file with Merge or Replace everything, snapshot frequency, how many to keep, Take a snapshot now, Restore a snapshot), AI assist (API key box with hold-to-show, Save key, Test key, Remove key, on/off, model, effort), Services & costs (a list of 10 outside services with cost notes and a link to the setup guide; all but AI say they connect in a later phase).
+  - **Look options page (`preview/looks.html`):** a stand-alone Phase 0 page that shows three looks (A, B, C) with a Light mode button, jump links, a "Simulate saving" button per look, and a live contrast table. It is not linked from the app. Its Publish / Preview / Cancel buttons are only samples of the button style and do nothing.
+  - **Inside Core 83:** Core 83 opens `core-43/index.html` in a frame and sets the shared theme key first, so both use the same light/dark choice.
+- **On a phone:** the side rail is replaced by a bottom tab bar; grids drop to one column; dialogs slide up as sheets; the workspace shows either the editor or the preview with an Edit / Preview switch; small buttons grow to 44px on touch screens; the signature pad and the section drag grip use pointer events and block page scrolling while in use.
+- **On a desktop:** side rail (icons only under 1100px wide), editor and preview side by side from 1250px wide, hover states, keyboard shortcuts for undo and redo, arrow keys on the drag grip, a skip link.
+- **What it saves:**
+  - localStorage `core43-theme`: `dark`, `light` or `system` (shared with Core 83).
+  - sessionStorage `core43-lead-filters`: the Leads list filters, for this browser tab only.
+  - IndexedDB database `core43` with stores `kv` (keys `settings`, `profile`, `packagesSeeded`, `lastExportAt`, `secrets`), `packages`, `projects`, `kits`, `assets` (pictures), `snapshots` (automatic backups) and `leads`.
+  - The AI key stays on the device and is left out of backups and snapshots.
+  - Files it downloads: site .html, site .zip, project .json, project .csv, kit .json, leads .csv, .ics calendar files, full backup .json.
+  - A service worker cache named `core43-v2-phase2` holds the app's own files for offline use.
+- **Needs from the internet:**
+  - Nothing to run. Fonts, icons and all scripts are in the folder; after the first load the service worker serves the app offline.
+  - Optional: the Anthropic (Claude) API, only when Lane saves his own key in Settings; the Claude library is a local file loaded on demand. With no key or no connection the AI buttons use built-in templates or show an error message.
+  - Optional: Google Calendar link (opens a web page), the "Setup guide and costs" links (GitHub page for `SERVICES.md`).
+  - Built client sites can hold a Google Maps frame, a YouTube or Vimeo video and outside links; these need a connection for the site's visitor, not for the app.
+  - `preview/looks.html` loads its fonts from Google Fonts; with no connection it still works with the device's own fonts.
+- **Notes file:** `core-43/PROGRESS.md`, `PLAN.md`, `SPEC.md`, `SERVICES.md`.
+  - PROGRESS.md says Phases 0, 1 and 2 are done ("Phase 2 pending review fixes") and it is waiting on Lane's logo file (the emblem is a stand-in).
+  - Next by the notes: Phase 3 Editor ("Ask Lane the Phase 3 question first"). The code in the repo already holds Phase 3 parts (pages tab, drag to reorder, tap to edit, undo/redo, custom HTML and CSS, zip export), so PROGRESS.md is behind the code.
+  - Still to do by PLAN.md: the rest of Phase 3 (per-element overrides, nav editor) and Phase 4 (store, cart, booking, blog, sitemap, Google Business helper), Phase 5 selling (pitch deck, proposals, more file types to import), Phase 6 backend and own web address, Phase 7 publishing, Phase 8 chat and follow-up, Phase 9 contracts and billing, Phase 10 client login, Phase 11 reviews, reports and analytics (ask Lane the analytics question first), Phase 12 API and backups, Phase 13 polish.
+  - Known issues in the notes: the bundled leads CSV is a copy of the research file and must be re-copied if the research changes; imported projects drop custom CSS and the form address on purpose; GitHub Pages status was not checked.
+- **Tour:** no.

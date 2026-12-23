@@ -1,0 +1,31 @@
+## Burn-Out
+
+- **Path:** `Burn-Out.html`
+- **What it is:** a night-time road crossing game in one file: hop a yellow car across lanes of traffic and train tracks while a tow truck creeps up from behind.
+- **What it does:**
+  - This is the plain page. The installable copy in `burn-out-pwa/` has the same game code, line for line, plus the install parts. This file has no install button, no manifest and no service worker.
+  - **Start screen:** the rules (4 lines), a colour legend (road, median, rail; hidden on short screens), a DRIVER NAME box, MODE buttons (ENDLESS, CHALLENGE, GAS TANK), DIFFICULTY buttons (EASY, NORMAL, HARD), an info box that explains the chosen mode and shows the best score, START ENGINE, SCOREBOARD, and CONTROLS (desktop only).
+  - **Play:** hop the car forward one lane at a time across roads with moving cars, SUVs, vans, buses and "Williamson Freight" trucks. Rail rows flash red, ring a bell, then a freight train passes. Grass rows are safe and hold cones, barriers, trees and fuel cans. The street goes on forever left and right. A tow truck creeps up from behind and ends the run if it catches the car.
+  - **Zones:** the name changes with distance: Surface St, Downtown (40), Interchange (100), I-85 Corridor (180), No Man's Land (280).
+  - **ENDLESS mode:** go as far as you can.
+  - **CHALLENGE mode:** 11 goals done in order (cross 15 lanes, collect 3 fuel cans, cross 2 train tracks, and so on up to "Reach zone 4"). Two goals must be done on Hard. The goal and its progress show in the middle of the top bar.
+  - **GAS TANK mode:** every hop burns gas and the tank drains slowly. Fuel cans refill it. An empty tank ends the run. A gas gauge shows in the middle of the top bar and turns red under 25%.
+  - **Specials (rare pickups, one runs at a time):** Nitro Can (3 fast hops, one direction only), Spare Tank (+55% gas, Gas Tank mode only), Radar Ping (shows open gaps in the next 5 lanes), Slow-Mo (everything at half speed for 4 seconds), Tow Cable (pushes the tow truck back 4 rows), Ghost Plates (cars pass through for 2 hops, trains still hit), Jackpot (+25 score), Big Tank (Gas Tank mode, once per run, tank holds 50% more). A pill under the top bar shows the running special and how much is left.
+  - **Top bar:** SCORE and BEST, FUEL CANS, and the zone with the block number east or west of centre.
+  - **SOUND ON / SOUND OFF button:** turns the beeps and crash sound on and off.
+  - **Game over screen:** a title and reason for the crash (it names the vehicle, its speed and lane), notes (new best, specials, scoreboard place, challenge progress), score, fuel and best, RUN IT BACK, MENU, SCOREBOARD.
+  - **Pause screen:** RESUME, RESTART, MENU. The game also pauses by itself when the tab is hidden.
+  - **Scoreboard screen:** top 10 runs for each mode and difficulty (tabs for both), the driver's totals (runs, fuel cans, specials, challenges done, best here), BACK.
+  - **Controls screen (desktop):** two key boxes for each of 6 actions (Forward, Back, Left, Right, Pause, Restart). Click a box, press a key. Esc cancels, Delete clears. If the key was used by another action the two swap and a warning shows. RESET TO DEFAULT and DONE.
+  - No price, no payment step, no login and no outside AI or API call.
+- **On a phone:** four round buttons at the bottom: forward and back under the left thumb, left and right under the right thumb. Press once for one hop, hold to keep hopping. Swiping on the road also moves the car (a plain tap on the road does nothing). A PAUSE button and the sound button sit under the top bar. The CONTROLS button is hidden.
+- **On a desktop:** keyboard only. Arrows or WASD to hop, Space also hops forward, P or Esc to pause, R to restart, Enter or Space to start, retry and resume. All 6 actions can be re-mapped. The on-screen D-pad is in the page but is never shown (on purpose).
+- **What it saves:** localStorage, the same keys as the installable copy (on the live site the two share one profile and scoreboard):
+  - `burnout-profile`: driver name, chosen mode and difficulty, best score for each mode and difficulty, total fuel cans, total runs, challenge number reached, total specials.
+  - `burnout-scores`: the top 10 runs for each mode and difficulty (name, score, cans, specials, time).
+  - `burnout-keys`: the keyboard layout.
+  - `crosstown-best`: the old best-score key from an earlier version; read once at start and kept up to date for Endless on Normal.
+  - No files and no offline cache (this copy has no service worker).
+- **Needs from the internet:** Google Fonts only (Fredoka and Nunito). With no connection the game still runs and uses the device's own rounded or plain font. No other library, API or data. Unlike the installable copy, this page itself needs a connection to open from the web.
+- **Notes file:** none for this file. (`burn-out-pwa/README.md` is about the installable copy and has no to-do list.)
+- **Tour:** no. The start screen shows four rule lines and each mode has a short info box, but there is no step-by-step tour.

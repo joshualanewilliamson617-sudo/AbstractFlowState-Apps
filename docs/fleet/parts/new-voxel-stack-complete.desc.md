@@ -1,0 +1,22 @@
+## Voxel Stack Lab (single file, plain build)
+
+- **Path:** `meta-ai/voxel-stack-complete.html`
+- **What it is:** a 3D stack of lettered cubes built from flat grids of text boxes, one grid per layer, that can also show the time as a clock.
+- **What it does:**
+  - EDIT / TIME: EDIT is for building; TIME shows the time panel and draws the clock into the layers.
+  - GRID X × Y: size of every layer, 2 to 10 each way.
+  - COLUMN / LAYER / VOXEL: what a selection lights up (the whole column, the whole layer, or one cube).
+  - + LAYER adds an empty layer. CLEAR (asks first) empties everything to one layer.
+  - EXPORT opens a box with the stack as JSON text; IMPORT opens the same box to paste into; LOAD reads it; CLOSE shuts it.
+  - Each layer card: name, colour, show/hide (👁), move up, move down, copy (⧉), delete (✕), a grid of text boxes (text in a box = a cube with that text on its faces, up to 6 letters), FILL, CLEAR LAYER, RAND.
+  - Hover or focus a cell: its column glows in 3D. Click a cell or a cube: it is selected, the rest dim, and a box shows position, text and layer; ✕ on the box clears the selection.
+  - 3D view: drag to rotate, scroll or pinch to zoom; WIREFRAME, LABELS, FADE (how much the unselected cubes dim); a cube counter.
+  - TIME panel: ▶ LIVE (updates every second), style (Digital Stack, Binary Clock, Scroll Text, Custom JS), time zone (Local, EST, UTC), 24H/12H. Custom JS shows a code box and RUN CUSTOM; the code is run in the page.
+  - ◰ DISPLAY: full-page wall view that turns slowly, with a big clock; ✕ EXIT leaves it.
+  - `window.voxelAPI`: the same actions for use from the console.
+- **On a phone:** top bar wraps, 3D view on top, editor under it. One finger rotates, two fingers zoom and move, tap selects.
+- **On a desktop:** editor on the left (440 px), 3D view on the right. Mouse drag rotates, wheel zooms, right-drag moves. No keys.
+- **What it saves:** nothing. A reload starts again from the three sample layers. EXPORT/IMPORT is copy and paste only.
+- **Needs from the internet:** three.js 0.160.0 and its OrbitControls from unpkg.com (both addresses answer and are pinned to the version). With no connection the page shows the editor but no 3D and no buttons work, because the whole script waits on that import. No price, payment, login or AI/API call.
+- **Notes file:** none.
+- **Tour:** no (one help line).

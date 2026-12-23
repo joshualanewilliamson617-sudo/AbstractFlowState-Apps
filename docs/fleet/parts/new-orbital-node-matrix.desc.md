@@ -1,0 +1,22 @@
+## Orbital Node Matrix (meta ai build)
+
+- **Path:** `meta-ai/orbital-node-matrix.html`
+- **What it is:** A 3D scene ("ORBITAL MATRIX v2.1") of coloured node balls spread evenly on a sphere around a glowing Core Orb, which you can add to, link together and orbit around.
+- **What it does:**
+  - Starts with 6 nodes in a ring; the first two are linked to the Core Orb.
+  - Top tiles: NODES, LINKS, RADIUS (and the time of the last recalibrate).
+  - + ADD NODE adds one node. + ADD 10 adds ten. The number box (1 to 1000) with LOAD BATCH adds that many.
+  - CONNECT MODE ON/OFF: when on, tap a first node (or the Core Orb) as the source, then a second as the target, to draw a link. Tapping the source again, or Esc, cancels.
+  - With Connect Mode off, tapping a node selects it and shows a SELECTED card with its connections; tapping empty space clears it.
+  - RECALIBRATE spreads all nodes evenly again and flashes "DONE". AUTO ON/OFF: when on, every add re-spreads all nodes; when off, new nodes come in as their own shell.
+  - CLEAR ALL • KEEP ORB goes back to the 6 starting nodes (without the ring links).
+  - Nodes sit on a Fibonacci sphere: radius = 6 + 0.9·√n + 0.04·n; nodes past the 50th go on an outer shell at 1.6 times the radius.
+  - Links within 2 hops of the core are bright cyan ("active"); others are grey ("idle"). Legend card explains this and shows the hovered node.
+  - Over 250 nodes: balls are drawn with fewer faces and a notice shows. Over 400: a second notice.
+  - Background: star field, floor grid, two floor rings.
+- **On a phone:** Panel across the top, legend under it on the right, 3D view shown in the space below. One finger drag orbits, two finger pinch zooms and pans, tap selects.
+- **On a desktop:** Panel top left, legend top right. Drag orbits, wheel zooms, Shift+drag or right-drag pans, click selects, Esc cancels a link source.
+- **What it saves:** Nothing.
+- **Needs from the internet:** Nothing. React, three.js (r171), react-three-fiber, drei and the styles are packed inside the file. Works with no connection. No price, payment, login or outside AI/API call.
+- **Notes file:** none.
+- **Tour:** no.

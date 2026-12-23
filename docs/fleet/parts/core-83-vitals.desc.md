@@ -1,0 +1,21 @@
+## Core 83 Vitals
+
+- **Path:** `Core-83-Vitals.html`
+- **What it is:** a one-screen energy board that shows Lane's own energy next to Core 83's energy (83 units a day) on a drawing of a body, and keeps a log of the programs that ran.
+- **What it does:**
+  - **Header:** the title, "First session" or "Last session … ago", a line that says "Saved on this device" or "Synced to your account", and a STANDBY / LIVE badge (LIVE while a program is running).
+  - **Body // Node map:** a canvas drawing of a human figure. The fill height is your energy. The ring of 83 ticks on the chest is the core energy. Eight small nodes (Crown, Brow, Temple, Throat, Gut, Right hand, Left hand, Feet) stand for the eight programs. A node lights up when its program ran since the last check, and spins with dots moving to the chest while it runs. A legend sits under it. The drawing is not tappable.
+  - **Core energy:** a big number out of 83, the same number as seven binary boxes (64 32 16 8 4 2 1) and a 7-digit binary string, a bar, and a line saying how long until full. It refills 1 unit every 17 min 21 s. It turns orange under 13.
+  - **Your energy:** a big number out of 83 with the same binary boxes, a slider "Set your level" (0 to 83), a text box "One line on how you feel" (80 letters at most), and a "Check in" button that saves the level, the time and the note.
+  - **Programs:** eight rows, each with a name, a body spot, a cost and a "Run" button: Research Swarm (21), Predictions (13), Memory Recap (3), Cortana's Daily Brief (8), Vault Check (5), E's Office (8), Build CMD (3), Your Next Actions (2). Run takes the cost off the core energy, shows "Running" for 2.6 seconds, then writes the run to the log. The button is off when there is not enough core energy. The programs do not open or start anything else; the page only counts energy.
+  - **Since last check:** three numbers (Runs, Spent, Refilled), a list of runs since the last check (time, name, who ran it, a note if it has one, cost), a count of all runs ever, and a "Mark all seen" button that clears the list and starts a new "since" time.
+  - A small message pops up at the bottom after each action.
+  - The numbers redraw every 30 seconds.
+- **On a phone:** the body map goes on top and the meters, programs and log stack under it in one column (under 860 px wide; the two meters stack under 520 px). Everything works by tap; the slider drags by finger. It keeps clear of the notch and home bar.
+- **On a desktop:** body map on the left, meters, programs and log on the right. Mouse clicks and the slider. No key shortcuts.
+- **What it saves:**
+  - localStorage `core83-vitals-v1`: one record with the core energy and when it was last worked out, the "seen" time, the last time the page was opened, the last 300 runs (program, cost, time, who), your last check-in (level, time, note) and the last 60 check-ins.
+  - Inside a Claude artifact only: the same record is also kept in the artifact's database at `core83/vitals`, so it follows the account. When the cloud copy exists it replaces the copy on the device. Opened from the apps page there is no Claude database, so it stays on the device.
+- **Needs from the internet:** Google Fonts (Michroma, JetBrains Mono, Instrument Sans). With no connection the page uses the device's own fonts and everything still works. The cloud copy needs Claude; without it the page says "Saved on this device".
+- **Notes file:** none.
+- **Tour:** no.

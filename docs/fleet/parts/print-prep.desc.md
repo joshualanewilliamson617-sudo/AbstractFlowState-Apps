@@ -1,0 +1,25 @@
+## Print Prep
+
+- **Path:** `Print-Prep.html`
+- **What it is:** a page that takes a batch of design pictures, places each one centered on a print canvas of the right size (T-shirt, poster or phone wallpaper), tells you whether each is sharp enough to print, and saves the results as PNG files or one ZIP.
+- **What it does:**
+  - **Product (3 buttons):** T-shirt = 3600 × 4800 px (12 × 16 in at 300 DPI), Poster = 5400 × 7200 px (18 × 24 in at 300 DPI), Wallpaper = 1440 × 3200 px (phone screen). Picking a product also sets the background that suits it (transparent for the shirt, black for the other two).
+  - **Size drawing:** a small drawing of the canvas with its pixel sizes, its size in inches, and a dashed "safe area" that follows the Edge margin.
+  - **Background (3 buttons):** Transparent, Black, White.
+  - **"Remove black background" (tick box):** makes the black behind a design see-through and keeps glows soft. Turning it on switches the background to Transparent and shows a **Strength** slider (0 to 80, starts at 14). The preview only approximates this; the saved file does the real work pixel by pixel.
+  - **Edge margin (slider):** 0 to 15 percent of empty space around the design (starts at 4).
+  - **Adding designs:** drag pictures onto the dashed box, "Choose images" (many at once), or "Choose a folder" (every picture in it).
+  - **The cards:** one per design, with a preview on the chosen background, the file name, its size in pixels, the DPI it would print at (for shirt and poster), and a status: green "Print-ready" (the picture is at least as big as the canvas area), amber "Upscale 1.5× first" (it would be stretched up to 2 times), or red "Too small to print: digital only" (more than 2 times). Each card has "Save PNG" and "Remove".
+  - **Filter chips:** All, Print-ready, Needs upscale, Digital only, each with a count.
+  - **"Clear all"** empties the list. **"Save N as ZIP"** makes every shown design at full size and packs them into one ZIP named `abstractflowstate_<product>_<N>-designs.zip`. A note says about 25 at a time works best. A progress bar shows while it works.
+  - **Saved file names:** the original name with odd characters turned into `_`, then the product and size, for example `sunset_shirt_3600x4800.png`.
+  - Everything is done inside the page. No picture is uploaded.
+- **Price, payment, login, outside AI or API:** none. No price, no payment code, no login, no AI, no network call (the checker counts 0 `fetch`). The page shows the name "AbstractFlowState" as a brand line.
+- **On a phone:** the settings panel stacks above the list under 860 px, and everything works by tap. "Choose a folder" depends on the browser (it uses the `webkitdirectory` folder picker; whether a given phone browser has it is unclear from the code). Dragging is a computer action. The shirt and poster canvases are very large (17 and 39 million pixels), and some phone browsers cap canvas size, so saving those two sizes may fail on a phone (see the report).
+- **On a desktop:** two columns, settings on the left and the cards on the right. Drag and drop, mouse, and Tab / Enter on the buttons. No key shortcuts. Follows the computer's dark or light setting.
+- **What it saves:** nothing between visits: no localStorage, no IndexedDB. A reload clears the list. Files: the PNG and ZIP downloads. On the GitHub page these use a plain download link (line 219), which works. Inside claude.ai it would use the host's download helper instead (line 212).
+- **Needs from the internet:**
+  - JSZip 3.10.1 from cdnjs.cloudflare.com (line 10), checked on 2026-12-22 and answering. It is needed only for "Save as ZIP". Without it the button says "ZIP tool did not load. Check your connection and reload." and single "Save PNG" still works.
+  - Google Fonts (Archivo). Without it the device's own fonts are used.
+- **Notes file:** none. (`docs/STATUS.md` line 61 lists it as not on the home page.)
+- **Tour:** no.

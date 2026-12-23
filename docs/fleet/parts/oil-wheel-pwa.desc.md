@@ -1,0 +1,28 @@
+## Oil Wheel (installable)
+
+- **Path:** `oil-wheel-pwa/` (entry `oil-wheel-pwa/index.html`)
+- **What it is:** a tilt toy and game where you flip the phone to pour blue lava-lamp oil through a paddle wheel and try to keep the wheel spinning as long as you can, in a folder with the extra files that let a phone install it like an app and open it with no internet.
+- **What it does:**
+  - **The picture:** a purple plate with two glass tanks (TANK A at the top, TANK B at the bottom), a paddle wheel next to Tank A, and a long zig-zag tube between the tanks. 150 oil droplets are drawn as soft blue blobs. The oil floats up, away from gravity, so turning the phone over sends it through the wheel and the tube to the other tank.
+  - **A run:** the first flip starts a run. The oil pushes the paddles and the wheel coasts on after the oil has passed. The timer only counts while the wheel is turning. The run ends when the wheel has stopped for 3 seconds with the oil arrived (or stuck). Flipping again starts a new run.
+  - **HEAT:** the oil starts cold: thick, slow and in big blobs. Each droplet that passes the wheel warms it a little. Warm oil is thinner, breaks into smaller blobs and rises faster, and the wheel coasts longer. Left alone, the oil slowly cools.
+  - **Flip timing:** each flip is judged by how much oil had arrived: PERFECT FLIP (90% arrived, within 4 seconds) adds the most heat, then GOOD, LATE and EARLY. A short message shows the result and the heat.
+  - **Top bar (6 readouts):** SPIN TIME, RPM, POWER (with a small bar), HEAT, ENERGY, REVS.
+  - **TILT status chip:** shows "TILT: LIVE" when the motion sensor is sending, or "TILT: tap to enable". Tapping it asks for sensor permission; if no signal comes within 1.5 seconds it opens the "NO TILT SIGNAL" help card.
+  - **Flip ↻ button:** turns the whole tank upside down on screen (for when there is no sensor). It hides itself while the sensor is live.
+  - **Scores button:** opens the SCOREBOARD card with the 25 longest runs (time, energy, revolutions, date). Close shuts it. Clear needs two taps and then empties the list.
+  - **Reset button:** stops the run, stops the wheel, cools the oil and puts all the oil back in the tank it floats to.
+  - **Start card:** explains the game in three short paragraphs, shows whether the motion sensor is connected, and has "Got it" (closes the card, asks for sensor permission, tries to lock the screen upright) and "Install app".
+  - **Install app button:** hidden until the browser says the app can be installed (Chrome). Tapping it opens the browser's install box.
+  - **RUN OVER card:** the run's time and rank, energy, revolutions, peak RPM, perfect flips, the 5 longest runs, and Close.
+  - **NO TILT SIGNAL card:** says the sensor is not reaching the page, to open the app from an https address, and that the Flip button still works. OK closes it.
+  - **The readouts turn around** by themselves when the phone is upside down, so they can still be read.
+  - **Compared with the root file `oil-wheel.html`:** same game and same saved scores. This copy adds the install parts, the laptop keys, a tilt reading taken from the accelerometer first (so a sideways roll stays smooth and a shake makes the oil slosh), and a portrait lock.
+  - **Service worker (`sw.js`):** keeps a copy of the page, the manifest and the icons on the device. The page is fetched fresh when online and the saved copy is used when offline.
+  - **`serve.ps1`:** a tiny local web server (port 8766) for testing on this computer. Read only here, not run.
+- **On a phone:** hold it upright and turn it upside down to pour the oil. It uses the phone's motion sensor (accelerometer first, the angle sensor as a backup). Shaking makes the oil slosh. The four bottom controls are tapped. There are no swipe or pinch gestures. The app asks the phone to keep the screen awake during a run. Installed, it runs full screen and stays upright (portrait).
+- **On a desktop:** no tilt sensor, so use the Flip ↻ button or the keys Space, F, Up arrow or Down arrow to flip. R resets. The other buttons are clicked.
+- **What it saves:** localStorage key `oilwheel.scores.v1`: the 25 longest runs (spin time, energy, revolutions, peak RPM, flips, perfect flips, date). The root file `oil-wheel.html` uses the same key, so on the live site the two copies share one scoreboard. The service worker also keeps a cache named `oil-wheel-v1` (page, manifest, 5 icons).
+- **Needs from the internet:** nothing. No library, font, API or data is loaded. The tilt sensor only works when the page comes from an https address (or localhost); from a plain file the Flip button and keys still work.
+- **Notes file:** `oil-wheel-pwa/README.md`. It lists what each file is for, the controls, and how to put the folder online. It has no to-do list.
+- **Tour:** no. The start card explains the game in words, but there is no step-by-step tour.
