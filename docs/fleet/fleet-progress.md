@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup
-- **Last finished app or step:** Core 83 (described and tested)
-- **Next app or step:** Core 43
-- **Updated:** 2026-12-22 21:44 EST
+- **Last finished app or step:** Core 43 (described and tested)
+- **Next app or step:** Core 83 Vitals
+- **Updated:** 2026-12-22 21:54 EST
 
 ## How to pick up after a crash
 
@@ -20,7 +20,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Name | Described | Tested | Fixed | Pushed | Notes |
 |---|---|---|---|---|---|
 | Core 83 | yes | minor problems | no | no | Core 83 group; `Core-83.html`; 8 problems, 4 need Lane; re-attach to its Claude artifact after any update |
-| Core 43 | no | no | no | no | Core 83 group; `core-43/`; re-attach to its Claude artifact after any update |
+| Core 43 | yes | minor problems | no | no | Core 83 group; `core-43/`; 4 problems, none need Lane; re-attach to its Claude artifact after any update |
 | Core 83 Vitals | no | no | no | no | Core 83 group; `Core-83-Vitals.html` |
 | Prism Byte | no | no | no | no | Core 83 group; `Apex-Prism.html`; two identical copies, fix both |
 | Prism Byte (the copy Core 83 opens) | no | no | no | no | Core 83 group; `apex-prism/index.html`; two identical copies, fix both |
