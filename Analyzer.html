@@ -1051,7 +1051,7 @@ function parseCSV(t){
 function tableFromRows(rows){
   if(rows.length===1&&rows[0].length>1) rows=rows[0].map(c=>[c]);
   if(!rows.length) return {cols:['column 1'],rows:[['']]};
-  const width=Math.max(...rows.map(r=>r.length));
+  const width=rows.reduce((m,r)=>Math.max(m,r.length),0);
   const header=rows.length>1&&!rows[0].some(c=>!isNaN(toNum(c)))&&rows.slice(1).some(r=>r.some(c=>!isNaN(toNum(c))||!isNaN(toDate(c))));
   const cols=[];for(let i=0;i<width;i++) cols.push(header&&rows[0][i]?rows[0][i]:'column '+(i+1));
   const body=(header?rows.slice(1):rows).map(r=>{const a=r.slice();while(a.length<width)a.push('');return a});
@@ -1200,7 +1200,7 @@ function drawHist(){
   const all=[],kept=[];for(const i of active){const v=toNum(D.rows[i][S.main]);if(!isNaN(v)){all.push(v);kept.push(mask[i]===1)}}
   if(!all.length) return emptyCanvas('cHist','No numbers in this column',220);
   const h=230,g=cv('cHist',h);if(!g)return;const {x,w}=g;
-  let lo=Math.min(...all),hi=Math.max(...all);if(lo===hi){lo-=1;hi+=1}
+  let lo=Infinity,hi=-Infinity;for(const v of all){if(v<lo)lo=v;if(v>hi)hi=v}if(lo===hi){lo-=1;hi+=1}
   const n=S.bins,bw=(hi-lo)/n,K=new Array(n).fill(0),Dr=new Array(n).fill(0);
   all.forEach((v,j)=>{const i=Math.min(n-1,Math.floor((v-lo)/bw));(kept[j]?K:Dr)[i]++});
   const L=40,R=12,T0=12,B=28,pw=w-L-R,ph=h-T0-B,maxC=Math.max(1,...K.map((k,i)=>k+Dr[i])),yt=niceTicks(0,maxC,4).filter(t=>Number.isInteger(t)),top=Math.max(maxC,yt[yt.length-1]);
@@ -1339,7 +1339,7 @@ function renderCompare(){
   CMP={fit,pts};
   if(!fit){$('#rRead').textContent='Need at least 2 rows that have both numbers.';$('#rTiles').innerHTML=''}
   else{const f=fit;
-    $('#rRead').innerHTML=`${an} and ${bn} have <b>${words(f.r)}</b> (r = ${fmt(f.r)}). ${Math.abs(f.r)>=.1?`${f.r>0?'When':'When'} ${an} goes up by 1, ${bn} ${f.slope>=0?'rises':'falls'} by about <b>${fmt(Math.abs(f.slope))}</b> on average. ${an} explains about <b>${fmt(f.r*f.r*100)}%</b> of the ups and downs in ${bn}.`:'Knowing one tells you little about the other.'} Correlation shows a pattern, not that one causes the other.`;
+    $('#rRead').innerHTML=`${an} and ${bn} have <b>${words(f.r)}</b> (r = ${fmt(f.r)}). ${Math.abs(f.r)>=.1?`When ${an} goes up by 1, ${bn} ${f.slope>=0?'rises':'falls'} by about <b>${fmt(Math.abs(f.slope))}</b> on average. ${an} explains about <b>${fmt(f.r*f.r*100)}%</b> of the ups and downs in ${bn}.`:'Knowing one tells you little about the other.'} Correlation shows a pattern, not that one causes the other.`;
     $('#rTiles').innerHTML=[
       tile('Correlation r',fmt(f.r),`r = Σ(a−ā)(b−b̄) ÷ √(Σ(a−ā)² × Σ(b−b̄)²) = ${fmt(f.sxy)} ÷ √(${fmt(f.sxx)} × ${fmt(f.syy)}) = ${fmt(f.r)}`),
       tile('r² (explained)',fmt(f.r*f.r*100)+'%',`r × r = ${fmt(f.r)} × ${fmt(f.r)} = ${fmt(f.r*f.r)}`),
@@ -1411,8 +1411,8 @@ const FN={overview:'describe(values)  →  count, mean, median, modes, std_dev, 
   compare:'pairs(header, rows, x_column, y_column)\ncorrelation_and_trend(points)  →  r, slope, intercept\ndescribe_r(r)  →  plain-English strength',
   time:'time_series(header, rows, date_column, value_column, period, combine)\nmoving_average(values, window)\ngrowth(series)  →  first, last, total_change_pct, avg_change'};
 function pyFor(tab){
-  let cmd=baseCmd();if(tab==='time'&&S.time.val!==S.main&&S.time.val>=0)cmd=cmd.replace(/--column \S+/,'--column '+q(colName(S.time.val)));
-  if(tab==='groups'&&S.grp.val!==S.main&&S.grp.val>=0)cmd=cmd.replace(/--column \S+/,'--column '+q(colName(S.grp.val)));
+  let cmd=baseCmd();if(tab==='time'&&S.time.val!==S.main&&S.time.val>=0)cmd=cmd.replace(/--column (?:"(?:[^"\\]|\\.)*"|\S+)/,'--column '+q(colName(S.time.val)));
+  if(tab==='groups'&&S.grp.val!==S.main&&S.grp.val>=0)cmd=cmd.replace(/--column (?:"(?:[^"\\]|\\.)*"|\S+)/,'--column '+q(colName(S.grp.val)));
   return `<span class="d"># run it</span>\n<span class="p">$</span> ${esc(cmd+extraFor(tab))}\n\n<span class="d"># the functions that do the work</span>\n${esc(FN[tab])}`}
 function fullCmd(){let c=baseCmd()+extraFor('overview')+extraFor('groups')+extraFor('compare')+extraFor('time');return c}
 function renderPython(){
@@ -1495,7 +1495,7 @@ sbody.addEventListener('paste',e=>{
   if(editing)return;const t=(e.clipboardData||window.clipboardData).getData('text');if(!t)return;e.preventDefault();
   const rows=parseCSV(t);if(!rows.length)return;snap();
   let ri=view.length?view[S.sel.r]:D.rows.length,c0=S.sel.c;
-  const needCols=c0+Math.max(...rows.map(r=>r.length));while(D.cols.length<needCols)D.cols.push('column '+(D.cols.length+1));padRows();
+  const needCols=c0+rows.reduce((m,r)=>Math.max(m,r.length),0);while(D.cols.length<needCols)D.cols.push('column '+(D.cols.length+1));padRows();
   rows.forEach((r,k)=>{const at=ri+k;while(D.rows.length<=at)D.rows.push(D.cols.map(()=>''));r.forEach((v,j)=>D.rows[at][c0+j]=v)});
   S.flags.paste=true;changed();msg('#ioMsg',`Pasted ${rows.length} row${rows.length>1?'s':''}.`,true);
 });
@@ -1515,7 +1515,7 @@ $('#add100').onclick=()=>{addRows(100);select(view.length-100,S.sel.c)};
 $('#addCol').onclick=()=>{addCol();select(S.sel.r,D.cols.length-1)};
 $('#insCol').onclick=()=>{addCol(S.sel.c);select(S.sel.r,S.sel.c)};
 $('#delCol').onclick=()=>{if(D.cols.length<=1){msg('#ioMsg','A table needs at least one column.');return}snap();padRows();const c=S.sel.c;shiftCols(c,-1);D.cols.splice(c,1);for(const r of D.rows)r.splice(c,1);S.sel.c=Math.min(c,D.cols.length-1);changed()};
-$('#insRow').onclick=()=>{snap();const at=view.length?view[S.sel.r]:D.rows.length;D.rows.splice(at,0,D.cols.map(()=>''));S.flags.addRow=true;changed()};
+$('#insRow').onclick=()=>{snap();const at=view.length?view[S.sel.r]:D.rows.length;D.rows.splice(at,0,D.cols.map(()=>''));S.flags.addRow=true;if(S.search||S.show!=='all'){S.search='';S.show='all';$('#search').value='';$('#show').value='all';S.sel.r=at}changed()};
 $('#delRow').onclick=()=>{if(!view.length)return;snap();D.rows.splice(view[S.sel.r],1);if(!D.rows.length)D.rows.push(D.cols.map(()=>''));changed()};
 function sortBy(dir){snap();const c=S.sel.c,t=T[c],key=v=>t==='num'?toNum(v):t==='date'?toDate(v):String(v??'').trim().toLowerCase();
   const blank=v=>v==null||String(v).trim()===''||(t!=='text'&&isNaN(key(v)));
@@ -1529,7 +1529,7 @@ const UNDO=[];
 function snap(){UNDO.push({cols:D.cols.slice(),rows:D.rows.map(r=>r.slice())});if(UNDO.length>15)UNDO.shift()}
 function pushUndo(u){UNDO.push(u);if(UNDO.length>200)UNDO.shift()}
 function undo(){const u=UNDO.pop();if(!u){msg('#ioMsg','Nothing to undo.');return}
-  if(u.cell){if(D.rows[u.ri])D.rows[u.ri][u.c]=u.old}else{D.cols=u.cols;D.rows=u.rows}changed()}
+  if(u.cell){if(D.rows[u.ri])D.rows[u.ri][u.c]=u.old}else{D.cols=u.cols;D.rows=u.rows;if(u.filename!=null){S.filename=u.filename;S.pref=u.pref||{}}}changed()}
 $('#undo').onclick=undo;
 
 /* ================= controls ================= */
@@ -1553,11 +1553,11 @@ function renderActive(){
 }
 const scheduleRender=debounce(renderActive,80);
 function changed(){computeBase();buildView();if(S.sel.r>=view.length)S.sel.r=Math.max(0,view.length-1);if(S.sel.c>=D.cols.length)S.sel.c=Math.max(0,D.cols.length-1);renderGrid();renderControls();scheduleRender();save()}
-function setFilter(){computeBase();buildView();renderGrid();renderActive()}
+function setFilter(){computeBase();buildView();renderGrid();renderActive();save()}
 
 $('#main').onchange=e=>{S.main=+e.target.value;S.pref.main=colName(S.main);S.flags.main=true;setFilter()};
 $('#mode').onchange=e=>{S.mode=e.target.value;S.flags.mode=true;setFilter()};
-$('#thr').addEventListener('input',e=>{S.threshold=+e.target.value;$('#thrNum').value=S.threshold;S.flags.thr=true;computeBase();buildView();renderGrid();scheduleRender();$('#keptTag').textContent=`${keptIdx.length.toLocaleString()} of ${active.length.toLocaleString()} rows kept`});
+$('#thr').addEventListener('input',e=>{S.threshold=+e.target.value;$('#thrNum').value=S.threshold;S.flags.thr=true;computeBase();buildView();renderGrid();scheduleRender();save();$('#keptTag').textContent=`${keptIdx.length.toLocaleString()} of ${active.length.toLocaleString()} rows kept`});
 $('#thrNum').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(!isNaN(v)){S.threshold=v;S.flags.thr=true;setFilter()}});
 $('#bins').addEventListener('input',e=>{S.bins=+e.target.value;$('#binsVal').textContent=S.bins;drawHist()});
 $('#mathToggle').addEventListener('change',e=>{document.body.classList.toggle('math-on',e.target.checked);S.flags.math=e.target.checked;tourCheck()});
@@ -1582,6 +1582,7 @@ $('#outChips').addEventListener('click',e=>{const b=e.target.closest('[data-row]
 function jumpToRow(ri,c){S.search='';S.show='all';$('#search').value='';$('#show').value='all';buildView();setTab('table');const r=view.indexOf(ri);requestAnimationFrame(()=>{select(r,c>=0?c:0);sbody.focus({preventScroll:true});$('#t-sheet').scrollIntoView({block:'start'})})}
 
 /* new column */
+$('#ncA').onchange=e=>{S.nc.a=+e.target.value};$('#ncB').onchange=e=>{S.nc.b=+e.target.value};
 $('#ncAdd').onclick=()=>{
   const a=+$('#ncA').value,b=+$('#ncB').value,op=$('#ncOp').value;if(a<0||b<0){msg('#ncMsg','Pick two number columns first.');return}
   const sym={'/':'÷','*':'×','+':'+','-':'−','%':'as % of'}[op],name=uniqueName($('#ncName').value.trim()||`${colName(a)} ${sym} ${colName(b)}`);
@@ -1592,22 +1593,23 @@ $('#ncAdd').onclick=()=>{
 };
 
 /* import / export */
-function loadTable(t,name,pref){D=t;S.filename=name||'my_data.csv';S.pref=pref||{};S.main=S.grp.cat=S.grp.val=S.cmp.a=S.cmp.b=S.time.date=S.time.val=S.nc.a=S.nc.b=-1;S.sel={r:0,c:0};S.search='';S.show='all';$('#search').value='';$('#show').value='all';sbody.scrollTop=0;sbody.scrollLeft=0;UNDO.length=0;changed()}
+function loadTable(t,name,pref){const old={cols:D.cols,rows:D.rows,filename:S.filename,pref:S.pref};D=t;S.filename=name||'my_data.csv';S.pref=pref||{};S.main=S.grp.cat=S.grp.val=S.cmp.a=S.cmp.b=S.time.date=S.time.val=S.nc.a=S.nc.b=-1;S.sel={r:0,c:0};S.search='';S.show='all';$('#search').value='';$('#show').value='all';sbody.scrollTop=0;sbody.scrollLeft=0;UNDO.length=0;UNDO.push(old);changed()}
 function loadSample(name){const sm=SAMPLES[name];S.mode=sm.mode;S.threshold=sm.thr;$$('[data-sample]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sample===name));
   loadTable(tableFromRows(parseCSV(sampleCSV(name))),name==='videos'?'videos.csv':name==='scores'?'scores.csv':name==='daily'?'daily.csv':'data_points.csv',{...sm.pref});S.flags['sample_'+name]=true;tourCheck()}
 $$('[data-sample]').forEach(b=>b.addEventListener('click',()=>{loadSample(b.dataset.sample);msg('#ioMsg','Loaded the '+b.textContent+' example.',true)}));
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{const rows=parseCSV(String(r.result));if(!rows.length){msg('#ioMsg','That file has no rows.');return}snap();S.mode='all';loadTable(tableFromRows(rows),f.name.replace(/\.(tsv|txt)$/i,'.csv'),{});$$('[data-sample]').forEach(b=>b.setAttribute('aria-pressed','false'));S.flags.file=true;msg('#ioMsg',`Opened ${f.name}: ${D.rows.length.toLocaleString()} rows, ${D.cols.length} columns.`,true)};
+  r.onload=()=>{const rows=parseCSV(String(r.result));if(!rows.length){msg('#ioMsg','That file has no rows.');return}S.mode='all';loadTable(tableFromRows(rows),f.name.replace(/\.(tsv|txt)$/i,'.csv'),{});$$('[data-sample]').forEach(b=>b.setAttribute('aria-pressed','false'));S.flags.file=true;msg('#ioMsg',`Opened ${f.name}: ${D.rows.length.toLocaleString()} rows, ${D.cols.length} columns.`,true)};
   r.onerror=()=>msg('#ioMsg','That file could not be read. Save it as .csv and try again.');r.readAsText(f);e.target.value=''});
-$('#pasteReplace').onclick=()=>{const rows=parseCSV($('#paste').value);if(!rows.length){msg('#ioMsg','Paste some CSV into the box first.');return}snap();S.mode='all';loadTable(tableFromRows(rows),'my_data.csv',{});msg('#ioMsg',`Table replaced: ${D.rows.length} rows.`,true)};
+$('#pasteReplace').onclick=()=>{const rows=parseCSV($('#paste').value);if(!rows.length){msg('#ioMsg','Paste some CSV into the box first.');return}S.mode='all';loadTable(tableFromRows(rows),'my_data.csv',{});msg('#ioMsg',`Table replaced: ${D.rows.length} rows.`,true)};
 $('#pasteAppend').onclick=()=>{let rows=parseCSV($('#paste').value);if(!rows.length){msg('#ioMsg','Paste some CSV into the box first.');return}snap();
-  if(rows[0].every((c,i)=>c===D.cols[i]))rows=rows.slice(1);const w=Math.max(...rows.map(r=>r.length));while(D.cols.length<w)D.cols.push('column '+(D.cols.length+1));padRows();
+  if(rows[0].every((c,i)=>c===D.cols[i]))rows=rows.slice(1);const w=rows.reduce((m,r)=>Math.max(m,r.length),0);while(D.cols.length<w)D.cols.push('column '+(D.cols.length+1));padRows();
   for(const r of rows){const a=r.slice();while(a.length<D.cols.length)a.push('');D.rows.push(a)}changed();msg('#ioMsg',`Added ${rows.length} rows.`,true)};
-$('#clearAll').onclick=()=>{snap();S.mode='all';loadTable({cols:['column 1','column 2','column 3'],rows:Array.from({length:10},()=>['','',''])},'my_data.csv',{});msg('#ioMsg','Started a new empty table. Undo brings the old one back.',true)};
+$('#clearAll').onclick=()=>{S.mode='all';loadTable({cols:['column 1','column 2','column 3'],rows:Array.from({length:10},()=>['','',''])},'my_data.csv',{});msg('#ioMsg','Started a new empty table. Undo brings the old one back.',true)};
 
 function msg(id,t,ok){const el=$(id);el.textContent=t;el.classList.toggle('ok',!!ok)}
-const dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
-function copyText(text,id,okMsg,failMsg){const fb=()=>{$('#paste').value=text;$('#paste').focus();$('#paste').select();msg(id,failMsg||'Copy was blocked, so the text is selected in the paste box. Copy it from there.')};
+const blobDL={save({filename,data}){const u=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+const dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(blobDL);
+function copyText(text,id,okMsg,failMsg,selNode){const fb=()=>{if(selNode){const r=document.createRange();r.selectNodeContents(selNode);const s=getSelection();s.removeAllRanges();s.addRange(r);msg(id,failMsg);return}$('#paste').value=text;$('#paste').focus();$('#paste').select();msg(id,failMsg||'Copy was blocked, so the text is selected in the paste box. Copy it from there.')};
   try{navigator.clipboard.writeText(text).then(()=>msg(id,okMsg,true),fb)}catch(_){fb()}}
 async function saveCSV(name,text,id){S.flags.dl=true;tourCheck();const dl=await dlP;
   if(!dl){copyText(text,id,'Downloads are not available here, so the CSV was copied instead. Paste it into a text file named '+name+'.');return}
@@ -1617,8 +1619,8 @@ const keptName=()=>S.filename.replace(/\.csv$/i,'')+'_kept.csv';
 $('#dlAll').onclick=()=>saveCSV(S.filename,toCSV(D.cols,D.rows.filter(r=>!isBlank(r))),'#ioMsg');
 $('#dlKept').onclick=()=>saveCSV(keptName(),toCSV(D.cols,keptIdx.map(i=>D.rows[i])),'#ioMsg');
 $('#copyRes').onclick=()=>copyText(summaryText(),'#ioMsg','Results summary copied.');
-$('#copyCmd').onclick=()=>copyText(fullCmd(),'#cmdMsg','Command copied.');
-$('#copyPy').onclick=()=>copyText($('#pyText').textContent.trim(),'#cmdMsg','Script copied. Paste it into a file named data_analyzer.py.');
+$('#copyCmd').onclick=()=>copyText(fullCmd(),'#cmdMsg','Command copied.','Copy was blocked, so the command is selected above. Copy it from there.',$('#pyCmd').lastChild);
+$('#copyPy').onclick=()=>copyText($('#pyText').textContent.trim(),'#cmdMsg','Script copied. Paste it into a file named data_analyzer.py.','Copy was blocked, so the script is selected below. Copy it from there.',$('#pySrc'));
 function summaryText(){
   const L=[`User Data Analyzer — ${S.filename}`,`Rows kept: ${keptIdx.length} of ${active.length} (${ruleText().replace(/&[a-z]+;/g,'')})`,''];
   const s=describe(colVals(keptIdx,S.main));
@@ -1811,18 +1813,18 @@ function verdictParts(M,T){
 function renderEditor(){
   const d=RY.draft,M=getM(d);
   $('#rhChips').innerHTML=d.steps.length?d.steps.map((s,i)=>`<span class="stepchip ${s>0?'up':'down'}">${i+1}: ${fmtStep(s)}</span>`).join('')+`<span class="hint">then repeat</span>`:'<span class="hint">Type steps separated by commas, like 3, 5, -2. Zero steps are ignored.</span>';
+  $('#rhUpdate').hidden=RY.sel<0;$('#rhUpdate').textContent=RY.sel>=0?`Update line ${RY.sel+1}`:'Update line';
+  $('#rhSaveNew').textContent=RY.sel>=0?'Save as new line':'Save line';
   if(!M.L){$('#rhVerdict').textContent='Add at least one step to draw a rhythm.';$('#rhProof').textContent='';return}
   const p=verdictParts(M,d.check);
   $('#rhVerdict').innerHTML=p.html+`<br><span class="hint">${lineSummary(M)} Start: ${fmtI(M.v0)} (${d.mode==='+1'?'stepped one forward from '+fmtI(d.start):'counting the start'}). Lands on ${landsOnText(M)}.</span>`;
   $('#rhProof').textContent=p.math;
-  $('#rhUpdate').hidden=RY.sel<0;$('#rhUpdate').textContent=RY.sel>=0?`Update line ${RY.sel+1}`:'Update line';
-  $('#rhSaveNew').textContent=RY.sel>=0?'Save as new line':'Save line';
 }
 function onEditorInput(){rhReadEditor();S.flags.rhEdit=true;renderEditor();rh2dDraw();rhLandRender();rhLegend();schedule3D();tourCheck()}
 ['#rhName','#rhStart','#rhMode','#rhSteps'].forEach(id=>$(id).addEventListener('input',onEditorInput));
 $('#rhCheck').addEventListener('input',()=>{S.flags.rhCheck=true;onEditorInput()});
 $('#rhSaveNew').onclick=()=>{rhReadEditor();if(!RY.draft.steps.length){msg('#rhMsg','Add at least one step first.');return}
-  RY.lines.push({...RY.draft,steps:RY.draft.steps.slice(),show:true});RY.sel=RY.lines.length-1;if(!RY.draft.name){RY.lines[RY.sel].name='';}
+  RY.lines.push({...RY.draft,steps:RY.draft.steps.slice(),show:true});RY.sel=RY.lines.length-1;
   rhSave();corrStart();renderRhythm();msg('#rhMsg',`Saved as line ${RY.sel+1}, layer Z = ${RY.sel}.`,true);S.flags.rhSave=true;tourCheck()};
 $('#rhUpdate').onclick=()=>{if(RY.sel<0)return;rhReadEditor();if(!RY.draft.steps.length){msg('#rhMsg','Add at least one step first.');return}
   RY.lines[RY.sel]={...RY.draft,steps:RY.draft.steps.slice(),show:RY.lines[RY.sel].show};rhSave();corrStart();renderRhythm();msg('#rhMsg',`Line ${RY.sel+1} updated.`,true)};
@@ -1969,7 +1971,7 @@ $('#rhLandGo').addEventListener('change',e=>{const n=Math.max(0,Math.round(+e.ta
 $('#rhLandEnd').addEventListener('change',e=>{const n=Math.round(+e.target.value);RY.listEnd=n>0?n:null;rhLandRender()});
 $('#rhToTable').onclick=()=>{const a=activeLine();if(!a)return;const total=Math.min(landEnd()+1,100000),rows=[];
   for(let n=0;n<total;n++){const l=RM.at(a.M,n);rows.push([String(n),n===0?'start':fmtStep(l.step).replace('−','-'),String(l.value),String(l.x),String(l.y)])}
-  snap();S.mode='all';loadTable({cols:['step','move','number','x','y'],rows},(a.name||'rhythm').replace(/[^\w-]+/g,'_').toLowerCase()+'_landings.csv',{main:'number',a:'x',b:'number'});
+  S.mode='all';loadTable({cols:['step','move','number','x','y'],rows},(a.name||'rhythm').replace(/[^\w-]+/g,'_').toLowerCase()+'_landings.csv',{main:'number',a:'x',b:'number'});
   msg('#ioMsg',`Loaded ${fmtI(total)} landings from ${a.name}. Undo brings your old table back.`,true);setTab('table')};
 
 /* ---------- readout ---------- */
@@ -2155,9 +2157,10 @@ $('#rhView2d').onclick=()=>setRhView('2d');$('#rhView3d').onclick=()=>setRhView(
 
 /* ---------- python + render ---------- */
 function pyRhythm(){const d=RY.draft,lines=RY.lines.slice(0,3);
-  const one=`python data_analyzer.py --rhythm "${d.steps.join(',')}" --start ${d.start} --start-mode ${d.mode==='+1'?'+1':'0'} --check ${d.check}`;
-  const many=lines.length>1?`python data_analyzer.py ${lines.map(l=>`--rhythm "${l.steps.join(',')}"`).join(' ')} --range ${RY.range.lo} ${RY.range.hi}`:'';
-  return `<span class="d"># check one rhythm</span>\n<span class="p">$</span> ${esc(one)}`+(many?`\n\n<span class="d"># compare lines (exact shared numbers in a range)</span>\n<span class="p">$</span> ${esc(many)}`:'')+
+  const one=`python data_analyzer.py --rhythm="${d.steps.join(',')}" --start ${d.start} --start-mode ${d.mode==='+1'?'+1':'0'} --check ${d.check}`;
+  const same=lines.every(l=>l.start===lines[0].start&&l.mode===lines[0].mode);
+  const many=lines.length>1?`python data_analyzer.py ${lines.map(l=>`--rhythm="${l.steps.join(',')}"`).join(' ')}${same?` --start ${lines[0].start} --start-mode ${lines[0].mode==='+1'?'+1':'0'}`:''} --range ${RY.range.lo} ${RY.range.hi}`:'';
+  return `<span class="d"># check one rhythm</span>\n<span class="p">$</span> ${esc(one)}`+(many?`\n\n<span class="d"># compare lines (exact shared numbers in a range)</span>\n${same?'':'<span class="d"># these lines start in different places; the script uses one start (0) for all of them, so its counts can differ</span>\n'}<span class="p">$</span> ${esc(many)}`:'')+
     `\n\n<span class="d"># the functions that do the work</span>\nrhythm_model(start, mode, steps)\nlanding(model, n)  →  number, x, y\nverdict(model, check)  →  hit / passes over / never, with the remainder proof\nshared(model_a, model_b, lo, hi)  →  exact shared count using remainders`}
 function renderRhythm(){
   if(S.tab!=='rhythm')return;readTokens();renderEditor();renderLineList();rhLegend();rh2dDraw();rhLandRender();renderLineCards();drawCorr();renderRank();renderPair();$('#pyR').innerHTML=pyRhythm();
@@ -2205,7 +2208,7 @@ function showStep(i){
   el.classList.add('tour-focus');const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;requestAnimationFrame(()=>el.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'}));tourCheck()}
 function tourCheck(){if(ti<0||$('#tour').hidden)return;const s=STEPS[ti];if(!s.task)return;const d=s.check&&s.check();$('#tourTask').classList.toggle('done',!!d);$('#tourTaskLabel').textContent=d?'Done':'Try it'}
 function endTour(){$('#tour').hidden=true;$$('.tour-focus').forEach(e=>e.classList.remove('tour-focus'));ti=-1}
-$('#startTour').onclick=()=>{S.flags={};if(!D.cols.includes('views'))loadSample('videos');showStep(0)};
+$('#startTour').onclick=()=>{S.flags={};if(!D.cols.includes('views')){loadSample('videos');msg('#ioMsg','Loaded the Video stats example. Undo brings your table back.',true)}showStep(0)};
 $('#tourNext').onclick=()=>ti===STEPS.length-1?endTour():showStep(ti+1);
 $('#tourBack').onclick=()=>ti>0&&showStep(ti-1);
 $('#tourClose').onclick=endTour;

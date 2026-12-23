@@ -3,7 +3,7 @@
 - **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
 - **Last finished app or step:** fix batch 2: Burn-Out pwa, Oil Wheel pwa, Star Atlas, Gift Box Unblocker, Vextrix Nexus
 - **Next app or step:** fleet/fix-batch-3: Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer
-- **Updated:** 2026-12-23 05:56 EST
+- **Updated:** 2026-12-23 06:07 EST
 
 ## How to pick up after a crash
 
@@ -35,7 +35,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Lapse 369 | yes | broken | no | no | ask Lane; `lapse-369.html`; 7 problems; a Working cover blocks the start screen and Save video cannot save on the GitHub page |
 | Paint Lapse | yes | minor problems | no | no | ask Lane; `paint-lapse.html`; 7 problems, none need Lane |
 | Photo Bench | yes | broken | no | no | ask Lane; `Photo-bench.html`; 10 problems, 1 needs Lane; Download and Save video never show on the GitHub page |
-| Analyzer | yes | minor problems | no | no | ask Lane; `Analyzer.html`; 12 problems, none need Lane; data_analyzer.py lives inside this file as text |
+| Analyzer | yes | minor problems | yes (12 fixes; nothing left for Lane) | no | ask Lane; `Analyzer.html`; 12 problems, none need Lane; data_analyzer.py lives inside this file as text |
 | CP3 | yes | minor problems | no | no | ask Lane; `CP3.html`; 7 problems, 3 need Lane; no Save or Export works on the GitHub page |
 | Deal Time | yes | minor problems | no | no | ask Lane; `deal-time.html`; 6 problems, 2 need Lane; all deals shown are built-in samples |
 | Exact Ledger | yes | minor problems | no | no | ask Lane; `Exact-Ledger.html`; 7 problems, none need Lane; Download buttons do not download on the GitHub page |
