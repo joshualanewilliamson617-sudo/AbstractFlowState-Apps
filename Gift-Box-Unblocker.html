@@ -772,7 +772,7 @@ Best trends: ${line(s.byTrend, 3)}${worst ? `\nWeakest vibes so far: ${worst}` :
   function lockControls(on){ ["spinBtn","newVibesBtn","gift","openBtn"].forEach(id => $(id).disabled = on); }
 
   async function spin(){
-    if (spinning || !idea) return;
+    if (spinning || busy || !idea) return;
     abortAll();
     spinning = true; chosen = []; lockControls(true);
     setStatus("Spinning for the vibe…");
@@ -1021,7 +1021,7 @@ No intro or outro text, no markdown other than the headings.`;
       briefText = r.text; renderBrief(briefText);
       if (r.truncated) setNote("The brief was cut short. Spin again for a fresh one.");
     } catch (e) {
-      if (e && e.code === "cancelled") { if (e.text) { briefText = e.text; renderBrief(briefText); } }
+      if (e && e.code === "cancelled") { if (e.text) { briefText = e.text; renderBrief(briefText); } else if (briefCtl === ctl) renderBrief(briefText || "Stopped. Spin again for a new brief."); }
       else { const m = sampleErr(e); if (m) setNote(m, true); onFail(); }
     } finally {
       ctls.delete(ctl); if (briefCtl === ctl) briefCtl = null; $("stopBtn").hidden = true;
@@ -1361,7 +1361,7 @@ Write 3 short takeaways (what's working, what isn't, one thing to test next), ea
   function dayLabel(offset){ const d = new Date(); d.setDate(d.getDate() + offset); return d.toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"}); }
   const WHY = {"Reel":"Reels get the widest reach to people who don't follow you yet.","Photo post":"A quick photo keeps followers seeing you between Reels.","Text post":"Text posts pull comments, and comments lift your next posts.","Carousel":"Carousels hold attention longer as people swipe."};
   function fallbackWeek(){
-    const order = ["Reel","Photo post","Reel","Text post","Carousel","Reel","Photo post"];
+    const order = ["Reel","Photo post","Reel","Text post","Carousel","Reel","Carousel"];
     const left = shuffle(SEEDS);
     return order.map(f => {
       let i = left.findIndex(x => x.f === f); if (i < 0) i = 0;
