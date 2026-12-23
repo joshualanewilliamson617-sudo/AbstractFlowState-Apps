@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-22 22:16 EST
+- **Written:** 2026-12-22 22:25 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -301,6 +301,92 @@
 - **On a desktop:** the same page, at most 760 px wide. Tab and Enter work as in any form. No key shortcuts. Follows the computer's dark or light setting.
 - **What it saves:** nothing. No localStorage, no file, no cookie. A reload clears everything.
 - **Needs from the internet:** Google Fonts (Big Shoulders Display and Source Serif 4). With no connection the page still works and uses the device's own fonts. Nothing is sent anywhere.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Gift Box Unblocker
+
+- **Path:** `Gift-Box-Unblocker.html`
+- **What it is:** a Facebook post idea maker: open a gift box to get a post idea, spin a wheel to pick its mood ("vibe"), and get a ready brief, then log how the post did so later ideas lean toward what worked.
+- **What it does:**
+  - **Sound on / Sound off** (top right): turns the beeps on and off. The choice is kept.
+  - **Three main tabs:** Create, Week plan, Results. Results shows a small red count of posts older than 20 hours that still have no views typed in.
+  - **Create tab, left side:**
+    - "Your niche" text box, plus 7 quick niche chips (AI art & animation, Local business, Food, Fitness, Comedy, DIY & crafts, Fishing & outdoors).
+    - "Post type" chips: Surprise me, Reel, Photo post, Text post, Carousel.
+    - "Coming up" chips: up to 5 holidays in the next 60 days, worked out from the calendar (24 US holidays and dates, Easter included). Tap one to build the next box around it; tap again to clear it.
+    - The gift box picture and the "Open a box" button: both open a box. The box shakes, opens with confetti and a beep, and an idea card shows the format, the source ("Built-in", "Live trends" or "Week plan"), the holiday if one was picked, a "Tuned to your results" tag when learning is on, the trend name, the angle and why it works now.
+    - The vibe wheel (8 slices): it spins by itself after a box opens. Tapping the wheel or "Spin again" spins it again. "New vibes" swaps the 8 words for 8 new ones and spins. "Two-vibe combo" switch makes it spin twice and blend two vibes.
+    - "Saved ideas" list (shown once something is saved): each has Copy and Delete.
+  - **Create tab, right side (the brief):** the title reads "Create a/an <vibe> <trend> <format>". Four small tabs:
+    - **Brief:** Hook, What to make, Caption, On-screen text, Comment starter, Why it gets views, Hashtags. Copy buttons on Hook, Caption, On-screen text, Comment starter and Hashtags. Buttons: "I posted this" (logs it into Results), "Copy brief", "Save idea", and "Stop" (only while the AI is writing). A "Remix this brief" box with 6 quick chips (Funnier, Shorter, More emotional, Make it a series, More shareable, Simpler to film), a free text box (Enter works), "Remix" and "Undo remix". Remix shows only when the AI is there.
+    - **Hooks:** "Get 3 hooks" gives three openers, one marked strongest. Each has "Use this hook" (swaps it into the brief) and Copy.
+    - **AI shots:** an optional "Your AI tool" box and a Frame drop-down (9:16, 4:5, 1:1, 16:9). "Write shot prompts" turns the brief into shot-by-shot prompts with one shared style line, each with Copy, plus "Copy all prompts".
+    - **Preview:** a pretend Facebook post with a "Page name" box, the caption and a cover picture drawn by the app (1080 wide; tall for Reels, square for text posts). "Download cover" shows only when the host offers downloads.
+  - **Week plan tab:** "Plan my week" makes 7 day cards (date, format, vibe, trend, idea, why). Each card has "Make this one", which loads it into Create and writes its brief. "Copy plan" copies all seven. The plan is kept and marked when it is over a week old.
+  - **Results tab:** each logged post has four number boxes (Views, Reactions, Comments, Shares) and Delete (asks first). Once a post has views it shows Best format, Best vibe, Best trend and a bar chart of average views by format. Once two posts have views, new boxes, vibes and week plans lean toward the best ones. "Ask AI what's working" (only with the AI) writes three takeaways. "Export CSV" shows only when the host offers downloads.
+  - **Where the ideas come from:** the page is built to run inside claude.ai. There it asks the host (`window.claude`) for an AI writer, a web search tool (Exa), a private data store and a download helper. Anywhere else, such as Lane's GitHub page, `window.claude` does not exist, so every idea, brief, hook, shot list and week plan comes from 12 built-in trend notes dated October 4, 2026, filled into fixed sentence patterns.
+  - **Price, payment, login, outside AI:** no price, no payment step and no login anywhere in the code. No direct call to any outside AI or API (no `fetch`). The only AI and search use goes through the claude.ai host when the page is opened there; the host decides who is signed in. On the live GitHub page none of that runs.
+- **On a phone:** viewport tag present. One column; the brief sits under the box and wheel. Everything is taps on buttons, chips and the wheel. The wheel sizes itself to the screen (240 to 340 px). Number boxes open the number keyboard. Safe-area padding for notched phones.
+- **On a desktop:** two columns from 900 px wide, with the brief panel staying in view while scrolling. Mouse clicks; Enter in the remix box sends it. Week cards go 2 then 3 across; Results goes 2 columns from 960 px. No other key shortcuts.
+- **What it saves:** localStorage, all through one small helper that survives missing or damaged data:
+  - `gb.sound`: sound on or off.
+  - `gb.settings`: niche, post type, chosen holiday, AI tool name, frame shape, page name.
+  - `gb.vault`: logged posts with their numbers (up to 200), saved ideas (up to 20), and the week plan.
+  - `gb.used`: the last 12 trend names, so boxes do not repeat.
+  - `gb.digest`: the live trend notes from the web search, kept 6 hours (only ever written inside claude.ai).
+  - `gb.saved`: an old key from an earlier version; read once, moved into `gb.vault`, then emptied.
+  - Inside claude.ai it also copies `gb.vault` to the host's private store at `data/users/<id>/vault`.
+  - Files: a cover PNG and a results CSV, only through the host's download helper.
+- **Needs from the internet:** Google Fonts (Bricolage Grotesque and DM Sans); with no connection the page uses the device's fonts and still works. Nothing else is fetched by the page itself. Inside claude.ai: the host's AI, the Exa web search connector and the host's data store; if any is missing the page drops to the built-in list.
+- **Notes file:** none.
+- **Tour:** no. There is a 5-step "How it works" list in the empty brief panel.
+
+## Vextrix Nexus
+
+- **Path:** `Vextrix-Nexus.html`
+- **What it is:** a writing desk for AI picture and video prompts, shot lists, social posts, project specs and a task list with a focus timer, all worked out inside the page from built-in word lists (no AI needed).
+- **What it does:**
+  - **Top bar:** three status pills ("Saved on this device" or "Session only", "AI refine on/off", number of saved prompts) and a gear button for Settings. On a wide screen the side bar also shows a 7-day streak bar and "N days running · N actions this week".
+  - **Six tabs** (side bar on desktop, a sideways-scrolling strip on a phone). The open tab is kept in the address as `#prompt`, `#batch`, `#content`, `#ideas`, `#life` or `#schemes`.
+  - **1. Prompt Nexus (build prompts):**
+    - Idea box ("What are you making"). Ctrl + Enter (or Cmd + Enter) builds.
+    - Target model: Midjourney, Stable Diffusion / Flux, Gemini / Imagen, Meta AI, DALL·E 3 / ChatGPT, Veo 3 (video), Sora (video), Kling / Runway (video). A line under it says how that model likes its prompts.
+    - Style: "Auto — read the subject" or one of 9 presets (Abstract Flow, Cinematic, Photoreal, Anime, 3D Render, Ink & Line, Bioluminescent, Chrome, Retro Film). Auto reads the idea and picks from 24 built-in schemes (Deep water, Cosmic, Sacred geometry, Metal and machine, Ink and paper, Mythic being and so on) plus 6 tone words (dark, bright, warm, cool, soft, harsh).
+    - Aspect ratio (6 choices), Seed number, Detail level (Terse, Standard, Rich), Locked look, Locked subject, "Manage subjects" (scrolls to the subjects card).
+    - Midjourney only: a Stylize slider (0 to 750) and a Version flag (none, v 7, v 6.1, niji 6).
+    - "Build prompts" writes three prompts: Precision, Exploratory and Thumbnail, each in the chosen model's own form (keyword stacks with `--ar --stylize --seed --no` for Midjourney, weighted terms plus a separate negative prompt and suggested steps for Stable Diffusion, full sentences for Gemini, Meta, DALL·E, Veo and Sora). The same seed and settings always give the same three prompts.
+    - "New seed" rolls a new seed and rebuilds. "Lock this look" names and saves the current palette, light, materials and background. "Open <model>" opens that model's web site in a new tab.
+    - Three "Try one" example ideas.
+    - Each prompt has Copy, Save (to the library), Send to batch, and "Refine with AI" (only when an API key is saved).
+    - A "Scheme read from your subject" box shows which scheme was matched and by which words.
+    - "Dimensions you have not decided": up to 6 suggestions out of 20 (vantage, scale, moment, depth, negative space, symmetry, repetition, texture, medium, colour grade, atmosphere, contrast, edges, era, weather, time of day, focal point; pacing, sound and motion blur for video). Each has a plus button to fold it into the prompt and a dice button for another option. "Other options" re-rolls the list. "Ask the AI" (only with a key) adds five more. Folded-in ones show as chips; tap a chip to remove it.
+    - Right column: "Saved library" with search, favourite star, copy and delete; "Locked looks" list with delete; "Locked subjects" form (name, description, must-have details) and list; "Reverse a prompt" (paste a prompt that worked: it guesses the model, pulls out the settings and the words it knows, and offers "Save as a locked look" or "Load into the builder").
+  - **2. Batch Forge (shot lists):**
+    - Base subject, Model, Style, How many (1 to 24), Ratio, six "Vary these" tick chips (Lighting, Colour, Framing, Lens, Mood, Camera move), a batch seed box.
+    - "Generate variations" adds numbered rows to the queue. "Pull from Prompt Nexus" copies the idea, style and model across.
+    - "Copy all", "Export .txt", "Export .csv", "Clear done".
+    - "Video shot builder": model (Veo 3, Sora, Kling / Runway), duration (4, 6, 8 s), shot type (11), camera move (8), locked look, locked subject, what happens, and for Veo 3 only: ambient sound, sound effects, speaker and dialogue line. "Build the shot" writes a line-by-line shot with Copy and Send to batch.
+    - "Sequence": one beat per line and a locked look; "Build the sequence" queues one shot per beat with the same look.
+    - The queue table: number, done tick box, the prompt text (can be edited in place), seed, copy and remove.
+  - **3. Content Lab (posts):**
+    - What it is about, hours in it, planned date, hook (with "Shuffle hooks" and six suggested hooks, each with use and copy), body, voice lock, tone, call to action, extra tag set (AI visuals, Build in public, Process, None), and "Post it to" chips for YouTube, YouTube Shorts, TikTok, Instagram Reels, Threads, X and Facebook.
+    - "Build every version" writes one post per platform with its own length limit, title (YouTube), on-screen text (TikTok, Reels), thread split (X), hashtags picked from the subject, and a letter count that turns pink when over. Each has Copy, Copy title and "Queue it".
+    - A month calendar with dots for posted, planned and worked days, previous and next month, month totals, and a day panel listing that day's posts (mark posted, copy).
+    - "Voice locks": name, tone, emoji on/off, sign-off, words never used; list with delete.
+    - "Hook library": 16 built-in hooks; add, edit in place, delete, "Reset library".
+    - "Reverse a caption": paste a post; it reports the first line length, total length, hashtags, emoji, question, call to action and a platform guess, with "Save the opening as a hook" and "Load into the composer".
+    - "Everything queued": all queued posts with mark posted, copy and delete.
+  - **4. Idea Forge (project specs):** name, platform (Web app, Mobile app, Desktop tool, Visual / canvas, Content tool), a one or two sentence pitch, ambition (Weekend build, A few weeks, Real product), features one per line. "Write the spec" saves a card with a suggested tech stack, the first three features as "Ship first", the rest as "Not yet", a user flow and three first steps. Each card: copy as Markdown, download `.md`, delete, and four status chips (draft, building, shipped, parked).
+  - **5. LifeSync (tasks and timer):** five number tiles (focus today, sessions today, open tasks, day streak, total focus). A task list with priority (Normal, High, Low), Add (Enter works), tick to finish, delete. A focus timer with 15, 25, 50 and 90 minute chips, a "Working on…" box, Start focus / Pause, and Reset. A finished session is logged, counted on the streak, and a short tone plays.
+  - **6. Scheme Lab (tune the word lists):** pick any scheme and edit its display name and seven lists (trigger words, structure, materials, lighting, background, colour, avoid). "Save changes", "Reset to default" (shown for edited schemes), "Turn off". "Try it" tests a subject and shows which scheme caught it and a sample prompt (Enter works). "New scheme" adds your own.
+  - **Settings (gear):** optional Anthropic API key box, model name box (default `claude-sonnet-4-6`), "Download a copy with the key built in", "Download backup" (a `.json` of everything), "Restore backup", "Delete everything", Cancel, "Save settings". Escape or a tap outside closes it.
+  - **Price, payment, login, outside AI:** no price, no payment step and no login anywhere in the code. There is one outside AI call, and it is optional: if the person types their own Anthropic API key in Settings, "Refine with AI" and "Ask the AI" send the built prompt straight from the browser to `https://api.anthropic.com/v1/messages`. The cost goes to whoever owns that key. Without a key no AI is used and nothing is sent anywhere. The words "RevenueCat for billing" appear only as a suggested tech stack in Idea Forge text.
+- **On a phone:** viewport tag present. The tabs become a strip that scrolls sideways; paired boxes stack into one column under 640 px; buttons and chips get bigger; text boxes use 16 px type so iPhones do not zoom in; only the "Saved on this device" pill stays in the top bar (the streak card is hidden). Everything is taps; the queue table scrolls sideways. No swipe or pinch gestures.
+- **On a desktop:** side bar with the six tabs and the streak card from 1024 px; two-column pages from 1100 px. Keys: Ctrl/Cmd + Enter builds from the idea box, Enter adds a task, Enter runs the scheme test, Escape closes Settings.
+- **What it saves:** one localStorage key, `vextrix.nexus.v1`, holding everything: saved prompts, the batch queue, queued posts, specs, tasks, focus sessions, the per-day activity count, settings (the API key in plain text and the model name), locked looks, locked subjects, voice locks, the hook library and scheme edits. A second key, `__vx`, is written and removed at once only to test that saving works. If the browser blocks saving, the page keeps working in memory and says "Session only".
+  Files it can save: `vextrix-nexus-<date>.json` backup, `shotlist-<date>.txt`, `shotlist-<date>.csv`, a spec `.md`, and `Vextrix-Nexus-ready.html` (the copy with the key inside).
+- **Needs from the internet:** Google Fonts (Inter and JetBrains Mono); with no connection the page uses the device's fonts and everything still works. Optional: `api.anthropic.com` for the two AI buttons, only with the person's own key; with no connection those two show "Refine failed" or "AI suggestions failed" and the rest carries on. "Open <model>" buttons link out to midjourney.com, civitai.com, gemini.google.com, meta.ai, chatgpt.com, sora.com and runwayml.com. The "key built in" copy reads the page's own address once.
 - **Notes file:** none.
 - **Tour:** no.
 

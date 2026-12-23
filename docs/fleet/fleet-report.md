@@ -1,11 +1,11 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-22 22:16 EST
+- **Written:** 2026-12-22 22:25 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
-- **Apps tested:** 10 of 79
-- **Clean:** 0. **Minor problems:** 10. **Broken:** 0.
+- **Apps tested:** 12 of 79
+- **Clean:** 0. **Minor problems:** 12. **Broken:** 0.
 
-Not tested yet: Gift Box Unblocker, Vextrix Nexus, Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script.
+Not tested yet: Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script.
 
 ## Summary
 
@@ -21,6 +21,8 @@ Not tested yet: Gift Box Unblocker, Vextrix Nexus, Canvas Drop, Lapse 369, Paint
 | Oil Wheel | `oil-wheel-pwa/` | minor problems | 1 | not fixed yet |
 | Star Atlas | `star-atlas-pwa/` | minor problems | 11 | not fixed yet |
 | Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | not fixed yet |
+| Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | not fixed yet |
+| Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | not fixed yet |
 
 ## Every app
 
@@ -561,4 +563,125 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "key names tested in code: none found": the app has no key shortcuts. Enter in a text box sends the form, which is the browser's own behaviour.
 - "touch events: 0, pointer events: 0": the page is a form with buttons; `click` and `submit` cover touch and mouse.
 - "Saving: none": correct, nothing is saved.
+
+## Gift Box Unblocker
+
+- **Path:** `Gift-Box-Unblocker.html`
+- **Status:** minor problems
+- **Read:** all 1466 lines, with the Read tool, in four pieces. Nothing stepped over. No line is longer than 3000 characters (checked first with python).
+- **Script check:** pass. `fleet_check.py Gift-Box-Unblocker.html`: 1 of 1 script blocks parse clean, 0 tag problems, 0 ids asked for but missing (68 asked, 77 defined), no id used twice.
+- **Controls checked:** 34 fixed ones in the page (26 buttons, 4 text boxes, 1 switch, 1 drop-down, the wheel tap, the Enter key in the remix box) and 13 kinds built by script (niche chips x7, post type chips x5, holiday chips up to 5, remix chips x6, section Copy buttons, "Use this hook" x3, hook Copy x3, style and shot Copy buttons, "Make this one" x7, saved idea Copy and Delete, post Delete, 4 number boxes per post, the "Open a box" button on the empty Results page). Every one has working code behind it. 5 of the fixed buttons can never appear on the live GitHub page (problem 1). No gestures, no sensors, no other key shortcuts.
+
+### Problems
+
+1. **On the live page the AI half of the app never runs, and the words on the page do not say so** (lines 580 to 585, 579, 252, 268, 343, 405, 853; sure, needs Lane): the AI writer, the live trend search, the account sync and the download helper all come from `window.claude`, which only exists when the page is opened inside claude.ai. On the GitHub page `window.claude` is missing, so `hasAI()` is always false. What the person then gets:
+   - Every idea comes from 12 built-in notes dated October 4, 2026 (Halloween and autumn ideas), while the page says "pulls what's getting views on Facebook this week" (line 268), "this week's trend" (line 343), "this week's trends" (line 405) and "getting reach on Facebook and Reels this month" (line 853). The small "Built-in" tag on the idea card is the only honest sign.
+   - The brief is one fixed pattern with the vibe word dropped in (lines 959 to 981).
+   - "Get 3 hooks" gives the same three pattern hooks every time; the button then says "Get 3 more" and gives the same three again (lines 1106 to 1114).
+   - "Rewrite shot prompts" gives the same shots again (lines 1156 to 1162).
+   - Never shown: the Remix box (line 1032), "Stop", "Ask AI what's working" (line 1292), "Export CSV" and "Download cover" (line 586).
+   - The learning from Results still works in the built-in mode (lines 843 to 850).
+   **Fix:** Lane's choice, because the ways differ in how the app works: (a) keep it as a claude.ai page and change the home page words so nobody expects live trends on GitHub; (b) change the page's own words to say "built-in ideas" when no AI is there; (c) also give "Export CSV" and "Download cover" a plain browser download when the host helper is missing, so those two work everywhere. Nothing is changed until Lane says which. This also answers the "paid tool or not" question: there is no price or payment in the code at all.
+2. **With a post type picked, the built-in box can hand out an idea made for another format under the picked label** (lines 846 to 851, sure, needs Lane): the built-in list has only 1 Text post, 1 Photo post and 2 Carousels. Pick "Text post" and open two boxes: the first is the real text post idea; the second takes any unused idea (for example a dance Reel, "Low camera on your feet…") and labels it "Text post". The brief title then reads "Create a … Ramalama costume walk Text post". Line 846 only narrows the pool when a matching idea is still unused, and line 851 always stamps the wanted format. **Fix:** Lane's choice: (a) when no unused idea of that type is left, reuse the ideas of that type (repeats, but always the right kind), or (b) show the other idea with its own true format label. Either is a two-line change at 846 to 851.
+3. **The built-in week plan always puts a wrong-format idea on day 7** (lines 1364 to 1369, sure): the fixed order asks for two "Photo post" days, but the list holds one photo idea. On day 7 nothing matches, so line 1367 takes whatever idea is first in the shuffled rest (a Reel or Carousel idea) and line 1369 labels it "Photo post". **Fix:** change the last word of the order on line 1364 from "Photo post" to "Carousel" (a second carousel idea is still unused at that point, so every day then gets an idea of its own kind). The mix rule still holds: 3 Reels, 1 Text post, Photo and Carousel days, no two the same back to back.
+4. **Pressing Stop before the first words arrive leaves the "Writing…" dots on screen for good** (line 1024, possible): when the AI call is cancelled, the brief is only redrawn if the error carries text. If it carries none, the dots stay. After a Remix this hides the old brief, which is still held in memory (Copy brief still works) and "Undo remix" stays hidden because nothing changed (line 1083). Only inside claude.ai. Marked possible because it depends on what the host sends back on cancel, which cannot be told from the code. **Fix:** on line 1024, when there is no text from the error, redraw what is already held: `renderBrief(briefText)` if `briefText` is not empty, and for an empty one put back a short "Stopped. Spin again for a new brief." line.
+5. **The wheel can be tapped while a box is still opening or new vibes are loading** (lines 775 and 792, possible): the buttons are locked during those waits (line 772) but the wheel picture is not, and `spin()` only checks `spinning` and `idea`. A tap then spins for the old idea and starts writing a brief that is thrown away a moment later. It mends itself (the new idea still gets its spin, or the running spin lands on the new words), so the cost is one wasted AI brief and a flicker. Only inside claude.ai, where opening a box takes seconds. **Fix:** line 775: `if (spinning || busy || !idea) return;`. Safe, because both places that call `spin()` on purpose set `busy = false` first (lines 816 and 907).
+
+### Leftovers (no effect for the person using the app)
+
+- Line 1361: `dayLabel()` is defined and never called.
+- Lines 21, 25 and 26: the `data-theme` colour rules are never used; no code sets `data-theme`. Light and dark still follow the device setting (line 20).
+- Lines 578 and 622: `db` is set and then only used on the same line; harmless.
+- Lines 600 and 601: the `gb.saved` move is for an older version; it does its job once and then does nothing.
+- No `console.log`, no commented-out code, no duplicate functions, no "TODO", "coming soon" or empty tab.
+
+### Checked and fine
+
+- Loads: one script and one style block, both closed. The only outside file is the Google Fonts style sheet. No path points to this laptop.
+- Script order: `spin()`, the wheel click and the "New vibes" handler are written before `idea` and `busy` are declared (line 821), but they only run on a tap, after the whole script has run, so nothing is read too early. `renderDownloadButtons()` uses `briefText` and `vault` declared later; it also only runs later.
+- Every function called exists. The script is at the end of the page, after every element.
+- Saving: all reads go through `store.get` (line 470), which has a try/catch and a default, so missing or damaged data cannot stop the page. Every key written is read back with the same name: `gb.sound` (489/503), `gb.settings` (517/518), `gb.vault` (599/605, 635), `gb.used` (822/901), `gb.digest` (647/661), `gb.saved` (600/601). The second `JSON.parse` (line 613) copies live data, not stored text.
+- Text from the person or the AI is always put in with `textContent`, never as HTML.
+- Holiday dates: Thanksgiving, Mother's Day, Father's Day, Memorial Day, Labor Day and Easter are worked out by rule and read correctly.
+- Phone: viewport tag; `click` covers touch and mouse; the wheel has `touch-action: manipulation`; the wheel resizes with the screen.
+- The home page links it as `Gift-Box-Unblocker.html` (repo `index.html` line 71), same upper/lower case.
+- The word "brain" is not in the file.
+- Tour: none.
+- Unclear from the code: whether the claude.ai host really offers `sample`, `sample.json`, `mcp.callTool("Exa", …)`, `db.doc` and `downloads.save` in the shape the page expects. That lives in the host, not in this file. Every such call has a catch and a built-in fallback.
+
+### Checker flags that turned out fine
+
+- "Saving: written `l:k`, read `l:k`": the checker saw the helper's own variable names (lines 470 and 471). The real keys are the six `gb.` keys above.
+- "key names tested in code: cancelled, resource_exhausted": those are error codes from the host (lines 614, 680, 1024), not keys. The only real key is Enter in the remix box (line 1068).
+- "touch events: 0, pointer events: 0, mouse events: 0": everything is buttons and one wheel tap, all on `click`.
+- "fixed widths of 480px or more: 6": all six are `min-width` media rules that add columns on wide screens; none forces a width on a phone.
+- "fetch calls: 0": correct. The page never goes to the internet itself, apart from the fonts.
+- "JSON.parse on lines 470, 613": 470 is inside a try/catch with a default; 613 parses text the page made itself one step earlier.
+
+## Vextrix Nexus
+
+- **Path:** `Vextrix-Nexus.html`
+- **Status:** minor problems
+- **Read:** all 4193 lines, with the Read tool, in twelve pieces. Nothing stepped over. No line is longer than 3000 characters (checked first with python). The long word lists (styles, 24 schemes, aspects, hooks) were read in full, because their text is shown to the person.
+- **Script check:** pass. `fleet_check.py Vextrix-Nexus.html`: 1 of 1 script blocks parse clean, 0 tag problems, no id used twice. The checker could not follow this page's `$('#id')` helper ("ids asked for: 0"), so that was checked by a small python pass: 163 ids asked for, all defined (the one odd hit, `#sl-`, is `'#sl-' + k`, built at line 2975).
+- **Controls checked:** 111 fixed controls in the page (46 buttons, 31 visible inputs, 25 drop-downs, 9 text areas; the 32nd input is a hidden seed holder), 4 key shortcuts (Ctrl/Cmd + Enter, Enter in the task box, Enter in the scheme test box, Escape), and 49 kinds of controls built by script (6 tabs, per-prompt buttons, library, looks, subjects, advisor, batch rows, platform chips, hooks, calendar days, queue, spec cards, tasks, scheme text boxes). Every one has real code behind it. 6 have a fault listed below: "Delete everything", "Restore backup", "Turn off", the calendar arrows, the queue's delete button, and "Download a copy with the key built in".
+
+### Problems
+
+1. **"Delete everything" breaks most of the app until the page is reloaded** (lines 3939 to 3948 and 953 to 956, sure): it sets `S = blank()`, but `blank()` has no `anchors`, `subjects`, `voices`, `hookLib` or `schemes`. Those are only created once, when the page loads (lines 2456, 2658, 2935, 3235, 3500). After the wipe: "Build prompts" throws at line 1902 (`S.anchors.find`), so no prompt is built; locking a subject, locking a voice, shuffling hooks, typing in "What is it about", "Build every version", saving a scheme and opening Scheme Lab all throw too. The old looks, subjects, voices and hooks also stay on screen though they were deleted. **Fix:** at the end of `wipeAll()` (after `saveNow()`), reload the page with `location.reload()`; the load-time lines then rebuild the five missing parts and every list is redrawn empty.
+2. **"Restore backup" silently leaves out five parts of the backup** (lines 3925 to 3929, sure): "Download backup" writes everything (line 3915), but restore only takes prompts, batch, posts, ideas, tasks, sessions, activity and settings. Locked looks, locked subjects, voice locks, the hook library and scheme edits in the file are dropped with no word, and the page says "Backup restored". **Fix:** in `importAll()` also copy `anchors`, `subjects`, `voices`, `hookLib` (arrays) and `schemes` (object) when the file has them, then `saveNow()` and reload the page so every list and the scheme words are rebuilt.
+3. **A turned-off scheme can never be turned back on** (lines 3021 to 3031, 2959 to 2962, sure): "Turn off" says the scheme "stops matching subjects until you restore it", but the picker is built only from schemes that are still on, so a turned-off one can no longer be picked, and "Reset to default" only works on the picked scheme. The only way back is "Delete everything". **Fix:** in `renderSchemeLab()` also list the built-in schemes marked `_deleted`, with "(off)" after the name; when one of those is picked show its built-in words and the "Reset to default" button; in `resetScheme()` use `DEFAULT_DOMAINS[id].label` for the question so it does not fail on a scheme that is off.
+4. **A scheme saved with an empty Structure, Materials or Background list writes "undefined" into prompts** (line 2991, with 1342 to 1366, sure): saving only insists on trigger words, colour and lighting. With the other lists empty, the sentence-style models (Gemini, Meta AI, DALL·E, Veo, Sora) get "Rendered with , ." and the word "undefined." in the prompt, and the "Try it" test in Scheme Lab shows it straight away (it always uses Gemini). The sequence builder and the video shot builder do the same (lines 2568, 2838). This is the normal path for "New scheme", which starts with every list empty. **Fix:** on line 2991 require all five lists (structure, materials, lighting, background, colour) to have at least one line, with the same kind of message.
+5. **The backup file holds the API key in plain text, and the page says the key is "stored only in this browser"** (lines 3915 and 883, sure, needs Lane): `exportAll()` writes all of `S`, and `S.settings.apiKey` is in it. Anyone given the backup file gets the key. Restore also puts that key back (line 3929). **Fix:** Lane's choice: (a) leave the key out of the backup (restore then keeps whatever key is already in the browser), or (b) keep it in and add one line of warning next to "Download backup", like the warning the "key built in" button already has.
+6. **"Download a copy with the key built in" has three weak spots** (lines 2900 to 2926 and 958 to 959):
+   - (sure) An empty saved key beats the built-in one. Line 959 lays the saved settings over the built-in ones, and a browser that has ever saved anything from this page has `apiKey: ''` stored. Opening the "ready" copy there shows "AI refine off" although the key is inside. **Fix:** after line 959 add: if the saved key is empty, use the built-in one (`if (!S.settings.apiKey) S.settings.apiKey = blank().settings.apiKey;`).
+   - (sure) Doing it again from a "ready" copy puts the new key in the wrong place. The marker text is in the file twice (lines 955 and 2918). In a "ready" copy line 955 no longer matches, so the new key is written into the marker's own text on line 2918 and the old key stays on line 955. The page still says "Saved. Open that copy and AI refine is already on." **Fix:** match the settings line with a pattern that accepts any key, for example replace on `/settings: \{ apiKey: '[^']*', model: '[^']*' \}, v: 1/` and write `…, v: 1` back; the `, v: 1` ending only exists on line 955.
+   - (possible) From a copy opened off the disk, Edge and Chrome do not let a page read its own file, so line 2911 fails and the message says "download it first, then bake from the saved copy", which is what the person already did. Marked possible because it depends on the browser, not the code. **Fix:** change the message on line 2914 to say the copy can only be made when the app is opened from its web address.
+7. **The calendar arrows skip or repeat a month on the 29th, 30th and 31st** (lines 3058, 4146, 4147, sure): `calMonth` starts as today's date, and the arrows only change the month. On the 31st, "previous" lands on a month with 30 days, the date spills over, and the same month shows again; from 31 January "next" jumps to March. **Fix:** right after line 3058 add `calMonth.setDate(1);`.
+8. **Deleting a queued post leaves it on the calendar** (line 4002, sure): the delete button redraws the queue but not the calendar, so the day's dot and the day panel still show the post. Pressing "Mark posted" on that leftover entry then does nothing (line 3996 finds no post and line 3997 throws). It clears when the tab is opened again. **Fix:** in the `d.pdel` line also call `renderCalendar()`.
+9. **The last post of an X thread can go over 280 letters, with no warning** (lines 3369 to 3373 and 3321, sure): each piece is cut to 272 letters, then the "n/m " counter and, on the last piece, a blank line and the hashtags are added. A full last piece plus two hashtags reaches about 300. The counter in the corner only measures the first post. **Fix:** on line 3371, add the hashtags to the last post only when it stays within `P.cap`; otherwise push them as one more short post (and renumber).
+10. **The focus timer runs slow when the tab is hidden or the phone screen is off** (lines 2419 to 2439, possible): it takes one second off on each tick instead of looking at the clock. Browsers slow or stop ticks in hidden tabs, so a 25 minute session can take much longer and log late. Marked possible because it depends on the browser. **Fix:** when starting, store the end time (`T.end = Date.now() + T.left * 1000`) and on each tick set `T.left` from `T.end - Date.now()`; nothing else changes.
+11. **Old "Ask the AI" suggestions come back for later, different prompts** (lines 3835 to 3838 and 3749, sure; only with an API key): the five AI suggestions are added to the main list as `ai_0` to `ai_4` and never removed, so the built-in advisor keeps offering them for any later subject. Asking again overwrites them, which also changes the name on any AI suggestion already folded in (line 3885). **Fix:** in `adviseAspects()` skip ids that start with `ai_`, and give each new AI suggestion its own id (`'ai_' + uid()`) so folded-in ones keep their name.
+12. **The browser's Back button changes the address but not the tab** (line 1099, sure): every tab change writes `#name` to the address, which adds a step to Back, but nothing listens for the address changing. Back seems to do nothing until all the steps are used up. **Fix:** add a `hashchange` listener that calls `go()` with the name in the address when it differs from the open tab.
+13. **"Load into the builder" moves the Stylize slider but not the number beside it** (line 2797, sure): the number is only updated when the slider is dragged (line 4103). **Fix:** after line 2797 add `$('#p-stylizeval').textContent = $('#p-stylize').value;`.
+14. **Sequence rows say "Look re-rolled per shot" when the look is in fact the same for every shot** (line 2584, sure): with no locked look the scheme is worked out once (line 2554) and its first choices are used for every beat, which is what the card promises ("Every shot keeps the same palette, lighting and materials"). Only the small note under each row is wrong. **Fix:** change the text on line 2584 to "Same look for every shot (not locked)".
+
+### Leftovers (no effect for the person using the app)
+
+- Lines 1050, 1064, 1065, 1068, 1069: five icons (`image`, `x`, `gear`, `file`, `clock`) are never used.
+- Line 2359: `T.label` is never read. Line 2752: `window._reversed` is set and never read. Line 3381: `o.firstLine` and `o.visible` are worked out and never shown. Line 3998: `postedAt` is saved and never read. Line 2647: `flipped` is never read. Line 3168: `chapters` is never read. Line 1302: the weight number only matters for Stable Diffusion.
+- Lines 2180 and 2181: a comment names `12-content-engine.js` and `13-hooklib.js`, files that do not exist; the code is all in this one file.
+- Line 3649: the colour grade suggestion lists a scheme called `cinematic`, which is not a scheme (it is a style), so that entry never counts.
+- Line 1841: four schemes (anamorphic, mythic, circuit, fluid) have no accent colour of their own and use cyan.
+- Line 3940: the "Delete everything" question does not mention that looks, subjects, voices, hooks, scheme edits and the API key go too.
+- No `console.log` (the one "console." hit, line 884, is the visible text "console.anthropic.com"), no commented-out code, no duplicate functions, no "TODO", "coming soon" or empty tab.
+
+### Checked and fine
+
+- Loads: one script and one style block, both closed. Outside files: only the Google Fonts style sheet. No path points to this laptop. The icon is drawn inline.
+- Script order: the script runs top to bottom and `boot()` runs on `DOMContentLoaded`, after every element exists. `S.anchors`, `S.subjects`, `S.schemes`, `S.voices` and `S.hookLib` are created at load before any button can be pressed.
+- Every function called exists. `closeSettings()` (the one inline handler, line 913) is a top-level function, so the Cancel button finds it.
+- All 33 `data-` names used on script-built buttons are in the click list (lines 3952 to 3957) and each has its branch; the two tick boxes and three edit-in-place fields are handled by the `change` and `input` listeners (lines 4026 to 4042).
+- Saving: one key, `vextrix.nexus.v1`. The read (line 938) is inside try/catch and falls back to an empty start; lines 958 to 962 repair missing or wrong-shaped parts. Saving waits 0.22 s after a change and also runs when the page closes (line 970).
+- Text from the person is escaped with `esc()` everywhere it is put into the page as HTML.
+- The same seed gives the same three prompts: `compose()` uses only the seeded number maker (lines 1025 to 1034).
+- The AI calls (lines 2030 and 3813) are inside try/catch, show a message on failure, and put the button back.
+- Phone: viewport tag; `click` covers touch and mouse; the three `min-width` rules only add columns on wide screens; inputs are 16 px on phones.
+- The home page links it as `Vextrix-Nexus.html` (repo `index.html` line 81), same upper/lower case.
+- The word "brain" is not in the file.
+- Tour: none.
+- Unclear from the code: whether Anthropic still accepts the default model name `claude-sonnet-4-6`. That is decided by the service, not this file; the name can be changed in Settings.
+
+### Checker flags that turned out fine
+
+- "ids asked for: 0": the checker does not know this page's `$('#id')` helper. Checked by hand and by python: all 163 exist.
+- "buttons with no id, no inline handler and no data- attribute: 3" (lines 445 to 447): the three "Try one" chips get their click by class `.seedidea` on line 4110.
+- "written but never read: `__vx`" (lines 930 and 931): a one-moment test that saving is allowed; it is removed at once.
+- "written `l:KEY`, read `l:KEY`": `KEY` is `'vextrix.nexus.v1'` (line 927).
+- "JSON.parse on lines 938, 1759, 3003, 3834, 3923": 938, 3834 and 3923 are inside try/catch; 1759 and 3003 copy the page's own built-in lists.
+- "web hosts named inside scripts": `api.anthropic.com` twice is the optional AI call; the rest are the "Open <model>" link targets.
+- "fetch calls: 3": two AI calls and one read of the page's own address for the "key built in" copy.
+- "touch events: 0, pointer events: 0, mouse events: 0": everything is buttons and form fields on `click`, `change`, `input` and `keydown`.
+- "fixed widths of 480px or more: 3": all three are `min-width` media rules for wide screens.
+- "inline handlers: 1": `closeSettings()` on the Cancel button; the function exists.
 
