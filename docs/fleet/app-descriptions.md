@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-22 22:02 EST
+- **Written:** 2026-12-22 22:09 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -180,4 +180,67 @@
 - **Needs from the internet:** nothing. Works offline.
 - **Notes file:** `apex-prism/CHANGELOG.md` covers it: this file is the editable copy of the solo game "exactly as it was before the merge", it has no home page button, and the files in `apex-prism/originals/` are locked backups. No to-do list.
 - **Tour:** no. A hint line and a message box only.
+
+## Burn-Out (installable)
+
+- **Path:** `burn-out-pwa/` (entry `burn-out-pwa/index.html`)
+- **What it is:** the Burn-Out night-time road crossing game, in a folder with the extra files that let a phone or computer install it like an app and open it with no internet.
+- **What it does:**
+  - The game code is the same as the root file `Burn-Out.html`, line for line. This copy adds the install parts only.
+  - **Start screen:** the rules (4 lines), a colour legend (road, median, rail; hidden on short screens), a DRIVER NAME box, MODE buttons (ENDLESS, CHALLENGE, GAS TANK), DIFFICULTY buttons (EASY, NORMAL, HARD), an info box that explains the chosen mode and shows the best score, START ENGINE, SCOREBOARD, and CONTROLS (desktop only).
+  - **INSTALL AS APP button:** hidden until the browser says the game can be installed (Chrome and Edge). Pressing it opens the browser's own install box. It hides again after installing.
+  - **Play:** hop a yellow car forward one lane at a time across roads with moving cars, SUVs, vans, buses and "Williamson Freight" trucks. Rail rows flash red, ring a bell, then a freight train passes. Grass rows are safe and hold cones, barriers, trees and fuel cans. The street goes on forever left and right. A tow truck creeps up from behind and ends the run if it catches the car.
+  - **Zones:** the name changes with distance: Surface St, Downtown (40), Interchange (100), I-85 Corridor (180), No Man's Land (280).
+  - **ENDLESS mode:** go as far as you can.
+  - **CHALLENGE mode:** 11 goals done in order (cross 15 lanes, collect 3 fuel cans, cross 2 train tracks, and so on up to "Reach zone 4"). Two goals must be done on Hard. The goal and its progress show in the middle of the top bar.
+  - **GAS TANK mode:** every hop burns gas and the tank drains slowly. Fuel cans refill it. An empty tank ends the run. A gas gauge shows in the middle of the top bar and turns red under 25%.
+  - **Specials (rare pickups, one runs at a time):** Nitro Can (3 fast hops, one direction only), Spare Tank (+55% gas, Gas Tank mode only), Radar Ping (shows open gaps in the next 5 lanes), Slow-Mo (everything at half speed for 4 seconds), Tow Cable (pushes the tow truck back 4 rows), Ghost Plates (cars pass through for 2 hops, trains still hit), Jackpot (+25 score), Big Tank (Gas Tank mode, once per run, tank holds 50% more). A pill under the top bar shows the running special and how much is left.
+  - **Top bar:** SCORE and BEST, FUEL CANS, and the zone with the block number east or west of centre.
+  - **SOUND ON / SOUND OFF button:** turns the beeps and crash sound on and off.
+  - **Game over screen:** a title and reason for the crash (it names the vehicle, its speed and lane), notes (new best, specials, scoreboard place, challenge progress), score, fuel and best, RUN IT BACK, MENU, SCOREBOARD.
+  - **Pause screen:** RESUME, RESTART, MENU. The game also pauses by itself when the tab or app is hidden.
+  - **Scoreboard screen:** top 10 runs for each mode and difficulty (tabs for both), the driver's totals (runs, fuel cans, specials, challenges done, best here), BACK.
+  - **Controls screen (desktop):** two key boxes for each of 6 actions (Forward, Back, Left, Right, Pause, Restart). Click a box, press a key. Esc cancels, Delete clears. If the key was used by another action the two swap and a warning shows. RESET TO DEFAULT and DONE.
+  - **Service worker (`sw.js`):** keeps a copy of the page, the icons, the manifest and the Google fonts on the device. The page is fetched fresh when online and the saved copy is used when offline.
+  - **`serve.ps1`:** a tiny local web server (port 8765) so the game can be installed from this computer. Read only here, not run.
+- **On a phone:** four round buttons at the bottom: forward and back under the left thumb, left and right under the right thumb. Press once for one hop, hold to keep hopping. Swiping on the road also moves the car (a plain tap on the road does nothing). A PAUSE button and the sound button sit under the top bar. The CONTROLS button is hidden. Add to Home screen / Install app works from the https address.
+- **On a desktop:** keyboard only. Arrows or WASD to hop, Space also hops forward, P or Esc to pause, R to restart, Enter or Space to start, retry and resume. All 6 actions can be re-mapped. The on-screen D-pad is in the page but is never shown (on purpose).
+- **What it saves:** localStorage, the same keys as `Burn-Out.html` (so on the live site the two copies share one profile and scoreboard):
+  - `burnout-profile`: driver name, chosen mode and difficulty, best score for each mode and difficulty, total fuel cans, total runs, challenge number reached, total specials.
+  - `burnout-scores`: the top 10 runs for each mode and difficulty (name, score, cans, specials, time).
+  - `burnout-keys`: the keyboard layout.
+  - `crosstown-best`: the old best-score key from an earlier version; read once at start and kept up to date for Endless on Normal.
+  - The service worker also keeps a cache named `burn-out-v1` (page, manifest, 5 icons, fonts).
+- **Needs from the internet:** Google Fonts only (Fredoka and Nunito). With no connection the game still runs and uses the device's own rounded or plain font; once the app has been opened online the service worker keeps the fonts for offline use. No other library, API or data.
+- **Notes file:** `burn-out-pwa/README.md`. It lists what each file is for and how to install (run `serve.ps1`, or upload the folder to an https host). It has no to-do list.
+- **Tour:** no. The start screen shows four rule lines and each mode has a short info box, but there is no step-by-step tour.
+
+## Oil Wheel (installable)
+
+- **Path:** `oil-wheel-pwa/` (entry `oil-wheel-pwa/index.html`)
+- **What it is:** a tilt toy and game where you flip the phone to pour blue lava-lamp oil through a paddle wheel and try to keep the wheel spinning as long as you can, in a folder with the extra files that let a phone install it like an app and open it with no internet.
+- **What it does:**
+  - **The picture:** a purple plate with two glass tanks (TANK A at the top, TANK B at the bottom), a paddle wheel next to Tank A, and a long zig-zag tube between the tanks. 150 oil droplets are drawn as soft blue blobs. The oil floats up, away from gravity, so turning the phone over sends it through the wheel and the tube to the other tank.
+  - **A run:** the first flip starts a run. The oil pushes the paddles and the wheel coasts on after the oil has passed. The timer only counts while the wheel is turning. The run ends when the wheel has stopped for 3 seconds with the oil arrived (or stuck). Flipping again starts a new run.
+  - **HEAT:** the oil starts cold: thick, slow and in big blobs. Each droplet that passes the wheel warms it a little. Warm oil is thinner, breaks into smaller blobs and rises faster, and the wheel coasts longer. Left alone, the oil slowly cools.
+  - **Flip timing:** each flip is judged by how much oil had arrived: PERFECT FLIP (90% arrived, within 4 seconds) adds the most heat, then GOOD, LATE and EARLY. A short message shows the result and the heat.
+  - **Top bar (6 readouts):** SPIN TIME, RPM, POWER (with a small bar), HEAT, ENERGY, REVS.
+  - **TILT status chip:** shows "TILT: LIVE" when the motion sensor is sending, or "TILT: tap to enable". Tapping it asks for sensor permission; if no signal comes within 1.5 seconds it opens the "NO TILT SIGNAL" help card.
+  - **Flip ↻ button:** turns the whole tank upside down on screen (for when there is no sensor). It hides itself while the sensor is live.
+  - **Scores button:** opens the SCOREBOARD card with the 25 longest runs (time, energy, revolutions, date). Close shuts it. Clear needs two taps and then empties the list.
+  - **Reset button:** stops the run, stops the wheel, cools the oil and puts all the oil back in the tank it floats to.
+  - **Start card:** explains the game in three short paragraphs, shows whether the motion sensor is connected, and has "Got it" (closes the card, asks for sensor permission, tries to lock the screen upright) and "Install app".
+  - **Install app button:** hidden until the browser says the app can be installed (Chrome). Tapping it opens the browser's install box.
+  - **RUN OVER card:** the run's time and rank, energy, revolutions, peak RPM, perfect flips, the 5 longest runs, and Close.
+  - **NO TILT SIGNAL card:** says the sensor is not reaching the page, to open the app from an https address, and that the Flip button still works. OK closes it.
+  - **The readouts turn around** by themselves when the phone is upside down, so they can still be read.
+  - **Compared with the root file `oil-wheel.html`:** same game and same saved scores. This copy adds the install parts, the laptop keys, a tilt reading taken from the accelerometer first (so a sideways roll stays smooth and a shake makes the oil slosh), and a portrait lock.
+  - **Service worker (`sw.js`):** keeps a copy of the page, the manifest and the icons on the device. The page is fetched fresh when online and the saved copy is used when offline.
+  - **`serve.ps1`:** a tiny local web server (port 8766) for testing on this computer. Read only here, not run.
+- **On a phone:** hold it upright and turn it upside down to pour the oil. It uses the phone's motion sensor (accelerometer first, the angle sensor as a backup). Shaking makes the oil slosh. The four bottom controls are tapped. There are no swipe or pinch gestures. The app asks the phone to keep the screen awake during a run. Installed, it runs full screen and stays upright (portrait).
+- **On a desktop:** no tilt sensor, so use the Flip ↻ button or the keys Space, F, Up arrow or Down arrow to flip. R resets. The other buttons are clicked.
+- **What it saves:** localStorage key `oilwheel.scores.v1`: the 25 longest runs (spin time, energy, revolutions, peak RPM, flips, perfect flips, date). The root file `oil-wheel.html` uses the same key, so on the live site the two copies share one scoreboard. The service worker also keeps a cache named `oil-wheel-v1` (page, manifest, 5 icons).
+- **Needs from the internet:** nothing. No library, font, API or data is loaded. The tilt sensor only works when the page comes from an https address (or localhost); from a plain file the Flip button and keys still work.
+- **Notes file:** `oil-wheel-pwa/README.md`. It lists what each file is for, the controls, and how to put the folder online. It has no to-do list.
+- **Tour:** no. The start card explains the game in words, but there is no step-by-step tour.
 

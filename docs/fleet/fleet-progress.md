@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup
-- **Last finished app or step:** Apex Prism solo (described and tested)
-- **Next app or step:** Burn-Out installable (burn-out-pwa/)
-- **Updated:** 2026-12-22 22:02 EST
+- **Last finished app or step:** Oil Wheel installable (described and tested)
+- **Next app or step:** Star Atlas (star-atlas-pwa/)
+- **Updated:** 2026-12-22 22:09 EST
 
 ## How to pick up after a crash
 
@@ -25,8 +25,8 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Prism Byte | yes | minor problems | no | no | Core 83 group; `Apex-Prism.html`; 4 problems, 1 needs Lane; two identical copies, fix both |
 | Prism Byte (the copy Core 83 opens) | yes | minor problems | no | no | Core 83 group; `apex-prism/index.html`; same file as Apex-Prism.html; fix both |
 | Apex Prism (solo copy) | yes | minor problems | no | no | Core 83 group; `Apex-Prism-solo.html`; 1 problem; same as the locked original today |
-| Burn-Out | no | no | no | no | installable app; `burn-out-pwa/` |
-| Oil Wheel | no | no | no | no | installable app; `oil-wheel-pwa/` |
+| Burn-Out | yes | minor problems | no | no | installable app; `burn-out-pwa/`; 1 problem (service worker wipes other apps' offline copies); game code shared with Burn-Out.html |
+| Oil Wheel | yes | minor problems | no | no | installable app; `oil-wheel-pwa/`; 1 problem (same service worker fault); game code shared with oil-wheel.html |
 | Star Atlas | no | no | no | no | installable app; `star-atlas-pwa/` |
 | Idea Verdict | no | no | no | no | paid tool; `Idea-Verdict.html`; paywall is in demo mode |
 | Gift Box Unblocker | no | no | no | no | ask Lane; `Gift-Box-Unblocker.html` |
