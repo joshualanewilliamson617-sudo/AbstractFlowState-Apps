@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
-- **Last finished app or step:** fix batch 4: CP3, Deal Time, Exact Ledger, File Organizer, Print Prep
-- **Next app or step:** fleet/fix-batch-5: 3D Anatomy, Earth Scope, Soul System, Root Field Ant Colony, Byte Pyramid
-- **Updated:** 2026-12-23 06:39 EST
+- **Last finished app or step:** fix batch 5: 3D Anatomy, Earth Scope, Soul System, Root Field Ant Colony, Byte Pyramid; branch report written
+- **Next app or step:** fleet/fix-batch-6: Dead Block AR, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle; then the final report
+- **Updated:** 2026-12-23 06:46 EST
 
 ## How to pick up after a crash
 
@@ -42,9 +42,9 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | File Organizer | yes | minor problems | yes (3 fixes; #selftest hook and code-project warning wait for Lane) | no | ask Lane; `Local-File-Organizer.html`; 5 problems, 2 need Lane |
 | Print Prep | yes | minor problems | yes (6 fixes; nothing left for Lane) | no | ask Lane; `Print-Prep.html`; 6 problems, none need Lane |
 | 3D Anatomy | yes | minor problems | yes (12 fixes; 4 items wait for Lane; not seen on a screen) | no | everything else; `3D-Anatomy/`; 18 items (11 real problems, 4 need Lane); if mind.js, repro.js or games.js is edited, change KIT_VER in index.html |
-| Earth Scope | yes | minor problems | no | no | everything else; `Earth-Scope/`; 4 problems, 2 need Lane (3 outside sites not on the approved list; one fact says brain) |
+| Earth Scope | yes | minor problems | yes (fact counts, pinned SDK; 2 items wait for Lane; not run in a browser) | no | everything else; `Earth-Scope/`; 4 problems, 2 need Lane (3 outside sites not on the approved list; one fact says brain) |
 | Soul System | yes | minor problems | yes (7 fixes; Ask on the GitHub page waits for Lane; not run in a browser) | no | everything else; `Soul-System/`; 8 problems, 1 needs Lane; zoom lock, swipe-back edge and pentagon trail all present |
-| The Root Field · Ant Colony | yes | minor problems | no | no | everything else; `root-field-colony/root-field-colony-latest.html`; 16 problems, 3 need Lane |
+| The Root Field · Ant Colony | yes | minor problems | yes (12 fixes; 3 items wait for Lane; black video in light mode not proven) | no | everything else; `root-field-colony/root-field-colony-latest.html`; 16 problems, 3 need Lane |
 | Burn-Out | yes | clean | no | no | everything else; `Burn-Out.html`; no problems; game code shared with burn-out-pwa, fixes go in both |
 | Byte Pyramid | yes | minor problems | yes (4 fixes; nothing left for Lane) | no | everything else; `Byte-Pyramid.html`; 4 problems, none need Lane; 2 are the same as Prism Byte |
 | Dead Block AR | yes | minor problems | no | no | everything else; `Dead-Block-AR.html`; 10 problems, 2 need Lane |

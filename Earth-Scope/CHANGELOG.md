@@ -91,3 +91,8 @@ Branch `earth-scope-remaster-tour-oceans`, from main at 9be4476. Not committed o
 - Sidebar: Zoom ± and Ocean button removed, Drain is one button, Home goes to the Moon, smaller Full daylight button, Details tab replaced by the pop-up card.
 - Dec 17, 2:07 PM: the computer crashed (driver power-state failure while going to sleep). No work was lost. Final tests rerun afterwards.
 - After the crash: final tests rerun (search, facts, keys, Ask AI without a key, LiDAR at Charleston, Oceans, reefs, phone tour card). Fixed: searching "great barrier" before opening the Oceans tab now finds the reef (reef data loads when you click into the search box).
+
+## 2026-12-23: fleet fix pass (two small repairs)
+- Fun facts: "any left?" and the "N of M seen" count now look only at the topic's own facts. Old stored numbers can no longer make a topic say "seen all" too early or show a count like "5 of 2 seen".
+- Ask AI: the Anthropic code is now loaded at one exact version (1.25.0), like the other outside libraries, so a later release cannot change it without a change here.
+- Nothing else was changed. The tour, the tutorial and the packed data are as they were. The version before this pass is commit 2f2a5f7.

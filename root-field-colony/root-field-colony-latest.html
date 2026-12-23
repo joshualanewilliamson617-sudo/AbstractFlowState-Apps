@@ -186,12 +186,13 @@ textarea{width:100%;height:110px;margin-top:10px;font:400 11px "IBM Plex Mono",m
   .controls{right:10px;top:36%;gap:4px}.icon-btn{width:38px;height:38px;font-size:15px}
   .nv-hud{top:84px;transform:none;right:58px;width:min(230px,calc(100vw - 76px))}
   .bottom{grid-template-columns:1fr;gap:8px}.colony{padding:12px}
-  .chip{padding:8px 10px;font-size:12px}
+  .chip{padding:8px 10px;font-size:12px}#speedSet{flex-wrap:wrap}
   .readout{justify-self:stretch}.metric{flex:1;min-width:0;padding:8px}.metric b{font-size:12px}.metric span{font-size:8px}
   .grid{grid-template-columns:repeat(2,1fr)}.cell:nth-child(3n){border-right:1px solid var(--line)}.cell:nth-child(2n){border-right:0}
   .miles{grid-template-columns:repeat(3,1fr)}
 }
 @media(prefers-reduced-motion:reduce){.hint,.toast,.bar i{transition:none}}
+@media(max-height:480px){.controls{gap:3px;top:50%;transform:translateY(-50%)}.icon-btn{width:32px;height:32px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -876,8 +877,18 @@ function setField(F){
   farGround.geometry.dispose();farGround.geometry=FIELD>BIG?makeFarGeo():new THREE.PlaneGeometry(1,1);farGround.visible=FIELD>BIG;
   camera.far=Math.max(1200,FIELD*14);camera.updateProjectionMatrix();if(typeof placeNestVisuals==='function'&&nestRing)placeNestVisuals();
   S.foods.forEach(function(f){f.x=Math.max(-(F-2),Math.min(F-2,f.x));f.z=Math.max(-(F-2),Math.min(F-2,f.z));f.dist=Math.max(2,Math.hypot(f.x-NX,f.z-NZ))});
+  // a smaller map also pulls the other colonies and the predators back onto the ground
+  (S.cols||[]).forEach(function(c){if(c&&typeof c.x==='number'&&typeof c.z==='number'){c.x=clampF(c.x,6);c.z=clampF(c.z,6)}});
+  if(Array.isArray(S.preds))S.preds.forEach(function(p){if(p&&typeof p.x==='number'&&typeof p.z==='number'){p.x=clampF(p.x,2);p.z=clampF(p.z,2)}});
   save();
 }
+// A map-size preview (Smoothness test, New session, Best Nest Wins setup) remembers where the nest, food, colonies and predators were, and puts them back exactly.
+function fieldKeep(){return {field:FIELD,nx:NX,nz:NZ,shield:S.shield,foods:S.foods.map(function(f){return [f,f.x,f.z]}),cols:(S.cols||[]).map(function(c){return [c,c.x,c.z,c.shield]}),preds:(Array.isArray(S.preds)?S.preds:[]).map(function(q){return [q,q.x,q.z]})}}
+function fieldBack(k){if(!k)return;if(FIELD!==k.field)setField(k.field);
+  k.foods.forEach(function(a){if(S.foods.indexOf(a[0])>=0){a[0].x=a[1];a[0].z=a[2]}});
+  k.cols.forEach(function(a){if(S.cols.indexOf(a[0])>=0&&a[0].shield===a[3]){a[0].x=a[1];a[0].z=a[2]}});   // a colony whose queen moved meanwhile stays at its new nest
+  k.preds.forEach(function(a){if(S.preds.indexOf(a[0])>=0){a[0].x=a[1];a[0].z=a[2]}});
+  if(S.shield===k.shield)moveNest(k.nx,k.nz);else moveNest(NX,NZ)}
 mats.nest=new THREE.MeshBasicMaterial({transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false,depthTest:false});
 mats.raid=new THREE.MeshBasicMaterial({transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false,depthTest:false});
 var raidWedge=new THREE.Mesh(new THREE.CircleGeometry(1,40,-.9,1.8),mats.raid);raidWedge.rotation.x=-Math.PI/2;raidWedge.position.set(NX,nestY()+.3,NZ);raidWedge.renderOrder=3;scene.add(raidWedge);
@@ -1348,7 +1359,7 @@ function addDraftNest(kind){if(draft.nests.length>=MAXAI){toast('<b>6 colonies i
   var a=Math.random()*Math.PI*2,d=draft.field>480?draft.field*2/60*(rival?24:22):Math.min(draft.field-8,rival?52:30)*(rival?1:.8),n={color:draftColor(),team:ally?draft.team:'solo',size:Math.max(200,draft.size),style:AI_STYLES[Math.floor(Math.random()*AI_STYLES.length)],habit:'adapt',pace:1,aggr:false,
     x:clampMap(draft.nx+Math.cos(a)*d,draft.field),z:clampMap(draft.nz+Math.sin(a)*d,draft.field)};draft.nests.push(n);return n}
 function renderSession(){
-  seg('sessMap',MAP_SIZES.map(function(v){return [v,MAP_NAMES[v]]}),draft.field,function(v){draft.field=+v;setField(draft.field);
+  seg('sessMap',MAP_SIZES.map(function(v){return [v,MAP_NAMES[v]]}),draft.field,function(v){draft.field=+v;if(!setupOrig.keep)setupOrig.keep=fieldKeep();setField(draft.field);
     draft.nx=clampMap(draft.nx,draft.field);draft.nz=clampMap(draft.nz,draft.field);draft.nests.forEach(function(n){n.x=clampMap(n.x,draft.field);n.z=clampMap(n.z,draft.field)});
     showSetupMark();target.zoom=cz(900/(draft.field*2.4));target.tx=0;target.tz=0});
   // one card per colony — the same rows, in the same order, as the Colonies panel
@@ -1389,7 +1400,7 @@ function setupPlace(x,z,what){
   else{draft.nx=clampMap(x,FIELD);draft.nz=clampMap(z,FIELD)}
   showSetupMark();renderSession();sessSheet.classList.add('open')}
 
-function closeSession(restore){sessSheet.classList.remove('open');hideSetupMarks();if(placing==='setup'||(placing&&placing.indexOf('snest:')===0))placing=null;if(restore&&setupOrig&&FIELD!==setupOrig.field)setField(setupOrig.field)}
+function closeSession(restore){sessSheet.classList.remove('open');hideSetupMarks();if(placing==='setup'||(placing&&placing.indexOf('snest:')===0))placing=null;if(restore&&setupOrig){if(setupOrig.keep)fieldBack(setupOrig.keep);else if(FIELD!==setupOrig.field)setField(setupOrig.field)}if(setupOrig)setupOrig.keep=null}
 $('sessCancel').onclick=function(){closeSession(true)};
 sessSheet.addEventListener('click',function(e){if(e.target===sessSheet)closeSession(true)});
 // both bottom buttons act on the first tap — this page is already the "are you sure" step
@@ -1448,6 +1459,8 @@ function renderControls(){
 function viewColonyNest(c){FOCUS=c?c.id:'you';syncFocusBtn();colSheet.classList.remove('open');nvEnter(-1);
   toast('<b>'+(c?COL_NAMES[c.color]+' nest':'Your nest')+'</b><small>locked on its center · ▼ ▲ step through the levels · ⌂ leaves</small>',2600)}
 function colSet(id,what,v){var c=colById(id),you=id==='you';
+  if(!you&&!c){renderControls();return}                     // that colony is gone: just redraw the cards
+  if(what==='size'&&you&&curRun()){toast('<b>Locked for this run</b>',1600);return}
   if(what==='size'){var n=+v;if(you){S.pop=n;S.nestMax=Math.max(S.nestMax,n);S.store=Math.max(S.store,n*.02)}else{c.pop=n;c.nestMax=Math.max(c.nestMax||0,n);c.store=Math.max(c.store,n*.02);c._p=n}}
   if(what==='habit'){if(you){var RR=curRun();if(RR&&RR.habit&&v!==RR.habit){toast('<b>Locked for this run</b><small>'+RR.name+' is '+HABITS[RR.habit].name+' only</small>',1600);return}S.forage=v;if(v==='raid'&&!S.raidT){S.raidT=30;S.raidA=Math.random()*Math.PI*2}syncForage()}else{c.habitLock=v==='adapt'?null:v;if(c.habitLock){c.forage=c.habitLock;c.raidLock=false}}}
   else if(what==='style'){if(you){S.nestStyle=v;buildNest();updateNest()}else c.style=v;toast('<b>'+STYLE_NAMES[v]+' nest</b><small>'+STYLE_INFO[v]+'</small>',2400)}
@@ -1458,6 +1471,7 @@ function setHunt(c,on){if(c){c.targetId=null;c.joinOf=null;if(!on)c.helpOff=S.ag
   var enemies=allCols().some(function(o){return o.team!==(c?c.team:S.team)&&!(c&&o===c)});
   if(on)toast('<b style="color:var(--bad)">'+(c?COL_NAMES[c.color]+' colony':'Your colony')+' is hunting</b><small>'+(enemies?'no eating — every ant marches on the nearest enemy':'no enemies on the map, so the ants just wait')+'</small>',2600)}
 function colAct(id,a){var c=colById(id);
+  if(id!=null&&id!=='you'&&!c){renderControls();return}     // that colony is gone: just redraw the cards
   if(a==='hunt'){setHunt(c,c?!c.aggr:!S.aggr)}
   else if(a==='move'){colSheet.classList.remove('open');placing=c?'col:'+id:'nest';toast('<b>Tap the map</b><small>the nest and its colony move there</small>',2600);return}
   else if(a==='view'){viewColonyNest(c);return}
@@ -1485,6 +1499,7 @@ function logTick(){var now=performance.now();if(now-logLast<10000)return;logLast
   S.cols.forEach(function(c){rows.push(base.concat([cName(c),c.team,Math.round(c.pop),Math.round(c.rate||0),c.forage+(c.copy?' (trying)':''),modeText(c),Math.round(food),S.preds.length,wx,c.learned||0,c.joins||0]))});
   rows.forEach(function(r){LOG.push(r)});if(LOG.length>20000)LOG.splice(0,LOG.length-20000);
   if(now-logSaved>60000){logSaved=now;try{localStorage.setItem(LOGKEY,JSON.stringify(LOG.slice(-6000)))}catch(e){}}}
+addEventListener('pagehide',function(){try{localStorage.setItem(LOGKEY,JSON.stringify(LOG.slice(-6000)))}catch(e){}});   // keep the last minute of the log too
 function logSpan(){if(!LOG.length)return 'nothing yet';return 'from '+LOG[0][0].replace('T',' ')+' to '+LOG[LOG.length-1][0].replace('T',' ')}
 function logCSV(){return LOG_HEAD.join(',')+'\n'+LOG.map(function(r){return r.map(function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\n')}
 function fileStamp(){var d=new Date();return d.toISOString().slice(0,16).replace(/[:T]/g,'-')}
@@ -1537,7 +1552,8 @@ function renderStats(){
   $('colBody').innerHTML=h}
 
 // ---- Best Nest Wins setup ----
-var bd=null,battleMarks=[];
+var bd=null,bdKeep=null,battleMarks=[];
+function battleBack(){if(bdKeep){var k=bdKeep;bdKeep=null;fieldBack(k)}}   // a map size only tried on the battle tab is put back when no battle was started
 for(var bm=0;bm<4;bm++){var mk=new THREE.Mesh(new THREE.RingGeometry(1.8,2.4,40),new THREE.MeshBasicMaterial({color:bm?COL_HEX[bm-1]:YOU_HEX,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false,depthTest:false}));mk.rotation.x=-Math.PI/2;mk.renderOrder=4;mk.visible=false;scene.add(mk);battleMarks.push(mk)}
 function defaultSpots(n,F){var out=[];for(var i=0;i<n;i++){var a=Math.PI/4+i*2*Math.PI/n,r=F>480?F*2/60*(n>3?17:n>2?14:12):Math.min(F*.6,150);out.push({x:Math.cos(a)*r,z:Math.sin(a)*r})}return out}
 function battleDraft(){if(bd)return bd;var F=Math.max(FIELD,120),sp=defaultSpots(4,F);
@@ -1555,7 +1571,7 @@ function renderBattle(){var d=battleDraft(),h='<p class="sheet-note">Up to 4 col
   h+='<div class="row-btns sess-go"><button class="chip ask-yes" data-b="start">⚔ Start battle</button></div>';
   $('colBody').innerHTML=h;showBattleMarks(true);
   $('colBody').querySelectorAll('[data-set]').forEach(function(b){b.onclick=function(){var v=b.dataset.v,k=b.dataset.set,i=+b.dataset.id;
-    if(k==='n'){d.n=+v}else if(k==='field'){d.field=+v;setField(d.field);var sp=defaultSpots(4,d.field);d.slots.forEach(function(o,j){o.x=sp[j].x;o.z=sp[j].z});target.zoom=cz(900/(d.field*2.4));target.tx=0;target.tz=0}
+    if(k==='n'){d.n=+v}else if(k==='field'){d.field=+v;if(!bdKeep)bdKeep=fieldKeep();setField(d.field);var sp=defaultSpots(4,d.field);d.slots.forEach(function(o,j){o.x=sp[j].x;o.z=sp[j].z});target.zoom=cz(900/(d.field*2.4));target.tx=0;target.tz=0}
     else if(k==='bh')d.slots[i].habit=v;else if(k==='bs')d.slots[i].style=v;else if(k==='bp')d.slots[i].pace=+v;renderBattle()}});
   $('colBody').querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){var i=+b.dataset.i,k=b.dataset.b;
     if(k==='aggr'){d.slots[i].aggr=!d.slots[i].aggr;renderBattle()}
@@ -1563,7 +1579,7 @@ function renderBattle(){var d=battleDraft(),h='<p class="sheet-note">Up to 4 col
     else if(k==='start')startBattle()}})}
 function startBattle(){var d=battleDraft();
   ask('Start Best Nest Wins with '+d.n+' colonies? Your current colony, its food and its nest will be replaced.','Start battle',function(){
-    var sl=d.slots.slice(0,d.n),you=sl[0];showBattleMarks(false);colSheet.classList.remove('open');
+    var sl=d.slots.slice(0,d.n),you=sl[0];bdKeep=null;showBattleMarks(false);colSheet.classList.remove('open');
     var cols=sl.slice(1).map(function(o){return newCol(o.x,o.z,{color:o.color,team:'T'+o.color,pop:200,store:100,nestMax:200,style:o.style,forage:o.habit==='adapt'?'direct':o.habit,habitLock:o.habit==='adapt'?null:o.habit,aggr:o.aggr,pace:o.pace,collected:0,kills:0})});
     loadState(freshState({nestSeed:Math.floor(Math.random()*4e9),field:d.field,nx:you.x,nz:you.z,nestStyle:you.style,forage:you.habit,aggr:you.aggr,pace:you.pace,pop:200,store:100,nestMax:200,auto:true,cols:cols,team:'P0',battle:{on:true,n:d.n,done:false,out:false}}));
     syncHunt();target=Object.assign({},HOME,{tx:0,tz:0,ty:0,zoom:cz(900/(d.field*2.4)),pitch:1});
@@ -1577,11 +1593,11 @@ function battleTick(){var B=S.battle;if(!B||!B.on||B.done)return;
 
 // ---- panel plumbing ----
 function renderColTab(){document.querySelectorAll('#colTabs button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tab===colTab))});
-  showBattleMarks(colTab==='battle');if(colTab==='controls')renderControls();else if(colTab==='stats')renderStats();else if(colTab==='log')renderLog();else renderBattle()}
+  if(colTab!=='battle')battleBack();showBattleMarks(colTab==='battle');if(colTab==='controls')renderControls();else if(colTab==='stats')renderStats();else if(colTab==='log')renderLog();else renderBattle()}
 function openCol(){renderColTab();colSheet.classList.add('open')}
 document.querySelectorAll('#colTabs button').forEach(function(b){b.onclick=function(){colTab=b.dataset.tab;renderColTab()}});
-$('colBtn').onclick=openCol;$('closeCol').onclick=function(){colSheet.classList.remove('open');showBattleMarks(false)};
-colSheet.addEventListener('click',function(e){if(e.target===colSheet){colSheet.classList.remove('open');showBattleMarks(false)}});
+$('colBtn').onclick=openCol;$('closeCol').onclick=function(){colSheet.classList.remove('open');showBattleMarks(false);battleBack()};
+colSheet.addEventListener('click',function(e){if(e.target===colSheet){colSheet.classList.remove('open');showBattleMarks(false);battleBack()}});
 function colPlaceTap(what,x,z){
   if(what.indexOf('queen:')===0){var qid=what.slice(6),qc=qid==='you'?null:colById(qid);if(qid!=='you'&&!qc)return true;
     var team=qc?qc.team:S.team,gap=enemyGap(team,x,z),need=(qc?colReach(qc):reach(S.pop))*.5;
@@ -1666,7 +1682,7 @@ function saveNow(){var nm=($('saveName').value||'').trim()||('Map '+(SAVES.lengt
   var snap=JSON.parse(JSON.stringify(S));delete snap.run;
   var rec={id:Date.now(),name:nm,when:new Date().toISOString(),field:FIELD,age:S.age,state:snap};
   SAVES.unshift(rec);if(SAVES.length>12)SAVES.length=12;
-  if(!storeSaves()){SAVES.shift();return}$('saveName').value='';renderSaves();toast('<b>Saved “'+nm.replace(/</g,'')+'”</b><small>'+(snap.cols||[]).length+1+' colonies · '+MAP_NAMES[FIELD]+' map</small>',2000)}
+  if(!storeSaves()){SAVES.shift();return}$('saveName').value='';renderSaves();toast('<b>Saved “'+nm.replace(/</g,'')+'”</b><small>'+((snap.cols||[]).length+1)+' colonies · '+MAP_NAMES[FIELD]+' map</small>',2000)}
 function teamTxt(t){return /^[ABC]$/.test(t||'')?'team '+t:'solo'}
 function drawSaveMap(cv,rec){var g=cv.getContext('2d'),W=cv.width=192,H=cv.height=192,F=rec.field,sc=W/(F*2),st=rec.state;
   g.fillStyle=isDark()?'#0d1214':'#dfe5e8';g.fillRect(0,0,W,H);g.strokeStyle=isDark()?'rgba(200,220,225,.12)':'rgba(20,40,50,.12)';g.lineWidth=1;
@@ -1703,14 +1719,15 @@ function syncMoveSet(){var h='<button class="chip" data-mv="you"><i class="sw" s
   h+='<button class="chip" data-mv="center">Your nest to the center</button>';$('moveSet').innerHTML=h;
   $('moveSet').querySelectorAll('[data-mv]').forEach(function(b){b.onclick=function(){var k=b.dataset.mv;
     if(k==='center'){moveNest(0,0);fgSheet.classList.remove('open');toast('<b>Nest back at the center</b>',1400);return}
+    if(k!=='you'&&!colById(k)){syncMoveSet();return}
     fgSheet.classList.remove('open');placing=k==='you'?'nest':'col:'+k;toast('<b>Tap the map</b><small>'+(k==='you'?'your nest':'the '+COL_NAMES[colById(k).color]+' nest')+' — and its whole colony — moves there</small>',2600)}})}
 $('forgeBtn').onclick=function(){syncMap();syncMoveSet();renderSaves();fgSheet.classList.add('open')};$('closeForge').onclick=function(){fgSheet.classList.remove('open')};
 fgSheet.addEventListener('click',function(e){if(e.target===fgSheet&&!benchOn)fgSheet.classList.remove('open')});
 var benchOn=false;
 $('benchBtn').onclick=function(){
-  if(benchOn)return;benchOn=true;var orig=FIELD,camSave=Object.assign({},target),res=[],i=0,out=$('benchOut');fgSheet.classList.remove('open');
+  if(benchOn)return;benchOn=true;var keep=fieldKeep(),orig=FIELD,camSave=Object.assign({},target),res=[],i=0,out=$('benchOut');fgSheet.classList.remove('open');
   function next(){
-    if(i>=MAP_SIZES.length){setField(orig);target=camSave;benchOn=false;syncMap();
+    if(i>=MAP_SIZES.length){setField(orig);fieldBack(keep);target=camSave;benchOn=false;syncMap();
       var base=res[0].fps,ok=res.filter(function(r){return r.fps>=base*.8&&r.fps>=Math.min(30,base*.8)}),best=ok.length?ok[ok.length-1]:res[0];
       out.innerHTML=res.map(function(r){return MAP_NAMES[r.f]+' — '+r.fps+' fps'}).join('<br>')+'<br><b>Smooth up to: '+MAP_NAMES[best.f]+'</b>'+(base<30?'<br>Frame rate is low at every size — the dot limit is the bottleneck, not the map. Lower it for smoother play.':'');
       fgSheet.classList.add('open');return}
@@ -2047,7 +2064,7 @@ function challengeTick(){
 }
 $('challBtn').onclick=function(){renderChall();csheet.classList.add('open')};$('closeChall').onclick=function(){csheet.classList.remove('open')};
 csheet.addEventListener('click',function(e){if(e.target===csheet)csheet.classList.remove('open')});
-if(curRun())setTimeout(function(){var r=curRun();toast('<b>'+r.name+'</b><small>'+r.desc+'</small>',5000)},600);
+if(curRun())setTimeout(function(){var r=curRun();if(r)toast('<b>'+r.name+'</b><small>'+r.desc+'</small>',5000)},600);
 
 if(away>60){var diff=S.pop-popBefore;setTimeout(function(){toast('Away for '+dur(away)+'<b style="color:var('+(diff>=0?'--good':'--bad')+')">'+(diff>=0?'+':'−')+fmt(Math.abs(diff))+' ants</b><small>'+(S.auto?'auto feed kept them fed':'no auto feed — they lived on what was left')+' · colony now '+fmt(S.pop)+'</small>',4500)},500)}
 
@@ -2061,7 +2078,7 @@ function frame(now){
   var real=Math.min((now-prev)/1000,86400);prev=now;FRAME_DT=Math.min(real,1);FRAMES++;
   if(glLost){var lt=real*S.speed;while(lt>0){var ld=Math.min(lt,lt>5?1:.1);step(ld);lt-=ld}requestAnimationFrame(frame);return}
   // economy: background-tab time counts (capped steps keep it stable)
-  var simT=real*S.speed;while(simT>0){var d=Math.min(simT,simT>5?1:.1);step(d);simT-=d}
+  var simT=real*S.speed,simCap=simT/40000;while(simT>0){var d=Math.min(simT,Math.max(simT>5?1:.1,simCap));step(d);simT-=d}
   MILES.forEach(function(m){if(!S.miles[m]&&S.pop>=m){S.miles[m]=S.age;toast('Milestone<b>'+fmt(m)+' ants</b><small>colony age '+dur(S.age)+'</small>',3000)}});
   if(NV.on)nvLock();for(var k=0;k<6;k++)cam[CK[k]]+=(target[CK[k]]-cam[CK[k]])*.12;placeCamera();
 
@@ -2131,7 +2148,8 @@ function frame(now){
   $('bearing').style.setProperty('--bearing',(-cam.yaw*180/Math.PI)+'deg');
   requestAnimationFrame(frame);
 }
-applyTheme();placeNestVisuals();if(bigMap()){cam.zoom=target.zoom=HOME.zoom}requestAnimationFrame(frame);
+applyTheme();placeNestVisuals();if(S.run&&S.run.done)restoreParked();   // a run that ended just before the page closed: bring the main colony back now
+if(bigMap()){cam.zoom=target.zoom=HOME.zoom}requestAnimationFrame(frame);
 window.__colony={addAI:function(x,z,o){return addAIColony(x,z,o)},aiStats:function(i){var c=S.cols[i],v=c&&colVis[c.id];if(!v)return null;var n=v.size,buf=new Float32Array(n*n*4);renderer.readRenderTargetPixels(v.a,0,0,n,n,buf);var act=Math.min(v.cap,Math.round(c.pop*.75)),r={carry:0,locked:0,explore:0,fighting:0,far:0};for(var k=0;k<act;k++){var w=buf[k*4+3],m=Math.floor(w/128),sl=Math.floor(w-m*128);if(m===1)r.carry++;if(m===2)r.fighting++;if(m===0&&sl<64&&sl!==63)r.locked++;if(sl===63&&m===0)r.fighting++;if(m===0&&sl===64)r.explore++;if(Math.hypot(buf[k*4],buf[k*4+1])>8)r.far++}r.active=act;return r},colVis:function(){return colVis},moveNest:function(x,z){moveNest(x,z)},S:S,step:step,addFood:addFood,spawnRival:spawnRival,spawnPred:spawnPred,tapAmount:tapAmount,usableFood:usableFood,stats:function(){var n=swarm.size,buf=new Float32Array(n*n*4);renderer.readRenderTargetPixels(swarm.a,0,0,n,n,buf);
   var act=Math.min(swarm.cap,Math.round(S.pop*.65)),c={out:0,carry:0,home:0,explore:0,locked:0,pick:0,far:0,near:0};
   for(var i=0;i<act&&i<n*n;i++){var w=buf[i*4+3],m=Math.floor(w/128),sl=Math.floor(w-m*128),d=Math.hypot(buf[i*4],buf[i*4+1]);

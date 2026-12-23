@@ -2192,7 +2192,7 @@ function loadFacts(){if(!FACTS.loading)FACTS.loading=fetch(asset("facts/facts.js
   return FACTS.loading;}
 const SEEN={};   // also kept in memory, so facts still don't repeat if this browser blocks storage
 function seenOf(t){const S=SEEN[t]||(SEEN[t]=new Set());try{JSON.parse(localStorage.getItem("earthscope.seen."+t)||"[]").forEach(i=>S.add(i));}catch(e){}return S;}
-const factsLeft=t=>seenOf(t).size<FACTS.byTopic[t].length;
+const factsLeft=t=>{const s=seenOf(t);return FACTS.byTopic[t].some(i=>!s.has(i));};
 // never repeats: a used-up topic falls through to any unseen fact, or reports done when only that topic was asked for
 function nextFact(topic,only){if(!FACTS.list){loadFacts();return null;}
   let t=topic&&FACTS.byTopic[topic]?topic:null;
@@ -2200,7 +2200,7 @@ function nextFact(topic,only){if(!FACTS.list){loadFacts();return null;}
   if(!t){const ts=Object.keys(FACTS.byTopic).filter(factsLeft);if(!ts.length)return{done:true,topic:null,of:FACTS.list.length};t=ts[Math.floor(Math.random()*ts.length)];}
   const all=FACTS.byTopic[t],seen=seenOf(t),left=all.filter(i=>!seen.has(i)),i=left[Math.floor(Math.random()*left.length)];seen.add(i);
   try{localStorage.setItem("earthscope.seen."+t,JSON.stringify([...seen]));}catch(e){}
-  const f=FACTS.list[i];return {topic:t,text:f[1],src:f[2],url:f[3]||null,n:seen.size,of:all.length};}
+  const f=FACTS.list[i];return {topic:t,text:f[1],src:f[2],url:f[3]||null,n:all.filter(i=>seen.has(i)).length,of:all.length};}
 const factDone=f=>f.topic?`You have seen all ${f.of} facts in "${FACTS.topics[f.topic]||f.topic}". Pick another topic.`:`You have seen all ${f.of.toLocaleString()} fun facts. None will repeat.`;
 function factHTML(f,head){if(f.done)return `<p class="fact">${esc(factDone(f))}</p>`;return `<p class="fact"><small>${esc(head)} · ${esc(FACTS.topics[f.topic]||f.topic)}</small>${esc(f.text)}<small>Source: ${f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.src)}</a>`:esc(f.src)} · ${f.n} of ${f.of} seen</small></p>`;}
 // Fun fact button: a fact box in the sidebar, with a topic picker
@@ -2270,7 +2270,7 @@ function searchFor(q){const n=norm(q);if(!n)return[];if(!SIDX)buildSearch();cons
   return out.sort((a,b)=>b.score-a.score).slice(0,8);}
 const AI={client:null,hist:[],busy:false,ctl:null};
 async function aiClient(){if(AI.client)return AI.client;const key=getKey("anthropic");if(!key)throw new Error("no key");
-  const mod=await import("https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk/+esm");const Anthropic=mod.default||mod.Anthropic;
+  const mod=await import("https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.25.0/+esm");const Anthropic=mod.default||mod.Anthropic;
   AI.client=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true});return AI.client;}
 function whereNow(){if(state.body==="moon")return `the Moon, near ${fmtLL(state.lat,state.lon,1)} (${nearestMoonFeature(state.lat,state.lon)})`;
   if(drift.on)return `Earth ${fmtMa(drift.T)} in the continental-drift view`;
