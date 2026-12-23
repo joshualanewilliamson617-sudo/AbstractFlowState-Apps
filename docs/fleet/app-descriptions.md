@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-22 23:06 EST
+- **Written:** 2026-12-23 01:03 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 

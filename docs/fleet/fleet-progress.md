@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
-- **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22: the 17 new builds in Documents\meta ai are added to the pass, and NOTHING is pushed until the small bugs are fixed
-- **Last finished app or step:** Print Prep (described and tested)
-- **Next app or step:** 3D Anatomy
-- **Updated:** 2026-12-22 23:06 EST
+- **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22 and 2026-12-23: the 17 new builds in Documents\meta ai are in the pass. Lane said YES: copy them into the repo (the meta ai files stay untouched as the originals), then debug them before any push; he knows they have missing buttons, missing objectives and glitches. NOTHING is pushed until the small bugs are fixed
+- **Last finished app or step:** Print Prep (described and tested); 3D Anatomy Part A (index.html) notes are in docs/fleet/parts/3d-anatomy.partA-notes.md
+- **Next app or step:** 3D Anatomy Part B (mind.js, repro.js, games.js, notes file), which writes the two final part files
+- **Updated:** 2026-12-23 01:03 EST
 
 ## How to pick up after a crash
 
