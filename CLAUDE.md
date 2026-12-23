@@ -44,6 +44,7 @@
   - For each app: back up, fix, add the Lite/Desktop toggle, keep the liquid-lead look and the tour, test, then log it.
   - One git branch per batch, so backups stay off the live site. Push each batch on your own when it's done and tested (see Pushing above).
 - After every app and every step, update docs/fleet/fleet-progress.md so the next session can pick up where this one stopped.
+- **Lane said go on all phases at once (2026-12-22):** one full pass that lists, describes, tests, fixes and pushes. Branches made by other sessions or Grok are only checked and reported, never merged without Lane's OK.
 
 # AbstractFlowState-apps
 
