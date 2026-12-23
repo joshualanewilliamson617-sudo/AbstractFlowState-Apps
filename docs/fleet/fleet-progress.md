@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
-- **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
-- **Last finished app or step:** fix batch 5: 3D Anatomy, Earth Scope, Soul System, Root Field Ant Colony, Byte Pyramid; branch report written
-- **Next app or step:** fleet/fix-batch-6: Dead Block AR, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle; then the final report
-- **Updated:** 2026-12-23 07:23 EST
+- **Current part:** ALL FIXING DONE 2026-12-23. 17 meta ai builds and 6 fix batches are on main. What is left is only Lane's choices (see each app's 'Left for Lane' in docs/fleet/history/<app>/CHANGELOG.md and docs/fleet/fleet-report.md). The 43 apps with only a quick check were not read line by line. Working part files stay in docs/fleet/parts (not in git)
+- **Last finished app or step:** fix batch 6: Dead Block AR, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle
+- **Next app or step:** nothing until Lane answers the needs-Lane items
+- **Updated:** 2026-12-23 07:26 EST
 
 ## How to pick up after a crash
 
@@ -28,7 +28,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Burn-Out | yes | minor problems | yes (no longer wipes other apps' offline copies) | no | installable app; `burn-out-pwa/`; 1 problem (service worker wipes other apps' offline copies); game code shared with Burn-Out.html |
 | Oil Wheel | yes | minor problems | yes (no longer wipes other apps' offline copies) | no | installable app; `oil-wheel-pwa/`; 1 problem (same service worker fault); game code shared with oil-wheel.html |
 | Star Atlas | yes | minor problems | yes (10 fixes; duplicate sky rows wait for Lane) | no | installable app; `star-atlas-pwa/`; 11 problems, 1 needs Lane; same service worker fault as the other two |
-| Idea Verdict | yes | minor problems | no | no | paid tool; `Idea-Verdict.html`; 3 problems, all need Lane (email box promise, unused description, no payment) |
+| Idea Verdict | yes | minor problems | nothing to fix without Lane (all 3 items need his choice) | no | paid tool; `Idea-Verdict.html`; 3 problems, all need Lane (email box promise, unused description, no payment) |
 | Gift Box Unblocker | yes | minor problems | yes (3 fixes; 2 items wait for Lane) | no | ask Lane; `Gift-Box-Unblocker.html`; 5 problems, 2 need Lane (AI parts only work inside claude.ai) |
 | Vextrix Nexus | yes | minor problems | yes (13 fixes; API key in backup waits for Lane) | no | ask Lane; `Vextrix-Nexus.html`; 14 problems, 1 needs Lane (API key in backup file) |
 | Canvas Drop | yes | minor problems | yes (3 fixes; 2 items wait for Lane) | no | ask Lane; `canvas-drop.html`; 5 problems, 2 need Lane; Back up makes no file outside claude.ai |
@@ -45,13 +45,13 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Earth Scope | yes | minor problems | yes (fact counts, pinned SDK; 2 items wait for Lane; not run in a browser) | no | everything else; `Earth-Scope/`; 4 problems, 2 need Lane (3 outside sites not on the approved list; one fact says brain) |
 | Soul System | yes | minor problems | yes (7 fixes; Ask on the GitHub page waits for Lane; not run in a browser) | no | everything else; `Soul-System/`; 8 problems, 1 needs Lane; zoom lock, swipe-back edge and pentagon trail all present |
 | The Root Field · Ant Colony | yes | minor problems | yes (12 fixes; 3 items wait for Lane; black video in light mode not proven) | no | everything else; `root-field-colony/root-field-colony-latest.html`; 16 problems, 3 need Lane |
-| Burn-Out | yes | clean | no | no | everything else; `Burn-Out.html`; no problems; game code shared with burn-out-pwa, fixes go in both |
+| Burn-Out | yes | clean | not needed (clean) | no | everything else; `Burn-Out.html`; no problems; game code shared with burn-out-pwa, fixes go in both |
 | Byte Pyramid | yes | minor problems | yes (4 fixes; nothing left for Lane) | no | everything else; `Byte-Pyramid.html`; 4 problems, none need Lane; 2 are the same as Prism Byte |
 | Dead Block AR | yes | minor problems | yes (5 fixes; 2 items wait for Lane, 3 more left) | no | everything else; `Dead-Block-AR.html`; 10 problems, 2 need Lane |
 | Dirt Derby 5 | no | quick check: no faults found | no | no | everything else; `Dirt-Derby.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
 | Draft Line Racer | yes | minor problems | yes (4 fixes; nothing left for Lane) | no | everything else; `Draft-Line-Racer.html`; 4 problems, none need Lane; a wreck spoils the saved best |
-| Fighter Jet Cockpit | yes | minor problems | no | no | everything else; `fighter-jet-cockpit.html`; 10 problems, 2 need Lane |
-| Geometry Battle | yes | minor problems | no | no | everything else; `Geometry-Battle.html`; 10 problems, 3 need Lane |
+| Fighter Jet Cockpit | yes | minor problems | yes (8 fixes; 2 items wait for Lane) | no | everything else; `fighter-jet-cockpit.html`; 10 problems, 2 need Lane |
+| Geometry Battle | yes | minor problems | yes (7 fixes; 3 items wait for Lane) | no | everything else; `Geometry-Battle.html`; 10 problems, 3 need Lane |
 | Lasers and Mirrors 2 | no | quick check: no faults found | no | no | everything else; `Lasers-and-Mirrors-2.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
 | Longbow Sortie | no | quick check: no faults found | no | no | everything else; `Longbow-Sortie.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |
 | Oil Wheel | no | quick check: no faults found | no | no | everything else; `oil-wheel.html`; quick check only (Lane 2026-12-23): tags fine, every script parses clean, phone tag present; not read line by line |

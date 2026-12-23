@@ -14,7 +14,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
 #top{position:fixed;top:calc(var(--sat) + 8px);left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);display:flex;align-items:center;gap:6px;pointer-events:none;z-index:5}
 .pill{background:rgba(4,14,26,.72);border:1px solid rgba(143,255,200,.25);border-radius:999px;padding:6px 8px;font-size:10px;letter-spacing:.06em;white-space:nowrap}
 .pill .l{opacity:.55}.pill b{color:var(--g)}
-.hpw{margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(4,14,26,.72);border:1px solid rgba(143,255,200,.25);border-radius:999px;padding:6px 8px;font-size:10px}
+.hpw{margin-left:auto;min-width:0;display:flex;align-items:center;gap:6px;background:rgba(4,14,26,.72);border:1px solid rgba(143,255,200,.25);border-radius:999px;padding:6px 8px;font-size:10px}
 .hpbar{width:44px;height:7px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
 .hpbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3dff8a,#b6ff6a);transition:width .15s}
 #pause{pointer-events:auto;width:34px;height:34px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(4,14,26,.8);color:#fff;font-size:11px;font-family:inherit}
@@ -297,7 +297,7 @@ thrT.addEventListener('pointermove',e=>{if(e.pointerId===thrId)thrSet(e)});
 function setThrottleUI(){if(!P)return;const p=Math.round(P.throttle*100);$('thrFill').style.height=p+'%';$('thrKnob').style.bottom=p+'%';$('thrTxt').textContent='THR '+p+'%';}
 
 window.addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;keys[e.code]=true;
- if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+ if(state==='play'&&['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  if(e.code==='Space')startFire();
  if(e.code==='KeyM'||e.code==='KeyX'||e.code==='Enter'){if(!e.repeat)fireMissile();}
  if(e.code==='KeyR'||e.code==='KeyQ'||e.code==='KeyE'){if(!e.repeat)barrelRoll(e.code==='KeyQ'?-1:e.code==='KeyE'?1:0);}
@@ -305,7 +305,9 @@ window.addEventListener('keydown',e=>{if(e.repeat&&e.code!=='Space')return;keys[
 window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space'&&P)P.firing=false;});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')openSettings();});
+function dropKeys(){for(const k in keys)keys[k]=false;if(P)P.firing=false;}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){dropKeys();if(state==='play')openSettings();}});
+window.addEventListener('blur',dropKeys);
 
 /* ---------- weapons ---------- */
 function leadRel(e){const oy=e.type==='ship'?8:0;const dx=e.x-P.x,dy=e.y+oy-P.y,dz=e.z-P.z;let t=Math.hypot(dx,dy,dz)/BSPD;
@@ -548,8 +550,9 @@ function updateLock(dt,f){
  else{lock.id=null;lock.t=0;lock.locked=false;}
  lock.cand=best;}
 
+function saveBest(){let best=0;const bk='fjc2_best_'+(S.diff|0);try{best=+localStorage.getItem(bk)||0;if(score>best){localStorage.setItem(bk,score);}}catch(e){}return best;}
 function gameOver(why){if(state!=='play')return;state='over';P.firing=false;joy.active=false;
- let best=0;const bk='fjc2_best_'+(S.diff|0);try{best=+localStorage.getItem(bk)||0;if(score>best){localStorage.setItem(bk,score);}}catch(e){}
+ const best=saveBest();
  $('overWhy').textContent=why;$('oScore').textContent=score;$('oKills').textContent=kills;$('oWave').textContent=wave;
  $('oBest').textContent=DF().name+' · '+(score>best?'New best score!':'Best: '+best);
  setTimeout(()=>{showHud(false);$('over').classList.remove('hide');},900);
@@ -826,12 +829,12 @@ function startGame(){initAudio();resetGame();state='play';$('start').classList.a
 function openSettings(){prevState=state;if(state==='play'){state='pause';P.firing=false;joy.active=false;if(lockG)lockG.gain.value=0;}
  $('closeSet').textContent=prevState==='play'?'RESUME':'BACK';$('quit').classList.toggle('hide',prevState!=='play');
  $('start').classList.add('hide');$('set').classList.remove('hide');}
-function closeSettings(){$('set').classList.add('hide');if(prevState==='play'){state='play';last=performance.now();initAudio();}else $('start').classList.remove('hide');}
+function closeSettings(){$('set').classList.add('hide');if(prevState==='play'){state='play';initAudio();}else $('start').classList.remove('hide');}
 $('go').onclick=startGame;$('again').onclick=startGame;
 $('menu').onclick=()=>{$('over').classList.add('hide');state='start';resetGame();$('start').classList.remove('hide');};
-$('openSet').onclick=openSettings;$('pause').onclick=()=>{if(state==='play')openSettings();};
+$('openSet').onclick=openSettings;$('pause').onclick=()=>{$('pause').blur();if(state==='play')openSettings();};
 $('closeSet').onclick=closeSettings;
-$('quit').onclick=()=>{$('set').classList.add('hide');showHud(false);state='start';prevState='start';resetGame();$('start').classList.remove('hide');};
+$('quit').onclick=()=>{saveBest();$('set').classList.add('hide');showHud(false);state='start';prevState='start';resetGame();$('start').classList.remove('hide');};
 function bindToggle(id,key){const el=$(id),upd=()=>{el.classList.toggle('on',!!S[key]);el.querySelector('i').textContent=S[key]?'ON':'OFF';};
  el.onclick=()=>{S[key]=!S[key];saveS();upd();if(key==='sound'&&MG)MG.gain.value=S.sound?.55:0;};upd();}
 function renderDiff(){document.querySelectorAll('[data-seg]').forEach(box=>{box.innerHTML='';DIFFS.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d.name;b.classList.toggle('on',i===(S.diff|0));
@@ -1046,9 +1049,10 @@ function initGL(){
 /* ---------- loop ---------- */
 resetGame();
 GL=initGL();
+if(!GL){const h=$('tHd');h.disabled=true;h.classList.remove('on');h.querySelector('i').textContent='N/A';}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
- if(state==='play')update(dt);else if(state==='start')demo(dt);
+ if(state==='play'){if(dt>0)update(dt);}else{if(state==='start')demo(dt);audioTick();}
  render();uiTick(now);}
 requestAnimationFrame(loop);
 </script>

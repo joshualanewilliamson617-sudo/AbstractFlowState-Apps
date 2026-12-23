@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Geometry Battle</title>
 <style>
+  :root{color-scheme:light}
+  [hidden]:not([hidden=until-found i]){display:none!important}
   :root{
     --vw:100vw; --vh:100vh;      /* the box we can actually be seen in; JS keeps these true */
     --bg:#03020a; --panel:rgba(12,9,26,.95); --bone:#ece7f5; --dim:#8b83a6;
@@ -349,7 +350,7 @@
         <p class="hint">Every form is built from bodies held on its true geometry by springs. When bodies from two forms meet slowly, the heavier absorbs the lighter. When they meet fast, both shatter and the debris goes to whichever core has the strongest pull nearby. Gas softens impacts, so gas-rich forms merge where others shatter.</p>
         <p class="hint">A form is out when a heavier core swallows its core, or when less than 6% of its geometry is still standing and the core comes unbound. A form that holds 70% of all mass ignites and wins. If time runs out, the heaviest form ignites.</p>
         <p class="hint">Any single body over 140 solar masses tears itself apart. That's pair instability, and it's real.</p>
-        <p class="hint">When a form wins it captures the field: every loose body is drawn into it, the platform takes its colour, and its own geometry unfolds across the whole arena. Each of the nine does that differently, and a form fighting with a borrowed move captures the field with that move's geometry instead.</p>
+        <p class="hint">When a form wins it captures the field: every loose body is drawn into it, the platform takes its colour, and its own geometry unfolds across the whole arena. Each of the fourteen does that differently, and a form fighting with a borrowed move captures the field with that move's geometry instead.</p>
       </div>
 
       <div class="grp">
@@ -1136,7 +1137,11 @@ function newArena(ids, spread, lenSec, seedVal, height, skills, placed, specs){
     } while(tries<400 && seats.some(q=>Math.hypot(q.x-x,q.y-y,q.z-z) < (q.S+f.stats.rad)*1.25));
     seats.push({x,y,z,S:f.stats.rad});
   }
-  if(N===2){ seats[0].x=-spread*.45; seats[0].y=0; seats[0].z=spread*.15*H; seats[1].x=spread*.45; seats[1].y=(srand()-.5)*200; seats[1].z=-spread*.15*H; }
+  if(N===2){
+    const jy=(srand()-.5)*200, hand0=placed&&placed[order[0].slot], hand1=placed&&placed[order[1].slot];   // a seat placed by hand is kept
+    if(!hand0){ seats[0].x=-spread*.45; seats[0].y=0; seats[0].z=spread*.15*H; }
+    if(!hand1){ seats[1].x=spread*.45; seats[1].y=jy; seats[1].z=-spread*.15*H; }
+  }
   order.forEach((o,i)=>{
     const {x,y,z}=seats[i], d=Math.hypot(x,y,z)||1;
     const inward=2.6+srand()*1.2, tang=(srand()-.5)*3.2;
@@ -1366,6 +1371,7 @@ function swallowCores(live){
     // grip: technique lets a skilled core take one up to ~15% heavier than itself
     const ga=a.m*(1+.15*skillU(a)), gb=b.m*(1+.15*skillU(b));
     const win=ga>=gb?a:b, lose=win===a?b:a, M=a.m+b.m;
+    if(S.ignite && lose.owner===S.ignite.owner) continue;   // the form that has won is not swallowed during its own capture
     win.vx=(a.vx*a.m+b.vx*b.m)/M; win.vy=(a.vy*a.m+b.vy*b.m)/M; win.vz=(a.vz*a.m+b.vz*b.m)/M;
     // tidal burst: the winner keeps its own core plus half the loser's; the rest sprays out loose
     const spill=lose.m*.5;
@@ -3007,7 +3013,7 @@ function previewLabels(){
   return ui.entries.map(e=>{
     seen[e.id]=(seen[e.id]||0)+1;
     const dup=ui.entries.filter(x=>x.id===e.id).length>1;
-    return FORM_BY_ID[e.id].name+(dup?" "+ROMAN[seen[e.id]]:"");
+    return FORM_BY_ID[e.id].name+(dup?" "+(ROMAN[seen[e.id]]||seen[e.id]):"");
   });
 }
 function paintRosterState(){
@@ -3262,7 +3268,7 @@ cv.addEventListener("wheel",e=>{
 },{passive:false});
 
 addEventListener("keydown",e=>{
-  if(e.target.tagName==="INPUT"||e.target.tagName==="BUTTON"&&e.key===" ") return;
+  if(e.target.tagName==="INPUT"&&/^(Arrow|Home$|End$|Page)/.test(e.key)||e.target.tagName==="BUTTON"&&e.key===" ") return;   // a slider keeps only its own keys
   const k=e.key.toLowerCase();
   if(k==="escape" && $("modal").classList.contains("on")){ $("modal").classList.remove("on"); return; }
   if(k==="h"){ toggleRail(); return; }
@@ -3328,6 +3334,7 @@ $("replayBtn").onclick=()=>{
   if(!S.ignite) return;
   S.ignite.t=0; S.ignite.done=false; S.ignite.claimed=0;   // the claim itself already happened; this replays the display
   S.phase="run"; ui.paused=false; ui.slowUntil=-1; ui.scaleT=1;   // full speed, as it played the first time
+  $("pauseBtn").textContent="Pause";
   $("modal").classList.remove("on");
 };
 $("pauseBtn").onclick=togglePause;
@@ -3375,5 +3382,3 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
-
-</body></html>

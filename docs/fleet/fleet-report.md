@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 07:23 EST
+- **Written:** 2026-12-23 07:26 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -20,7 +20,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Burn-Out | `burn-out-pwa/` | minor problems | 1 | yes (no longer wipes other apps' offline copies) |
 | Oil Wheel | `oil-wheel-pwa/` | minor problems | 1 | yes (no longer wipes other apps' offline copies) |
 | Star Atlas | `star-atlas-pwa/` | minor problems | 11 | yes (10 fixes; duplicate sky rows wait for Lane) |
-| Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | not fixed yet |
+| Idea Verdict | `Idea-Verdict.html` | minor problems | 3 | nothing to fix without Lane (all 3 items need his choice) |
 | Gift Box Unblocker | `Gift-Box-Unblocker.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
 | Vextrix Nexus | `Vextrix-Nexus.html` | minor problems | 14 | yes (13 fixes; API key in backup waits for Lane) |
 | Canvas Drop | `canvas-drop.html` | minor problems | 5 | yes (3 fixes; 2 items wait for Lane) |
@@ -37,12 +37,12 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Earth Scope | `Earth-Scope/` | minor problems | 4 | yes (fact counts, pinned SDK; 2 items wait for Lane; not run in a browser) |
 | Soul System | `Soul-System/` | minor problems | 8 | yes (7 fixes; Ask on the GitHub page waits for Lane; not run in a browser) |
 | The Root Field · Ant Colony | `root-field-colony/root-field-colony-latest.html` | minor problems | 16 | yes (12 fixes; 3 items wait for Lane; black video in light mode not proven) |
-| Burn-Out | `Burn-Out.html` | clean | 0 | nothing to fix |
+| Burn-Out | `Burn-Out.html` | clean | 0 | not needed (clean) |
 | Byte Pyramid | `Byte-Pyramid.html` | minor problems | 0 | yes (4 fixes; nothing left for Lane) |
 | Dead Block AR | `Dead-Block-AR.html` | minor problems | 10 | yes (5 fixes; 2 items wait for Lane, 3 more left) |
 | Draft Line Racer | `Draft-Line-Racer.html` | minor problems | 4 | yes (4 fixes; nothing left for Lane) |
-| Fighter Jet Cockpit | `fighter-jet-cockpit.html` | minor problems | 10 | not fixed yet |
-| Geometry Battle | `Geometry-Battle.html` | minor problems | 10 | not fixed yet |
+| Fighter Jet Cockpit | `fighter-jet-cockpit.html` | minor problems | 10 | yes (8 fixes; 2 items wait for Lane) |
+| Geometry Battle | `Geometry-Battle.html` | minor problems | 10 | yes (7 fixes; 3 items wait for Lane) |
 | 18 wheeler drop highway (new build) | `C:\Users\joshu\Documents\meta ai\18_x5f_wheeler_x5f_drop_x5f_highway.html` | minor problems | 7 | yes (4 fixes) |
 | 72x72 multiples grid visualizer (new build) | `C:\Users\joshu\Documents\meta ai\72x72_multiples_grid_visualizer.html` | broken | 6 | yes (cells drawn on top of each other; 3 fixes) |
 | infinite number grid (new build) | `C:\Users\joshu\Documents\meta ai\infinite_number_grid.html` | broken | 8 | yes (endless scroll never ran; 4 fixes) |
@@ -2391,6 +2391,16 @@ Both are in this file too.
 - JSON.parse on line 1950: inside try/catch with a default record, and `saveRec` writes the same key in a try/catch. Read and write match.
 - 2 `<style>` tags: one is the wrapper on line 1 (problem 10); both close.
 - No visible text says "brain". No "coming soon", TODO, lorem ipsum or empty tab.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (only the three "needs Lane" choices are left).
+- **Fixed (7):** problem 1 two-form hand placements kept (lines 1140 to 1144); 2 "undefined" names for the 13th and 14th copy (line 3016); 3 keys after touching a slider (line 3271); 4 Pause button reading "Resume" during the replay (line 3337); 8 Guide says "fourteen" (line 353); 9 the winner can no longer be swallowed during its own capture (line 1374); 10 the outer wrapper page is removed (old line 1 and old last line), with its two rules the inner page lacked moved into the inner style block (lines 8 and 9). All line numbers are one lower than before from line 2 on, then shift by the added lines.
+- **Problem 9 was proven before fixing:** 33 auto-played matches on a test copy of the original. Clock wins with other cores still alive are common at low skill; in several the winner did not have the strongest core. In one (seed 22, spread 2600, skill 1, 60 s) the winner was swallowed during the sixth "Watch the capture again". The fix skips only a swallow that would take the winner; other swallows during the capture are unchanged.
+- **Problem 10 check:** computed styles, hidden items, canvas size, button, input and canvas counts and first words are the same before and after at both widths. After the fix the page has one doctype, one head, and no head tags inside the body.
+- **Left, needs Lane:** problem 5 (reclaimed bodies), problem 6 (four ability texts with no code), problem 7 (Torus "twice" text).
+- **Left, leftovers:** none removed (no effect on the player).
+- **Checks:** `fleet_check.py`: 2 of 2 script blocks parse clean, 0 tag problems, 113 ids defined, 80 asked for, 0 missing, 1 style block. `fleet_run.py` at 390 and at 1280: 0 errors, 201 buttons, 16 inputs, 2 canvases; the same as the original. In a test copy: a match runs to its end, the result card shows, Pause and Resume work, "Watch the capture again" replays and ends, Next match and New match both lead back to setup and a new match can be released.
 
 ## 18-Wheeler Drop: Highway Hustle
 
