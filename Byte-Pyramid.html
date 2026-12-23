@@ -468,6 +468,7 @@ h1,h2,p{margin:0}
 
   function newGame() {
     if (isArc()) return arcadeReady();
+    G.id++; G.on = false; G.over = false; G.call = null; // leaving an arcade mode stops its timers
     S.round = 1; S.moves = 0; S.elapsed = 0; S.running = false; S.done = false; S.solved = false;
     S.bits = [new Array(12).fill(0), new Array(8).fill(0)];
     S.due = [new Array(12).fill(0), new Array(8).fill(0)];
@@ -751,11 +752,13 @@ h1,h2,p{margin:0}
   const pt = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   let drag = null;
   cv.addEventListener("pointerdown", (e) => {
+    if (drag && !e.isPrimary) return; // a second finger must not take over a drag that is under way
     const [x, y] = pt(e);
     cv.setPointerCapture(e.pointerId);
-    drag = { mode: "pending", x, y, px: x, hit: S.busy ? null : hitAt(x, y), band: S.busy ? -1 : bandAt(x, y), yaw: S.yaw, pitch: S.pitch, btn: e.button };
+    drag = { mode: "pending", id: e.pointerId, x, y, px: x, hit: S.busy ? null : hitAt(x, y), band: S.busy ? -1 : bandAt(x, y), yaw: S.yaw, pitch: S.pitch, btn: e.button };
   });
   cv.addEventListener("pointermove", (e) => {
+    if (drag && e.pointerId !== drag.id) return;
     const [x, y] = pt(e);
     if (!drag) {
       hoverHit = hitAt(x, y); hoverBand = bandAt(x, y);
@@ -790,6 +793,7 @@ h1,h2,p{margin:0}
   });
   function end(e) {
     if (!drag) return;
+    if (e && e.pointerId !== drag.id) return;
     const d = drag; drag = null; cv.style.cursor = "";
     if (d.mode === "pending") { if (e.type === "pointerup" && d.btn === 0 && d.hit) flip(d.hit.k, d.hit.i); return; }
     if (d.mode !== "ring") return;
@@ -800,7 +804,9 @@ h1,h2,p{margin:0}
       S.anim.off = from + (n - from) * ez;
       if (q < 1) return requestAnimationFrame(step);
       S.anim = null; S.busy = false;
+      if (W && H) draw(now); // list the squares on screen again before the next call is picked
       commitRotate(k, n);
+      if (W && H) draw(now);
     };
     requestAnimationFrame(step);
   }
@@ -945,6 +951,13 @@ h1,h2,p{margin:0}
     if (W && H) draw(now);
     requestAnimationFrame(frame);
   }
+  // Bit Echo showed its squares while the tab was hidden: show them again on coming back
+  let echoHid = "";
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { echoHid = G.on && S.mode === "echo" ? G.phase : ""; return; }
+    const missed = echoHid === "show" || (echoHid === "wait" && G.phase !== "wait"); echoHid = "";
+    if (missed && G.on && S.mode === "echo") { G.id++; playSeq(G.id); }
+  });
   resize();
   newGame();
   requestAnimationFrame(frame);

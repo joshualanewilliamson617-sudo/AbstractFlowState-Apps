@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:37 EST
+- **Written:** 2026-12-23 06:39 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -35,10 +35,10 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Print Prep | `Print-Prep.html` | minor problems | 6 | yes (6 fixes; nothing left for Lane) |
 | 3D Anatomy | `3D-Anatomy/` | minor problems | 18 | yes (12 fixes; 4 items wait for Lane; not seen on a screen) |
 | Earth Scope | `Earth-Scope/` | minor problems | 4 | not fixed yet |
-| Soul System | `Soul-System/` | minor problems | 8 | not fixed yet |
+| Soul System | `Soul-System/` | minor problems | 8 | yes (7 fixes; Ask on the GitHub page waits for Lane; not run in a browser) |
 | The Root Field · Ant Colony | `root-field-colony/root-field-colony-latest.html` | minor problems | 16 | not fixed yet |
 | Burn-Out | `Burn-Out.html` | clean | 0 | nothing to fix |
-| Byte Pyramid | `Byte-Pyramid.html` | minor problems | 0 | nothing to fix |
+| Byte Pyramid | `Byte-Pyramid.html` | minor problems | 0 | yes (4 fixes; nothing left for Lane) |
 | Dead Block AR | `Dead-Block-AR.html` | minor problems | 10 | not fixed yet |
 | Draft Line Racer | `Draft-Line-Racer.html` | minor problems | 4 | not fixed yet |
 | Fighter Jet Cockpit | `fighter-jet-cockpit.html` | minor problems | 10 | not fixed yet |
