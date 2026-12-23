@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:11 EST
+- **Written:** 2026-12-23 06:18 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -31,7 +31,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | CP3 | `CP3.html` | minor problems | 7 | not fixed yet |
 | Deal Time | `deal-time.html` | minor problems | 6 | not fixed yet |
 | Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | not fixed yet |
-| File Organizer | `Local-File-Organizer.html` | minor problems | 5 | not fixed yet |
+| File Organizer | `Local-File-Organizer.html` | minor problems | 5 | yes (3 fixes; #selftest hook and code-project warning wait for Lane) |
 | Print Prep | `Print-Prep.html` | minor problems | 6 | not fixed yet |
 | 3D Anatomy | `3D-Anatomy/` | minor problems | 18 | not fixed yet |
 | Earth Scope | `Earth-Scope/` | minor problems | 4 | not fixed yet |
@@ -1416,6 +1416,22 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "Buttons and controls in the page's own HTML: none": every control is built by the script and handled by `data-act`.
 - "touch events: 0": the app needs only clicks.
 - "key names tested: ' ', Enter": the Import button's keyboard support (line 1141).
+
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (only the two "needs Lane" items are left).
+- **Fixed:**
+  - Problem 2 (after "Stop" the page said untrue things): the list and the bottom bar now say "Stopped reading the folder. Press Rescan to try again." until the next read (lines 269, 437, 925, 960, 1109). Proven with a made-up folder in memory.
+  - Problem 3 (first click after editing a category could be lost): when the edit is ended by a press, the redraw waits a quarter of a second (lines 1099, 1100, 1165 to 1168). Keyboard use is unchanged. Proven by reading and by a test that the button is no longer replaced at the press; a real mouse could not be used here, so Lane should try one click on "Add category" straight after typing a name.
+  - Problem 4 (crash could leave moves out of the undo record): the record is now also written after every 25 files (line 609). This narrows the gap; it cannot close it fully. On a very large run (tens of thousands of files) the extra writes cost some time.
+- **Checked the same before and after:** 60 made-up files in memory were sorted into the same folders with the same names by the original and the fixed file, the record held all 60 moves, and Undo put all 60 back.
+- **Left, and why:**
+  - Problem 1 (`#selftest` skips every confirm box, now lines 817 and 1194 to 1197): needs Lane.
+  - Problem 5 (no warning when the picked folder is a code project, line 444): needs Lane.
+  - Leftovers `forceCopy` (line 278, part of the test hook) and the id `panel` (line 1080): left in place; harmless.
+  - New note, not changed: "Move extra copies to Duplicates" writes the undo record only at the end of its run, so it has the same crash gap as problem 4 had.
+- **Re-test:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems. `fleet_run.py` at 390 and at 1280 x 800: 0 errors, the same as the untouched original.
+- **Kept original:** `docs/fleet/history/local-file-organizer/original/Local-File-Organizer.html`; change log beside it.
 
 ## Print Prep
 

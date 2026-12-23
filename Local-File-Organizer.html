@@ -266,7 +266,7 @@ const DEFAULT_CATEGORIES = [
 const S = {
   root: null, rootName: '',
   files: [], topDirs: [], projects: new Set(), excludedDirs: new Set(), seenDirs: new Set(),
-  skipped: null, scanning: false, scanCount: 0,
+  skipped: null, scanning: false, stopped: false, scanCount: 0,
   recursive: false, mode: 'type', dryRun: true, cleanup: true,
   excluded: new Set(), expanded: new Set(), collapsed: new Set(), filter: '',
   categories: clone(DEFAULT_CATEGORIES),
@@ -434,7 +434,7 @@ function skipReason(name){
 async function scan(){
   if (!S.root) return;
   const token = ++scanToken;
-  S.scanning = true; S.scanCount = 0; S.dupes = null;
+  S.scanning = true; S.stopped = false; S.scanCount = 0; S.dupes = null;
   renderAll();
   const files = [], topDirs = [], projects = [];
   const skipped = { hidden: 0, system: 0, temp: 0, partial: 0, unreadable: 0, own: 0 };
@@ -606,7 +606,7 @@ async function applyPlan(){
       log(`Couldn't move ${f.path}: ${err.message}`, 'error');
     }
     S.progress.done++; schedule('progress');
-    if (Date.now() - lastSave > 3000) { await saveHistory(); lastSave = Date.now(); }
+    if (Date.now() - lastSave > 3000 || S.progress.done % 25 === 0) { await saveHistory(); lastSave = Date.now(); }
   }
   if (S.recursive && S.cleanup) await removeEmptied(run);
   run.finishedAt = Date.now();
@@ -922,6 +922,7 @@ function rowHTML(e){
 }
 function binsHTML(){
   if (S.scanning) return '<p class="empty">Reading the folder…</p>';
+  if (S.stopped) return '<p class="empty">Stopped reading the folder. Press Rescan to try again.</p>';
   if (!S.files.length) return `<div class="empty"><p>No files to sort here${S.recursive ? '' : ' at the top level'}.</p>${S.recursive ? '' : '<button class="btn" data-act="go-recursive">Include subfolders</button>'}</div>`;
   const P = S.plan; if (!P) return '<p class="empty">Working out the plan…</p>';
   const q = S.filter.trim().toLowerCase();
@@ -956,6 +957,7 @@ function binsHTML(){
 }
 function barHTML(){
   const P = S.plan;
+  if (S.stopped && !S.scanning) return '<div class="bar-text"><strong>Stopped reading the folder. Press Rescan to try again.</strong></div>';
   if (S.scanning || !P) return `<div class="bar-text"><strong>${S.scanning ? 'Reading the folder…' : 'Working out the plan…'}</strong></div>`;
   const t = P.totals;
   if (!t.move) {
@@ -1094,6 +1096,8 @@ function renderPlanParts(){
 
 /* ---------- events ---------- */
 const catsChanged = () => { EXT = extIndex(); if (S.root) { buildPlan(); } };
+let lastPress = 0, catTimer = 0;
+document.addEventListener('pointerdown', () => { lastPress = Date.now(); }, true);
 document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-act]');
   if (!t || t.disabled || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
@@ -1102,7 +1106,7 @@ document.addEventListener('click', async (ev) => {
     case 'pick': return pickFolder();
     case 'rescan': return scan();
     case 'cancel-scan':
-      scanToken++; S.scanning = false; S.files = []; S.plan = null;
+      scanToken++; S.scanning = false; S.stopped = true; S.files = []; S.plan = null;
       log('Stopped reading the folder. Press Rescan to try again.', 'warn'); return renderAll();
     case 'tab': S.tab = v; return renderAll();
     case 'mode': S.mode = v; renderAll(); return buildPlan();
@@ -1157,7 +1161,11 @@ document.addEventListener('change', async (ev) => {
     case 'dir-toggle': t.checked ? S.excludedDirs.delete(t.dataset.path) : S.excludedDirs.add(t.dataset.path); S.dupes = null; return buildPlan();
     case 'dup-keep': S.dupes[+t.dataset.d].keep = t.value; return renderAll();
     case 'dup-skip': t.checked ? S.dupSkip.delete(+t.dataset.d) : S.dupSkip.add(+t.dataset.d); return renderAll();
-    case 'cat-name': case 'cat-exts': case 'cat-color': renderAll(); return catsChanged();
+    case 'cat-name': case 'cat-exts': case 'cat-color':
+      // If a press on a button caused this, redraw after the click, so the button is not replaced under the pointer.
+      clearTimeout(catTimer);
+      if (Date.now() - lastPress < 100) catTimer = setTimeout(renderAll, 250); else renderAll();
+      return catsChanged();
     case 'cat-import': {
       const file = t.files?.[0]; if (!file) return;
       try {
