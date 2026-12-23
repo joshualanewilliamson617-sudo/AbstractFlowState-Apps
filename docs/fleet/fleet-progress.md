@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22 and 2026-12-23: the 17 new builds in Documents\meta ai are in the pass. Lane said YES: copy them into the repo (the meta ai files stay untouched as the originals), then debug them before any push; he knows they have missing buttons, missing objectives and glitches. NOTHING is pushed until the small bugs are fixed
-- **Last finished app or step:** Print Prep (described and tested); 3D Anatomy Part A (index.html) notes are in docs/fleet/parts/3d-anatomy.partA-notes.md
-- **Next app or step:** 3D Anatomy Part B (mind.js, repro.js, games.js, notes file), which writes the two final part files
-- **Updated:** 2026-12-23 01:03 EST
+- **Last finished app or step:** 3D Anatomy (described and tested)
+- **Next app or step:** Earth Scope
+- **Updated:** 2026-12-23 01:09 EST
 
 ## How to pick up after a crash
 
@@ -41,7 +41,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Exact Ledger | yes | minor problems | no | no | ask Lane; `Exact-Ledger.html`; 7 problems, none need Lane; Download buttons do not download on the GitHub page |
 | File Organizer | yes | minor problems | no | no | ask Lane; `Local-File-Organizer.html`; 5 problems, 2 need Lane |
 | Print Prep | yes | minor problems | no | no | ask Lane; `Print-Prep.html`; 6 problems, none need Lane |
-| 3D Anatomy | no | no | no | no | everything else; `3D-Anatomy/` |
+| 3D Anatomy | yes | minor problems | no | no | everything else; `3D-Anatomy/`; 18 items (11 real problems, 4 need Lane); if mind.js, repro.js or games.js is edited, change KIT_VER in index.html |
 | Earth Scope | no | no | no | no | everything else; `Earth-Scope/` |
 | Soul System | no | no | no | no | everything else; `Soul-System/` |
 | The Root Field · Ant Colony | no | no | no | no | everything else; `root-field-colony/root-field-colony-latest.html` |
