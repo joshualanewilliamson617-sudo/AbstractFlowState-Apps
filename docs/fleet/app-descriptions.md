@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-23 01:33 EST
+- **Written:** 2026-12-23 01:45 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -913,4 +913,127 @@
   - On the plain GitHub page (https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Soul-System/): everything works except Ask. Ask is still shown, and every question gets "AI answers are not available in this view. Open the page in claude.ai while signed in to ask questions." The narrator uses the device's own speech voice, so it works there. On a device with no speech voice the tour shows its text only.
 - **Notes file:** none in the repo.
 - **Tour:** yes. "Grand tour" has 12 stops: Pluto, Neptune, Uranus, Saturn, Jupiter, the Asteroid Belt, Mars, Earth, Venus, Mercury, the Sun, and "Our trip around the galaxy". A film-style camera moves at each stop while the narrator reads the stop's script sentence by sentence, then it goes on by itself. Buttons: Back, Pause/Play, Next (the last stop says "Start over"), Hide (with a "Show tour" pill), Narrator on/off, End tour, and a marker to tap for a close-up. It always starts at Pluto; it does not remember its place between visits.
+
+## The Root Field · Ant Colony
+
+- **Path:** `root-field-colony/root-field-colony-latest.html`
+- **What it is:** a 3D ant colony you feed and watch: food hatches ants, every ant eats, a hungry colony shrinks, and up to 6 colonies can share the map, learn from each other and fight.
+- **What it does:**
+  - **The field:** a 3D grid of ground with your nest ring, orange food piles, and each ant drawn as a dot moved by the graphics card. Tap the ground to drop food. Double tap to fly the view to that spot.
+  - **Top:** the title, one line of rules, a compass dial, and the frame rate.
+  - **Hint pill:** "Tap to feed · tap a nest for its menu · ▼ steps down through the nest". It fades after 8 seconds or the first action.
+  - **Side buttons (right edge):** coloured dot (pick which colony the side buttons follow; only shown when there is more than one colony), + and − zoom, ▲ and ▼ (step up and down through the nest, one level at a time, the level's rooms lit gold), ⌂ (back to that colony's surface), ⊚ (whole nest view), ◌ (see-through ground), ◐ (light or dark mode).
+  - **Nest view box:** shows the nest name, style, layout number, level, depth in metres, rooms and tunnels, with "⊚ Whole" and "⌂ Leave".
+  - **Bottom menu (can be folded with the ▾ tab):** the ant count, a status line (Growing, Holding, Starving, with ants per minute), a notice line for messages, a bar to the next milestone, an alerts line (run, battle, truce, enemies, predators, rain, drought), and these buttons:
+    - **Auto feed:** drops food by itself, only when the field runs low.
+    - **Starve:** removes all food and turns auto feed off.
+    - **⚔ Hunt:** your colony stops eating and marches on the nearest enemy.
+    - **Speed:** 0.17×, 1×, 4×, 16×, 64×, 83×, 110×, 183×, 256×.
+    - **Colonies:** opens the Colonies panel (below).
+    - **Challenges:** opens the Challenges panel (below).
+    - **Map:** opens the Map panel (below).
+    - **Numbers:** opens the run numbers sheet.
+    - **✦ New session:** opens the New session builder. During a timed run it reads "↺ Restart run".
+  - **Readout (bottom right):** food on field, food collected, trail strength, and the dot limit button (65k, 262k, 1M, 2M dots; it also drops by itself after 5 seconds under 20 frames a second).
+  - **Run numbers sheet:** the live colony sum (food in, upkeep, net change), about 23 numbers (ants, food, losses, trip time, nest, dots, FPS), 9 milestones (100 to 200,000,000 ants) with the colony age each was reached, Copy numbers, Copy as CSV, ↺ Start over.
+  - **Foraging habit sheet:** 9 habits with a plain description each: Trails, Direct path, Scouts & recruit, Swarm raid, Graze nearest, Lone forager, Hoarder, Fungus farmer, Robber.
+  - **Nest menu (tap any nest):** ⚔ Attack… (pick a target colony; attacking an ally breaks the alliance), ⌂ Go in nest / Come out, Stop fighting, Eating habit, 👑 Move queen & rebuild (the queen and 30% of the ants dig a new nest far away, the rest hold the old one, the new nest is shielded for 3 minutes), Move nest, ⊚ View nest, All options….
+  - **Colonies panel, 4 tabs:**
+    - **Controls:** + Enemy colony, + Ally colony (then tap the map), and one fold-out card for every colony, yours too: Side (Solo, Team A, B, C), Size (5 to 500,000 ants, set at once), Nest style (Fire ant, Harvester, Simple, Carpenter), ↻ Dig a new layout, Eating habit (AI colonies can also be set to Adapt), Pace (0.5× to 2×), Hunt, View nest, Move nest, Remove (AI only).
+    - **Stats:** every colony ranked by ants, with share of all ants, size against the leader, the food sum, kills, losses and nest depth.
+    - **⚔ Best Nest Wins:** set up a battle of 2 to 4 colonies (map size, each colony's eating habit, nest style, pace, starts hunting or eating, place on map), then Start battle. Last colony standing wins. It replaces the current colony.
+    - **Log & record:** how the AI colonies are learning (copied, kept and dropped habits, joined fights), the run log (Copy CSV, Download CSV, Show text, Clear), and Record video.
+  - **Challenges panel:** Rival colony on/off, + Small / + Medium / + Large predator (up to 26, they drive like robot vacuums), Remove all, Rain now, Start drought, Random rain on/off, Random drought on/off, and 7 timed runs with a best time each: Sprint, Scout's honor, Rationed, Gauntlet (12 m map, one colony) and Conquest, Alliance, Roomba storm (1 km map, many colonies). A run parks the main colony and brings it back when the run ends. "Give up" ends a run.
+  - **Map panel:** Map size (12 m, 24 m, 48 m, 96 m, 1 km, 1.32 km), Move your nest / Move a colony / Your nest to the center, Saved maps (name box, Save map, Paste a backup…, and for each save a small drawn map, a list of colonies, Load, Copy backup, Delete; up to 12 saves), and a Smoothness test that tries every map size for about 5 seconds each and reports the frame rate.
+  - **New session builder:** 1 Map size, 2 Colonies (your card plus up to 5 enemy or ally cards, each with Side, Size, Nest, Eating, Pace, Place on map), 3 Predators (up to 26), 4 Start with (Auto feed, Random rain, Random drought), then Quick restart or Start session.
+  - **Underground:** each colony digs its own nest of tunnels and rooms that grows with the colony. Rooms hold glowing food stores that fill and drain. Rain floods the shallow tunnels (shown blue).
+  - **AI colonies:** eat from the same food, grow, starve, dig, fight where territories overlap, share food with teammates, copy a better eating habit from a neighbour for 3 minutes and keep it only if it helps, join an ally's attack, and may move their queen when losing.
+  - **Away time:** when the page is opened again the colony is run forward for the time it was closed, and a message says how many ants were gained or lost.
+  - **Crash box:** if the code hits an error, a box shows the error text with "Copy error" and, when there is one, "Restore last good save".
+  - **Run log:** every 10 seconds one row per colony is written (time, colony age, speed, map, colony, team, ants, ants per minute, habit, what it is doing, food on field, predators, weather, habits learned, fights joined).
+  - **Video recorder:** records the 3D view only (not the menus) at 30 frames a second. A red "REC … · Stop" pill shows at the top while it records. On stop the video is saved as a download named `root-field-<date-time>.webm` (or `.mp4` where the browser only makes mp4).
+  - No price, no payment step, no login and no outside AI or API call. Two lines of text suggest pasting the error or the run log "to Claude"; nothing is sent by the app.
+- **On a phone:** one finger tap drops food or opens a nest menu, double tap flies to a spot, one finger drag turns and tilts the view, two fingers pinch to zoom and drag to slide the view. The bottom menu stacks into one column and the readout goes full width. Phones start on the 262k dot limit. Every menu is a scrolling sheet.
+- **On a desktop:** click to drop food, double click to fly to a spot, drag to turn and tilt, Shift + drag or right-button drag to slide the view, mouse wheel to zoom. Keys: Enter in the save name box saves the map, Escape closes the nest menu. The right-click menu is turned off except inside text boxes. Desktops start on the 1M dot limit.
+- **What it saves:** localStorage only (no files except the downloads you ask for):
+  - `rootfield-antfarm-v2`: the whole world (ants, food store, food piles, age, speed, map size, nest place and style, every AI colony, predators, weather, the current run or battle, milestones, the learning notes). Written every 5 seconds and when the page is hidden or left.
+  - `rootfield-antfarm-prev`: a copy of the save the page opened with, made after 20 seconds without trouble. The crash box's "Restore last good save" puts it back.
+  - `rootfield-records`: best time for each timed run, rivals defeated, battles won.
+  - `rootfield-idle-backup`: the main colony while a timed run is going (parked), put back when the run ends.
+  - `rootfield-theme`: light or dark, once the button has been used.
+  - `rootfield-log`: the last 6,000 rows of the run log, written once a minute.
+  - `rootfield-saves`: up to 12 saved maps, each a full copy of the world.
+  - `rootfield-ui`: whether the bottom menu is folded.
+  - Downloads on request: the log as `root-field-log-<date-time>.csv` and the video. Both use a plain download link made by the page, so they work on the plain GitHub page.
+- **Needs from the internet:** Google Fonts only (Chakra Petch and IBM Plex Mono). With no connection the page uses the device's own fonts and everything else works. The 3D library (three.js r128) is packed inside the file on line 339, so nothing else is fetched.
+- **Notes file:** `root-field-colony/README.txt`. It is a list of the 14 files in the folder (this one and 13 dated backups) and what each backup was saved before. It has no to-do list. It still says "2M ceiling" (the code's ceiling is 230,686,720 ants) and "Each HTML file keeps its own saved colony in your browser" (not true on the live site, see the report). The app itself says, at the bottom of the Map panel, "Coming next on the Map: rocks and water ants walk around, and shaping hills."
+- **Tour:** no. There is a one-line rule under the title, a hint pill for the first 8 seconds, short notes at the top of each sheet, and a short message after most actions.
+
+## Burn-Out
+
+- **Path:** `Burn-Out.html`
+- **What it is:** a night-time road crossing game in one file: hop a yellow car across lanes of traffic and train tracks while a tow truck creeps up from behind.
+- **What it does:**
+  - This is the plain page. The installable copy in `burn-out-pwa/` has the same game code, line for line, plus the install parts. This file has no install button, no manifest and no service worker.
+  - **Start screen:** the rules (4 lines), a colour legend (road, median, rail; hidden on short screens), a DRIVER NAME box, MODE buttons (ENDLESS, CHALLENGE, GAS TANK), DIFFICULTY buttons (EASY, NORMAL, HARD), an info box that explains the chosen mode and shows the best score, START ENGINE, SCOREBOARD, and CONTROLS (desktop only).
+  - **Play:** hop the car forward one lane at a time across roads with moving cars, SUVs, vans, buses and "Williamson Freight" trucks. Rail rows flash red, ring a bell, then a freight train passes. Grass rows are safe and hold cones, barriers, trees and fuel cans. The street goes on forever left and right. A tow truck creeps up from behind and ends the run if it catches the car.
+  - **Zones:** the name changes with distance: Surface St, Downtown (40), Interchange (100), I-85 Corridor (180), No Man's Land (280).
+  - **ENDLESS mode:** go as far as you can.
+  - **CHALLENGE mode:** 11 goals done in order (cross 15 lanes, collect 3 fuel cans, cross 2 train tracks, and so on up to "Reach zone 4"). Two goals must be done on Hard. The goal and its progress show in the middle of the top bar.
+  - **GAS TANK mode:** every hop burns gas and the tank drains slowly. Fuel cans refill it. An empty tank ends the run. A gas gauge shows in the middle of the top bar and turns red under 25%.
+  - **Specials (rare pickups, one runs at a time):** Nitro Can (3 fast hops, one direction only), Spare Tank (+55% gas, Gas Tank mode only), Radar Ping (shows open gaps in the next 5 lanes), Slow-Mo (everything at half speed for 4 seconds), Tow Cable (pushes the tow truck back 4 rows), Ghost Plates (cars pass through for 2 hops, trains still hit), Jackpot (+25 score), Big Tank (Gas Tank mode, once per run, tank holds 50% more). A pill under the top bar shows the running special and how much is left.
+  - **Top bar:** SCORE and BEST, FUEL CANS, and the zone with the block number east or west of centre.
+  - **SOUND ON / SOUND OFF button:** turns the beeps and crash sound on and off.
+  - **Game over screen:** a title and reason for the crash (it names the vehicle, its speed and lane), notes (new best, specials, scoreboard place, challenge progress), score, fuel and best, RUN IT BACK, MENU, SCOREBOARD.
+  - **Pause screen:** RESUME, RESTART, MENU. The game also pauses by itself when the tab is hidden.
+  - **Scoreboard screen:** top 10 runs for each mode and difficulty (tabs for both), the driver's totals (runs, fuel cans, specials, challenges done, best here), BACK.
+  - **Controls screen (desktop):** two key boxes for each of 6 actions (Forward, Back, Left, Right, Pause, Restart). Click a box, press a key. Esc cancels, Delete clears. If the key was used by another action the two swap and a warning shows. RESET TO DEFAULT and DONE.
+  - No price, no payment step, no login and no outside AI or API call.
+- **On a phone:** four round buttons at the bottom: forward and back under the left thumb, left and right under the right thumb. Press once for one hop, hold to keep hopping. Swiping on the road also moves the car (a plain tap on the road does nothing). A PAUSE button and the sound button sit under the top bar. The CONTROLS button is hidden.
+- **On a desktop:** keyboard only. Arrows or WASD to hop, Space also hops forward, P or Esc to pause, R to restart, Enter or Space to start, retry and resume. All 6 actions can be re-mapped. The on-screen D-pad is in the page but is never shown (on purpose).
+- **What it saves:** localStorage, the same keys as the installable copy (on the live site the two share one profile and scoreboard):
+  - `burnout-profile`: driver name, chosen mode and difficulty, best score for each mode and difficulty, total fuel cans, total runs, challenge number reached, total specials.
+  - `burnout-scores`: the top 10 runs for each mode and difficulty (name, score, cans, specials, time).
+  - `burnout-keys`: the keyboard layout.
+  - `crosstown-best`: the old best-score key from an earlier version; read once at start and kept up to date for Endless on Normal.
+  - No files and no offline cache (this copy has no service worker).
+- **Needs from the internet:** Google Fonts only (Fredoka and Nunito). With no connection the game still runs and uses the device's own rounded or plain font. No other library, API or data. Unlike the installable copy, this page itself needs a connection to open from the web.
+- **Notes file:** none for this file. (`burn-out-pwa/README.md` is about the installable copy and has no to-do list.)
+- **Tour:** no. The start screen shows four rule lines and each mode has a short info box, but there is no step-by-step tour.
+
+## Byte Pyramid
+
+- **Path:** `Byte-Pyramid.html`
+- **What it is:** a puzzle and arcade game on a 3D four-sided pyramid whose two rings of black and white squares are bits: the bottom ring is a 12-bit base-12 number and the middle ring is one byte read as an ASCII or EBCDIC character.
+- **What it does:**
+  - This is the solo copy. The same game was later merged into Prism Byte (`Apex-Prism.html`) as its second section. The home page still links this file too.
+  - **The pyramid:** drawn on a canvas. Bottom ring 12 squares (3 per face, in 3 colored groups of 4), middle ring 8 squares (2 per face, in 2 groups of 4), and a point on top. Black = 1, white = 0. Faces are lettered A to D and a "START ▸" mark shows where reading begins.
+  - **Top chips:** state (READY, PLAYING, SOLVED, GAME OVER and so on), the clock, and the move or score count.
+  - **Mode buttons (6):**
+    - **Challenge:** 8 rounds. Each round has a target number (1 to 1727, shown in base 12) and a target character in ASCII or EBCDIC. The right bits are already on the rings but slid round. Drag each ring sideways until it reads right; a right ring locks and turns green; the point lights when both are right. Squares cannot be flipped here. The clock starts on the first move. The best total time is saved.
+    - **Free play:** tap squares to flip bits and drag rings to slide them, and watch the readings. The point lights when the byte is a printable character in both codes and all three base-12 digits are valid.
+    - **Tap It:** follow calls before the clock (10 s at the start, 30 s at most) runs out. TAP IT: hit the glowing square (+1 s). SLIDE IT: drag the glowing ring (+1.5 s). SPIN IT: turn the pyramid until the named face is in front (+2 s; only after 3 hits). A wrong square costs 1.5 s, a wrong slide 1 s. The clock drains faster as the score grows.
+    - **Bit Echo:** squares light up one after another, each with its own tone; tap them back in the same order. Each round adds one square. One wrong tap ends the run.
+    - **Byte Rush:** build the asked base-12 number (bottom ring, +6 s) or character (middle ring, +5 s) by tapping squares or sliding rings. 20 s at the start, 45 s at most, draining faster as the score grows.
+    - **Bit Storm:** squares turn black on their own, faster and faster (from one every 1.1 s down to one every 0.28 s). Tap them back to white. If a whole ring turns black the run ends.
+  - **Key buttons (Challenge only):** Hidden key (targets show "???" and a count of bits that are right) or Open key (targets shown).
+  - **Live reading buttons:** on, or Off (hard), which hides the decoded digits and characters.
+  - **New game**, **Clear bits** (Free play only), **Reset view**, **Sound on / off**.
+  - **Game card (arcade modes):** name, best score, rules, score, a meter and Start / Restart / Play again.
+  - **Target card (Challenge):** the two targets with a tick when each ring reads right, and the round number with the best time.
+  - **Bottom ring card:** the three groups of 4 bits, each as a base-12 digit (0 to 9, A, B; 12 to 15 are "not a digit"), and the value in base 10.
+  - **Middle ring card:** the byte as two hex digits, its decimal value, and what it is in ASCII and in EBCDIC.
+  - **How it reads card:** four lines of rules about the two codes.
+  - **Message line and banner:** say what happened after each move (round solved, game over, wrong move and so on).
+  - No price, no payment step, no login and no outside AI or API call.
+- **On a phone:** tap a square to flip or answer, drag a ring sideways to slide it, drag anywhere else on the canvas to turn the view. The canvas is 400 px tall under 520 px wide and the cards stack below it. The page cannot be scrolled by dragging on the canvas itself.
+- **On a desktop:** the same with the mouse: click, drag a ring, drag the background. Squares and rings show a hover outline and cursor. The cards sit in a column to the right from 1000 px wide. There are no keyboard controls.
+- **What it saves:** localStorage, numbers only:
+  - `bytePyrBest`: the best (lowest) total time, in seconds, for all 8 Challenge rounds.
+  - `bytePyr_tapit`, `bytePyr_echo`, `bytePyr_rush`, `bytePyr_storm`: the best score in each arcade mode.
+  - Prism Byte (`Apex-Prism.html`) uses the same key names, so on the live site the two share these bests.
+  - The chosen mode, key, live reading and sound settings are not saved.
+- **Needs from the internet:** nothing. No outside file, font, library or data. It works offline.
+- **Notes file:** none.
+- **Tour:** no. A subtitle and a hint line change with the mode, and each arcade mode has its rules on the game card.
 

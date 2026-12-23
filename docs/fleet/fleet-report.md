@@ -1,11 +1,11 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 01:33 EST
+- **Written:** 2026-12-23 01:45 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
-- **Apps tested:** 25 of 96
-- **Clean:** 0. **Minor problems:** 23. **Broken:** 2.
+- **Apps tested:** 28 of 96
+- **Clean:** 1. **Minor problems:** 25. **Broken:** 2.
 
-Not tested yet: The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
+Not tested yet: Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
 
 ## Summary
 
@@ -36,6 +36,9 @@ Not tested yet: The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block
 | 3D Anatomy | `3D-Anatomy/` | minor problems | 18 | not fixed yet |
 | Earth Scope | `Earth-Scope/` | minor problems | 4 | not fixed yet |
 | Soul System | `Soul-System/` | minor problems | 8 | not fixed yet |
+| The Root Field · Ant Colony | `root-field-colony/root-field-colony-latest.html` | minor problems | 16 | not fixed yet |
+| Burn-Out | `Burn-Out.html` | clean | 0 | nothing to fix |
+| Byte Pyramid | `Byte-Pyramid.html` | minor problems | 0 | nothing to fix |
 
 ## Every app
 
@@ -1580,4 +1583,175 @@ All three are present, and by reading they work.
 - "localStorage key `key`" (lines 2077, 2087, 2102, 2104): a variable that holds `ss-tle-v1` or `ss-starlink-v1`.
 - "JSON.parse on line 2104": inside an outer try; a bad saved copy ends in the "couldn't load" state with a retry button.
 - "3 inline handlers": two `onerror` on pictures (one is problem 2) and one that hides the picture-of-the-day box if its picture fails.
+
+## The Root Field · Ant Colony
+
+- **Path:** `root-field-colony/root-field-colony-latest.html`
+- **Status:** minor problems
+- **Read:** 2,143 of 2,144 lines, with the Read tool, top to bottom (lines 1 to 338 and 340 to 2144). `README.txt` (55 lines) was read too.
+  - Stepped over: line 339 (603,352 characters). It is the three.js r128 library. Checked with python: it is the same text, character for character, as `Earth-Scope/lib/three-r128.min.js` after that file's 5-line licence comment (all 603,352 characters match). Lines 334 to 338 are the licence comment for it.
+  - The 13 `-backup.html` files were not tested, as asked. Only their storage key names were listed with one python search (see problem 11).
+- **Script check:** pass. `fleet_check.py`: 3 of 3 script blocks parse clean, 0 tag problems, 93 ids asked for and 0 missing, no id used twice.
+- **Controls checked:** 46 fixed controls in the page (45 buttons and the save name box) and about 60 kinds of controls built while the app runs (speed, habits, map sizes, session cards, colony cards, battle cards, nest menu, nest view box, challenges, saves, log, crash box), plus the canvas gestures (tap, double tap, drag, Shift or right-button drag, wheel, pinch, two-finger slide) and 2 keys (Enter, Escape). Every one has real code behind it and none points at a missing function. The problems below are about what some of them do in special cases.
+
+### How the video and the log are saved (asked for)
+
+- **Log:** kept in memory (up to 20,000 rows) and written to localStorage key `rootfield-log` once a minute (last 6,000 rows, line 1487). "Copy CSV" uses the clipboard and falls back to a selected text box. "Download CSV" and the video both go through `downloadBlob` (line 1491): a plain link with `download` made from a blob. No `window.claude` and no `window.storage` anywhere in the file (python search of every line but 339).
+- **Video:** `canvas.captureStream(30)` and `MediaRecorder` (lines 1493 to 1502), webm (vp9, vp8) or mp4, 6 Mbit/s. Nothing is stored; the file is made when you press Stop.
+- **On the plain GitHub page both work** in Chrome, Edge, Firefox and Safari, because a blob download link needs no host feature. The on-screen note "Downloads may be blocked inside the published page; the offline file always saves" is about the Claude preview, not GitHub. Not run here (no browser allowed), traced by reading.
+- If the browser has no `MediaRecorder` the button says so and does nothing else (line 1494).
+
+### Problems
+
+1. **"Saved" message shows the wrong colony count** (line 1669, sure): `'<small>'+(snap.cols||[]).length+1+' colonies'` glues the numbers as text. With no AI colonies it says "01 colonies", with 2 it says "21 colonies". **Fix:** put it in brackets, `((snap.cols||[]).length+1)`, as line 1691 already does.
+2. **The Smoothness test moves your nest and your food** (lines 1710 to 1722 with `setField` lines 875 to 878, sure): the test switches to every map size, starting with 12 m. `setField` pulls your nest inside the smaller map (to within 5 m of the center) and pushes every food pile inside it. At the end only the map size is put back. So on a bigger map a nest placed away from the center ends up near the center, and all the food sits in a 12 m square. The note says it "puts your map back". **Fix:** remember `NX`, `NZ` and each food pile's `x`, `z` before the test and put them back after (`moveNest(x,z)` for the nest).
+3. **Picking a map size in New session and then Cancel does the same** (line 1351 and line 1392, sure): the size buttons in the builder change the live map at once. Cancel puts the size back, but the nest and food have already been pulled in, as in problem 2. **Fix:** same as 2: keep the nest and food positions in `setupOrig` and put them back in `closeSession(true)`.
+4. **The Best Nest Wins "Map" buttons resize the game you are playing** (line 1558, sure): tapping a map size on the battle setup tab calls `setField` on the live world, before any battle is started, and nothing puts it back when the panel is closed. **Fix:** remember the size when the tab opens and put it back on Close if no battle was started (the session builder already works this way).
+5. **A smaller map leaves the other colonies and predators off the ground** (lines 875 to 878, sure): `setField` moves your nest and the food inside the new size but not the AI nests (`S.cols[i].x`, `.z`) or the predators. After going from 1 km to 12 m, their nests stay hundreds of metres outside the map and their ants pile up on the map edge. **Fix:** in `setField` also clamp each colony with `clampF(c.x,6)`, `clampF(c.z,6)` and each predator with `clampF(p.x,4)`, `clampF(p.z,4)`.
+6. **Buttons for a colony that has just died break the screen or act on your own colony** (lines 1450, 1451, 1460 to 1465, 1706, sure, only when a colony is wiped out or removed while its card is on screen): the Controls tab is not redrawn when a colony dies (line 1597 only updates the ant count). On the dead colony's card, Size, Nest, Pace, Side or Remove throws an error (`c` is null), and the crash box "Something broke while running" then covers the whole app with no way to close it but reloading. Hunt, Move nest and Dig a new layout on that card act on YOUR colony instead. The same error can happen with "Move <colony>" in the Map panel (line 1706). **Fix:** at the top of `colSet` and `colAct` add `if(id!=null&&id!=='you'&&!c){renderControls();return}`, and in line 1706 skip when `colById(k)` is null.
+7. **Starting a battle or loading a saved map during a timed run loses a colony** (lines 1568 and 1690 with lines 542 and 2004, sure, needs Lane): a run parks the main colony in `rootfield-idle-backup`. Start battle and Load both swap the world without ending the run, so the parked colony stays in storage. Then (a) on the next reload line 542 sees "no run but a parked colony" and replaces the battle or loaded map with the parked colony, and (b) if another run is started first, line 2004 overwrites the parked main colony with the battle world, and the main colony is gone for good. **Fix (pick one):** block Start battle and Load while a run is on, with a message "finish or give up the run first"; or bring the parked colony back first and ask before replacing it.
+8. **A run that ends just before the page is closed gets stuck** (lines 2014 to 2017, sure, needs a close or reload inside about 4 seconds): `endRun` marks the run done and brings the main colony back 4.2 seconds later. If the page is closed in that gap, the save still has the finished run. After reopening, nothing ends it (line 2022 skips done runs), "Give up" does nothing (line 2014 returns), and the main colony stays parked until "↺ Restart run" and then "Give up" are pressed. **Fix:** at start, after loading, `if(S.run&&S.run.done)restoreParked()` (once the functions exist, for example next to line 2050).
+9. **Timed runs can be won with the Size buttons** (line 1451, sure): during a run the Colonies panel still lets you set your colony to 50,000 or 500,000 ants. Sprint, Scout's honor, Rationed, Gauntlet and Roomba storm then end at once as a win and the time is saved as the best. The eating habit is locked during a run (line 1452) but the size is not. **Fix:** in `colSet`, `if(what==='size'&&you&&curRun()){toast('<b>Locked for this run</b>');return}`.
+10. **The last minute of the run log is lost on a reload** (line 1487, sure, small): the log is only written to storage once a minute and not when the page is left, so up to 6 samples are lost although the text says "Kept through reloads". **Fix:** also write it in the `pagehide` handler (line 831).
+11. **All 14 files in the folder share one saved colony on the live site** (line 376 and README, sure for the sharing, possible for damage, needs Lane): every backup file uses the same storage keys (`rootfield-antfarm-v2`, `rootfield-records`, `rootfield-idle-backup`, and `rootfield-ui` from v5 on; python search). On the live site all of them are one web address, so opening an old backup page loads and re-saves the newest colony with older code. README.txt says "Each HTML file keeps its own saved colony in your browser", which is only true for separate browsers. Unclear from this file alone what the older code does to a newer save (the backups were not read). **Fix (pick one):** correct the README line; or give each backup file its own key names.
+12. **Speed row is cut off on a phone** (CSS line 76 and HTML line 229, possible): the 9 speed buttons sit in one row that cannot wrap and hides what does not fit. By the font sizes it needs about 368 px and a 390 px phone leaves about 338 px, so the 256× button (and part of 183× on narrower phones) is cut off. Could not be measured without a browser. **Fix:** add the class `wrap` to `#speedSet` (the rule `.speedset.wrap` on line 146 already exists).
+13. **Side buttons run off a short, wide screen** (CSS line 37, possible): on a phone held sideways (wider than 700 px, about 360 px tall) the phone rules do not apply and the 9 side buttons need about 460 px, so the top ones are off the screen. **Fix:** add `@media(max-height:480px){.controls{gap:3px;top:50%;transform:translateY(-50%)}.icon-btn{width:32px;height:32px;font-size:13px}}`.
+14. **Coming back to a hidden tab at a high speed can freeze the page** (line 2064, possible): time in a hidden tab is replayed in 1-second steps times the speed, up to a full day. One hour away at 256× is about 920,000 steps in one frame. The reload catch-up (line 826) caps itself at 40,000 steps; this one does not. **Fix:** use the same cap: `var sd=Math.max(simT>5?1:.1,simT/40000)` as the step size.
+15. **Recorded video is black where the page is light** (lines 841, 842 and 1495, possible): the 3D canvas is see-through and the page colour shows behind it. A recording only has the canvas, so in light mode everything outside the ground (and the whole ground when see-through is on) comes out black. Could not be confirmed without a browser. **Fix:** while recording, `renderer.setClearColor(new THREE.Color(css('--bg')),1)` and set it back to `(0,0)` on stop.
+16. **"Coming next" line in the Map panel** (line 283, sure, needs Lane): "Coming next on the Map: rocks and water ants walk around, and shaping hills." Nothing in the code builds these. **Fix (pick one):** take the line out, or keep it as a promise.
+
+### Leftovers (no effect for the person using the app)
+
+- Line 540: `applySpawn` at start, for a save that still holds `spawnOnLoad`. `loadState` (line 1971) always removes that field before its final save, so this line is not reached in normal use. If it ever were reached with a rival asked for, it would fail, because `AI_STYLES` (line 555) is not set yet.
+- Lines 466 and 502: `oldSpawnRival` and `oldSpawnPred` are never called.
+- Line 829: `leaveAndReload` is never called, so `LEAVING` (line 827) is never set.
+- Line 1326: `startPlacing` is never called. Because of that the "rival" branch in line 1177 and `moveRival` (line 1324) cannot be reached.
+- Line 1282: `syncStyle` is an empty function (still called on line 1976).
+- Line 1289: `toastEl` and the `#toast` box (HTML line 314, CSS lines 91 to 94) are not used; messages go to the notice line in the menu.
+- Line 857 `WORLD` and line 931 `turnLen` are set and never used. Lines 1898 and 1929: `Pd` is set and never used.
+- Lines 1765, 1766, 1768: `predDisc`, `predEdge`, `predTag` are made and then always hidden (line 1913); predators are drawn from the pool on line 1769.
+- Lines 516 to 532, 1764, 1776 to 1791, 1899 to 1911: the old single "rival" (one red ring and red dots). It only runs for a very old save or backup that has `rival.on`; line 561 turns such a save into a normal AI colony at start, but a pasted old backup loaded through `loadState` can still use this path.
+- Line 1476: `if(!(S.battle&&S.battle.out)||true)` is always true.
+- Line 383: a doubled `;;`.
+- Line 2135: the test hook `window.__colony` (add a colony, read ant stats, step the colony). Left in on purpose for self-tests.
+- No `console.log` in the app's own code (the checker's 5 are inside three.js on line 339). No commented-out blocks, no duplicate function names, no "TODO".
+
+### Checked and fine
+
+- Loads: 3 script blocks and 1 style block, all closed. The only outside file is the Google Fonts stylesheet (line 8). No path points at this laptop.
+- Script errors: the catch-up at line 826 runs the colony forward before the 3D code is set up. Every function it can reach was traced (`hazards`, `predStep`, `aiStep`, `aiThink`, `queenMove` for AI colonies, `fightsAndTeams`, `huntUpdate`, `battleRules`, `save`) and each only uses things that already exist at that point (`nestFloodFrac` and `huntUpdate` check first).
+- Saving: every key is read inside try/catch with a fallback (lines 322, 378, 448, 542, 853, 1480, 1661, 1724). The main save is only used if it has a number for `pop`. Pasted backups are checked the same way (line 1699).
+- Phone and desktop: viewport tag present; touch events (tap, drag, pinch, two-finger slide) and pointer events for mouse and pen; wheel zoom; no fixed width of 480 px or more; sheets scroll.
+- The word "brain" is not in the file.
+- No price, payment, login or outside AI or API call. The `fetch` and `XMLHttpRequest` calls the checker counted are inside three.js; the app's own code never calls them.
+
+### Checker flags that turned out fine
+
+- "written but never read: 'rootfield-antfarm-v2'" (line 329): it is the same key as `KEY` (line 376), read on line 378. The crash box writes it by name.
+- "fetch( calls: 2, XMLHttpRequest: 1" and "web hosts: http://www.w3.org x4": all inside the three.js library on line 339 (loaders the app does not use, and SVG/XML namespace names).
+- "console.log 5, console.warn 339, console.error 111": all inside three.js on line 339.
+- `JSON.parse` on lines 378, 448, 542, 1480, 1661, 1699, 1724, 2010: each is inside try/catch. Lines 1666 and 1690 parse text the app has just made with `JSON.stringify`.
+- "showSaveFilePicker/download links: 1": the plain download link in `downloadBlob` (line 1491).
+- "user-scalable=no": on purpose; the canvas has its own pinch zoom.
+
+## Burn-Out
+
+- **Path:** `Burn-Out.html`
+- **Status:** clean
+- **Read:** 1,323 lines in the file. `diff Burn-Out.html burn-out-pwa/index.html` was run first. 1,322 lines are the same, character for character, as lines of the installable twin, which was already read in full (see `burn-out-pwa.report.md`); as told, those were not read a second time. The one line that differs is line 1, and it was read: it is the same as the twin's line 1 with `</head><body>` added at the end. No line exists only in this file. The twin has 41 extra lines this file does not have (all install parts).
+  - Line map, made with python (`difflib`), twin line to this file's line: 2 to 2; 15 and 16 to 3 and 4; 18 to 97 become 5 to 84; 102 to 263 become 85 to 246; 265 to 1338 become 247 to 1320; 1362 to 1364 become 1321 to 1323.
+  - Nothing stepped over. No line is longer than 530 characters.
+- **Script check:** pass. `fleet_check.py Burn-Out.html`: 1 of 1 script blocks parse clean, 0 tag problems, 57 ids asked for and 0 missing, no id used twice.
+- **Controls checked:** 47 on-screen controls (34 buttons in the page, 1 name box, 12 key boxes built by the Controls screen), plus the keys (6 re-mappable actions with 2 keys each, Space to hop, Enter / Space to start, retry and resume, Esc to resume or close a screen or cancel a key change, Delete / Backspace to clear a key box, Enter / Esc to leave the name box), plus touch (swipe in 4 directions on the road, press and hold on the 4 phone buttons). This is the twin's count less its INSTALL AS APP button, which this file does not have. All carried over from the twin's check of the same lines: every one has real code behind it. 4 of the 34 buttons are the desktop D-pad, which is wired but never shown, on purpose (CSS comment at line 68).
+
+### Problems
+
+None found.
+
+- The twin's one problem (its service worker deletes the other apps' offline copies) is in `burn-out-pwa/sw.js`. This file has no service worker, so it does not apply here.
+- Any fix made to game code in one copy has to be made in the other, because the game lines are the same.
+
+### Leftovers (no effect for the person using the app)
+
+Carried over from the twin, with this file's line numbers:
+
+- Lines 1291 to 1305: `placeFwd`, with `fwd`, `lrPad`, `fx`, `fy`, is never called. It is from an older layout where the forward button followed the car.
+- Lines 204 to 210, with CSS lines 63 to 69, 87 and 164, and the key light-up code on lines 804 and 805: the desktop D-pad is kept in the page but line 69 hides it for good. The comment on line 68 says this is on purpose.
+- Line 200: the hint text typed in the page ("TAP = FORWARD · SWIPE TO TURN") is old; the script replaces it at start (lines 635 to 647), so the old words are not seen in normal use.
+- Lines 1316 to 1319: the test hook `window.__BO`. The comment on line 1315 says it is for the self-test. The `god` switch can only be set through it.
+- Line 902: one `console.warn`, printed at most once, only if two cars ever overlap (a self-check). No `console.log`.
+- No commented-out code blocks, no duplicate functions, no "TODO" or "coming soon".
+
+### Only in this file
+
+- Line 1 ends with `</head><body>`, so the title (line 2), the two Google Fonts links (lines 3 and 4) and the main style block (line 5 on) sit inside the body, not the head. Browsers still use all of them, so the tab title, fonts and look are the same. The twin closes the head on its line 17, after them. Not a problem; noted because it is the only difference in this file's own text.
+- No `theme-color`, description or Apple meta tags, no manifest, no icons. On purpose: those are the install parts.
+
+### Checked and fine
+
+- Loads: one script block and two style blocks, all closed. The only outside file is the Google Fonts stylesheet (lines 3 and 4); the game runs without it. No path points at this laptop and no local file is linked.
+- Script errors (from the twin, same lines): every function called exists. Variables declared lower in the file (`lastHud` line 1265, `last` line 1306, `FONT_DISPLAY` line 1063) are only used by code that runs after the whole script has loaded.
+- Saving: `burnout-profile` (line 351), `burnout-scores` (lines 357, 868) and `burnout-keys` (lines 615, 620) are each written and read back through `load` / `save` (lines 349, 350), which have try/catch and a fallback. `crosstown-best` is read at line 356 and written at line 860, both inside try/catch. The `JSON.parse` at line 692 only copies the built-in default keys.
+- Phone: viewport tag present; touch and pointer events on the road and the phone buttons; no fixed width of 480 px or more; 16 screen-size rules.
+- The word "brain" is not in the file (python and Grep search of this file).
+- Tour: the app has none.
+
+### Checker flags that turned out fine
+
+- Line 214 `<button id="backBtn">` "id never appears in any script": it is wired by its class `.pad-btn` and `data-dir="down"` at lines 787 to 800.
+- `JSON.parse` on lines 349 and 692: line 349 is inside try/catch with a fallback; line 692 parses text the app just made from its own defaults.
+- Web links: Google Fonts only.
+
+## Byte Pyramid
+
+- **Path:** `Byte-Pyramid.html`
+- **Status:** minor problems
+- **Read:** all 955 lines, with the Read tool. Nothing stepped over. (Line 203 is the 256-entry EBCDIC table, 1,229 characters; it was read, and also checked by a small python script: 256 entries, space at 40, A at C1, J at D1, S at E2, 0 at F0, all 70 characters the games can ask for are in it exactly once, and it is the same table as `Apex-Prism.html` line 1169.)
+- **Script check:** pass. `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems, no outside files, 43 ids asked for and 0 missing, no id used twice.
+- **Controls checked:** 15 buttons (6 mode, 2 key, 2 live reading, New game, Clear bits, Reset view, Sound, Start) and the pyramid canvas (tap a square, drag a ring, drag to turn the view). All 15 buttons have real code behind them. The canvas does the wrong thing in two cases (problems 1 and 2). No links, sliders, text boxes or key shortcuts.
+
+### The two Prism Byte problems, checked here (asked for)
+
+Both are in this file too.
+
+1. **Tap It: after a right SLIDE IT, the next TAP IT square is always square 0 of a random ring** (line 330, with lines 664 and 802 to 803; sure). Traced: while a ring slides, `S.anim` is set, so `draw` adds nothing to the list of squares on screen (`hits`, line 664: `if (!S.anim && F0 === F1) hits.push(...)`). When the slide ends, line 802 clears `S.anim` and line 803 calls `commitRotate` at once, before the pyramid is drawn again. `commitRotate` (line 517) calls `tapItSlide`, then `tapHit` (line 354), then `nextCall` (line 346), then `pickVisible` (line 330). `hits` is still empty there, so the pick falls back to `{ k: random ring, i: 0 }`: the START square of a random ring. If the pyramid has been turned (SPIN IT asks for that), the glowing square is round the back and the clock drains while Lane hunts for it. **Fix:** at line 802 draw once before the move is counted: `S.anim = null; S.busy = false; if (W && H) draw(now); commitRotate(k, n);`.
+2. **A second finger down during a ring drag leaves the ring stuck part-way and taps stop working** (lines 753 to 757 and 791 to 806; sure, needs two fingers down at the same time). Traced: `pointerdown` (line 756) makes a new `drag` every time and does not look at which finger it is. With a ring drag going (`S.anim` set), a second finger replaces `drag` with a new "pending" one. When the fingers lift, `end` (line 794) sees "pending" (or "orbit", line 795) and returns, so the settle step on lines 796 to 805 never runs and `S.anim` is never cleared. The ring stays drawn part-way round, and because `hits` is only filled when `S.anim` is empty (line 664), no square answers a tap. Dragging a ring again clears it. New game does not (`newGame` and `arcadeReady` never touch `S.anim`). In Bit Echo and Bit Storm, and in any arcade mode before Start, rings cannot be dragged (line 770), so the only way out there is to switch to a mode where a ring can be dragged, or reload. **Fix:** remember which finger started the drag and ignore the others: in `pointerdown` start with `if (drag) return;` and store `id: e.pointerId` in `drag`; in `pointermove` and in `end` return when `drag && e.pointerId !== drag.id`.
+
+### Other problems
+
+3. **Leaving a running Bit Echo for Challenge or Free play does not stop it** (lines 469 to 471, with lines 378 to 382 and 395; sure). Traced: the mode buttons call `newGame` (line 916). For Challenge and Free play `newGame` does not reset the arcade state, so `G.on` stays true and `G.id` stays the same. Bit Echo's timers only check those two (`if (G.id !== id || !G.on) return`), so they still fire: squares flash gold and tones play on the Challenge or Free pyramid, and the message line is replaced by "Watch: N squares." or "Your turn: tap the N squares back in order." The Challenge round message is lost until the next move. (Going from one arcade mode to another is fine; `arcadeReady` resets it.) **Fix:** in `newGame`, after the arcade check on line 470, add `G.id++; G.on = false; G.over = false; G.call = null;`.
+4. **Bit Echo plays its sequence while the tab is hidden** (lines 375 to 383; possible, rare): the sequence runs on timers, which keep firing in a hidden tab, while drawing stops. Switching tabs during "WATCH" means the lights are missed, and on coming back it says "Your turn" for a sequence that was never seen. Could not be run here. This is the same weak spot as problem 3 in the Prism Byte report. **Fix:** on `visibilitychange`, when the tab comes back and Echo is on, add 1 to `G.id` and call `playSeq(G.id)` so the same sequence plays again from the start.
+
+### Bit Echo, Byte Rush and Bit Storm (asked for, checked fully)
+
+- **Bit Echo** (lines 368 to 402): Start clears the board, adds one square from those on screen, and shows it. Each square has its own tone. Input is only taken in the "input" phase; a tap during "WATCH" gives a message and does not count. A full right answer sets the score to the length, waits 850 ms, adds one square (not the same square twice in a row, up to 10 tries) and plays again, faster as it grows (520 ms a square down to 260 ms). A wrong tap flashes red, shows the right one in gold, and ends the run. Restart and switching to another arcade mode cancel the old timers. Rings cannot be dragged in this mode; turning the view still works. Works as written, apart from problems 2, 3 and 4.
+- **Byte Rush** (lines 404 to 421): Start gives 20 s and a question: a number 1 to 1727 for the bottom ring or one of 70 characters in ASCII or EBCDIC for the middle ring, never one the ring already reads. Tapping a square or sliding a ring checks the ring; a match adds 1 to the score, 6 s or 5 s to the clock (45 s at most), flashes the ring gold and asks the next one. The clock drains 4% faster for each point and the run ends at 0. The reading cards stay on screen in this mode. Works as written.
+- **Bit Storm** (lines 423 to 439 and 450 to 453): Start clears the board; 0.7 s later the first square turns black, then one more each interval, the interval shrinking by 3.5% each time from 1.1 s to 0.28 s. Tapping a black square clears it and adds 1 to the score; tapping a white one does nothing. When either ring is all black the run ends. The clock shows the time survived. Works as written. Problem 2 can lock taps here only if the ring was left stuck in another mode first.
+- **Tap It** was also traced in full (lines 342 to 366 and 442 to 446): the only fault is problem 1.
+- Bests: each mode's best is written on game over only when beaten (line 323) and read at start (line 292).
+
+### Notes (not problems)
+
+- The Challenge clock and the Bit Storm clock are measured from a start time, so time spent with the tab hidden is counted. Tap It and Byte Rush count frame by frame and do not. A Challenge time can only come out longer this way, never shorter.
+- Line 419 has a needless `RINGS[G.q.k] &&` (always true).
+- The page's first HTML holds sample values ("7A3", "K", "= 1059 in base 10", "TAP IT", lines 148 to 166); the script replaces them before anything is seen.
+- No console output, no commented-out code, no duplicate functions, no unused functions or CSS classes (python pass over every name).
+- The word "brain" is not in the file.
+- No placeholder text. Every mode and card has real content.
+- Home page: `index.html` line 65 links "Byte Pyramid" to `Byte-Pyramid.html`, which exists. Prism Byte holds the same game and the same save keys.
+
+### Checked and fine
+
+- Loads: one script block and one style block, both closed; nothing outside the file is asked for.
+- Script errors: every function called exists. `hits` (line 609) and `drag` (line 752) are used in functions written above them; those only run after the whole script has loaded. `scrambleRing` (line 261) cannot come up empty: a target ring is never all white or all black (the number is at least 1, no digit is 15, and every one of the 70 characters has a byte other than 00 and FF in both codes).
+- Saving: all five keys are read and written inside try/catch, as numbers with 0 as the fallback (lines 248, 292, 323, 541). No JSON.parse anywhere.
+- Phone and desktop: viewport tag present; pointer events cover touch and mouse (`touch-action:none` on the canvas); the layout is one column under 1000 px; no fixed widths.
+
+### Checker flags that turned out fine
+
+- 10 buttons "whose id never appears in any script" (lines 114 to 127): all are wired by their `data-mode`, `data-key` and `data-read` attributes on lines 916 to 918.
+- `bytePyr_` + mode "written but never read" and "read but never written": false alarm. Line 323 writes `bytePyr_tapit`, `_echo`, `_rush`, `_storm` and line 292 reads the same four names.
+- "Leftovers" on lines 253, 407, 488, 840: the checker matched the letters "todo" inside the function name `toDoz` (to base 12). Not a to-do.
+- "Fixed widths of 480px or more" (4): all are `min-width` screen-size rules (lines 34, 48, 52, 59), not fixed widths.
+- "key names tested in code: none": right, there are no keyboard controls.
 
