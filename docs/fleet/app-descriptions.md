@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-22 22:36 EST
+- **Written:** 2026-12-22 22:45 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -485,4 +485,62 @@
 - **Needs from the internet:** only Google Fonts (Manrope); with no connection it uses the device's font. The MP4 writing library (mp4-muxer 5.2.2) is inside the file. The page must be opened over https or from a file for screen sharing to be allowed.
 - **Notes file:** none of its own. `lag-list.md` line 53 has one line: no animation, but screen recording itself uses a lot of power.
 - **Tour:** no. A 5-step list and a troubleshooting fold-out are on the page.
+
+## Photo Bench
+
+- **Path:** `Photo-bench.html`
+- **What it is:** a photo editor for a strip of photos: looks, light and color sliders, crop, glowing node drawings, caption text, merging photos, a fast "flicker" through them, and a full-screen Cinema view.
+- **What it does:**
+  - **Start:** opens with one built-in sample photo called "Dusk sky" (a 1200 x 1600 picture stored inside the file). If photos were kept from an earlier visit, those open instead, with the message "Picked up where you left off".
+  - **Add photos** (top bar): picks one or many pictures from the device. Photos can also be dropped anywhere on the page, or pasted. Each one is shrunk to 3000 pixels on its long side. A second file picker shows in the middle when the bench is empty.
+  - **Cinema** (top bar): opens the full-screen view (see below).
+  - **Remove** (top bar): takes the open photo off the bench at once. There is no "are you sure" and no undo for it.
+  - **Download** (top bar): saves the open photo as a JPEG, up to 4096 pixels, named "<name>-edited.jpg". This button only appears inside claude.ai (see the report).
+  - **Photo strip:** one thumbnail per photo. Tap to open one. Press and drag to change the order.
+  - **Looks tab:** seven one-tap looks with live previews: Original, Vivid, Dusk, Golden, Faded, Mono, Noir.
+  - **Adjust tab:** 12 sliders in three groups. Light: Brightness, Contrast, Highlights, Shadows, Fade. Color: Saturation, Warmth, Tint. Detail and frame: Sharpen, Grain, Vignette, Straighten. Double-click a slider to set it back to 0. Buttons: Turn 90°, Undo, Copy edits to all, Reset edits.
+  - **Undo** (Adjust tab): steps back through up to 40 changes: looks, sliders, turn, reset, crop, node changes, text typing and text moving. It does not step back text size, color, opacity or shadow, the three "on all" buttons, reordering, removing or merging.
+  - **Crop tab:** drag inside the frame to move it, drag a corner to resize. Shapes: Free, Square, 4:5, 9:16, 16:9, Original. Buttons: Use this crop on all, Clear crop.
+  - **Nodes tab:** tap the photo to drop a glowing dot, drag a dot to move it. Up to 8 groups, each with its own color and shape. Line styles: Chain, Web (each dot joins its 3 nearest), Full (every dot to every dot), Dots only. Node color, Node size, Glow. Mirror: Off, Left–right, Up–down, Both, 6-fold, 8-fold. Back (removes the last dot, or an empty group), Clear all nodes.
+  - **Text tab:** one line of caption or watermark (80 letters at most). Drag it on the photo to move it. Text size, Opacity, Text color, Drop shadow, Put on all photos.
+  - **Merge tab:** pick two or more photos and a style, then Merge. Styles: Side by side, Stacked, Grid, Blend, Brightest wins, Darkest wins, Glow stack, Deepen, Difference. The result is added as a new photo. Edits, nodes and text are baked in.
+  - **Flicker tab:** Play / Pause runs through every photo in order at the chosen Speed (1 to 30 per second). Clip length (1, 2, 4 or 8 passes) and Save video are for recording the flicker as a video. Save video only appears inside claude.ai.
+  - **Cinema view:** full screen, black background. Back, Pause/Play, Flicker (on at the start: fast cuts at the Flicker speed; off: a 5-second slideshow with a soft fade), Slower, Faster, Next, Film bars (wide-screen black bars), Fill screen, Slow drift (a slow zoom and slide, only seen when Flicker is off), Exit. The buttons fade out after about 2.6 seconds and come back on a tap or a mouse move. Save video only appears inside claude.ai.
+  - **Price, payment, login, outside AI:** none. The code has no price, no payment step, no login and no call to any AI or other outside service. The only host feature it uses is the claude.ai "downloads" helper (`window.claude.use('downloads')`) for saving files.
+- **On a phone:** fits the screen (viewport tag, full-height layout, safe-area padding). Everything works by touch through pointer events: tap, drag on the photo, swipe left or right in Cinema. The tab row and the photo strip scroll sideways. Dragging a thumbnail to reorder may not work by finger (see the report).
+- **On a desktop:** mouse for everything, plus drag-and-drop of files and paste. Keys work only in Cinema: Esc closes, Left and Right arrows change photo, Space plays or pauses.
+- **What it saves:** no localStorage. It uses the browser's IndexedDB: database `photobench`, store `session`, one record `v1`. That record holds every photo (as a JPEG), its name, all its edits, crop, nodes and text, which photo was open, and the time. It is written about 1.5 seconds after a change. The undo history is not kept. Files: the Download and Save video buttons save a JPEG or a video (mp4 or webm), but only inside claude.ai.
+- **Needs from the internet:** only the Spectral font from Google Fonts (`fonts.googleapis.com`). With no connection the page still works, in Georgia or the device's serif font. If a picture link from another website is dropped on the page, the app tries to fetch that picture; most sites refuse, and the app says so.
+- **Notes file:** none.
+- **Tour:** no.
+
+## Analyzer
+
+- **Path:** `Analyzer.html`
+- **What it is:** a small spreadsheet joined to a statistics lab, with a Rhythm tab for step patterns drawn as pixel lines in 2D and 3D, and the matching Python script shown beside every part.
+- **What it does:**
+  - **Start:** opens on the Overview tab with the "Video stats" example (16 rows), or with the table kept from the last visit. The tab is also kept in the page address (`#table`, `#overview` and so on).
+  - **Start the tutorial** (top): a 20-step guided tour (see Tour below).
+  - **Filter strip** (above every tab except Rhythm): Main column, Keep rows (above cutoff, below cutoff, keep every row), a Cutoff slider and a Value box. Rows that fail are dropped from every tab. A counter shows "N of M rows kept".
+  - **Table tab:** the sheet. Tap a cell to select it, tap again (or double-click, or just type) to edit. Only the rows on screen are drawn, so long tables stay fast. Column name box, Sort low→high, Sort high→low, Insert column, Delete column, + 1 row, + 10 rows, + 100 rows, + column, Insert row, Delete row, Undo. A dashed row and column at the edge add more. A search box and a "show all / only kept / only dropped rows" list.
+  - **Make a new column** (Table tab): combines two number columns with ÷, ×, +, − or "as % of" into a new last column.
+  - **Load and save** (Table tab): four examples (Video stats, Test scores, Daily views, Random 50), Open CSV file (also .tsv and .txt), New empty table, a paste box with "Replace table" and "Add as new rows", and Export: Download table .csv, Download kept rows .csv, Copy results summary.
+  - **Overview tab:** a plain-words readout and 15 number tiles for the main column (count, total, mean, median, mode, standard deviation, min, max, range, Q1, Q3, IQR, 10th and 90th percentile, outliers). "Show the math" writes each formula out with the real numbers. A box plot with outlier chips (tap one to jump to its row), a histogram with a Bars slider (4 to 40), and a percentile finder (a value box and a slider).
+  - **Groups tab:** totals by group. Group by, Measure, Chart shows (Total, Average, Median, Count). A bar chart (top 25) and a table that sorts when a heading is clicked.
+  - **Compare tab:** Column A, Column B, Swap. A scatter plot with a trend line, correlation r, r squared, slope, a "Predict: if A equals" box, and a side-by-side panel with two box plots and a difference table.
+  - **Over time tab:** Date column, Measure, Group dates (each date, by week, by month), Combine with (Total, Average), Moving average slider (1 to 30). A line chart, tiles and a table of the latest 500 points.
+  - **Rhythm tab, editor:** Name, Start at, Start mode (0 counts the start, +1 steps forward first), Check number, Steps (for example 3, 5, -2, repeated in order for ever). It gives a verdict: Hit, Passes over, Passes then hits, or Never reaches, with a remainder proof. Save line / Save as new line, Update line, New rhythm.
+  - **Rhythm tab, Grid:** Front (2D) or 3D layers. 2D: −, +, Fit to check, Jump to check, Start square; drag to move, scroll or pinch to zoom, tap a square to see what it is. 3D: From column, Width (60 to 10,000), ◀, ▶, Center on check, DNA curves on/off, camera buttons (3D angle, Front, Top, Side); drag to rotate, pinch or scroll to zoom, two fingers or Shift + drag to slide.
+  - **Rhythm tab, Saved lines:** each line has a show tick box, Edit and Delete (tap twice to confirm). Show all, Hide all, Find a line. Four example lines are made on the first visit.
+  - **Rhythm tab, Landings:** a list of every landing (step, move, number, even or odd, prime, X, Y, distance to the check number). Jump to step #, List up to step #, Send landings to Table (up to 100,000 rows).
+  - **Rhythm tab, Readout:** a "Compare numbers from … to …" range, a card for every saved line, a correlation grid (tap a square for that pair), ranked pairs with a filter box, and the numbers shared by every visible line.
+  - **Python tab:** one command that repeats the chosen settings, Copy command, the full `data_analyzer.py` script (478 lines, stored inside the page as text) and Copy script. Each other tab also has a fold-out "Python for …" box.
+  - **How to use it:** an 8-line guide at the bottom of every tab.
+  - **Price, payment, login, outside AI:** none. The code has no price, no payment step, no login and no call to any AI or other outside service. No data leaves the device. The only host feature it uses is the claude.ai "downloads" helper (`window.claude.use('downloads')`) for saving CSV files.
+- **On a phone:** fits the screen (viewport tag; the filter strip, the two-column panels and the saved-line rows stack on narrow screens). The tab row scrolls sideways. The sheet scrolls inside its own box; tap twice on a cell to bring up the keyboard. The 2D grid, the correlation grid and the 3D view work by touch through pointer events (drag, pinch, tap). The landings list scrolls sideways inside its own box.
+- **On a desktop:** mouse plus keys. In the sheet: arrow keys move, Tab and Shift+Tab move sideways, Enter or F2 edits, typing starts an edit, Delete or Backspace clears a cell, Ctrl+Z (or Cmd+Z) undoes, and a block copied from a spreadsheet can be pasted onto a selected cell. While editing: Enter saves and moves down, Tab saves and moves right, Up and Down save and move, Esc cancels. Esc also closes the tutorial. The mouse wheel zooms the 2D grid and the 3D view and scrolls the correlation grid.
+- **What it saves:** two localStorage keys. `uda2` holds the table (column names and every row), the file name, the column choices carried by name, the keep-rows mode and the cutoff; tables over about 4.5 MB are not saved and the page says so. `uda2-rhythms` holds the saved rhythm lines (name, start, start mode, steps, check number, shown or hidden). Files: the two Download buttons save a .csv, but only inside claude.ai; on the plain GitHub page they copy the CSV text to the clipboard instead (see the report).
+- **Needs from the internet:** the Space Grotesk, Inter and JetBrains Mono fonts from Google Fonts; with no connection the page works in the device's own fonts. The 3D view loads three.js r128 from `cdnjs.cloudflare.com` the first time "3D layers" is opened; with no connection the page says "The 3D library could not load. Check your connection and switch views again." and everything else still works.
+- **Notes file:** none.
+- **Tour:** yes. "Start the tutorial" opens a 20-step guided tour in a box at the bottom of the screen. Each step switches to the right tab, outlines the part it is about, and 14 of the steps give a task that turns to "Done" when it is carried out. Back, Next, Finish, a close button and Esc.
 

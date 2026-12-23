@@ -1,11 +1,11 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-22 22:36 EST
+- **Written:** 2026-12-22 22:45 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
-- **Apps tested:** 15 of 96
-- **Clean:** 0. **Minor problems:** 14. **Broken:** 1.
+- **Apps tested:** 17 of 96
+- **Clean:** 0. **Minor problems:** 15. **Broken:** 2.
 
-Not tested yet: Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
+Not tested yet: CP3, Deal Time, Exact Ledger, File Organizer, Print Prep, 3D Anatomy, Earth Scope, Soul System, The Root Field · Ant Colony, Burn-Out, Byte Pyramid, Dead Block AR, Dirt Derby 5, Draft Line Racer, Fighter Jet Cockpit, Geometry Battle, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, Radar Green, Shell Lock, Spectre Gunship, Starlens Circle Seek, Stone Yard Dock Master, Tumble House, Water Line, Biology and DNA, Chamber, Cymatics Plate, DNA and RNA, Element Lab, Field Notes, Infinity Explorer, Interference Lab, Lattice Field, Math Field, Number Field, Number Field — Volume, Slipstream, Teleport as Reprojection, White Hole, Bit Tape, Lattice Cipher Field, Lattice Cipher Field Lite, Lattice Cipher Field + Bit Tape, Register, Flower Field, Sound Levels 1 & 2, Choice, SOS Beacon, Tech Support 101, World Frontline, Defect Bloom, Dusk sky swivel, Lasers and Mirrors, The Living Insect Cabinet, MHD Pump Lab, Number Field — gravity, AirDraw (Python), Wand Cursor, Earth Scope map data scripts, Windows desktop setup script, 18 wheeler drop highway (new build), 72x72 multiples grid visualizer (new build), infinite number grid (new build), level platformer prototype (new build), mathematics roadmap v2 improved (new build), mhd pump lab (new build), multiplicative cubic node lattice (new build), neon blaster overdrive (new build), orbital node matrix (new build), playable 3d rubik cube (new build), precise diff calculator (new build), prime matrix 3d explorer (new build), ring stack numerical rotator (new build), voxel stack complete (new build), voxel stack lab (new build), Infinite Open World Basis (new build), Infinite Topdown World (new build).
 
 ## Summary
 
@@ -26,6 +26,8 @@ Not tested yet: Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organi
 | Canvas Drop | `canvas-drop.html` | minor problems | 5 | not fixed yet |
 | Lapse 369 | `lapse-369.html` | broken | 7 | not fixed yet |
 | Paint Lapse | `paint-lapse.html` | minor problems | 7 | not fixed yet |
+| Photo Bench | `Photo-bench.html` | broken | 10 | not fixed yet |
+| Analyzer | `Analyzer.html` | minor problems | 12 | not fixed yet |
 
 ## Every app
 
@@ -844,4 +846,122 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "JSON.parse on line 2300": inside try/catch with a null default.
 - "console.error: 1": line 2912, error path only.
 - "showSaveFilePicker/download links: 3": the single-file picker (line 2739), and the download link's address and name (lines 2929, 2930).
+
+## Photo Bench
+
+- **Path:** `Photo-bench.html`
+- **Status:** broken (on the plain GitHub page nothing can be saved out: no photo, no video. Editing itself works.)
+- **Read:** 773 of 774 lines read with the Read tool (lines 1 to 196 and 198 to 774). Line 197 was stepped over: it is one statement, `const SEED="data:image/jpeg;base64,...";`, 439,501 characters long. A python check showed it is nothing but base64 picture data from the first quote to the last: a JPEG of 329,596 bytes, 1200 wide by 1600 tall, starting with the JPEG start mark and ending with the JPEG end mark. It is the built-in "Dusk sky" sample photo. It is not a library and holds no code.
+- **Script check:** pass. `fleet_check.py Photo-bench.html`: 1 of 1 script blocks parse clean, 0 tag problems, 0 ids asked for but missing, no inline handlers.
+- **Controls checked:** 104. That is 64 buttons and 10 inputs in the page, 12 Adjust sliders and 7 look buttons built by script, 3 kinds of built lists (photo strip thumbnails, group chips, merge chips), 4 keys (Esc, Left, Right, Space in Cinema) and 4 gestures (drag or tap on the photo, swipe or tap in Cinema, drop, paste). Every one has real code behind it. On the plain GitHub page 97 work: Download and the two Save video buttons never appear, and the 4 Clip length buttons have nothing to act on (problem 1).
+
+### Host features (claude.ai only)
+
+- The app uses one: `window.claude.use('downloads')` (line 562). It waits up to 3 seconds for it (line 561).
+- Inside claude.ai: Download (line 559), Save video in Flicker (line 532) and Save video in Cinema (line 729) appear and save through the host's save prompt.
+- On the plain GitHub page: `window.claude` does not exist, so `dl` stays empty, and line 563 keeps all three buttons hidden for good. `saveFile` (line 556) also does nothing without it.
+- Everything else works the same on GitHub: adding photos, all seven tabs, Cinema, and keeping work between visits (that part uses the browser's own IndexedDB, not `window.storage`).
+- No visible text promises a download, so no promise is broken. The feature is simply missing.
+
+### Problems
+
+1. **Nothing can be saved out on the GitHub page** (lines 556 to 563, sure): Download, Save video (Flicker) and Save video (Cinema) only show when the claude.ai downloads helper is there. On GitHub they stay hidden, so an edited photo, a merge or a video can never leave the page. The Clip length buttons (line 165) still show but only feed the hidden Save video. **Fix:** in the start-up block at line 561 to 563, when `window.claude.use` is not found, set `dl` to a small stand-in with the same `save({filename,data})` shape that makes a blob link with the `download` attribute, clicks it, and answers `{status:'saved'}`. All three buttons then appear and work, and nothing changes inside claude.ai.
+2. **Crop frame can be missing, or left on the picture, after a tab change** (lines 620 to 626, sure when the panel height does not change): pressing a tab does not redraw the photo. The redraw only happens because the panel under the photo changes height (line 626). When two panels are the same height (both at the 34% height limit, as on a phone held sideways or a short window), nothing redraws. Then opening Crop shows no frame until the photo is dragged, and leaving Crop leaves the dark frame painted on the photo until the next change. **Fix:** add `draw();` at the end of the tab click code on line 625.
+3. **A locked crop shape can be dragged out of shape at the photo edge** (lines 436 to 438 with 418 to 419, sure): with Square, 4:5, 9:16, 16:9 or Original chosen, dragging a corner outward past the edge makes the height hit its limit while the width keeps growing. Traced: Square on a 4:3 photo starts 0.75 wide and full height; drag the corner 0.1 wider and the frame is 0.85 wide and still full height, no longer square. **Fix:** on line 437, when the new height or width would go past the photo edge, shrink both together so the shape is kept, before `clampCrop`.
+4. **Undo does not put the crop shape button back** (line 474, sure): `stateOf` records `ar` (the shape), but a photo that never had a shape has no `ar`, and the saved copy drops it. After Square then Undo, the crop goes back but Square stays lit and the next corner drag is still locked square. **Fix:** on line 474 write `ar:p.ar||'free'`.
+5. **"Copy edits to all" and "Put on all photos" are not saved until something else changes** (lines 470 and 485, sure): both change the other photos but do not start the save timer. If the page is closed right after, those changes are gone on the next visit. Any later edit saves them. **Fix:** add `saveSoon();` to both lines.
+6. **Dragging a thumbnail to reorder may not work by finger** (lines 349 to 361, CSS line 64, possible, needs Lane): the strip scrolls sideways by touch. When a finger drags a thumbnail, the browser is free to take the move as a scroll and send `pointercancel`, which line 361 treats as "drag ended". The strip's label says "press and drag to reorder". With a mouse it works. Could not be proven without a phone. **Fix:** Lane's choice, because both ways change how the strip feels: (a) `touch-action:none` on the thumbnails, so a finger drag always reorders but the strip no longer scrolls by swiping on thumbnails, or (b) a short press-and-hold before a drag starts, so a quick swipe still scrolls.
+7. **Turn 90° does not turn the crop with the photo** (line 383 with 289 to 293, possible): the crop is kept as fractions of the picture as it is shown. After a crop, pressing Turn 90° (or moving Straighten) keeps the same fractions on the turned picture, so the frame lands on a different part of the photo. **Fix:** in the Turn 90° code, turn the crop box by the same quarter turn (new x = 1 - y - h, new y = x, swap w and h).
+8. **"Use this crop on all" with no crop clears every other photo's crop** (lines 458 and 624, possible): opening the Crop tab gives a photo a full-frame crop (line 624), so the "Set a crop first" message on line 458 can never show. Pressing the button on an uncropped photo replaces every other photo's crop with the full frame and says "Crop used on all photos". **Fix:** on line 458 also treat a full-frame crop (x 0, y 0, w 1, h 1) as "no crop" and show "Set a crop first".
+9. **Space right after opening Cinema presses Exit** (lines 667 and 686, possible): opening Cinema puts the keyboard focus on Exit. Space is meant to play or pause, but line 686 skips it when a button has focus, so the browser presses Exit and Cinema closes. After a click on the picture, Space works as meant. **Fix:** on line 667 focus `cPlay` instead of `cExit`.
+10. **The file is wrapped in a second page shell** (line 1 and lines 772 to 774, sure, harmless today): line 1 is a full `<!doctype html><html><head>...<body>` from the claude.ai export, and line 2 starts the real page with its own doctype, `<html>`, `<head>` and `<body>`. The end has `</body></html>` twice. Browsers repair this and the page loads, but it is not well-formed HTML. **Fix:** remove the line 1 shell and the last `</body></html>` on line 774. The inner page already has its own charset, viewport, `[hidden]` rule and safe-area padding.
+
+### Leftovers (no effect for the person using the app)
+
+- Lines 16 and 18: the `data-theme` color rules are never used; no code sets `data-theme`. Dark and light still follow the device (line 15).
+- Line 38: the empty-bench message has a "clickable" hand cursor but no click code. The file picker inside it does work.
+- Line 519: `typeof cineSpeed==='function'` is always true.
+- Line 681: `swipe.t` is stored and never read.
+- Lines 222 to 224 and 481: `p.nodes`, `p.web`, `p.sym` are an older saved format, still read so old sessions open. Keep.
+- No `console.log`, no commented-out code, no duplicate functions, no "TODO" or "coming soon", no empty tabs.
+
+### Checked and fine
+
+- Loads: one script block, two style blocks, all closed. Outside files: only the Google Fonts link (lines 8 and 9). No path points at this laptop. The home page links `Photo-bench.html` with the same upper/lower case (repo `index.html` line 113).
+- Script errors: every function called exists. The script is at the end of the page, after every element it uses. Ids built at run time (`s-` + slider name, `o-` + slider name, `p-` + tab name) all exist: the 12 Adjust sliders are built on lines 376 to 382 before anything reads them.
+- Saving: no localStorage. IndexedDB `photobench` / `session` / `v1` is written by `saveNow` (line 743) and read by `restore` (line 749). Both are wrapped in try/catch, a missing or damaged record falls back to the sample photo, and a photo that cannot be decoded is skipped.
+- The two `JSON.parse` calls (lines 474 and 481) only read text the app has just made with `JSON.stringify`.
+- Phone: viewport tag present, pointer events on the photo, the strip and Cinema, `touch-action:none` on the photo while Crop, Nodes or Text is open and on Cinema, 16px text box (no zoom jump), no fixed widths.
+- Full screen is asked for only if the browser has it (line 664), so Cinema still opens as a full-page layer on an iPhone.
+- HEIC photos that the browser cannot open give the message "could not be opened" (line 576) and the rest still load.
+- The word "brain" appears nowhere.
+
+### Checker flags that turned out fine
+
+- "key names tested in code: declined, rate_limited": these are error codes from the save helper (line 558), not keys.
+- "fetch( calls: 1": line 597, only used when a picture link from another site is dropped on the page. It is not an API call.
+- "JSON.parse on lines 474, 481": see above, safe.
+- "written (setItem): none": correct, the app keeps its work in IndexedDB instead.
+- "id helper found": the checker followed `$('id')` and found 0 missing; the run-time ids were checked by reading.
+
+## Analyzer
+
+- **Path:** `Analyzer.html`
+- **Status:** minor problems
+- **Read:** all 2,227 lines, with the Read tool. Nothing stepped over. Lines 528 to 1006 are not code the page runs: they are the Python script `data_analyzer.py` kept as text for the Python tab. They were read too, and the text was copied to a temp folder and run with Python 3.12 to check it (it parses, the sample run works, the rhythm run works); the temp files were deleted.
+- **Script check:** pass. `fleet_check.py Analyzer.html`: 1 of 1 script blocks parse clean (the second block is `type=text/plain`, data), 0 tag problems, no inline handlers, no duplicate ids.
+- **Controls checked:** 134. In the page: 7 tab links, 49 buttons, 26 inputs, 17 drop-down lists, 1 text area, 5 fold-out boxes. Built by script: 10 kinds (sheet cells, the dashed add row and column, column headings, row headings, outlier chips, group table headings, saved-line tick box, Edit and Delete, ranked pair rows). 3 touch and mouse surfaces (2D grid, correlation grid, 3D view). 16 key actions (4 arrows, Tab, Enter, F2, Delete/Backspace, Ctrl+Z, type-to-edit, 4 editor keys, Esc for the tutorial, paste). Every one has real code behind it. 2 do not do what their label says on the plain GitHub page (problem 1), and Undo cannot do what three messages promise (problem 2).
+
+### Host features (claude.ai only)
+
+- The app uses one: `window.claude.use('downloads')` (line 1609). It does not use `window.storage`; saving is plain localStorage.
+- Inside claude.ai: "Download table .csv" and "Download kept rows .csv" save a file through the host's save prompt.
+- On the plain GitHub page: `window.claude` does not exist, so both buttons copy the CSV text to the clipboard and say "Downloads are not available here, so the CSV was copied instead. Paste it into a text file named …" (line 1613). No file is saved.
+- Everything else works the same on GitHub. Line 4 (`claude:viewport-fit-sides`) and the `data-theme` hooks (lines 20, 25, 1645) are host leftovers with no effect.
+
+### Problems
+
+1. **The two Download buttons do not download on the GitHub page** (lines 1609 to 1618, sure): the buttons say "Download table .csv" and "Download kept rows .csv". The Python tab (line 493) and the tutorial (lines 2182 and 2195) tell the person to save the table with them. On GitHub they only copy the text and ask the person to make the file by hand, which is hard on a phone. **Fix:** at line 1609, when `window.claude.use` is not there, use a small stand-in with the same `save({filename,data})` shape that makes a blob link with the `download` attribute and clicks it. Nothing changes inside claude.ai, and the copy fallback stays for when that fails.
+2. **"Undo brings the old one back" is not true, and a replaced table is lost** (line 1595, with 1600, 1602, 1606 and 1972 to 1973, sure): Open CSV file, Replace table, New empty table and Send landings to Table all take a snapshot for Undo and then call `loadTable`, which empties the undo list (`UNDO.length=0`). Undo then says "Nothing to undo." Two messages promise the opposite: "Started a new empty table. Undo brings the old one back." (line 1606) and "Undo brings your old table back." (line 1973). The four example buttons replace the table the same way. The old table is also overwritten in the saved copy about 0.7 seconds later. **Fix:** in `loadTable`, empty the undo list first and then put one snapshot of the old table on it (and drop the `snap()` calls just before the four `loadTable` calls). One Undo then brings the old table back after any replace.
+3. **"Start the tutorial" replaces the person's own table without asking** (line 2208, sure): if the table has no column named "views", the tutorial loads the Video stats example over it. Because of problem 2 it cannot be undone, and the saved copy is overwritten. **Fix:** the fix for problem 2 makes it undoable; also show the line "Loaded the Video stats example. Undo brings your table back." in `#ioMsg` when this happens.
+4. **Cutoff, keep-rows mode and main column are not saved when changed** (lines 1556, 1558 to 1561, 1632, sure): these are part of what `uda2` stores, but `save()` only runs after a table change (line 1555) or a column rename (line 1525). Change the cutoff, close the page, come back: the old cutoff is there. **Fix:** call `save()` at the end of `setFilter` (line 1556) and in the slider code on line 1560.
+5. **The rhythm command fails in Python when the first step is negative** (line 2158 and 2159, sure, tested): the command is written as `--rhythm "-2,3"`. Python's argument reader takes a value that starts with a minus as a new flag and stops with "argument --rhythm: expected one argument". Run in Python 3.12 to confirm. `--rhythm="-2,3"` works. **Fix:** write `--rhythm="…"` (with the equals sign) on lines 2158 and 2159.
+6. **The Groups and Over time command comes out broken when the main column's name has a space** (lines 1414 and 1415, sure): the code swaps the column in the command with a pattern that stops at the first space. With a main column called `total views` and a different Measure picked, `--column "total views"` becomes `--column likes views"`, which will not run. **Fix:** use the pattern `/--column (?:"[^"]*"|\S+)/` on both lines.
+7. **"Update line" can show when no line is being edited** (lines 1814 and 1818 to 1819, sure): after editing a saved line, pressing "New rhythm" empties the steps, and `renderEditor` returns on line 1814 before it hides the Update button. The button stays, still reading "Update line N", and does nothing when pressed, until a step is typed. **Fix:** move lines 1818 and 1819 above the early return on line 1814.
+8. **Insert row adds a row that cannot be seen while a search or row filter is on** (line 1518, sure): the "+ row" buttons clear the search box and the show-rows list first (line 1506), but Insert row does not. A new blank row never matches a search and is hidden by "Only kept rows" and "Only dropped rows", so nothing seems to happen. **Fix:** clear the search and the show-rows list in Insert row the same way line 1506 does.
+9. **The "compare lines" command uses one start for every line** (line 2159, sure for lines with different starts): the app compares saved lines each with its own Start and Start mode, but the command has no `--start` or `--start-mode`, so Python treats all of them as start 0, mode 0. If any of the first three saved lines starts elsewhere, Python prints different shared counts than the app. It also uses only the first three saved lines without saying so. **Fix:** when the lines share one start and mode, add `--start` and `--start-mode` to the command; when they differ, add a comment line above the command saying the script uses one start for all lines.
+10. **Choices in "Make a new column" can snap back before Add is pressed** (lines 1540 and 1586, possible): the two column lists have no change code; their choice is only read when Add column is pressed. Any redraw in between (window resize, phone turned, light/dark switch) refills both lists from the stored choice and the person's pick is lost. **Fix:** add change code that stores the pick in `S.nc.a` and `S.nc.b`, as the other lists do.
+11. **A very large file may fail to open with no message** (lines 1054, 1203, 1498 and 1604, possible): `Math.max(...rows.map(…))` and `Math.min(...all)` hand every row to one function call. Browsers have a limit on that (roughly 100,000 and up); past it the call throws, and nothing in the file-open code catches it, so the page just does nothing. Could not be proven without a browser run. **Fix:** replace those four spread calls with a plain loop.
+12. **When the clipboard is blocked on the Python tab, the fallback text goes to a box on another tab** (lines 1610, 1620 and 1621, possible): the fallback puts the text in the paste box and says "the text is selected in the paste box. Copy it from there." That box is on the Table tab, which is hidden while the Python tab is open, and anything the person had in the box is overwritten. Only happens where the browser refuses clipboard writes. **Fix:** on failure from the Python tab, select the text in the `#pyCmd` or `#pySrc` block instead.
+
+### Leftovers (no effect for the person using the app)
+
+- Lines 20, 25 to 29 and 1645: `data-theme` colors and watcher; no code or control sets `data-theme`. Dark and light still follow the device.
+- Line 4: the `claude:viewport-fit-sides` meta tag does nothing outside claude.ai.
+- Line 1342: `f.r>0?'When':'When'` gives the same word both ways.
+- Line 1825: `if(!RY.draft.name){RY.lines[RY.sel].name='';}` changes nothing.
+- Line 1949: a half-finished comment.
+- Line 464: the `#rhLandMsg` status line is never written to.
+- Tutorial flags that are set and never read: `main`, `mode`, `cmpcol`, `paste`, `rename`, `file`, `sample_…`, `dl`, `rhEdit`, `rhSave`, `rh3dOpen`.
+- No `console.log`, no commented-out code blocks, no duplicate functions, no "TODO" or "coming soon", no empty tabs.
+
+### Checked and fine
+
+- Loads: one page, one head, one body, all tags closed. Outside files: Google Fonts (lines 5 to 7) and three.js r128 from cdnjs (line 2068, a real address, loaded only when 3D is opened, with a clear message and a retry if it fails). No path points at this laptop. The home page links `Analyzer.html` with the same upper/lower case (repo `index.html` line 117).
+- Script errors: every function called exists; the script is at the end of the page; `timeBodyHTML` is set (line 2215) before the Over time tab can need it; a python pass over the script found 185 ids asked for with `$('#id')` or by name (the 6 chart canvases included) and every one is in the page.
+- Saving: `uda2` is written on line 1633 and read on line 2218 inside try/catch, with checks that the columns and rows are lists; a missing or damaged value falls back to the Video stats example. `uda2-rhythms` is written on line 1771 and read on line 1772 inside try/catch, each line is cleaned, and a missing or damaged value falls back to the four example lines.
+- Text typed by the person (cell values, column names, line names) is escaped with `esc()` or set with `textContent` everywhere it is shown.
+- The Python text matches the app: same percentile rule, same population standard deviation, same outlier fences, same rhythm rules. The default rhythm gives "hit on step 11 at X 38, Y 5" in Python.
+- The tutorial: all 20 steps point at parts that exist; all 14 task checks use flags that the matching control really sets; the sample it loads has every column the tasks name.
+- Phone: viewport tag, pointer events with pinch on all three drawing surfaces, `touch-action:none` on them, layouts stack under 720, 860 and 520 px.
+- The word "brain" appears nowhere.
+
+### Checker flags that turned out fine
+
+- "fixed widths of 480px or more: min-width:640px in .vrow": the landings rows sit inside `.vlist`, which scrolls sideways in its own box (line 163), so the page itself does not get wider.
+- "ids asked for: 0": the app looks things up with `$('#id')` (querySelector), which the checker does not follow. Checked with a small python pass instead: 185 ids asked for, 0 missing.
+- "block 1 line 528: type=text/plain": the Python script shown on the Python tab; data, not page code.
+- "JSON.parse on lines 1772, 2218": both inside try/catch with a `'null'` fallback.
+- "web hosts named inside scripts: cdnjs.cloudflare.com": the three.js loader, see above.
+- "built inside scripts: button 3, input 1": the saved-line Edit and Delete buttons, the outlier chips and the show tick box; all handled by click code on their parent lists (lines 1581 and 1846).
 

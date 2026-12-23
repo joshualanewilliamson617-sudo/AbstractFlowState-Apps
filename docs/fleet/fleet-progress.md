@@ -1,9 +1,9 @@
 # Fleet progress (save point)
 
 - **Current part:** Part 3 and Part 4 (describe and test every app), on branch fleet/full-pass-setup. Lane, 2026-12-22: the 17 new builds in Documents\meta ai are added to the pass, and NOTHING is pushed until the small bugs are fixed
-- **Last finished app or step:** Paint Lapse (described and tested)
-- **Next app or step:** Photo Bench
-- **Updated:** 2026-12-22 22:36 EST
+- **Last finished app or step:** Analyzer (described and tested)
+- **Next app or step:** CP3
+- **Updated:** 2026-12-22 22:45 EST
 
 ## How to pick up after a crash
 
@@ -34,8 +34,8 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Canvas Drop | yes | minor problems | no | no | ask Lane; `canvas-drop.html`; 5 problems, 2 need Lane; Back up makes no file outside claude.ai |
 | Lapse 369 | yes | broken | no | no | ask Lane; `lapse-369.html`; 7 problems; a Working cover blocks the start screen and Save video cannot save on the GitHub page |
 | Paint Lapse | yes | minor problems | no | no | ask Lane; `paint-lapse.html`; 7 problems, none need Lane |
-| Photo Bench | no | no | no | no | ask Lane; `Photo-bench.html` |
-| Analyzer | no | no | no | no | ask Lane; `Analyzer.html` |
+| Photo Bench | yes | broken | no | no | ask Lane; `Photo-bench.html`; 10 problems, 1 needs Lane; Download and Save video never show on the GitHub page |
+| Analyzer | yes | minor problems | no | no | ask Lane; `Analyzer.html`; 12 problems, none need Lane; data_analyzer.py lives inside this file as text |
 | CP3 | no | no | no | no | ask Lane; `CP3.html` |
 | Deal Time | no | no | no | no | ask Lane; `deal-time.html` |
 | Exact Ledger | no | no | no | no | ask Lane; `Exact-Ledger.html` |
