@@ -137,7 +137,7 @@ def main():
     path = args[0]
     raw = open(path, "rb").read()
     text = raw.decode("utf-8", "replace")
-    base = os.path.dirname(os.path.abspath(path))
+    base = os.environ.get("FLEET_BASE") or os.path.dirname(os.path.abspath(path))  # FLEET_BASE: folder to test local links against, for a slimmed temp copy
     P = print
     P(f"# fleet_check: {path}")
     P(f"size {len(raw)} bytes, {text.count(chr(10)) + 1} lines, line endings: "

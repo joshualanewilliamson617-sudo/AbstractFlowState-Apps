@@ -1,6 +1,6 @@
 # What every app is and does
 
-- **Written:** 2026-12-23 01:09 EST
+- **Written:** 2026-12-23 01:21 EST
 - Each description comes only from reading that app's code. Where the code does not say, it says "unclear from the code".
 - Order: money-first, the same order as docs/fleet/fleet-progress.md.
 
@@ -793,4 +793,83 @@
   - Known small things: the female voice-box ring sits a little high; the old body-reshaping code could be deleted in a clean-up round; a heel tapped from the front picks the top of the foot; on a phone the lesson card covers much of the stage; "All systems" with the skin peeled is slow (about 2.4 million triangles); the tour length estimates do not count the memory hooks; the female "dura mater" pieces have no group; study cards on the body are hard to see for tiny parts; the amygdala cannot be reached by tapping, so the mind test does not ask for it; check the care guide facts once a year.
   - Out of date in the notes: the standing rule at the top still says "One file: `index.html`" (the app now has four code files); the notes say Side by side works (in the code nothing can turn it on now).
 - **Tour:** yes. Spoken tours for every system, a Full body tour, Evolution and Gut tours (Short, Long, Deep dive, with Resume, a Stops list and jumps), spoken guided lessons, a vital signs walkthrough, and a 16-step first-run tutorial. The three newer sections have no spoken tour; Ride the signal and the Growing mind slider are their guided walk-throughs.
+
+## Earth Scope
+
+- **Path:** `Earth-Scope/` (entry `Earth-Scope/index.html`, 3,450 lines, 24.3 MB; with 378 optional sharper-detail files beside it, a `lib/` folder, two notes files and two backups in `originals/`)
+- **What it is:** a 3D globe of the Earth and the Moon that you can turn, zoom, drain, wind back in time and tap for details, with layers for volcanoes, oceans, ice, forests, mines, cables, animals, satellites and cell towers, and with lessons and fun facts.
+- **What it does:**
+  - **The globe:** real height data, day and night sides that follow the clock, city lights, air glow, borders, labels, 8,531 volcano points, satellites drawn as a teaching model (not live orbits), and the Moon in its real place and phase. Tap anything to open a detail card over the globe (one at a time, X or a tap off it closes it) with a fitting fun fact, "Another fact" and "Lessons".
+  - **Sidebar:** opened with "‹ Controls", closed with its X. A drawer on phones (also on a phone held sideways), fixed on wide screens. The top holds live readouts (place, height, time, Sun, data source).
+  - **Main buttons:** Earth + Moon (both at true size and distance), Poles (steps north pole, south pole, back), Erupt (all volcanoes smoke), Home: Moon (flies to the Moon's near side), Auto-spin, Full daylight, Zoom to Moon / Back to Earth, Volcano Tour, Fun fact, Tutorial.
+  - **Layers tab:**
+    - Go to coordinates (decimal or degrees-minutes-seconds), Use view center, Remove pin.
+    - Fine-detail places: 13 built-in places, plus 14 more (8 sea-floor areas, 6 US coasts) when `terrain/extra.json` loads.
+    - Quality: Phone, Balanced, Max. Applies at once, no reload.
+    - 12 layer switches: Real sunlight, City lights, Hour grid, Borders, Labels, Volcanoes, Satellites, Orbit paths, Moon, Atmosphere, Auto-rotate, Free spin.
+    - Sliders: Relief (1x to 60x), Sea level (-11,000 m to +200 m), Time speed. Buttons: Home: Moon, Time: now, True scale (1x).
+    - Sun & seasons: Earth's axis, Sun direction, Overhead Sun, 4 season buttons, year and month sliders, "Snow, ice and plants" (saved monthly maps, March 2000 to November 2026), "A year in a minute", "Fast: a year in 12 seconds", "Same month, every year".
+    - Animals: type a name, pick from the matches, and a live map of sightings is drawn. "All animals" and "Clear animals".
+    - Coal reserves: By country (98 countries) and By mine (3,782 mines), with a top-10 list.
+    - Precious metal mines: gold, silver and platinum-group buttons (49,471 mines).
+    - Forests: Tree cover, Tree cover lost, By country, with a top-10 list and a bar chart of loss by year.
+    - Cell towers: US towers (142,083 structures, saved) and Cells worldwide (live, needs your own OpenCelliD key; Try again, Load more here, Open Settings).
+    - Extra detail: Photo-real 3D view (needs your own Google key) and Volcano LiDAR scans (needs your own OpenTopography key).
+    - Lessons, and at the bottom Search & Ask AI: search finds places, volcanoes, reefs, currents, Moon features, Apollo sites, facts, layer items and coordinates. Ask AI answers a typed question and can offer "Fly there".
+  - **Moon tab:** phase picture, percent lit, next full and new Moon, distance and wobble, worked out for Pauline, South Carolina. Zoom to Moon, Near side, Far side, Moon poles. True distance or Close-up. Switches: Craters & seas, Apollo sites, Lat/long grid, Orbit line. Moon relief slider. Go to Moon coordinates. 7 Apollo buttons (Apollo 13 is marked "did not land"). Moon lessons.
+  - **Drift tab:** time slider from today back to 250 million years, Play to today, Back to today, three colour modes (Red/Blue, Satellite, Relief), Plate lines, 8 key moments, lessons with "Show me". Below it:
+    - "Ice loss today, measured": year slider 1979 to 2026, Sept. low or March high, Show ice change, Play, Sea ice, Ice sheets, Snow now, Fly to the Arctic, two charts you can tap to pick a year, and a numbers table.
+    - "Ice in the deep past, reconstructed": 4 moments (250 million, 34 million, 2.7 million and 20,000 years ago), an ice age slider and "Play: ice melts".
+    - "The wandering magnetic pole": the pole's path from 1590 to 2025 and "Fly to the magnetic pole". Ice and pole lessons.
+  - **Oceans tab:** Drain the oceans. Switches for sea temperature, currents (moving arrows from measured flow), coral reefs (214 pins) and internet cables. Temperature now or "Warmer or cooler than normal". Sea level rise slider with Today, +1 m, +7 m, +70 m, and flooded coasts. Reef list, temperature and ocean heat charts, lessons.
+  - **Settings tab:** 4 key rows (Google, OpenTopography, OpenCelliD, Anthropic), each with a show/hide eye, Save, Clear, Check and a status line. "Did you know?" pop-ups Often / Sometimes / Off. Reset seen facts. Sources: a screen listing every dataset, who made it, its licence, the saved date and a link.
+  - **Fun facts:** 1,014 sourced facts in 19 topics. The Fun fact button shows one in the sidebar with a topic picker. "Did you know?" cards pop up over the globe about every 2 or 5 minutes. A fact is not shown twice until Reset.
+  - **Volcano tour and tutorial:** see Tour below.
+  - **Price, payment, login:** none in the code. Three optional features use the person's own key from another company (Google may ask for billing details; Ask AI costs "about 2 US cents" a question on the person's own Anthropic account, as the Settings text says).
+  - **Outside AI call:** yes, one. Ask AI sends the typed question, the earlier questions and answers of this visit, and a line saying where the globe is looking, to the Anthropic API with the model `claude-opus-5-5`, through Anthropic's own SDK loaded from cdn.jsdelivr.net. It only runs when a key is saved and "Ask AI" is pressed (or the key's "Check" runs).
+- **On a phone:** one finger drags the globe, two fingers pinch to zoom, twist to turn and drag together to tilt (tilt further to look up at the sky and the Moon). A tap opens the detail card. The sidebar is a drawer. All controls are at least 44 px. The code uses pointer events, so touch and mouse share one path. No camera, no motion sensors, no GPS.
+  - **Memory on phones and tablets:** the code marks a device as small-memory (`SMALLMEM`) when it has a coarse pointer, or a short side under 600 px, or is a touch screen that calls itself a Mac or Android (an iPad with a keyboard). On those devices:
+    - Balanced uses the built-in 4k Earth maps (not the 8k files), the 2k Moon, a 512 mesh, 1.5x pixels and a 4 by 4 patch of live tiles.
+    - Max keeps the 8k daytime map but uses 4k night lights, a 4k Moon and 6 by 6 tiles, and its text warns to go back to Balanced if the app closes by itself.
+    - The terrain picture cache is held to 40 pictures or 32 MB (192 MB on a computer) and the live tile cache to 20 tiles (96 on a computer).
+    - On every device, a zoom picture that is dropped is first unplugged from the drawing and then freed (texture disposed, canvas shrunk to 0), old pictures are closed oldest first, at most 3 years of season maps are kept, and layers free their data when switched off.
+    - A graphics chip that cannot hold 8k pictures gets 4k and the panel says so.
+    - This fix is dated 2026-12-20. The changelog says it was measured in a tablet-size test view only (272 MB peak, was 719 MB). It has not been tried on a real tablet.
+- **On a desktop:** drag to move, right-drag or shift-drag to turn and tilt, wheel to zoom, click for details. The right-click menu is off. Keys: WASD or arrows move, Q/E turn, R/F tilt, Z/X or +/- zoom, Space auto-rotate (or presses a focused button), H home, B Earth and Moon, P poles, V erupt, L Layers, C coordinates, M Moon, O drain, N full daylight, G grid, T volcano tour, [ and ] tour back and next, J fun fact, U tutorial, Esc closes a card first and then the sidebar. A game controller works too: sticks move and turn, triggers zoom, A inspects, B drains, X erupts, Y opens the menu, LB/RB change time speed, D-pad for poles and the Moon.
+- **What it saves:** localStorage only, every key starts with `earthscope.`. No IndexedDB, no files, no downloads, no service worker.
+  - `earthscope.quality`: `phone`, `balanced` or `max`.
+  - `earthscope.sb`: "1" or "0", whether the sidebar is open on a wide screen.
+  - `earthscope.drift.colors`: `red`, `sat` or `relief`.
+  - `earthscope.drift.lines`: "1" or "0" for the plate lines.
+  - `earthscope.key.google`, `earthscope.key.opentopo`, `earthscope.key.opencellid`, `earthscope.key.anthropic`: the four API keys, as plain text.
+  - `earthscope.dyk`: `often`, `sometimes` or `off`.
+  - `earthscope.seen.<topic>`: the list of fact numbers already shown for that topic (19 topics).
+  - `earthscope.ocid.used`: today's date and how many OpenCelliD requests were made today.
+  - `earthscope.tut`: "1" once the tutorial has started, so it only opens by itself on the first visit.
+  - **Where the keys go:** each key is stored only in this browser. The Google key is sent to tile.googleapis.com (in the address, and through the 3D tiles code). The OpenTopography key is sent to portal.opentopography.org (in the address). The OpenCelliD key is sent to opencellid.org (in the address, with no referrer). The Anthropic key is handed to Anthropic's SDK, which sends it to the Anthropic API. Saved keys are checked by themselves 4 seconds after the app opens, each with its own service. The code never logs a key or an address that holds one. All of Lane's apps share one web address, and localStorage is shared by address, so any other page on that address could read these keys.
+- **Needs from the internet:** nothing to open and run. The page packs three.js r128, both fonts, the maps and every dataset inside itself, and the notes say it was tested alone from disk with the network blocked. With a connection it can also use:
+  - The 378 files beside it (sharper Earth and Moon maps, terrain pieces, extra places). If they are missing it uses the packed copies.
+  - gibs.earthdata.nasa.gov: live NASA map tiles and "Snow now". Balanced and Max only.
+  - s3.amazonaws.com (elevation-tiles-prod): live ground heights when zoomed in. Balanced and Max only.
+  - elevation.nationalmap.gov: USGS 3DEP ground heights, US only.
+  - www.gmrt.org: live sea floor when the oceans are drained, and the "measured or filled in" check when the sea floor is tapped.
+  - volcanoes.usgs.gov: live alert levels for US volcanoes.
+  - api.gbif.org and api.inaturalist.org: animal name search and sighting maps. The typed animal name is sent.
+  - portal.opentopography.org, tile.googleapis.com, opencellid.org: only with the person's own key.
+  - cdn.jsdelivr.net: the Anthropic SDK (no version number given), and for the Photo-real 3D view three.js 0.187.0, 3d-tiles-renderer 0.5.5 and the Draco decoder. All seven addresses answered on 2026-12-23.
+  - The Anthropic API: Ask AI only.
+  - Everything else named in the page is a plain link that opens in a new tab (Settings help, the Sources screen, fact sources, volcano forecast pages).
+  - With no connection: each live part says plainly that it could not connect and the saved data is used. Animals, live alerts, Ask AI, key checks, Google 3D, LiDAR scans and worldwide cells do not work offline.
+- **Notes file:** `Earth-Scope/earth-scope-notes.md`, `Earth-Scope/CHANGELOG.md` and `docs/earth-scope-plan.md`. Still to do, as they say:
+  - Try the 2026-12-20 tablet memory fix on a real tablet.
+  - Not tested at all: a real phone, a real controller, real fingers, frame rate, battery use.
+  - Not tested because they need Lane's own keys: OpenTopography, Google 3D, OpenCelliD live cells, Ask AI.
+  - Recheck the "next eruption" texts for Axial Seamount and Kilauea before each release (last checked 2026-12-20).
+  - Live satellite orbits are blocked (CelesTrak timed out); Lane said the teaching model is enough.
+  - Known and left as they are: thin Moon grid lines can look dashed at some zooms; key R at full tilt looks up instead; LB at the slowest speed does nothing; "95, 10" is read as 10 N 95 E.
+  - Three leftovers named in the plan: `closeSheet`, `LIVE.last` / `LIVE.note`, unused arguments of `statusRows`.
+  - The "State" line of the notes still says the build is "not pushed"; that line is out of date if the build is live.
+- **Tour:** yes, two.
+  - **Tutorial:** 12 steps (Welcome, Turn the Earth, Zoom, Tilt and turn, Ask what something is, Open the controls, Turn layers on and off, Drain the oceans, Go back in time, Visit the Moon, Find a place, You're ready). It opens by itself on the first visit and from the Tutorial button or the U key. It lights the real control with a gold glow, changes its words for touch, mouse or controller, notices when the step is done, has Back, Skip/Next, Finish and X, switches to full daylight while it runs, and puts the Sun, grid and sea back at the end.
+  - **Volcano tour:** 25 stops from Kilauea to Klyuchevskoy, from the Volcano Tour button or the T key. Each stop shows the whole mountain for 9 seconds, then the crater, and moves on at 18 seconds. Its card has back, pause/play, next, end and X, and shows the last eruption, the live USGS alert level for US volcanoes and any published forecast. It pauses by itself when you take the controls, draws smoke, lava, steam or an undersea plume, and puts relief, spin, layers and light back at the end. It always starts at the first stop from the button; it does not remember its place between visits.
 
