@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>CP3 v0.7</title>
+<title>CP3 v0.9</title>
 <style>
 :root{--bg:#d6d6d6;--panel:#c8c8c8;--panel2:#bdbdbd;--work:#b4b4b4;--ink:#2a2a2a;--dim:#5a5a5a;--acc:#3c3c3c;--line:#a6a6a6;--on:#e9e9e9}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1367,6 +1367,8 @@ async function saveFile(blob,name){let ext=(name.split('.').pop()||'').toLowerCa
   if(!DL_OK.has(ext)){const inner=name;name=name.replace(/\.[^.]+$/,'')+'-'+ext+'.zip';blob=await makeZip([{name:inner,data:blob},{name:'README.txt',data:`Made with CP3.\nUnzip this folder to get ${inner}.\n`}]);ext='zip';toast('Packed as .zip — unzip it to get the .'+inner.split('.').pop()+' file');}
   const d=await getDL();if(d){try{await d.save({filename:name,data:blob});toast('Saved '+name);return true;}catch(err){const c=err&&err.code;if(c==='declined'){toast('Save cancelled');return false;}if(c==='rate_limited'){toast(DL_MSG.rate_limited);return false;}
       showSaveAlt(blob,name,(DL_MSG[c]||'Saving was refused')+(c?' ('+c+')':''));return false;}}
+  // plain web page (no Claude host at all): hand the file over as an ordinary download
+  if(!(window.claude&&typeof window.claude.use==='function')){try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u);},60000);toast('Saved '+name);return true;}catch(e){}}
   showSaveAlt(blob,name,'saving isn’t available in this view');return false;}
 $('#saTry').onclick=async()=>{const d=await getDL();if(!d)return toast('Saving isn’t available in this view');try{await d.save({filename:saName,data:saBlob});toast('Saved '+saName);$('#saveAlt').classList.remove('on');}catch(err){const c=err&&err.code;toast((DL_MSG[c]||'Saving was refused')+(c?' ('+c+')':''));}};
 $('#saShare').onclick=async()=>{try{await navigator.share({files:[new File([saBlob],saName,{type:saBlob.type||'application/octet-stream'})],title:saName});toast('Shared');}catch(e){if(e&&e.name!=='AbortError')toast('Sharing was blocked — try Download link');}};
@@ -2475,7 +2477,7 @@ function mWire(){const v=mq('#mView');
     if(mp.giz&&gd){const changed=gd.start.some(st=>JSON.stringify(st.pos)!==JSON.stringify(st.d.pos)||JSON.stringify(st.s)!==JSON.stringify(st.d.s)||JSON.stringify(st.q)!==JSON.stringify(st.d.q));if(!changed)M.hist.pop();gd=null;mSave();renderSel();}
     if(mp.drag){if(!mp.moved)M.hist.pop();else mSave();renderSel();}
     if(mp.place){mSave();renderSel();}
-    if(mp.sh2){mSave();renderSel();renderList();}
+    if(mp.sh2){M.savedPK.delete(mp.d.pk);mSave();renderSel();renderList();}
     if(mp.dood&&dd)finishDoodle();
     if(mp.paint)endPaint();
     if(mp.orbit&&mp.tap&&mp.dim)dimClick(e);
@@ -2760,7 +2762,7 @@ M.blobCache=new Map();M.paintDirtyIds=new Set();
 async function packProject(asBlobs){const paint={},imgs={};for(const [id,c] of M.paint){if(!M.objs.some(d=>d.id===id))continue;if(asBlobs){let b=M.blobCache.get(c);if(!b||M.paintDirtyIds.has(id)){b=await new Promise(r=>c.toBlob(r,'image/png'));M.blobCache.set(c,b);M.paintDirtyIds.delete(id);}paint[id]=b;}else paint[id]=c.toDataURL('image/png');}
   for(const [k,c] of M.imgs){if(!M.objs.some(d=>d.img===k))continue;if(asBlobs){let b=M.blobCache.get(c);if(!b){b=await new Promise(r=>c.toBlob(r,'image/png'));M.blobCache.set(c,b);}imgs[k]=b;}else imgs[k]=c.toDataURL('image/png');}
   const P={};const Pkeys=[];M.objs.forEach(d=>{if(asBlobs)Pkeys.push(d.pk);else P[d.pk]=M.P.get(d.pk);});return {v:1,Pkeys,objs:M.objs,groups:M.groups,P,paint,imgs,nid:M.nid,light:M.light,bg:M.bg,shadow:M.shadow,gridOn:M.gridOn,showSun:M.showSun,scaleN:M.scaleN,wk:{mode:M.wk.mode,secs:M.wk.secs,res:M.wk.res,eye:M.wk.eye,path:M.wk.path},wall:M.wall,dims:M.dlist,osnap:M.osnap,cfg:M.cfg,snap:M.snap,snapObj:M.snapObj,cam:{t:M.target.toArray(),rad:M.rad,theta:M.theta,phi:M.phi}};}
-async function unpack(o){if(!o||!o.objs)return false;M.P=new Map(Object.entries(o.P||{}));if(o.Pkeys){for(const k of o.Pkeys){if(!M.P.has(k)){const v=await IDB.get('mp_'+k);if(v){M.P.set(k,v);M.savedPK.add(k);}}}}o.objs=o.objs.filter(d=>M.P.has(d.pk));M.objs=o.objs;M.groups=o.groups||[];M.nid=Math.max(M.nid,o.nid||1);if(o.light)M.light=Object.assign(M.light,o.light);if(o.bg)M.bg=o.bg;M.shadow=o.shadow!==false;M.gridOn=o.gridOn;M.showSun=o.showSun!==false;if(o.scaleN)M.scaleN=o.scaleN;if(o.wk)Object.assign(M.wk,o.wk,{drawing:false});if(o.wall)Object.assign(M.wall,o.wall);M.dlist=Array.isArray(o.dims)?o.dims:[];if(o.osnap)Object.assign(M.osnap,o.osnap);if(o.cfg)Object.assign(M.cfg,o.cfg);if(o.snap!=null)M.snap=o.snap;if(o.snapObj!=null)M.snapObj=o.snapObj;
+async function unpack(o){if(!o||!o.objs)return false;M.P=new Map(Object.entries(o.P||{}));if(o.Pkeys){for(const k of o.Pkeys){if(!M.P.has(k)){const v=await IDB.get('mp_'+k);if(v){M.P.set(k,v);M.savedPK.add(k);}}}}o.objs=o.objs.filter(d=>M.P.has(d.pk));M.objs=o.objs;M.groups=o.groups||[];M.nid=Math.max(M.nid,o.nid||1);if(o.P&&Object.keys(o.P).length){const oldP=M.P,mpk=new Map();M.P=new Map();M.objs.forEach(d=>{if(!mpk.has(d.pk))mpk.set(d.pk,newPK(oldP.get(d.pk)));d.pk=mpk.get(d.pk);});}if(o.light)M.light=Object.assign(M.light,o.light);if(o.bg)M.bg=o.bg;M.shadow=o.shadow!==false;M.gridOn=o.gridOn;M.showSun=o.showSun!==false;if(o.scaleN)M.scaleN=o.scaleN;if(o.wk)Object.assign(M.wk,o.wk,{drawing:false});if(o.wall)Object.assign(M.wall,o.wall);M.dlist=Array.isArray(o.dims)?o.dims:[];if(o.osnap)Object.assign(M.osnap,o.osnap);if(o.cfg)Object.assign(M.cfg,o.cfg);if(o.snap!=null)M.snap=o.snap;if(o.snapObj!=null)M.snapObj=o.snapObj;
   const load=src=>new Promise(res=>{const im=new Image();im.onload=()=>{const c=mk(im.width,im.height);c.getContext('2d').drawImage(im,0,0);res(c);};im.onerror=()=>res(null);im.src=typeof src==='string'?src:URL.createObjectURL(src);});
   M.paint=new Map();for(const [id,s] of Object.entries(o.paint||{})){const c=await load(s);if(c)M.paint.set(id,c);}M.imgs=new Map();for(const [k,s] of Object.entries(o.imgs||{})){const c=await load(s);if(c)M.imgs.set(k,c);}
   M.disp.forEach(e=>e.tex.dispose());M.disp=new Map();if(o.cam){M.target.fromArray(o.cam.t);M.rad=o.cam.rad;M.theta=o.cam.theta;M.phi=o.cam.phi;}M.sel=[];M.hist=[];M.fut=[];

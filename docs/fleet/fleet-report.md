@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:11 EST
+- **Written:** 2026-12-23 06:27 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -28,11 +28,11 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Paint Lapse | `paint-lapse.html` | minor problems | 7 | yes (7 fixes; nothing left for Lane) |
 | Photo Bench | `Photo-bench.html` | broken | 10 | yes (was broken on the GitHub page; 10 fixes; thumbnail reorder by finger waits for Lane) |
 | Analyzer | `Analyzer.html` | minor problems | 12 | yes (12 fixes; nothing left for Lane) |
-| CP3 | `CP3.html` | minor problems | 7 | not fixed yet |
-| Deal Time | `deal-time.html` | minor problems | 6 | not fixed yet |
-| Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | not fixed yet |
-| File Organizer | `Local-File-Organizer.html` | minor problems | 5 | not fixed yet |
-| Print Prep | `Print-Prep.html` | minor problems | 6 | not fixed yet |
+| CP3 | `CP3.html` | minor problems | 7 | yes (4 fixes: Save/Export on the GitHub page; 3 items wait for Lane) |
+| Deal Time | `deal-time.html` | minor problems | 6 | yes (5 fixes; 2 items wait for Lane) |
+| Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | yes (6 fixes; stopping a long calculation waits for Lane) |
+| File Organizer | `Local-File-Organizer.html` | minor problems | 5 | yes (3 fixes; #selftest hook and code-project warning wait for Lane) |
+| Print Prep | `Print-Prep.html` | minor problems | 6 | yes (6 fixes; nothing left for Lane) |
 | 3D Anatomy | `3D-Anatomy/` | minor problems | 18 | not fixed yet |
 | Earth Scope | `Earth-Scope/` | minor problems | 4 | not fixed yet |
 | Soul System | `Soul-System/` | minor problems | 8 | not fixed yet |
@@ -1251,6 +1251,21 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - No visible text says "brain". No "coming soon" page, no console or alert calls, no dead links, no bare buttons.
 - Touch events 0: the app uses pointer events (49), which cover touch, pen and mouse. Viewport tag is present.
 
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (only Lane's choices are left).
+- **Fixed:**
+  - Problem 1: saving now works on the plain GitHub page. `saveFile` (lines 1370-1371) hands the file over as an ordinary download when there is no Claude host. Proven on temp copies: with no host, a PNG and an STL (as `m-stl.zip`) each clicked a download link and returned saved; with a stand-in host, both went through the host's `save` and no link was clicked; with a host that refuses, the "Save your file" panel opened as before.
+  - Problem 2: line 2480, `M.savedPK.delete(mp.d.pk)` added before `mSave()`.
+  - Problem 3: proven by reading and by a test on a temp copy (ids `p1,p1,p2` in a file became fresh `p5,p5,p6`; a My projects style scene kept its ids). Line 2765, `unpack` gives fresh shape ids when the file carries its own shape settings.
+  - Problem 5: line 6, title is now "CP3 v0.9".
+- **Left, and why:**
+  - Problem 1, part (b): a visible "Download" link in the "Save your file" panel, and the wording of its notes: Lane's choice.
+  - Problem 4 (phone to desktop link on the plain page): needs Lane.
+  - Problem 6 ("Send me a screenshot of this box"): needs Lane.
+  - Problem 7 (leftover code): left in place; no effect.
+- **Checks:** 2 of 2 script blocks parse clean, 0 tag problems. Page run at 390 and 1280 wide: 0 errors, same as the untouched original (0 and 0).
+
 ## Deal Time
 
 - **Path:** `deal-time.html`
@@ -1308,6 +1323,20 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "touch events: 0, pointer events: 0": the app needs only taps, and `click` covers them.
 - "web hosts named inside scripts: www.w3.org, calendar.google.com, www.google.com": the SVG name space, the "Add to calendar" link and the Google Maps links. All are links a person taps, not calls.
 
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (only Lane's choices are left).
+- **Fixed:**
+  - Problem 3: line 1396, the scanner says the QR reader did not load and does not start the camera when there is no reader. Proven on a temp copy (old: camera asked for, no warning; new: camera not asked for, warning shown).
+  - Problem 4: line 1401, a late camera answer for a closed scanner is stopped. By reading.
+  - Problem 5: line 1182, missing description or code no longer stops Publish. Proven on a temp copy (old: error "reading 'trim'"; new: listing saved).
+  - Problem 6: lines 758 and 1583, `#shop` in Shopper view opens Saved; line 758 also turns `#saved` into My shop in Business view on an address change. Proven on a temp copy.
+- **Left, and why:**
+  - Problem 1 (nothing posted reaches another phone; samples shown as live): needs Lane.
+  - Problem 2 ("how many" is not a real limit): needs Lane. Not touched.
+  - Leftovers: left in place; no effect. Sample shops and deals not touched.
+- **Checks:** 1 of 1 script blocks parse clean, 0 tag problems. Page run at 390 and 1280 wide: 0 errors, same as the untouched original (0 and 0).
+
 ## Exact Ledger
 
 - **Path:** `Exact-Ledger.html`
@@ -1358,6 +1387,15 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "key names tested in code: … declined": `declined` is an error code from the Claude download helper (line 823), not a key.
 - "showSaveFilePicker/download links: 0": true, and that is problem 1.
 - "JSON.parse on line 941": inside a try/catch that gives back nothing on bad data.
+
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (one possible problem left, number 3).
+- **Fixed:** 1 (Download buttons now make a real file on the GitHub page; line 812), 2 (known digits for a made-bigger root or π; line 741), 4 (same-name folder; line 868), 5 (note saved when the page closes; line 947), 6 ("Couldn't save" shows when storage is full; lines 935, 939, 941), 7 (long error message shortened; lines 455, 471). Leftover `decText()` removed.
+- **Proven on temp copies:** with no host, all four downloads click a blob link with the right file name and text, and nothing is copied; with a stand-in host, the host's `save` gets all four and no link is made; with a host that has no download helper, the text is copied as before. The original copied all four. Problems 2, 4, 5, 6 and 7 were each run before and after.
+- **Left:** 3 (no way to stop a very long calculation): not proven here, and the time limit is Lane's choice. The small leftovers on lines 441, 627, 630, 661 and in `addHistory` were left alone.
+- **Checks:** `fleet_check.py`: 2 of 2 scripts parse clean, 0 tag problems. `fleet_run.py` at 390 and 1280: 0 errors, 46 buttons, same as the original.
+- **Extra check of fix 2 (same day):** `π×10^70`, `π-π` and `√2×1000` at 50 digits were each run alone on the original and the fixed file. All six finished at once (under 60 ms) with the same answer text. Only the label for `π×10^70` differs: the original said "correct to 50 digits" for a whole number whose last 8 digits are filler zeros; the fixed file says 0 and the finder refuses. The other two still say 50.
 
 ## File Organizer
 
@@ -1417,6 +1455,22 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "touch events: 0": the app needs only clicks.
 - "key names tested: ' ', Enter": the Import button's keyboard support (line 1141).
 
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (only the two "needs Lane" items are left).
+- **Fixed:**
+  - Problem 2 (after "Stop" the page said untrue things): the list and the bottom bar now say "Stopped reading the folder. Press Rescan to try again." until the next read (lines 269, 437, 925, 960, 1109). Proven with a made-up folder in memory.
+  - Problem 3 (first click after editing a category could be lost): when the edit is ended by a press, the redraw waits a quarter of a second (lines 1099, 1100, 1165 to 1168). Keyboard use is unchanged. Proven by reading and by a test that the button is no longer replaced at the press; a real mouse could not be used here, so Lane should try one click on "Add category" straight after typing a name.
+  - Problem 4 (crash could leave moves out of the undo record): the record is now also written after every 25 files (line 609). This narrows the gap; it cannot close it fully. On a very large run (tens of thousands of files) the extra writes cost some time.
+- **Checked the same before and after:** 60 made-up files in memory were sorted into the same folders with the same names by the original and the fixed file, the record held all 60 moves, and Undo put all 60 back.
+- **Left, and why:**
+  - Problem 1 (`#selftest` skips every confirm box, now lines 817 and 1194 to 1197): needs Lane.
+  - Problem 5 (no warning when the picked folder is a code project, line 444): needs Lane.
+  - Leftovers `forceCopy` (line 278, part of the test hook) and the id `panel` (line 1080): left in place; harmless.
+  - New note, not changed: "Move extra copies to Duplicates" writes the undo record only at the end of its run, so it has the same crash gap as problem 4 had.
+- **Re-test:** `fleet_check.py`: 1 of 1 script blocks parse clean, 0 tag problems. `fleet_run.py` at 390 and at 1280 x 800: 0 errors, the same as the untouched original.
+- **Kept original:** `docs/fleet/history/local-file-organizer/original/Local-File-Organizer.html`; change log beside it.
+
 ## Print Prep
 
 - **Path:** `Print-Prep.html`
@@ -1463,6 +1517,14 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "key names tested in code: declined": it is an error code from the Claude download helper (line 216), not a key.
 - "ids asked for: 0": the app uses `$('#id')`; checked by hand, see above.
 - "touch events: 0": the app needs only taps; drag and drop is a computer action and the two Choose buttons do the same job.
+
+## After the fix (2026-12-23)
+
+- **Status:** clean.
+- **Fixed:** 1 (same-name files in the ZIP get `_2`, `_3`; lines 379, 384 to 387), 2 (unreadable file has its own status and is not counted; lines 232, 240, 299, 327), 3 (ZIP button redrawn after a single PNG; line 423), 4 (settings copied once per save; lines 227, 344 to 357, 369, 379, 393, 421), 5 (drop outside the box ignored; line 435), 6 (empty canvas result gives a clear message; line 366).
+- **Proven on temp copies** with stand-in pictures and a stand-in ZIP tool, before and after: the original put two files in the ZIP under one name, showed "1 × 1 px", said "Save 4 as ZIP" for 3, left the ZIP button grey, and said "Saved" for a ZIP of empty pictures. The fixed copy does none of these. With no host both saves click a blob link with the file name; with a stand-in host the host's `save` gets both and no link is made.
+- **Left:** nothing that needs Lane. Problem 6 was not tried on a real phone. The preview leftover (lines 318 to 328 of the original) is unchanged.
+- **Checks:** `fleet_check.py`: 1 of 1 inline script parses clean, 0 tag problems. `fleet_run.py` at 390 and 1280: 0 errors, 14 buttons, same as the original.
 
 ## 3D Anatomy
 
