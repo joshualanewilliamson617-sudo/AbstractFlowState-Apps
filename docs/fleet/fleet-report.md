@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 05:30 EST
+- **Written:** 2026-12-23 05:31 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -12,7 +12,7 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | App | Path | Status when tested | Problems | Status after fixes |
 |---|---|---|---|---|
 | Core 83 | `Core-83.html` | minor problems | 8 | yes (4 fixes; 4 items wait for Lane) |
-| Core 43 | `core-43/` | minor problems | 4 | not fixed yet |
+| Core 43 | `core-43/` | minor problems | 4 | yes (4 fixes; nothing left for Lane) |
 | Core 83 Vitals | `Core-83-Vitals.html` | minor problems | 4 | not fixed yet |
 | Prism Byte | `Apex-Prism.html` | minor problems | 4 | not fixed yet |
 | Prism Byte (the copy Core 83 opens) | `apex-prism/index.html` | minor problems | 4 | not fixed yet |
@@ -214,6 +214,18 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 - `index.html` "2 outside scripts": both are the app's own files (`js/theme-boot.js`, `js/app.js`), and both exist.
 - `preview/looks.html` web links: Google Fonts only; the page still works without them.
 
+## After the fix (2026-12-23)
+
+- **Status:** clean (all 4 problems fixed; none needed Lane).
+- **Fixed:**
+  1. Emergency banner no longer doubles its "Call" words: the edit mark is on a span around only the words (`js/templates/blocks.js` line 100).
+  2. Tapping words in the preview without typing no longer saves them (`frame.html` lines 45, 60, 64, 69 to 71). Proven with a temp test copy in Edge's no-window mode: original sent 2 saves for 2 plain taps, fixed sends 0; typing still sends 1.
+  3. Contact form "Answer type" change now redraws the settings, so the Choices box shows at once (`js/editor/sections-tab.js` lines 149 to 150).
+  4. Menu fold-out stays open once it holds a section (`js/intake/intake.js` line 78).
+- **Checks:** `fleet_check.py --js` on the 3 changed script files: all parse clean. `fleet_check.py core-43/frame.html`: 1 of 1 script blocks parse clean, 0 tag problems. `fleet_run.py core-43/frame.html` at 390 and 1280 wide: 0 errors, the same as the original copy.
+- **Left:** the leftovers listed above (no effect for the person using the app) are untouched. Fixes 3 and 4 were checked by reading only: the app's own pages are script modules and its tests need node, which is not on this laptop. There is no built bundle to rebuild (the app has no build step).
+- **Original kept in:** `docs/fleet/history/core-43/original/` (the 4 changed files); log in `docs/fleet/history/core-43/CHANGELOG.md`.
+
 ## Core 83 Vitals
 
 - **Path:** `Core-83-Vitals.html`
@@ -245,6 +257,17 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 - `previewYou` is used on line 326 one line before it is declared (line 327): fine, the handler only runs later, after the whole script has run.
 - Saving: `core83-vitals-v1` is written on line 212 and read on line 211 with the same key, both in try/catch.
 - Leftovers: no console output, no commented-out code, no duplicate functions. No placeholder text. The word "brain" is not in the file.
+
+## After the fix (2026-12-23)
+
+- **Status now:** minor problems (one item left, and it waits for Lane).
+- **Fixed:**
+  - Problem 1, the slider jumping back before Check in: fixed (lines 286 to 289). Proven with a temp-copy test.
+  - Problem 2, "1h 60m": fixed (line 252). Proven with a temp-copy test ("2h 0m").
+  - Problem 4, a cloud update during a run losing the cost: proven real by a temp-copy test with a made-up cloud copy, then fixed (lines 227 to 234, 319 and 323). The cost now comes off the saved energy when the run finishes; the screen still drops the number the moment Run is pressed.
+- **Left:** problem 3, the "Refilled" number (now lines 296 to 297). Needs Lane: cap it at what the core could take, or leave it as time passed. Not changed.
+- **Checks:** fleet_check: 1 of 1 script blocks parse clean, 0 tag problems. fleet_run at 390 and at 1280x800: 0 errors, same as the untouched original (0 and 0).
+- **Original kept:** `docs/fleet/history/core-83-vitals/original/Core-83-Vitals.html`. Changes logged in `docs/fleet/history/core-83-vitals/CHANGELOG.md`.
 
 ## Prism Byte
 

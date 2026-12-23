@@ -97,7 +97,7 @@ export const BLOCKS = {
     label: 'Emergency call-now banner', variants: { a: 'Full-width bar' }, styleable: false, texts: [['text', 'Banner words']],
     render(ctx, sec) {
       const b = ctx.biz; if (!b.needs.emergency || !telHref(b.phone)) return '';
-      return `<div class="emer"${editable(sec, 'text')}>${esc(t(sec, 'text', '24/7 emergency service'))} · <a href="tel:${telHref(b.phone)}">Call ${esc(formatPhone(b.phone))}</a></div>`;
+      return `<div class="emer"><span${editable(sec, 'text')}>${esc(t(sec, 'text', '24/7 emergency service'))}</span> · <a href="tel:${telHref(b.phone)}">Call ${esc(formatPhone(b.phone))}</a></div>`;
     },
   },
   hero: {

@@ -75,7 +75,7 @@ export const STEPS = [
       return `<div class="stack">
         ${food ? `<h3 class="label slash">Menu</h3>${menu}<hr>` : ''}
         <div class="row" style="justify-content:space-between"><h3 class="label slash" style="margin:0">${food ? 'Catering & services' : 'Services'}</h3>${p.services.length ? aiBtn('services', 'Write descriptions') : ''}</div>${svc}
-        ${!food ? `<details><summary class="label" style="cursor:pointer;padding:10px 0">Menu (for businesses that sell food)</summary>${menu}</details>` : ''}
+        ${!food ? `<details${p.menu.length ? ' open' : ''}><summary class="label" style="cursor:pointer;padding:10px 0">Menu (for businesses that sell food)</summary>${menu}</details>` : ''}
         <div class="fields">${textField({ label: 'Price note', path: 'business.priceNote', value: p.business.priceNote, full: true, placeholder: 'Prices may vary by job size. Free estimates.' })}</div></div>`;
     },
   },

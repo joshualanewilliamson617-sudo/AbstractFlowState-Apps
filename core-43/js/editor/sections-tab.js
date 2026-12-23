@@ -146,6 +146,8 @@ export async function sectionsTab(root, ctx) {
       if (path === 'data.url') { const ok = !s.data.url || videoEmbed(s.data.url); const h = $('[data-video-msg]', body); if (h) h.textContent = ok ? (s.data.url ? 'Link works.' : '') : 'That doesn\'t look like a YouTube or Vimeo link yet.'; }
       // Blank words go back to automatic.
       const m = /^data\.(\w+)$/.exec(path); if (m && typeof s.data[m[1]] === 'string' && !s.data[m[1]].trim() && (B.texts || []).some(([k]) => k === m[1])) delete s.data[m[1]];
+      // A new answer type shows or hides the Choices box.
+      if (/^data\.fields\.\d+\.type$/.test(path)) draw();
     };
     body.addEventListener('click', async (e) => {
       if (e.target.closest('[data-approve]')) { delete s.data.review; save(); draw(); paint(); return toast('Custom HTML approved. It shows on the site now.'); }

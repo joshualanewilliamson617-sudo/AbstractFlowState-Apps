@@ -42,7 +42,7 @@ body.c43-editing [data-edit]:focus{outline:2px solid #2f7cf6;outline-offset:3px}
     window.scrollTo(0, y);
   }
   // ---------- Tap-to-edit text ----------
-  var editing = false, timer = null;
+  var editing = false, timer = null, startEl = null, startText = '', sent = false;
   function makeEditable() {
     Array.prototype.slice.call(document.querySelectorAll('[data-edit]')).forEach(function (el) {
       el.contentEditable = 'plaintext-only';
@@ -57,15 +57,18 @@ body.c43-editing [data-edit]:focus{outline:2px solid #2f7cf6;outline-offset:3px}
   }
   function textOf(el) { return (el.innerText || '').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim(); }
   function multi(el) { return el.tagName === 'DIV'; }
-  function send(el) { clearTimeout(timer); parent.postMessage({ type: 'edit', key: el.getAttribute('data-edit'), text: textOf(el) }, '*'); }
+  function send(el) { clearTimeout(timer); if (el === startEl) sent = true; parent.postMessage({ type: 'edit', key: el.getAttribute('data-edit'), text: textOf(el) }, '*'); }
   document.addEventListener('focusin', function (e) {
     var el = e.target.closest && e.target.closest('[data-edit]'); if (!el || !editing) return;
     if (el.classList.contains('c43-ph')) { el.textContent = ''; el.classList.remove('c43-ph'); el.setAttribute('data-was-ph', ''); }
+    startEl = el; startText = textOf(el); sent = false;
     parent.postMessage({ type: 'focus', on: true }, '*');
   });
   document.addEventListener('focusout', function (e) {
     var el = e.target.closest && e.target.closest('[data-edit]'); if (!el || !editing) return;
-    if (!el.hasAttribute('data-was-ph') || textOf(el)) send(el);
+    // Nothing typed since the tap: leave the automatic words alone.
+    if (el === startEl && !sent && textOf(el) === startText) clearTimeout(timer);
+    else if (!el.hasAttribute('data-was-ph') || textOf(el)) send(el);
     parent.postMessage({ type: 'focus', on: false }, '*');
   });
   document.addEventListener('input', function (e) {

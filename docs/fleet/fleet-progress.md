@@ -3,7 +3,7 @@
 - **Current part:** NEW PLAN from Lane 2026-12-23: (1) the 17 meta ai builds come first: debug, fix, then push; they are copied to meta-ai/ on branch fleet/meta-ai-builds, brief is docs/fleet/tools/META-AI-BRIEF.md. (2) the rest of the repo apps get a quick 2-minute check each (checker only), not the full read. Nothing is pushed until the small bugs are fixed
 - **Last finished app or step:** PUSHED 2026-12-23: merge 0501612 put the 17 meta ai builds (15 fixed) and the fleet docs on main
 - **Next app or step:** fix batches for the older apps (fleet/fix-batch-1: Core 83 group), branch report
-- **Updated:** 2026-12-23 05:30 EST
+- **Updated:** 2026-12-23 05:31 EST
 
 ## How to pick up after a crash
 
@@ -20,7 +20,7 @@ Tested shows the result of Part 4: clean, minor problems or broken. Fixed and Pu
 | Name | Described | Tested | Fixed | Pushed | Notes |
 |---|---|---|---|---|---|
 | Core 83 | yes | minor problems | yes (4 fixes; 4 items wait for Lane) | no | Core 83 group; `Core-83.html`; 8 problems, 4 need Lane; re-attach to its Claude artifact after any update |
-| Core 43 | yes | minor problems | no | no | Core 83 group; `core-43/`; 4 problems, none need Lane; re-attach to its Claude artifact after any update |
+| Core 43 | yes | minor problems | yes (4 fixes; nothing left for Lane) | no | Core 83 group; `core-43/`; 4 problems, none need Lane; re-attach to its Claude artifact after any update |
 | Core 83 Vitals | yes | minor problems | no | no | Core 83 group; `Core-83-Vitals.html`; 4 problems, 1 needs Lane |
 | Prism Byte | yes | minor problems | no | no | Core 83 group; `Apex-Prism.html`; 4 problems, 1 needs Lane; two identical copies, fix both |
 | Prism Byte (the copy Core 83 opens) | yes | minor problems | no | no | Core 83 group; `apex-prism/index.html`; same file as Apex-Prism.html; fix both |
