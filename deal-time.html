@@ -755,7 +755,7 @@ function setTab(t){
 }
 function go(v){stack.push(v);render();window.scrollTo(0,0)}
 function back(){stack.pop();render();window.scrollTo(0,0)}
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TAB_IDS.includes(h)&&(h!==tab||stack.length)){tab=h;stack=[];render()}});
+window.addEventListener('hashchange',()=>{let h=location.hash.slice(1);if(S.prefs.mode==='business'&&h==='saved')h='shop';else if(S.prefs.mode!=='business'&&h==='shop')h='saved';if(TAB_IDS.includes(h)&&(h!==tab||stack.length)){tab=h;stack=[];render()}});
 
 /* ---------- Header + tabs ---------- */
 function renderChrome(){
@@ -1179,7 +1179,7 @@ function commit(status){
   else if(status==='active'&&(!d.expires||d.expires<=Date.now()))P.err='Pick an end time in the future.';
   if(P.err){const e=$('#perr');if(e)e.textContent=P.err;return}
   const old=d.id&&S.mine.find(x=>x.id===d.id);
-  const rec={...d,id:d.id||newId('lst'),shop:'myshop',title:d.title.trim(),desc:d.desc.trim(),code:d.code.trim().toUpperCase(),venue:(d.venue||'').trim(),starts:d.type==='event'?d.starts:null,limit:d.limit?Math.max(1,parseInt(d.limit,10)):null,link:safeUrl(d.link),img:safeImg(d.img),status,created:old?old.created:Date.now(),base:[0,0,0]};
+  const rec={...d,id:d.id||newId('lst'),shop:'myshop',title:d.title.trim(),desc:(d.desc||'').trim(),code:(d.code||'').trim().toUpperCase(),venue:(d.venue||'').trim(),starts:d.type==='event'?d.starts:null,limit:d.limit?Math.max(1,parseInt(d.limit,10)):null,link:safeUrl(d.link),img:safeImg(d.img),status,created:old?old.created:Date.now(),base:[0,0,0]};
   if(old)S.mine=S.mine.map(x=>x.id===rec.id?rec:x);else S.mine.push(rec);
   if(!save()){if(!old)S.mine=S.mine.filter(x=>x.id!==rec.id);return}
   P=null;
@@ -1393,11 +1393,12 @@ function openScanner(){
 async function startScan(){
   const st=$('#scanst'),box=$('#scanbox'),v=$('#scanv');
   const fallback=msg=>{if(box)box.style.display='none';const s=$('#scanst');if(s)s.textContent=msg};
+  if(!getDetector()&&typeof jsQR!=='function')return fallback('The QR reader didn’t load. Check your connection and try again, or paste the message instead.');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return fallback('Tap Take a photo of the QR code. Your camera opens, and Deal Time reads the code from the picture.');
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}
   catch(e){return fallback('Tap Take a photo of the QR code. Your camera opens, and Deal Time reads the code from the picture.')}
-  if(!$('#scanv')||!$('#sheet').classList.contains('on')){stream.getTracks().forEach(t=>t.stop());return}
+  if(!$('#scanv')||$('#scanv')!==v||!$('#sheet').classList.contains('on')){stream.getTracks().forEach(t=>t.stop());return}
   scanStream=stream;v.srcObject=stream;
   try{await v.play()}catch(e){}
   if(st)st.textContent='Point the camera at the QR code on your friend’s screen.';
@@ -1579,6 +1580,7 @@ document.addEventListener('submit',e=>{
 /* ---------- Start ---------- */
 applyTheme();
 if(S.prefs.mode==='business'&&tab==='saved')tab='shop';
+else if(S.prefs.mode!=='business'&&tab==='shop')tab='saved';
 render();
 if(!S.welcomed)welcome();
 }

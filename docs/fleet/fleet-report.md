@@ -1,6 +1,6 @@
 # Fleet report: every app tested
 
-- **Written:** 2026-12-23 06:18 EST
+- **Written:** 2026-12-23 06:21 EST
 - **How:** each app's whole code was read, and docs/fleet/tools/fleet_check.py parsed every script in Edge's no-window mode (node is not on this laptop). Nothing was installed. See docs/fleet/tools/APP-CHECK-BRIEF.md for the checks.
 - **Apps tested:** 47 of 96
 - **Clean:** 1. **Minor problems:** 38. **Broken:** 8.
@@ -28,8 +28,8 @@ Not tested yet: Dirt Derby 5, Lasers and Mirrors 2, Longbow Sortie, Oil Wheel, R
 | Paint Lapse | `paint-lapse.html` | minor problems | 7 | yes (7 fixes; nothing left for Lane) |
 | Photo Bench | `Photo-bench.html` | broken | 10 | yes (was broken on the GitHub page; 10 fixes; thumbnail reorder by finger waits for Lane) |
 | Analyzer | `Analyzer.html` | minor problems | 12 | yes (12 fixes; nothing left for Lane) |
-| CP3 | `CP3.html` | minor problems | 7 | not fixed yet |
-| Deal Time | `deal-time.html` | minor problems | 6 | not fixed yet |
+| CP3 | `CP3.html` | minor problems | 7 | yes (4 fixes: Save/Export on the GitHub page; 3 items wait for Lane) |
+| Deal Time | `deal-time.html` | minor problems | 6 | yes (5 fixes; 2 items wait for Lane) |
 | Exact Ledger | `Exact-Ledger.html` | minor problems | 7 | not fixed yet |
 | File Organizer | `Local-File-Organizer.html` | minor problems | 5 | yes (3 fixes; #selftest hook and code-project warning wait for Lane) |
 | Print Prep | `Print-Prep.html` | minor problems | 6 | not fixed yet |
@@ -1251,6 +1251,21 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - No visible text says "brain". No "coming soon" page, no console or alert calls, no dead links, no bare buttons.
 - Touch events 0: the app uses pointer events (49), which cover touch, pen and mouse. Viewport tag is present.
 
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (only Lane's choices are left).
+- **Fixed:**
+  - Problem 1: saving now works on the plain GitHub page. `saveFile` (lines 1370-1371) hands the file over as an ordinary download when there is no Claude host. Proven on temp copies: with no host, a PNG and an STL (as `m-stl.zip`) each clicked a download link and returned saved; with a stand-in host, both went through the host's `save` and no link was clicked; with a host that refuses, the "Save your file" panel opened as before.
+  - Problem 2: line 2480, `M.savedPK.delete(mp.d.pk)` added before `mSave()`.
+  - Problem 3: proven by reading and by a test on a temp copy (ids `p1,p1,p2` in a file became fresh `p5,p5,p6`; a My projects style scene kept its ids). Line 2765, `unpack` gives fresh shape ids when the file carries its own shape settings.
+  - Problem 5: line 6, title is now "CP3 v0.9".
+- **Left, and why:**
+  - Problem 1, part (b): a visible "Download" link in the "Save your file" panel, and the wording of its notes: Lane's choice.
+  - Problem 4 (phone to desktop link on the plain page): needs Lane.
+  - Problem 6 ("Send me a screenshot of this box"): needs Lane.
+  - Problem 7 (leftover code): left in place; no effect.
+- **Checks:** 2 of 2 script blocks parse clean, 0 tag problems. Page run at 390 and 1280 wide: 0 errors, same as the untouched original (0 and 0).
+
 ## Deal Time
 
 - **Path:** `deal-time.html`
@@ -1307,6 +1322,20 @@ The other three problems of `Apex-Prism.html` are in the Byte Pyramid part or in
 - "Buttons and controls in the page's own HTML: none": every control is built by the script; all were traced through the `data-a` click handler.
 - "touch events: 0, pointer events: 0": the app needs only taps, and `click` covers them.
 - "web hosts named inside scripts: www.w3.org, calendar.google.com, www.google.com": the SVG name space, the "Add to calendar" link and the Google Maps links. All are links a person taps, not calls.
+
+## After the fix (2026-12-23)
+
+- **Status:** minor problems (only Lane's choices are left).
+- **Fixed:**
+  - Problem 3: line 1396, the scanner says the QR reader did not load and does not start the camera when there is no reader. Proven on a temp copy (old: camera asked for, no warning; new: camera not asked for, warning shown).
+  - Problem 4: line 1401, a late camera answer for a closed scanner is stopped. By reading.
+  - Problem 5: line 1182, missing description or code no longer stops Publish. Proven on a temp copy (old: error "reading 'trim'"; new: listing saved).
+  - Problem 6: lines 758 and 1583, `#shop` in Shopper view opens Saved; line 758 also turns `#saved` into My shop in Business view on an address change. Proven on a temp copy.
+- **Left, and why:**
+  - Problem 1 (nothing posted reaches another phone; samples shown as live): needs Lane.
+  - Problem 2 ("how many" is not a real limit): needs Lane. Not touched.
+  - Leftovers: left in place; no effect. Sample shops and deals not touched.
+- **Checks:** 1 of 1 script blocks parse clean, 0 tag problems. Page run at 390 and 1280 wide: 0 errors, same as the untouched original (0 and 0).
 
 ## Exact Ledger
 
