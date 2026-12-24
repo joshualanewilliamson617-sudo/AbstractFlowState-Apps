@@ -135,3 +135,19 @@ Tested in Edge's no-window mode at phone shape (492 x 808), phone-sideways shape
 - picking a tutorial while the Grand tour plays: refused with the message; starting the Grand tour while a tutorial is open: the tutorial closed;
 - the whole zoom range once more with everything in: from Earth out to 3.7 million light-years (past Andromeda) and back in to the planets, with no black screen.
 Checked by reading only: real finger taps on the tutorial buttons, and the Escape and arrow keys.
+
+### Part 6. CSS update: bolder and brighter
+
+Lane picked the look "Bolder and brighter" (stronger colours, bigger titles, glowing buttons).
+
+- Colours: brighter gold, deeper blue-black cards, brighter white text, and a cyan second colour for small notes.
+- Cards: a deep blue fade, a gold top edge and a soft blue glow round each one.
+- Titles: bigger, with a gold glow. "Soul System" went from 26 to 34 px on desktop; card titles are 3 to 6 px bigger. On a phone they are a little smaller so they still fit.
+- Buttons: bolder text, a blue glow, and a gold glow when you hover, press or switch one on. The Grand tour button and the other gold buttons glow gold all the time.
+- The round "show" pills, the view boxes (Ride along, Everything moving) and the light-time banner are brighter too.
+- It is style only. No button, card or feature was moved, renamed or removed, and no script code was changed.
+- The Ask bar works the same and says the same. It does pick up the new card colours, so it matches the rest of the page.
+- People who turn off motion on their device get no button press movement.
+
+Tested in Edge's no-window mode, 0 script errors: screenshots of the full page at phone (500 x 900), phone-sideways (844 x 390) and desktop (1256 x 708) shapes; the intro, guided tour and solar tutorials (22 steps) again at sideways shape with the bigger titles: every ring on its button, no card covering it, all on screen.
+Checked by reading only: the galaxy and collision cards in the new look (they use the same card, title and button styles).

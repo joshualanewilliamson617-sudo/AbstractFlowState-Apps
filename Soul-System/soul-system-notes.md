@@ -95,6 +95,11 @@ What it does:
 - The controls card (`#console`) now has a max height and scrolls on short screens.
 - Testing tip: the intro opens by itself in a fresh browser profile, so tests call `tutClose()` first.
 
+### Part 6. Look update: bolder and brighter (done)
+
+- All of it is one block at the end of the `<style>`, starting with the comment "Look update (2026-12-23)". It only overrides colours, glows and title sizes. To go back to the old look, delete that block.
+- The colours are the `--gold`, `--ink`, `--dim`, `--line`, `--panel`, `--level`, `--ret` and `--glow` names at the top of the block.
+
 ## How to test on this laptop (4 GB of RAM)
 
 - Install nothing. One Edge no-window run at a time.
@@ -145,4 +150,4 @@ Checked on 2026-12-23. Nothing here is guessed. Where NASA's own pages differ, b
 
 ## What is left
 
-- Part 6: CSS update, after Lane says what look he wants.
+- A real phone test by Lane of the new views, the tutorials and the new look.
