@@ -69,6 +69,18 @@ What it does:
 - `nbhUpdate` draws the nearby black holes at 0.4 of their usual far size while `all.on`.
 - Buttons: `gAll` (view row), `allOut` (in `#allBox`), `pillAll` (shown only when in the view with the card hidden).
 
+### Part 4. Gas clouds (done)
+
+- Code: the block "Gas clouds" just above "Ride along". The list is `NEB`. Each entry has its facts, its photo ids (`pics`, `pairs`), its narration text (`say`) and a `build(B)` function that makes its 3D model.
+- Each cloud is a site like the black holes: `at`, `fly`, `back`, `card`, and it is added to `SITES`. Its narration is added to the narration list as `site:<id>`.
+- `buildNeb(s)` makes the light part that is always there: a holder group, a pink glow dot and the label. `nebModel(s)` makes the heavy part (2 to 3 sets of soft dots and up to 26 haze sprites). `nebFree(s)` removes it.
+- `nebUpdate()` runs at the end of `galStep`. It places each cloud, builds its model when the cloud is more than 40 pixels wide on screen (or you have flown to it), and frees it below 25 pixels. `leaveGalaxy` frees them all.
+- A model is drawn in light-years in its own frame: z points back at the Sun, y is up on screen when you arrive.
+- `B.dust` is dark dust (normal blending), `B.glow` and `B.light` are glowing gas and stars (additive), `B.haze` is a big soft sprite. Every dot is `x, y, z, size, red, green, blue, strength`.
+- The dot shader (`nebMat`) sizes dots in light-years and fades dots smaller than a pixel.
+- Photos: the card uses `thumbHTML(id, 'neb:<id>')`; `setList` knows the `neb:` key, so the viewer steps through that cloud's pictures and pairs.
+- The light-time line is `nebLight(ly)`. The older `lightBanner` is not used for clouds, because its "Ice Age" wording is wrong for 6,500 years.
+
 ## How to test on this laptop (4 GB of RAM)
 
 - Install nothing. One Edge no-window run at a time.
@@ -81,10 +93,43 @@ What it does:
 
 ## Sources
 
-Sources for the gas clouds will be listed here in Part 4.
+Checked on 2026-12-23. Nothing here is guessed. Where NASA's own pages differ, both numbers are given and the card says which is used.
+
+**Pillars of Creation and the Eagle Nebula (M16)**
+- Position (RA 18:18:48.17, Dec -13:48:26.03), distance 6,500 light-years, constellation Serpens: NASA, "Pillars of Creation (NIRCam and MIRI Composite Image)", https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-and-miri-composite-image/
+- "Roughly 4 to 5 light-years tall", the nebula "spans 70 by 55 light-years", found in 1745 by Jean-Philippe Loys de Chéseaux, distance given as 7,000 light-years: NASA, "Messier 16 (The Eagle Nebula)", https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-16
+- Tallest pillar "about 4 light-years long", columns of cool hydrogen gas and dust, worn away by ultraviolet light, distance 6,500 light-years: HubbleSite, "Gas Pillars in the Eagle Nebula (M16)", https://hubblesite.org/contents/media/images/1995/44/351-Image.html
+- The pillars are in the southern part of the nebula; eroded by winds and ultraviolet light of hot young stars: Chandra, "The Eagle Nebula in 3D", https://chandra.si.edu/deadstar/pillars.html
+- Used: 6,500 light-years (the number on the Hubble and Webb picture pages).
+
+**Cosmic Cliffs (NGC 3324, Carina Nebula)**
+- Position (RA 10:36:59.0, Dec -58:37:00), distance 7,600 light-years, constellation Carina, picture about 16 light-years across: NASA, "Cosmic Cliffs in the Carina Nebula (NIRCam Image)", https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/
+- Tallest peaks "about 7 light-years high", edge of a giant gas cavity, carved by ultraviolet light and winds from massive hot young stars above, first catalogued by James Dunlop in 1826, north-west corner of the Carina Nebula: NASA, "NASA's Webb Reveals Cosmic Cliffs, Glittering Landscape of Star Birth", https://science.nasa.gov/missions/webb/nasas-webb-reveals-cosmic-cliffs-glittering-landscape-of-star-birth
+
+**Southern Ring Nebula (NGC 3132)**
+- "Approximately 2,500 light-years away", two stars in a tight orbit, the dimmer star cloaked in dust, seen almost face-on, "two bowls placed together at the bottom": NASA, "NASA's Webb Captures Dying Star's Final 'Performance' in Fine Detail", https://science.nasa.gov/universe/nebulae/nasas-webb-captures-dying-stars-final-performance-in-fine-detail/
+- Position (RA 10h 06m 58.54s, Dec -40° 26' 00"), constellation Vela, "nearly half a light year in diameter", gas moving at 9 miles per second, distance given as 2,000 light-years: NASA, "A Glowing Pool of Light: Planetary Nebula NGC 3132", https://science.nasa.gov/asset/hubble/a-glowing-pool-of-light-planetary-nebula-ngc-3132/
+- Found by John Herschel in 1835, also called the Eight-Burst Nebula, a dying Sun-like star: NASA, "Caldwell 74", https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-caldwell-catalog/caldwell-74/
+- At least two more unseen stars helped shape it: NASA, "NASA's Webb Indicates Several Stars 'Stirred Up' Southern Ring Nebula", https://science.nasa.gov/missions/webb/nasas-webb-indicates-several-stars-stirred-up-southern-ring-nebula
+- Used: 2,500 light-years (the newer Webb number). 9 miles is 14.5 km.
+
+**Crab Nebula (M1)**
+- Distance 6,500 light-years, "six-light-year-wide", supernova seen in 1054, constellation Taurus, pulses 30 times a second, electrons at nearly the speed of light make the blue glow: NASA, "Messier 1 (The Crab Nebula)", https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-1/
+- Position (RA 05h 34m 31.94s, Dec +22° 00' 52.2"), seen in the daytime for 23 days: NASA, "Crab Nebula", https://science.nasa.gov/asset/hubble/crab-nebula/
+- Gas "expanding away from the explosion site at over 3 million miles per hour": NASA, "Peering into the Heart of the Crab Nebula", https://science.nasa.gov/asset/hubble/peering-into-the-heart-of-the-crab-nebula/
+- Neutron star "about the same mass as the sun" in a sphere "only a few miles across": NASA, "Core of the Crab Nebula", https://science.nasa.gov/asset/hubble/core-of-the-crab-nebula/
+- 3 million miles is 4.8 million km. Some Chandra pages give the distance as 6,000 light-years; 6,500 is used.
+
+**Cassiopeia A**
+- "About 11,000 light-years from Earth", "spans approximately 10 light-years", explosion seen "340 years ago from Earth's perspective", youngest known remnant from an exploding massive star in our galaxy: NASA, "Webb Reveals Never-Before-Seen Details in Cassiopeia A", https://science.nasa.gov/missions/webb/webb-reveals-never-before-seen-details-in-cassiopeia-a
+- Position (RA 23h 23m 26.7s, Dec +58° 49' 03"): Chandra, "Cassiopeia A" photo album, https://chandra.harvard.edu/photo/2011/casa
+- Shell of hot gas at "about 50 million degrees": Chandra, "Cassiopeia A Fact Sheet", https://www.chandra.harvard.edu/press/casfact.html
+- A star "about 25 times as massive as the Sun": Chandra, "Wonders Within: Cassiopeia A", https://chandra.cfa.harvard.edu/resources/handouts/constellations/casa.html
+- A neutron star at the center: NASA, APOD 2023 June 1, "Recycling Cassiopeia A", https://science.nasa.gov/image-article/apod-2023-june-1-recycling-cassiopeia-a/
+
+**Not from a source (and the cards say so):** the 3D shapes. They are hand-made from the telescope pictures. The true layout in depth is not known exactly. The photos themselves and their credit lines were already in the app's gallery.
 
 ## What is left
 
-- Part 4: gas clouds and the Pillars of Creation.
 - Part 5: intro walkthrough and section tutorials.
 - Part 6: CSS update, after Lane says what look he wants.

@@ -79,3 +79,32 @@ Tested in Edge's no-window mode at phone shape (492 x 808), desktop shape (1256 
 - swapping straight to ride-along and straight back;
 - "Fly to Sagittarius A*" from the view, starting and leaving the collision from the view, and "Back to Solar System" from the view: each ended the view cleanly.
 Checked by reading only: real finger drags and pinches in the view.
+
+### Part 4. Gas clouds and the Pillars of Creation
+
+- The Pillars of Creation are now a real place in the galaxy, inside the Eagle Nebula, at their real direction and distance (about 6,500 light-years) and their real size (the tallest pillar is 4 light-years).
+- Fly there and you see three towers of dark gas and dust in 3D, rising from a dust cloud, with glowing tops, young stars inside and the pink Eagle Nebula all round. Turn round them and they have depth.
+- The card has "Close on the Pillars" and "The whole Eagle Nebula" (70 by 55 light-years, with its cluster of hot young stars).
+- Four more real gas clouds were added the same way. They are the ones that already had photos in the gallery:
+  - the Cosmic Cliffs in the Carina Nebula (7,600 light-years away, peaks 7 light-years high);
+  - the Southern Ring Nebula (2,500 light-years away, nearly half a light-year across);
+  - the Crab Nebula (6,500 light-years away, 6 light-years wide);
+  - Cassiopeia A (11,000 light-years away, 10 light-years across).
+- Each cloud has a pink "☁" label in the galaxy view and a "Fly to" button in a new "Gas clouds" row in the Milky Way card.
+- Tap a cloud's label to fly in. Tap it again, or "◀ Back out", to back out.
+- Each cloud has an info card with facts, how long its light takes to reach us, and the narration player.
+- Each card shows that cloud's real NASA, ESA, Hubble, Webb or Chandra photos. Tap one to open it in the picture viewer, with its credit line. The Pillars and the Southern Ring also have their compare buttons.
+- Every distance, size and fact was checked against NASA, ESA or Chandra pages. The sources are listed in `Soul-System/soul-system-notes.md`.
+- Each card says plainly that the shapes are a hand-made 3D model based on the photos, and where NASA's own pages give two different distances.
+- You arrive seeing each cloud from the Sun's side, the way the telescopes see it.
+- From far away a cloud is a small pink glow. Its 3D model is built when you come close and removed when you fly away, and all are removed when you go back to the planets. On a phone the models use 60% as many dots.
+
+Not changed, checked by diff: the zoom lock, the pentagon trail and the swipe-back edge. All Part 4 script changes are in the galaxy code, plus one line in the picture viewer's list of picture sets.
+
+Tested in Edge's no-window mode at phone shape (492 x 808), desktop shape (1256 x 708) and phone-sideways shape (820 x 298), with 0 script errors:
+- the 5 new "Fly to" buttons; flying to each of the 5 clouds; each card's title, light-time line, narration player and photo count;
+- at the Pillars: turning round them, "The whole Eagle Nebula", opening a photo in the picture viewer (5 pictures in its set, credit shown);
+- at the Southern Ring: the compare button opened the side-by-side view;
+- "◀ Back out" and tapping the cloud again both backed out, and the model was removed;
+- flying from one cloud to another removed the first model; "Back to Solar System" from a cloud removed all models and landed on the Sun.
+Checked by reading only: tapping a cloud's label (it uses the same code path as the black hole labels, which was tested in Part 1), and real finger touches.
