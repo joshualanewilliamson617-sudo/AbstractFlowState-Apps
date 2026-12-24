@@ -28,6 +28,7 @@ The full plain-words log of this build is in `Soul-System/CHANGELOG.md`. The not
 
 - **Part 1, giant black hole at the galaxy center.** The small dot at the center is now a giant black hole (the Sagittarius A* model), drawn far bigger than real from far away and sliding smoothly to true size as you fly in. The 6 nearby black holes are small black holes from far away, not glow dots. Tapping a black hole itself works. The cards say what is exaggerated. Tested in Edge's no-window mode, phone and desktop shape, 0 script errors.
 - **Part 2, ride-along view.** New "🚀 Ride along" button in the Milky Way card. The camera rides with the solar system round the galaxy, locked on the Sun, with the planets circling as labelled dots and the stars and arms moving past on the galaxy clock. "Sun ahead", "Sun beside" and "◀ Leave ride-along". The sky photo now turns with the Sun's lap. Tested at phone, phone-sideways and desktop shapes with 0 errors.
+- **Part 3, wide view of everything moving.** New "🌀 Everything moving" button beside "Ride along". One shot holds the Sun, the planets and the giant black hole: the Sun's path round the black hole, and each planet's coloured path winding along with the Sun, on the galaxy clock. The card says in one line what is exaggerated. Tested at phone, phone-sideways and desktop shapes with 0 errors.
 
 ## Left for Lane
 

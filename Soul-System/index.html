@@ -290,8 +290,8 @@ kbd{font:500 10.5px var(--f-mono);border:1px solid var(--line);border-bottom-wid
 .viewbox .lab{color:var(--gold)}
 #gal .viewbox .note,#galMain>.note{margin:0;font-size:11.5px;line-height:1.5;color:var(--dim)}
 #gal .b[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:rgba(240,182,96,.12)}
-#pillRide{bottom:calc(56px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:6}
-body.col #pillRide{display:none!important}
+#pillRide,#pillAll{bottom:calc(56px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:6}
+body.col #pillRide,body.col #pillAll{display:none!important}
 button.b.gold{border-color:rgba(240,182,96,.55);color:var(--gold)}
 #galSite .note,#col .note{margin:0;font-size:12px;line-height:1.55;color:var(--dim)}
 #galSite .note b{color:var(--ink)}
@@ -590,6 +590,12 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
     </div>
     <p class="note" id="rideNote"></p>
   </div>
+  <div id="allBox" class="viewbox" hidden>
+    <span class="lab">Everything moving through the galaxy</span>
+    <div class="row"><button class="b gold" id="allOut" type="button">◀ Leave this view</button></div>
+    <p class="note">The gold line is the Sun's path round the giant black hole. Each coloured line is a planet's path, winding along with the Sun as it moves. Drag to turn, pinch or scroll to zoom.</p>
+    <p class="note"><b>Exaggerated so you can see it:</b> the planets' orbits are drawn about 100 million times bigger than real with the outer ones squeezed closer, the Sun, planets and black hole are drawn far bigger than real, and each planet lap you see stands for millions of real laps.</p>
+  </div>
   <h2>The Sun's orbit</h2>
   <div id="galNarr"></div>
   <div class="date" id="galTime">Today<span id="galSub"></span></div>
@@ -609,6 +615,7 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
     <button class="b" id="gWhole" type="button">Whole galaxy</button>
     <button class="b" id="gNear" type="button">Sun's neighbourhood</button>
     <button class="b" id="gRide" type="button" aria-pressed="false">🚀 Ride along</button>
+    <button class="b" id="gAll" type="button" aria-pressed="false">🌀 Everything moving</button>
     <button class="b" id="gBack" type="button">☀ Back to Solar System</button>
   </div>
   <label class="bob">Sun's up-and-down wave
@@ -664,6 +671,7 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
 <div id="xtags" hidden></div>
 <button class="pill" id="pillGal" hidden>🌌 Galaxy</button>
 <button class="pill" id="pillRide" hidden>◀ Leave ride-along</button>
+<button class="pill" id="pillAll" hidden>◀ Leave this view</button>
 <button class="pill" id="pillCol" hidden>💥 Collision</button>
 <button class="pill" id="pillConsole" hidden>☰ Controls</button>
 <button class="pill" id="pillPanel" hidden>☰ Bodies &amp; info</button>
@@ -4105,6 +4113,8 @@ const gPathP = new THREE.Vector3(); let gPathLabel = null;
 const gOverlay = [];   // the planets' orbits, drawn at true size inside the galaxy scene so the hand-off matches
 let gSky = null, gSunDot = null;
 const ride = {on: false, mode: 'ahead', w: 0, days: 0, k: 0, dots: [], saved: null, own: false};   // the ride-along view (code further down)
+const all = {on: false, own: false, pl: []};   // the "everything moving" view (code further down)
+const ALL_SITE = {id: 'all', name: 'the center of the galaxy', at: (t, o) => o.set(0, 0, 0)};   // that view circles the galactic center
 const G_UPV = Z1.clone().applyQuaternion(G_Q), gSkyQ = new THREE.Quaternion();   // galactic north, as the scene sees it
 function buildMilkyWay() {
   if (galBuilt) return; galBuilt = true;
@@ -4490,7 +4500,7 @@ function nbhUpdate() {
   for (const s of NBH) if (s.bh) { s.at(galYears, gTmpB2).sub(gFocus).applyQuaternion(G_Q); s.bh.group.position.copy(gTmpB2);
     // from far away each one is drawn as a small black hole (always smaller than the giant one at the center), not a glow dot
     const Db = Math.max(camera.position.distanceTo(gTmpB2), 1e-30), lg = Math.log10(Db);
-    const floor = (.03 - .018*smooth01(lg, Math.log10(2e4), Math.log10(1.5e5)) - .008*smooth01(lg, Math.log10(1.5e5), Math.log10(2e6)))*smooth01(lg, Math.log10(.5), Math.log10(50))*bhInView(Db);
+    const floor = (.03 - .018*smooth01(lg, Math.log10(2e4), Math.log10(1.5e5)) - .008*smooth01(lg, Math.log10(1.5e5), Math.log10(2e6)))*smooth01(lg, Math.log10(.5), Math.log10(50))*bhInView(Db)*(all.on ? .4 : 1);
     const k = bhBoost(14*s.rs*AU_LY/Db, floor), far = ramp01(Math.log10(k), 1, 4), g0 = s.dormant ? .4 : 1; s.boost = k;
     s.bh.group.scale.setScalar(s.rs*AU_LY*k);
     s.bh.dMat.uniforms.uGain.value = g0 + (1.2 - g0)*far; s.bh.rMat.uniforms.uGain.value = g0 + (1.5 - g0)*far;
@@ -4548,7 +4558,7 @@ function galStep(dt) {
   const nearSun = Math.max(ramp01(Math.log10(D), 2.5, 3.3), 1 - ramp01(Dsun/Math.max(D, 1e-12), 20, 60)); // hide the Sun's path when you're off visiting somewhere else
   for (const l of [gPast, gFuture, gMid, gDrop, gFence]) { l.material.opacity = l.userData.op*lineK*nearSun; l.visible = nearSun > .01; }
   if (gCore) gCore.material.opacity = 1 - ramp01(camera.position.distanceTo(gRoot.position), 3000, 300) ;
-  rideStep(dt);
+  rideStep(dt); allStep();
   sgrUpdate(); exoUpdate(); nbhUpdate();
 }
 function enterGalaxy() {
@@ -4569,6 +4579,7 @@ function enterGalaxy() {
 function leaveGalaxy(restoreFollow = true, clamp = false) {
   if (!galMode) return;
   if (ride.on) rideStop(true);
+  if (all.on) allStop(true);
   if (colMode) colExit(true);
   const off = camera.position.clone().sub(controls.target).multiplyScalar(LY);
   if (clamp && off.length() > GAL_EXIT*.95) off.setLength(GAL_EXIT*.95);
@@ -4597,6 +4608,7 @@ function glideTo(u1, dir1, dur = 3200, toSite = null) {
   if (freeFlight) setFree(false);
   if (tour.on) endTour();
   if (ride.on && !ride.own) rideStop(true);   // any other trip ends the ride
+  if (all.on && !all.own && toSite) allStop(true);
   anim = null;
   const d0 = camera.position.clone().sub(controls.target), u0 = Math.max(d0.length()*(galMode ? LY : 1), 1e-9);
   let H = 0, L0 = null;
@@ -4608,7 +4620,7 @@ function glideTo(u1, dir1, dur = 3200, toSite = null) {
     H = Math.max(0, Math.log(Math.max(uM, 1e-30)) - (Math.log(u0) + Math.log(u1))/2);
     if (galMode) L0 = from;
     site = toSite;
-    if (galMode || toSite !== SUN_SITE) showSitePage(toSite === SUN_SITE ? null : toSite);
+    if (galMode || toSite !== SUN_SITE) showSitePage(toSite === SUN_SITE || toSite === ALL_SITE ? null : toSite);
   }
   glide = {t0: performance.now(), dur, u0, u1, d0: d0.normalize(), d1: dir1 || null, H, site: toSite, L0, kT: toSite ? 0 : 1};
 }
@@ -4784,6 +4796,67 @@ document.getElementById('rideAhead').onclick = () => { rideGo('ahead'); rideUI()
 document.getElementById('rideSide').onclick = () => { rideGo('side'); rideUI(); };
 document.getElementById('hideGal').addEventListener('click', rideUI); pillGal.addEventListener('click', rideUI);
 document.getElementById('gNow').addEventListener('click', () => { ride.days = 0; });
+
+// ---------- Everything moving: the Sun, the planets and the giant black hole in one shot ----------
+// The view circles the galactic center from far enough out to hold the Sun's whole path. A drawn-big solar system sits on the
+// Sun: each planet goes round on a circle in the real plane of the planets (tilted about 60 degrees to the galaxy's disk), and
+// leaves a line behind it, so you see its path winding along with the Sun. Sizes, orbit sizes and planet speeds are exaggerated,
+// and the card says so. The Sun's own path and the black hole are the ones the galaxy view already draws.
+const ALL_N = 420;                                           // each planet's line: 420 steps back over its last 5 drawn laps (80 million years at most)
+const ALL_R = a => 1580*Math.sqrt(a);                        // drawn orbit radius in light-years, from the real one in AU (Earth: 100 million times real)
+const ALL_P = days => 3e6*Math.sqrt(days/365.256);           // years on the galaxy clock for one drawn lap (Earth: 3 million)
+const allBox = document.getElementById('allBox'), pillAll = document.getElementById('pillAll'), gAllBtn = document.getElementById('gAll');
+const allV = new THREE.Vector3();
+const allDist = () => (innerWidth < innerHeight ? 125000 : 85000)*LY;
+const allDir = () => G_NORTH.clone().multiplyScalar(.67).addScaledVector(G_TOWARD, -.74).normalize();
+function allBuild() {
+  const T = dayNow()/36525;
+  const mkLine = (n, col, fade) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3), 3));
+    const c = new THREE.Color(col), ca = new Float32Array(n*3); for (let k = 0; k < n; k++) { const f = fade ? .8*Math.pow(1 - k/(n - 1), 1.6) : .35; ca[3*k] = c.r*f; ca[3*k + 1] = c.g*f; ca[3*k + 2] = c.b*f; }
+    g.setAttribute('color', new THREE.BufferAttribute(ca, 3));
+    const l = new THREE.Line(g, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false}));
+    l.frustumCulled = false; l.renderOrder = 3; gScene.add(l); return l; };
+  for (const o of gOverlay) { const b = o.userData.body, r = ALL_R(b.data.el[0]), h = helio(b.data, T);
+    const dot = gDot('rgba(255,255,255,1)', 'rgba(255,255,255,.4)', .012 + .005*Math.log10(b.R/2000)); dot.material.color.set(b.col); dot.renderOrder = 4; gScene.add(dot);
+    const ring = mkLine(97, b.col, false), rp = ring.geometry.attributes.position;
+    for (let k = 0; k <= 96; k++) { const a = k/96*Math.PI*2; rp.setXYZ(k, r*Math.cos(a), 0, -r*Math.sin(a)); }   // the real plane of the planets is the scene's flat plane
+    all.pl.push({b, r, P: ALL_P(b.data.P), span: Math.min(80e6, 5*ALL_P(b.data.P)), th0: Math.atan2(h[1], h[0]), dot, ring, trail: mkLine(ALL_N + 1, b.col, true),
+      lab: gLabel(b.name, 'pl', new THREE.Vector3(), dot, 0, 9e6, {vis: () => all.on})}); }
+}
+function allFree() { // this view's own 3D pieces go when you leave
+  for (const q of all.pl) { for (const o of [q.dot, q.ring, q.trail]) { gScene.remove(o); if (o.geometry && o !== q.dot) o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+    q.lab.el.remove(); const k = gLabels.indexOf(q.lab); if (k >= 0) gLabels.splice(k, 1); }
+  all.pl = [];
+}
+function allStart() {
+  if (!galMode || colMode) return;
+  if (!all.on) allBuild();
+  all.own = true; glideTo(allDist(), allDir(), 3600, ALL_SITE); all.own = false;
+  all.on = true;
+  if (galHidden) { galHidden = false; galEl.hidden = false; pillGal.hidden = true; }
+  allUI(); galEl.scrollTop = 0;
+}
+function allStop(quiet) { // quiet: something else is taking the view over
+  if (!all.on) return; all.on = false;
+  allFree(); allUI();
+  if (!quiet) glideTo(115000*LY, G_WHOLE_DIR(), 3200, SUN_SITE);
+}
+function allStep() {
+  if (!all.on) return;
+  const dirT = galDir < 0 ? -1 : 1;   // the lines trail behind, whichever way the clock runs
+  for (const q of all.pl) { const tp = q.trail.geometry.attributes.position, w = 2*Math.PI/q.P;
+    for (let k = 0; k <= ALL_N; k++) { const t = galYears - dirT*q.span*k/ALL_N, th = q.th0 + w*t;
+      toScene(sunLocal(t, allV).sub(gFocus), allV); tp.setXYZ(k, allV.x + q.r*Math.cos(th), allV.y, allV.z - q.r*Math.sin(th)); }   // where the Sun was then, plus the planet's place on its circle
+    tp.needsUpdate = true;
+    q.dot.position.set(tp.getX(0), tp.getY(0), tp.getZ(0)); q.ring.position.copy(gSunFrame.position); }
+}
+function allUI() {
+  allBox.hidden = !all.on; gAllBtn.setAttribute('aria-pressed', all.on);
+  pillAll.hidden = !(all.on && galEl.hidden);
+}
+gAllBtn.onclick = () => all.on ? allStop() : allStart();
+document.getElementById('allOut').onclick = pillAll.onclick = () => allStop();
+document.getElementById('hideGal').addEventListener('click', allUI); pillGal.addEventListener('click', allUI);
 
 // ---------- The Andromeda–Milky Way collision ----------
 // A "restricted" simulation, the method Alar and Juri Toomre used in 1972 to explain tidal tails: each galaxy is a dark-matter
@@ -5343,6 +5416,7 @@ function colStart() {
   narrAuto('col');
   if (!galMode) return;
   if (ride.on) rideStop(true);
+  if (all.on) { allStop(true); site = SUN_SITE; }
   if (XC) colDispose();
   const seed = (Math.random()*1e9) | 0;
   XC = colBuild(seed);

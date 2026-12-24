@@ -54,3 +54,28 @@ Tested in Edge's no-window mode at phone shape (492 x 808), desktop shape (1256 
 - leaving by the box button, by the pill with the card hidden, and by pressing "Ride along" again: each went back to the whole-galaxy view with the limits and auto-turn restored and the planet dots removed;
 - "Fly to Sagittarius A*" while riding ended the ride and arrived; "Back to Solar System" while riding landed on the Sun at the usual distance; starting the collision while riding ended the ride.
 Checked by reading only: real finger drags and pinches while riding.
+
+### Part 3. Wide view of everything moving through the galaxy
+
+- New button in the Milky Way card, beside "Ride along": "🌀 Everything moving".
+- One shot holds the Sun, the planets and the giant black hole. The view circles the center of the galaxy from far enough out to hold the Sun's whole path.
+- The gold line is the Sun's path round the black hole (the one the galaxy view already draws, with its wave).
+- A drawn-big solar system sits on the Sun: 8 coloured planet dots with name labels, each on its orbit ring, in the real plane of the planets (tilted about 60 degrees to the galaxy's disk).
+- Each planet leaves a coloured line behind it, so you see its path winding along with the Sun as the Sun moves.
+- It uses the same galaxy clock: Reverse, Pause, the speeds and Today. With Reverse, the lines trail the other way.
+- Drag to turn, pinch or scroll to zoom, by touch and mouse.
+- A box at the top of the card shows while you are in the view, with "◀ Leave this view". If you hide the card, a "◀ Leave this view" pill stays on screen.
+- The box says in one plain line what is exaggerated: the planets' orbits are drawn about 100 million times bigger than real with the outer ones squeezed closer, the Sun, planets and black hole are drawn far bigger than real, and each planet lap you see stands for millions of real laps.
+- The small black holes near the Sun are drawn smaller in this view, so they do not hide the planets.
+- The view ends by itself if you start the ride-along, fly somewhere else, go back to the Solar System or start the collision.
+- The view's own 3D pieces (8 dots, 8 rings, 8 lines and their labels) are removed when you leave.
+
+Not changed, checked by diff: the zoom lock, the pentagon trail and the swipe-back edge. All Part 3 script changes are in the galaxy code.
+
+Tested in Edge's no-window mode at phone shape (492 x 808), desktop shape (1256 x 708) and phone-sideways shape (820 x 298), with 0 script errors:
+- starting the view: the Sun, all 8 planets and the black hole on screen together, with labels;
+- the clock moving the Sun and the planets; Reverse; zooming in to 55,000 and out to 1.6 million light-years;
+- leaving by the box button and by the pill with the card hidden: back to the whole-galaxy view, every piece removed;
+- swapping straight to ride-along and straight back;
+- "Fly to Sagittarius A*" from the view, starting and leaving the collision from the view, and "Back to Solar System" from the view: each ended the view cleanly.
+Checked by reading only: real finger drags and pinches in the view.

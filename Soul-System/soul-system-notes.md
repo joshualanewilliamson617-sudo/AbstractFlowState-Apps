@@ -58,6 +58,17 @@ What it does:
 - The sky photo (`gSky`) now turns about galactic north by the Sun's lap angle, in every galaxy view.
 - Buttons: `gRide` (view row), `rideAhead`, `rideSide`, `rideOut` (in `#rideBox`), `pillRide` (shown only when riding with the card hidden).
 
+### Part 3. Everything moving (done)
+
+- Code: the block "Everything moving" just above "The Andromeda–Milky Way collision". State is the `all` object; the view's focus is `ALL_SITE` (the galactic center). Both are declared next to `ride`.
+- `ALL_SITE` is not in `SITES` and has no card or label. `glideTo` shows the main galaxy card for it, not a site page.
+- `allStart()` builds the pieces (`allBuild`) and glides to `allDir()` at `allDist()` (125,000 light-years upright, 85,000 on a wide screen). `allStop(quiet)` frees them (`allFree`) and glides back to the whole-galaxy view unless `quiet`.
+- `allStep()` runs at the end of `galStep`. For each planet it fills a 421-point line: where the Sun was at each past moment (`sunLocal`) plus the planet's place on its circle then.
+- Exaggeration, all in three lines at the top of the block: drawn orbit radius `ALL_R(a)` = 1,580 light-years times the square root of the real radius in AU (Earth: 100 million times real, outer planets squeezed in); one drawn lap `ALL_P(days)` = 3 million years times the square root of the real period in years; each line covers the planet's last 5 drawn laps, 80 million years at most.
+- `glideTo` ends the view for any trip to a place that is not the view's own (`all.own`). `leaveGalaxy` and `colStart` end it too (`colStart` also puts the focus back on the Sun).
+- `nbhUpdate` draws the nearby black holes at 0.4 of their usual far size while `all.on`.
+- Buttons: `gAll` (view row), `allOut` (in `#allBox`), `pillAll` (shown only when in the view with the card hidden).
+
 ## How to test on this laptop (4 GB of RAM)
 
 - Install nothing. One Edge no-window run at a time.
@@ -74,7 +85,6 @@ Sources for the gas clouds will be listed here in Part 4.
 
 ## What is left
 
-- Part 3: wide view of everything moving through the galaxy.
 - Part 4: gas clouds and the Pillars of Creation.
 - Part 5: intro walkthrough and section tutorials.
 - Part 6: CSS update, after Lane says what look he wants.
