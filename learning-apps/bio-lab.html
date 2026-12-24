@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bio Lab</title>
+<meta name="claude:search" content="Bio Lab is a 3D biology learning app for grades 1 through 12. Pick a grade, then do book work with tappable diagrams, watch and repeat a 3D lab experiment, and collect outdoor samples to study under a 3D microscope. Lessons are read aloud with flashing word captions. Light lab-bench look in green, amber and magenta.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;700&display=swap">
+<style>
+:root{ /* layout: header, one scrolling view, caption bar pinned to the bottom */
+  --bench:#e6efec; --paper:#fbfdfc; --ink:#14312d; --muted:#4d6763; --line:#bfd2cd;
+  --stain:#b4236a; --iodine:#a35f0c; --leaf:#23774a;
+  --display:"Lexend","Trebuchet MS",sans-serif; --body:"Atkinson Hyperlegible",Verdana,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bench);color:var(--ink);font:400 18px/1.55 var(--body);padding-bottom:150px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+button{font:700 17px var(--body);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--stain);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+.btn{background:var(--ink);color:var(--paper);border:0;border-radius:10px;padding:12px 18px}
+.btn.alt{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+.btn[disabled]{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--paper);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+header h1{font-size:24px;flex:1;min-width:0}
+header h1 small{font:400 15px var(--body);color:var(--muted);display:block}
+#set{display:none;background:var(--paper);border-bottom:2px solid var(--line)}
+#set.on{display:block}
+#set .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;padding-top:14px;padding-bottom:16px}
+#set label{display:grid;gap:4px;font-weight:700}
+#set select,#set input[type=range]{font:400 17px var(--body);padding:8px;width:100%}
+</style>
+<header>
+  <div class="wrap">
+    <button class="btn alt" id="back" hidden>Back</button>
+    <h1>Bio Lab <small id="crumb">Biology, grades 1 to 12</small></h1>
+    <button class="btn alt" id="setBtn" aria-expanded="false">Voice and captions</button>
+  </div>
+</header>
+<section id="set" aria-label="Voice and caption settings">
+  <div class="wrap">
+    <label for="voiceSel">Voice
+      <select id="voiceSel">
+        <option value="buttery">Voice 1, Buttery</option><option value="airy">Voice 2, Airy</option>
+        <option value="glassy">Voice 3, Glassy</option><option value="rounded">Voice 4, Rounded</option>
+        <option value="device">Voice 5, this device's own voice</option>
+      </select></label>
+    <label for="rateRange">Speech speed <span id="rateOut">1.0</span>
+      <input id="rateRange" type="range" min="0.7" max="1.5" step="0.1" value="1"></label>
+    <label for="capSel">Captions
+      <select id="capSel"><option value="1">On, one word flashes at a time</option><option value="0">Off</option></select></label>
+    <label for="colSel">Caption word color
+      <select id="colSel"><option value="0">Dark green</option><option value="1">Magenta</option><option value="2">Amber</option><option value="3">A new color for each word</option></select></label>
+    <button class="btn alt" id="testVoice">Play a test sentence</button>
+  </div>
+</section>
+
+<style>
+#view{padding-top:22px}
+.lead{color:var(--muted);max-width:65ch;margin:6px 0 18px}
+.grades{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.g{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;display:grid;grid-template-columns:54px 1fr;gap:4px 12px;align-items:center}
+.g:hover{border-color:var(--ink)}
+.g b{grid-row:span 2;font:700 34px var(--display);background:var(--bench);border-radius:10px;text-align:center;padding:6px 0;font-variant-numeric:tabular-nums}
+.g span{font-weight:700}
+.g i{font-style:normal;font-weight:400;color:var(--muted);font-size:15px}
+.g i.all{color:var(--leaf);font-weight:700}
+</style>
+<main id="view" class="wrap">
+  <h2>Pick your grade</h2>
+  <p class="lead">Each grade has three parts: book work with diagrams, a 3D lab you watch and then do, and outside exploration with a 3D microscope.</p>
+  <div class="grades" id="grades">
+    <button class="g" data-g="1"><b>1</b><span>What plants need</span><i></i></button>
+    <button class="g" data-g="2"><b>2</b><span>Life cycles</span><i></i></button>
+    <button class="g" data-g="3"><b>3</b><span>Flowers and seeds</span><i></i></button>
+    <button class="g" data-g="4"><b>4</b><span>Food chains</span><i></i></button>
+    <button class="g" data-g="5"><b>5</b><span>Decomposers</span><i></i></button>
+    <button class="g" data-g="6"><b>6</b><span>Cells</span><i></i></button>
+    <button class="g" data-g="7"><b>7</b><span>Photosynthesis and respiration</span><i></i></button>
+    <button class="g" data-g="8"><b>8</b><span>DNA and traits</span><i></i></button>
+    <button class="g" data-g="9"><b>9</b><span>Osmosis and membranes</span><i></i></button>
+    <button class="g" data-g="10"><b>10</b><span>Enzymes</span><i></i></button>
+    <button class="g" data-g="11"><b>11</b><span>Microbes</span><i></i></button>
+    <button class="g" data-g="12"><b>12</b><span>Ecosystems and populations</span><i></i></button>
+  </div>
+</main>
+
+<style>
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{background:var(--paper);border:0;padding:10px 16px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:18px 0}
+.part{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:16px;text-align:left;display:grid;gap:6px}
+.part:hover{border-color:var(--ink)}
+.part h3{font-size:21px}
+.part p{margin:0;font-weight:400;color:var(--muted)}
+.pill{display:inline-block;font:700 14px var(--body);border-radius:99px;padding:2px 10px;border:2px solid var(--line);color:var(--muted);width:max-content}
+.pill.done{border-color:var(--leaf);color:var(--leaf)}
+.links{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.links li{background:var(--paper);border-left:6px solid var(--iodine);border-radius:6px;padding:8px 12px}
+.panel{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+svg.dia{width:100%;height:auto;background:#fff;border:2px solid var(--line);border-radius:12px;display:block}
+svg.dia g[data-i]{cursor:pointer}
+svg.dia g[data-i].sel{filter:drop-shadow(0 0 5px var(--stain))}
+svg.dia text{font:700 13px var(--body);fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.legend button{background:var(--paper);border:2px solid var(--line);border-radius:99px;padding:6px 14px}
+.legend button.seen{border-color:var(--leaf)}
+.legend button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#stage{position:relative;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(#f4f9f7,#d5e3df)}
+#stage canvas{display:block;width:100%;touch-action:none}
+#stage .hint{position:absolute;left:10px;bottom:8px;font-size:14px;color:var(--muted);background:rgba(251,253,252,.85);padding:2px 8px;border-radius:6px}
+ol.steps{margin:10px 0;padding-left:26px;display:grid;gap:6px}
+ol.steps li{color:var(--muted)}
+ol.steps li.now{color:var(--ink);font-weight:700}
+ol.steps li.ok{color:var(--leaf)}
+.note{border-left:6px solid var(--stain);background:var(--bench);border-radius:6px;padding:8px 12px;margin:10px 0;min-height:44px}
+.view{width:min(100%,300px);aspect-ratio:1;display:block;margin:0 auto}
+.samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.samp{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:8px;text-align:left;display:grid;gap:6px}
+.samp img,.samp .ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--bench);display:grid;place-items:center;color:var(--muted);font-size:14px}
+.safe{border:2px dashed var(--iodine);border-radius:10px;padding:8px 12px;margin:10px 0}
+</style>
+
+<style>
+#cap{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:3px solid var(--ink);z-index:6;padding:8px 16px 12px;text-align:center}
+#capWord{font:700 clamp(34px,7vw,54px)/1.15 var(--display);min-height:1.2em;overflow-wrap:anywhere}
+#capFull{color:var(--muted);font-size:16px;max-width:75ch;margin:2px auto 0;min-height:1.5em}
+#cap.off #capWord{display:none}
+</style>
+<div id="cap" aria-live="off">
+  <div id="capWord"></div>
+  <div id="capFull">Tap a grade to begin. Lessons are read aloud here.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ---------- saved state (this browser only) ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const KEY='biolab.v1';
+const S=Object.assign({done:{},level:'basic',voice:'buttery',rate:1,cap:1,col:0,samples:[]},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})());
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const N={scr:'home',grade:1,sample:null};   // where the learner is
+let navTok=0;
+const lv=(basic,adv)=>basic+(S.level==='adv'&&adv?' '+adv:'');
+
+/* ---------- voice and flashing captions ---------- */
+let T=null; try{self.claude&&self.claude.use&&self.claude.use('tts').then(t=>{T=t}).catch(()=>{})}catch(e){}
+let sayTok=0;
+const CAPCOL=['#14312d','#b4236a','#a35f0c','#1f6f8b'];
+function stopVoice(){try{T&&T.stop()}catch(e){} try{self.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+function deviceSpeak(text,onWord){return new Promise((res,rej)=>{
+  const u=new SpeechSynthesisUtterance(text);u.rate=S.rate;let started=false;
+  const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
+  u.onstart=()=>{started=true};
+  u.onboundary=e=>{if(e.charIndex!=null)onWord(text.slice(0,e.charIndex).split(/\s+/).filter(Boolean).length)};
+  u.onend=()=>res();u.onerror=()=>rej();speechSynthesis.speak(u);
+  setTimeout(()=>{if(!started)rej()},1800);
+})}
+/* Speaks one sentence. Resolves only after the sentence has finished and a pause has passed.
+   Returns false if the learner left the screen, so callers stop. */
+async function say(text,pause=1100){
+  const my=++sayTok,nt=navTok;stopVoice();
+  const words=text.split(/\s+/),per=60000/(165*S.rate),t0=performance.now();
+  $('#capFull').textContent=text;
+  let done=false,i=0,ext=false;
+  const show=()=>{const w=$('#capWord');w.textContent=words[Math.min(i,words.length-1)];w.style.color=CAPCOL[S.col==3?i%4:S.col]};
+  (async()=>{while(!done&&my===sayTok){show();if(ext){await wait(60);continue}
+    await wait(per*(.7+words[Math.min(i,words.length-1)].length/14));if(i<words.length-1)i++}})();
+  const est=words.length*per+300,cap=wait(est*2.5+4000);
+  try{
+    if(S.voice!=='device'&&T){const p=T.speak(text,{voice:S.voice,rate:S.rate});p.catch(()=>{});await Promise.race([p,cap])}
+    else if('speechSynthesis' in self){const p=deviceSpeak(text,k=>{ext=true;i=k});p.catch(()=>{});await Promise.race([p,cap])}
+    else await wait(est);
+  }catch(e){if(my===sayTok)await wait(Math.max(0,est-(performance.now()-t0)))}
+  done=true;
+  if(my!==sayTok||nt!==navTok)return false;
+  i=words.length-1;show();await wait(pause);
+  return my===sayTok&&nt===navTok;
+}
+
+/* ---------- lesson data ---------- */
+const TOPIC=[,'What plants need','Life cycles','Flowers and seeds','Food chains','Decomposers','Cells','Photosynthesis and respiration','DNA and traits','Osmosis and membranes','Enzymes','Microbes','Ecosystems and populations'];
+const LINKS=[,
+ ['Earth science: soil and sunlight change with place and season.','Physics: light is a form of energy.'],
+ ['Earth science: seasons set the timing of each stage.','Math: count the days each stage lasts.'],
+ ['Chemistry: scent and color come from molecules the flower makes.','Physics: wind and moving insects carry pollen.'],
+ ['Physics: energy flows one way, from the sun through each living thing.','Earth science: water and air cycle through the whole chain.'],
+ ['Chemistry: decomposers break big molecules into small ones.','Earth science: this is how new soil forms.'],
+ ['Physics: lenses bend light to magnify.','Math: scale and magnification are multiplication.'],
+ ['Chemistry: carbon dioxide and water become sugar and oxygen.','Physics: light energy is stored as chemical energy.'],
+ ['Chemistry: DNA is a long chain molecule, a polymer.','Math: probability predicts which traits appear.'],
+ ['Chemistry: solutions and concentration.','Physics: diffusion, the random motion of particles.'],
+ ['Chemistry: enzymes are catalysts that change reaction rate.','Physics: heat is the motion of molecules.'],
+ ['Chemistry: antibiotics are molecules that block parts of a bacterial cell.','Math: bacteria grow by doubling, which is exponential growth.'],
+ ['Math: sampling and estimates.','Earth science: climate shapes every habitat.','Physics: energy is lost as heat at each step.']];
+
+/* --- book work diagrams (drawn in code, 400 x 300) --- */
+const ring=(cx,cy,R,r,n,f)=>Array.from({length:n},(_,i)=>`<circle cx="${(cx+R*Math.cos(i*6.283/n)).toFixed(1)}" cy="${(cy+R*Math.sin(i*6.283/n)).toFixed(1)}" r="${r}" fill="${f}"/>`).join('');
+const arrow=(x1,y1,x2,y2,c='#7d918d',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),h=9,p=(d,s)=>`${(x2-h*Math.cos(a)+s*d*Math.sin(a)).toFixed(1)},${(y2-h*Math.sin(a)-s*d*Math.cos(a)).toFixed(1)}`;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/><polygon points="${x2},${y2} ${p(5,1)} ${p(5,-1)}" fill="${c}"/>`};
+const dots=(pts,r,f)=>pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${f}"/>`).join('');
+const helix=ph=>'M'+Array.from({length:41},(_,i)=>`${40+i*8},${(150+55*Math.sin(i*8/50+ph)).toFixed(1)}`).join(' L');
+const BOOK=[,
+{deco:'<rect y="215" width="400" height="85" fill="#e7d6bd"/>',parts:[
+ {n:'Flower',d:'The flower makes seeds so new plants can grow.',a:'Its color and scent bring insects that carry pollen.',s:ring(200,62,18,12,6,'#e58bb4')+'<circle cx="200" cy="62" r="11" fill="#f2c14e"/>',l:[310,40],p:[222,55]},
+ {n:'Leaf',d:'Leaves catch sunlight and make food for the plant.',a:'This food-making is called photosynthesis.',s:'<ellipse cx="158" cy="150" rx="40" ry="15" fill="#3f9b4f" transform="rotate(-20 158 150)"/><ellipse cx="242" cy="125" rx="40" ry="15" fill="#3f9b4f" transform="rotate(20 242 125)"/>',l:[335,150],p:[275,134]},
+ {n:'Stem',d:'The stem holds the plant up and carries water to the leaves.',a:'Tiny tubes inside the stem move water up and food down.',s:'<rect x="196" y="78" width="8" height="140" fill="#2f7d3f"/>',l:[80,105],p:[196,115]},
+ {n:'Roots',d:'Roots hold the plant in the soil and drink in water.',a:'Roots also take in minerals the plant needs to grow.',s:'<path d="M200 215 L200 275 M200 230 L168 266 M200 230 L232 266 M200 248 L184 284 M200 248 L216 284" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/>',l:[80,262],p:[172,262]}]},
+{deco:arrow(238,58,300,118)+arrow(318,182,240,246)+arrow(160,246,100,188)+arrow(104,118,164,58),parts:[
+ {n:'Egg',d:'A butterfly starts life as a tiny egg on a leaf.',a:'The mother picks a plant the young can eat.',s:'<ellipse cx="200" cy="50" rx="34" ry="14" fill="#3f9b4f"/><circle cx="194" cy="46" r="5" fill="#fff8e0" stroke="#a3814a"/><circle cx="207" cy="50" r="5" fill="#fff8e0" stroke="#a3814a"/>',l:[200,20],p:[200,38]},
+ {n:'Caterpillar',d:'The egg hatches into a caterpillar that eats and grows.',a:'This stage is called the larva.',s:dots([[296,150],[309,150],[322,150],[335,150],[348,150]],9,'#6fb64a'),l:[335,115],p:[325,140]},
+ {n:'Chrysalis',d:'The caterpillar makes a hard case and changes inside it.',a:'This stage is the pupa. The change is called metamorphosis.',s:'<line x1="200" y1="222" x2="200" y2="236" stroke="#6b4a2b" stroke-width="3"/><ellipse cx="200" cy="256" rx="13" ry="22" fill="#8aa35a"/>',l:[285,280],p:[213,262]},
+ {n:'Butterfly',d:'The adult butterfly comes out, flies, and lays new eggs.',a:'Adults drink nectar and spread pollen between flowers.',s:'<ellipse cx="50" cy="142" rx="22" ry="16" fill="#e8892b"/><ellipse cx="86" cy="142" rx="22" ry="16" fill="#e8892b"/><ellipse cx="54" cy="166" rx="15" ry="11" fill="#f2b24e"/><ellipse cx="82" cy="166" rx="15" ry="11" fill="#f2b24e"/><rect x="65" y="132" width="6" height="42" rx="3" fill="#3a2a1a"/>',l:[68,205],p:[68,180]}]},
+{deco:'<rect x="196" y="240" width="8" height="60" fill="#2f7d3f"/>',parts:[
+ {n:'Petal',d:'Petals are bright to bring insects and birds to the flower.',a:'Some petals have patterns only insects can see.',s:'<ellipse cx="110" cy="140" rx="70" ry="30" fill="#f3a9c9" transform="rotate(-35 110 140)"/><ellipse cx="290" cy="140" rx="70" ry="30" fill="#f3a9c9" transform="rotate(35 290 140)"/>',l:[60,70],p:[85,118]},
+ {n:'Sepal',d:'Sepals are small green leaves that covered the bud.',a:'Together the sepals are called the calyx.',s:'<ellipse cx="160" cy="232" rx="30" ry="10" fill="#3f9b4f" transform="rotate(-25 160 232)"/><ellipse cx="240" cy="232" rx="30" ry="10" fill="#3f9b4f" transform="rotate(25 240 232)"/>',l:[90,270],p:[140,240]},
+ {n:'Stamen',d:'Stamens make pollen, the yellow dust of a flower.',a:'The stalk is the filament. The pollen-holding tip is the anther.',s:'<path d="M185 225 L160 120 M215 225 L240 120" stroke="#b9a13a" stroke-width="4" fill="none"/><ellipse cx="160" cy="114" rx="8" ry="13" fill="#f2c14e"/><ellipse cx="240" cy="114" rx="8" ry="13" fill="#f2c14e"/>',l:[320,60],p:[248,108]},
+ {n:'Stigma',d:'The stigma is the sticky top that catches pollen.',a:'A tube called the style joins it to the ovary.',s:'<rect x="197" y="96" width="6" height="110" fill="#7fb069"/><circle cx="200" cy="90" r="10" fill="#b4236a"/>',l:[200,45],p:[200,80]},
+ {n:'Ovary',d:'The ovary holds ovules. With pollen, they become seeds.',a:'After pollination the ovary often swells into a fruit.',s:'<ellipse cx="200" cy="222" rx="20" ry="24" fill="#9fd08a" stroke="#3c7a3a" stroke-width="2"/>'+dots([[194,214],[206,220],[196,230]],4,'#fff8e0'),l:[320,265],p:[218,228]}]},
+{deco:arrow(62,78,92,170)+arrow(128,196,168,192)+arrow(212,188,246,184)+arrow(296,166,336,112)+arrow(190,206,198,246,'#7d918d',2),parts:[
+ {n:'Sun',d:'The sun gives the energy for almost every food chain.',a:'Only a small part of the sunlight is caught by plants.',s:'<circle cx="48" cy="54" r="24" fill="#f2c14e"/>',l:[110,36],p:[72,50]},
+ {n:'Producer',d:'Plants make their own food from sunlight. They are producers.',a:'Every other living thing in the chain depends on them.',s:'<path d="M90 215 L98 175 L104 215 L112 168 L118 215 L126 180 L130 215 Z" fill="#3f9b4f"/>',l:[70,245],p:[100,212]},
+ {n:'Plant eater',d:'A grasshopper eats plants. It is a primary consumer.',a:'Plant eaters are also called herbivores.',s:'<ellipse cx="190" cy="190" rx="20" ry="9" fill="#8ac34a"/><path d="M180 192 L170 176 L176 198 M198 192 L210 176 L206 198" stroke="#5a8a2a" stroke-width="3" fill="none"/>',l:[190,150],p:[190,180]},
+ {n:'Meat eater',d:'A frog eats the grasshopper. It is a secondary consumer.',a:'Animals that eat other animals are carnivores.',s:'<ellipse cx="272" cy="182" rx="24" ry="15" fill="#2f8f5b"/><circle cx="262" cy="168" r="6" fill="#2f8f5b"/><circle cx="282" cy="168" r="6" fill="#2f8f5b"/>',l:[285,225],p:[275,196]},
+ {n:'Top predator',d:'A hawk eats the frog. Nothing hunts the hawk.',a:'Top predators are few because little energy reaches them.',s:'<path d="M318 92 L350 70 L382 92 L358 88 L350 110 L342 88 Z" fill="#8a5a2b"/>',l:[350,48],p:[350,72]},
+ {n:'Decomposers',d:'Fungi and bacteria break down dead things and return them to the soil.',a:'This recycling gives plants the minerals they need.',s:'<rect x="194" y="262" width="6" height="16" fill="#e8dcc0"/><path d="M182 264 A15 12 0 0 1 212 264 Z" fill="#b8673a"/><rect x="220" y="268" width="5" height="12" fill="#e8dcc0"/><path d="M212 270 A10 8 0 0 1 233 270 Z" fill="#b8673a"/>',l:[110,280],p:[182,270]}]},
+{deco:'<rect y="200" width="400" height="100" fill="#5b4030"/>',parts:[
+ {n:'Cap',d:'The cap is the top of the mushroom. It protects the gills.',a:'A mushroom is only the fruiting body of a much larger fungus.',s:'<path d="M120 130 A80 62 0 0 1 280 130 Z" fill="#b8673a"/>',l:[320,70],p:[262,100]},
+ {n:'Gills',d:'Gills are thin plates under the cap where spores are made.',a:'One mushroom can release millions of spores.',s:'<path d="M135 132 L265 132 L255 146 L145 146 Z" fill="#e8d2b0"/><path d="M150 132v14M170 132v14M190 132v14M210 132v14M230 132v14M250 132v14" stroke="#a3814a" stroke-width="2"/>',l:[70,150],p:[140,140]},
+ {n:'Stalk',d:'The stalk lifts the cap so spores can drift away.',a:'Height helps the wind carry the spores farther.',s:'<rect x="186" y="146" width="28" height="60" fill="#f1e6cf" stroke="#a3814a"/>',l:[300,180],p:[214,176]},
+ {n:'Mycelium',d:'Mycelium is the web of threads underground. It is the main body of the fungus.',a:'The threads give off enzymes that digest dead matter outside the fungus.',s:'<path d="M200 206 L160 240 L120 250 M160 240 L150 280 M200 206 L240 244 L290 252 M240 244 L250 284 M200 206 L200 270" stroke="#f1e6cf" stroke-width="3" fill="none" stroke-linecap="round"/>',l:[330,232],p:[290,250]},
+ {n:'Spores',d:'Spores are tiny cells that grow into new fungus.',a:'Spores do the job that seeds do for plants.',s:dots([[96,150],[108,168],[88,176],[112,186],[98,192]],3.5,'#6b4a2b'),l:[60,210],p:[92,180]}]},
+{deco:'',parts:[
+ {n:'Cell wall',d:'The cell wall is a stiff outer layer that gives the plant cell its shape.',a:'It is made mostly of cellulose.',s:'<rect x="60" y="40" width="280" height="220" rx="18" fill="#dff0d0" stroke="#3c7a3a" stroke-width="9"/>',l:[200,18],p:[200,38]},
+ {n:'Cell membrane',d:'The membrane controls what goes in and out of the cell.',a:'It is a double layer of fat molecules with proteins set in it.',s:'<rect x="70" y="50" width="260" height="200" rx="12" fill="none" stroke="#e58b2b" stroke-width="3"/>',l:[30,150],p:[70,150]},
+ {n:'Nucleus',d:'The nucleus is the control center. It holds the DNA.',a:'DNA carries the instructions for building proteins.',s:'<circle cx="130" cy="110" r="30" fill="#b49ad6" stroke="#5a3a8a" stroke-width="2"/><circle cx="136" cy="106" r="9" fill="#5a3a8a"/>',l:[110,290],p:[120,138]},
+ {n:'Vacuole',d:'The vacuole is a large sac that stores water.',a:'A full vacuole presses on the wall and keeps the plant firm.',s:'<rect x="175" y="90" width="125" height="110" rx="30" fill="#cfe6f5" stroke="#5a8fb5" stroke-width="2"/>',l:[370,150],p:[300,150]},
+ {n:'Chloroplast',d:'Chloroplasts are green. They use light to make food.',a:'Their green color comes from chlorophyll.',s:'<ellipse cx="105" cy="190" rx="18" ry="10" fill="#2f8f3f"/><ellipse cx="150" cy="222" rx="18" ry="10" fill="#2f8f3f"/><ellipse cx="230" cy="70" rx="18" ry="10" fill="#2f8f3f"/><ellipse cx="290" cy="225" rx="18" ry="10" fill="#2f8f3f"/>',l:[300,290],p:[292,234]},
+ {n:'Mitochondria',d:'Mitochondria release energy from food for the cell to use.',a:'This is cellular respiration. It makes a molecule called ATP.',s:'<ellipse cx="215" cy="225" rx="15" ry="8" fill="#e58b2b"/><ellipse cx="110" cy="62" rx="15" ry="8" fill="#e58b2b"/>',l:[200,290],p:[215,232]}]},
+{deco:'<ellipse cx="200" cy="160" rx="95" ry="52" fill="#a9d68f" stroke="#3c7a3a" stroke-width="3"/><line x1="105" y1="160" x2="295" y2="160" stroke="#3c7a3a" stroke-width="2"/>',parts:[
+ {n:'Sunlight',d:'Light is the energy that powers photosynthesis.',a:'Chlorophyll absorbs mostly red and blue light.',s:'<circle cx="52" cy="46" r="22" fill="#f2c14e"/>'+arrow(74,64,130,122,'#d39a12',5),l:[130,36],p:[75,44]},
+ {n:'Water',d:'Water comes up from the roots into the leaf.',a:'Water is split, and its oxygen is released.',s:arrow(150,280,170,205,'#3d7fb8',5),l:[105,285],p:[152,270]},
+ {n:'Carbon dioxide',d:'Carbon dioxide enters the leaf from the air.',a:'It enters through small pores called stomata.',s:arrow(380,130,292,150,'#6b7a78',5),l:[330,105],p:[360,134]},
+ {n:'Chloroplast',d:'Inside the chloroplast, light, water and carbon dioxide become sugar.',a:'6 carbon dioxide and 6 water make 1 glucose and 6 oxygen.',s:'<ellipse cx="200" cy="140" rx="30" ry="14" fill="#2f8f3f"/>',l:[200,95],p:[200,128]},
+ {n:'Glucose',d:'Glucose is the sugar the plant makes. It is food.',a:'In respiration, cells break glucose down to release its energy.',s:'<polygon points="262,236 280,226 298,236 298,256 280,266 262,256" fill="#e8a03a"/>'+arrow(225,190,262,232,'#a35f0c',5),l:[340,255],p:[298,246]},
+ {n:'Oxygen',d:'Oxygen leaves the leaf. Animals and plants breathe it.',a:'Respiration uses oxygen and gives back carbon dioxide.',s:arrow(250,120,330,50,'#1f6f8b',5),l:[345,36],p:[322,56]}]},
+{deco:'',parts:[
+ {n:'Backbone',d:'Two long strands twist into a shape called a double helix.',a:'Each strand is a chain of sugar and phosphate.',s:`<path d="${helix(0)}" fill="none" stroke="#1f6f8b" stroke-width="6"/><path d="${helix(3.1416)}" fill="none" stroke="#1f6f8b" stroke-width="6"/>`,l:[70,60],p:[90,104]},
+ {n:'A and T pair',d:'The letter A on one strand always pairs with T on the other.',a:'A and T are held together by two weak bonds.',s:[72,152,232].map(x=>`<line x1="${x}" y1="${(150+55*Math.sin((x-40)/50)).toFixed(0)}" x2="${x}" y2="${(150-55*Math.sin((x-40)/50)).toFixed(0)}" stroke="#b4236a" stroke-width="6"/>`).join(''),l:[150,270],p:[152,196]},
+ {n:'G and C pair',d:'The letter G always pairs with C.',a:'G and C are held by three bonds, so this pair is stronger.',s:[112,272,312].map(x=>`<line x1="${x}" y1="${(150+55*Math.sin((x-40)/50)).toFixed(0)}" x2="${x}" y2="${(150-55*Math.sin((x-40)/50)).toFixed(0)}" stroke="#e8a03a" stroke-width="6"/>`).join(''),l:[300,270],p:[272,196]},
+ {n:'Gene',d:'A gene is a stretch of DNA that holds the code for one trait.',a:'Most genes are instructions for building a protein.',s:'<path d="M180 62 L180 52 L330 52 L330 62" fill="none" stroke="#14312d" stroke-width="3"/>',l:[255,34],p:[255,52]}]},
+{deco:'<rect width="400" height="300" fill="#eef6fb"/>',parts:[
+ {n:'Membrane',d:'The membrane is a thin double layer around every cell.',a:'It is built of phospholipids. Heads face water and tails face inward.',s:Array.from({length:16},(_,i)=>{const x=20+i*24;return (x>170&&x<230)?'':`<line x1="${x}" y1="128" x2="${x}" y2="148" stroke="#c99a3a" stroke-width="3"/><line x1="${x}" y1="152" x2="${x}" y2="172" stroke="#c99a3a" stroke-width="3"/><circle cx="${x}" cy="122" r="8" fill="#e8a03a"/><circle cx="${x}" cy="178" r="8" fill="#e8a03a"/>`}).join(''),l:[70,95],p:[68,116]},
+ {n:'Channel',d:'A channel is a protein gate that lets water pass through.',a:'Water channels are called aquaporins.',s:'<rect x="178" y="108" width="44" height="84" rx="14" fill="#8a6fc0"/><rect x="195" y="108" width="10" height="84" fill="#eef6fb"/>',l:[200,84],p:[200,108]},
+ {n:'Water',d:'Water molecules are small and move freely.',a:'Water moves toward the side with more dissolved solute.',s:dots([[40,40],[90,60],[150,36],[250,52],[320,36],[360,70],[60,240],[300,250]],6,'#3d7fb8'),l:[330,92],p:[352,76]},
+ {n:'Solute',d:'Solute is anything dissolved in the water, such as salt or sugar.',a:'Solute particles are too large to cross the membrane here.',s:dots([[110,230],[160,262],[220,236],[262,270],[340,226],[40,276]],10,'#b4236a'),l:[110,286],p:[152,268]},
+ {n:'Osmosis',d:'Osmosis is water moving through a membrane toward the saltier side.',a:'It continues until both sides are balanced or pressure stops it.',s:arrow(200,70,200,238,'#1f6f8b',5),l:[262,214],p:[204,214]}]},
+{deco:arrow(118,150,150,150)+arrow(258,150,290,150),parts:[
+ {n:'Enzyme',d:'An enzyme is a protein that speeds up a reaction.',a:'It is not used up, so it can work again and again.',s:'<circle cx="62" cy="170" r="42" fill="#7fb7d9"/><polygon points="42,128 82,128 62,160" fill="#fff"/>',l:[62,240],p:[62,212]},
+ {n:'Active site',d:'The active site is the pocket where the work happens.',a:'Its shape and charge match one kind of molecule.',s:'<polygon points="44,130 80,130 62,158" fill="none" stroke="#14312d" stroke-width="3" stroke-dasharray="4 3"/>',l:[130,200],p:[74,146]},
+ {n:'Substrate',d:'The substrate is the molecule the enzyme acts on.',a:'In our lab the substrate is hydrogen peroxide.',s:'<polygon points="42,58 82,58 62,90" fill="#b4236a"/>'+arrow(62,94,62,122,'#b4236a',3),l:[130,60],p:[82,66]},
+ {n:'Complex',d:'The substrate fits into the active site like a key in a lock.',a:'The enzyme bends slightly to grip it. This is called induced fit.',s:'<circle cx="204" cy="170" r="42" fill="#7fb7d9"/><polygon points="184,128 224,128 204,160" fill="#b4236a"/>',l:[204,240],p:[204,212]},
+ {n:'Products',d:'The substrate is changed into new molecules called products.',a:'Catalase turns hydrogen peroxide into water and oxygen.',s:'<circle cx="340" cy="170" r="42" fill="#7fb7d9"/><polygon points="320,128 360,128 340,160" fill="#fff"/><polygon points="312,70 332,70 322,90" fill="#e8a03a"/><polygon points="350,56 370,56 360,76" fill="#e8a03a"/>',l:[340,36],p:[348,60]}]},
+{deco:'',parts:[
+ {n:'Cell wall',d:'The cell wall is a tough coat that keeps the shape of the bacterium.',a:'Many antibiotics work by damaging this wall.',s:'<rect x="70" y="95" width="230" height="110" rx="55" fill="#e3efc9" stroke="#5a7a2a" stroke-width="9"/>',l:[185,70],p:[185,92]},
+ {n:'Cell membrane',d:'The membrane lies under the wall and controls what passes.',a:'Bacteria make their energy across this membrane.',s:'<rect x="80" y="105" width="210" height="90" rx="45" fill="none" stroke="#e58b2b" stroke-width="3"/>',l:[60,240],p:[110,192]},
+ {n:'DNA',d:'The DNA floats in the middle. There is no nucleus.',a:'This DNA region is the nucleoid. Cells with no nucleus are prokaryotes.',s:'<path d="M130 150 C150 120 170 180 190 150 S230 120 245 150 S200 185 170 165" fill="none" stroke="#5a3a8a" stroke-width="4"/>',l:[185,240],p:[190,172]},
+ {n:'Plasmid',d:'A plasmid is a small extra ring of DNA.',a:'Plasmids can carry antibiotic resistance and pass between bacteria.',s:'<circle cx="262" cy="130" r="9" fill="none" stroke="#b4236a" stroke-width="4"/>',l:[300,60],p:[266,122]},
+ {n:'Ribosomes',d:'Ribosomes are tiny dots that build proteins.',a:'Bacterial ribosomes are smaller than ours, which lets some drugs target them.',s:dots([[105,135],[118,168],[150,182],[230,180],[262,165],[210,122]],3.5,'#14312d'),l:[60,60],p:[104,130]},
+ {n:'Flagellum',d:'The flagellum is a tail that spins to push the bacterium along.',a:'It turns like a propeller, driven by a tiny motor in the membrane.',s:'<path d="M300 150 C320 130 330 170 345 150 S370 130 385 150" fill="none" stroke="#5a7a2a" stroke-width="4"/>',l:[340,200],p:[345,156]}]},
+{deco:arrow(350,250,350,70,'#b4236a',4),parts:[
+ {n:'Producers',d:'Producers are plants. They hold the most energy.',a:'In this example, 10,000 units of energy are stored here.',s:'<polygon points="40,270 320,270 290,215 70,215" fill="#3f9b4f"/>',l:[180,290],p:[180,270]},
+ {n:'Plant eaters',d:'Primary consumers eat the plants.',a:'Only about 1,000 units reach this level.',s:'<polygon points="72,211 288,211 258,156 102,156" fill="#8ac34a"/>',l:[30,180],p:[86,184]},
+ {n:'Meat eaters',d:'Secondary consumers eat the plant eaters.',a:'Only about 100 units reach this level.',s:'<polygon points="104,152 256,152 226,97 134,97" fill="#e8a03a"/>',l:[50,120],p:[118,126]},
+ {n:'Top predators',d:'Top predators sit at the peak. There are few of them.',a:'Only about 10 units arrive. That is why big predators are rare.',s:'<polygon points="136,93 224,93 180,30" fill="#b8673a"/>',l:[90,50],p:[160,62]},
+ {n:'Energy loss',d:'At each step up, most of the energy is used for living and lost as heat.',a:'About one tenth passes on. This is called the ten percent rule.',s:'<rect x="338" y="66" width="24" height="186" fill="none"/><circle cx="350" cy="160" r="12" fill="#b4236a"/>',l:[350,40],p:[350,70]}]}];
+
+/* --- outside exploration: specimens the microscope can show --- */
+const SPEC={
+ leaf:{n:'Leaf',r:'cells',bg:'#cfe8c4',fill:'#a9d68f',wall:'#3c7a3a',dots:'#2f8f3f',stoma:1,veins:'#4f8a45',t:['At 40 times, the leaf is a green sheet crossed by veins. Veins carry water in and food out.','At 100 times, you can see cells packed together like bricks. The paired curved cells are stomata. They open to let air in and out.','At 400 times, small green dots fill each cell. These are chloroplasts. They catch light to make food.']},
+ grass:{n:'Grass blade',r:'cells',long:1,bg:'#d6ecc0',fill:'#b5dc8c',wall:'#4a8a2a',dots:'#2f8f3f',stoma:1,t:['At 40 times, a grass blade shows straight lines running its whole length.','At 100 times, the cells are long and narrow and line up in rows. This makes the blade strong and bendy.','At 400 times, chloroplasts crowd inside each long cell.']},
+ petal:{n:'Flower petal',r:'cells',bg:'#f7d3e2',fill:'#f3b6d0',wall:'#b4236a',nuc:'#8a1f55',t:['At 40 times, a petal looks soft and velvety.','At 100 times, the surface is made of small rounded cells. Their shape scatters light and makes the color glow.','At 400 times, each cell holds colored liquid in a large sac called the vacuole.']},
+ moss:{n:'Moss',r:'cells',bg:'#d3ecb4',fill:'#b7e08a',wall:'#4a8a2a',dots:'#2f8f3f',t:['At 40 times, a moss leaf is thin enough for light to pass through.','At 100 times, you can see that it is only one cell thick.','At 400 times, round chloroplasts line each cell. Moss has no true roots, so each cell takes in water directly.']},
+ bark:{n:'Tree bark',r:'cells',bg:'#d8b58c',fill:'#c79a6b',wall:'#5a3a1e',t:['At 40 times, bark is rough, with cracks and layers.','At 100 times, the cork cells look like empty boxes stacked in rows.','At 400 times, the cells are hollow. They are dead, and their thick walls protect the living tree inside.']},
+ seed:{n:'Seed',r:'cells',bg:'#f4ead0',fill:'#f1e3bf',wall:'#a3814a',dots:'#ffffff',t:['At 40 times, the inside of a seed looks pale and smooth.','At 100 times, the storage cells show up, packed tight.','At 400 times, the cells are full of starch grains. This stored food feeds the young plant until its leaves open.']},
+ soil:{n:'Soil',r:'grains',bg:'#cdb79a',t:['At 40 times, soil is a mix of grains in many colors and sizes.','At 100 times, you can tell sand grains from dark bits of dead plants.','At 400 times, thin threads of fungus and tiny dots of bacteria appear between the grains. They turn dead matter back into food for plants.']},
+ wing:{n:'Insect wing',r:'veins',bg:'#eef3ea',t:['At 40 times, the wing is a clear sheet held open by dark veins.','At 100 times, the veins form a net. They work like the frame of a kite.','At 400 times, tiny hairs cover the surface. They help air flow and keep water off.']},
+ feather:{n:'Feather',r:'fibers',bg:'#f1efe8',t:['At 40 times, you see the central shaft with barbs branching off both sides.','At 100 times, each barb has smaller branches called barbules.','At 400 times, the barbules end in tiny hooks. The hooks zip the feather together so it can push against air.']},
+ pond:{n:'Pond water',r:'microbes',bg:'#e3f1ee',t:['At 40 times, a drop of pond water has moving specks in it.','At 100 times, green threads of algae and swimming single cells come into view.','At 400 times, you can watch a single-celled animal swim by beating tiny hairs. One drop holds a whole community.']},
+ mushroom:{n:'Mushroom',r:'hyphae',bg:'#efe4d0',t:['At 40 times, the underside of a mushroom shows thin plates called gills.','At 100 times, the gill is built from tangled threads called hyphae.','At 400 times, small oval spores sit along the threads. Each spore can grow into a new fungus.']},
+ lichen:{n:'Lichen',r:'hyphae',algae:1,bg:'#e4ead6',t:['At 40 times, lichen looks like a crust or tiny leaves.','At 100 times, you see fungus threads woven into a mat.','At 400 times, green algae cells sit inside the threads. The fungus gives shelter and the algae makes food. They live as partners.']},
+ pollen:{n:'Pollen',r:'pollen',bg:'#fbf4d8',t:['At 40 times, pollen is a fine yellow dust.','At 100 times, each grain is a separate ball.','At 400 times, the grains show spikes and ridges. The shape helps pollen stick to insects, and each kind of plant has its own pattern.']}};
+Object.keys(SPEC).forEach((k,i)=>SPEC[k].seed=1000+i*97);
+const OUT=[,
+ {m:'Find three plant parts growing near you. See what each one is made of.',s:['leaf','petal','grass']},
+ {m:'Look for signs of animals that change as they grow. Collect only what has been left behind.',s:['leaf','wing','feather']},
+ {m:'Find a flower and the things it makes.',s:['petal','pollen','seed']},
+ {m:'Collect from the bottom of the food chain: the soil, the plants, and the water.',s:['soil','grass','pond']},
+ {m:'Hunt for decomposers at work on old wood and dead leaves.',s:['mushroom','bark','soil']},
+ {m:'Collect three samples and find the cells in each one.',s:['leaf','moss','pond']},
+ {m:'Collect green samples and look for the parts that do photosynthesis.',s:['leaf','grass','moss']},
+ {m:'Collect things that show inherited traits and compare them.',s:['seed','petal','feather']},
+ {m:'Collect samples from wet and dry places and think about how each holds water.',s:['pond','moss','leaf']},
+ {m:'Collect from places where dead material is being broken down by enzymes.',s:['soil','mushroom','lichen']},
+ {m:'Collect samples that are home to microbes.',s:['pond','soil','lichen']},
+ {m:'Survey one small area. Collect samples that show how healthy the habitat is.',s:['lichen','moss','bark','wing']}];
+const SAFE={mushroom:'Do not touch or taste wild mushrooms. Take a photo only.',pond:'Go with an adult when you are near water.'};
+
+/* ---------- drawing the microscope view ---------- */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+const REND={
+ cells(x,W,sp,m,r){const s=[9,24,84][m],w=s*(sp.long?3:1.25),h=s;
+  for(let j=-1;j*h<W+h;j++)for(let i=-1;i*w<W+w;i++){const cx=i*w+(j%2?w/2:0)+(r()-.5)*s*.15,cy=j*h;
+   x.fillStyle=sp.fill;x.strokeStyle=sp.wall;x.lineWidth=[.6,1.6,4][m];rr(x,cx,cy,w,h,s*.18);x.fill();x.stroke();
+   if(m&&sp.dots){x.fillStyle=sp.dots;for(let k=0;k<(m==1?4:9);k++){x.beginPath();x.arc(cx+w*(.15+r()*.7),cy+h*(.15+r()*.7),[0,1.6,4.5][m],0,7);x.fill()}}
+   if(m==2&&sp.nuc){x.fillStyle=sp.nuc;x.beginPath();x.arc(cx+w*.5,cy+h*.5,s*.13,0,7);x.fill()}
+   if(m&&sp.stoma&&r()<.08){x.fillStyle=sp.wall;for(const d of[-1,1]){x.beginPath();x.ellipse(cx+w*.5+d*s*.13,cy+h*.5,s*.1,s*.3,0,0,7);x.fill()}}}
+  if(!m&&sp.veins){x.strokeStyle=sp.veins;x.lineWidth=5;x.beginPath();x.moveTo(0,W*.55);x.lineTo(W,W*.45);x.stroke();x.lineWidth=2;for(let i=1;i<7;i++){x.beginPath();x.moveTo(i*W/7,W*.53-i*3);x.lineTo(i*W/7+50,i%2?0:W);x.stroke()}}},
+ grains(x,W,sp,m,r){const n=[260,70,14][m],s=[6,16,60][m],cols=['#e8dcc0','#b9a58a','#8a6a48','#d9c7a3','#3a2a1e','#a99a8c'];
+  for(let i=0;i<n;i++){const cx=r()*W,cy=r()*W,k=5+(r()*3|0);x.fillStyle=cols[r()*cols.length|0];x.beginPath();for(let a=0;a<k;a++){const q=a/k*6.283,d=s*(.5+r()*.6);x.lineTo(cx+Math.cos(q)*d,cy+Math.sin(q)*d)}x.closePath();x.fill()}
+  if(m==2){x.strokeStyle='#f4efe2';x.lineWidth=2;for(let i=0;i<7;i++){x.beginPath();x.moveTo(r()*W,r()*W);x.bezierCurveTo(r()*W,r()*W,r()*W,r()*W,r()*W,r()*W);x.stroke()}x.fillStyle='#14312d';for(let i=0;i<90;i++){x.beginPath();x.arc(r()*W,r()*W,1.6,0,7);x.fill()}}},
+ veins(x,W,sp,m,r){const n=[5,9,3][m];x.strokeStyle='#4a3a2a';x.lineCap='round';
+  for(let i=0;i<n;i++){let px=0,py=(i+.5)*W/n;x.lineWidth=[2,4,10][m];x.beginPath();x.moveTo(px,py);while(px<W){const nx=px+W/6,ny=py+(r()-.5)*W/n;x.lineTo(nx,ny);if(r()<.6){x.moveTo(nx,ny);x.lineTo(nx+(r()-.5)*30,ny+W/n*(r()<.5?1:-1));x.moveTo(nx,ny)}px=nx;py=ny}x.stroke()}
+  if(m==2){x.lineWidth=1.5;for(let i=0;i<220;i++){const a=r()*W,b=r()*W;x.beginPath();x.moveTo(a,b);x.lineTo(a+5,b-9);x.stroke()}}},
+ fibers(x,W,sp,m,r){const g=[10,34,120][m];x.strokeStyle='#6b6258';x.lineCap='round';
+  if(!m){x.lineWidth=7;x.beginPath();x.moveTo(0,W);x.lineTo(W,0);x.stroke()}
+  x.lineWidth=[1.2,3,9][m];for(let d=-W;d<W*2;d+=g){x.beginPath();if(m){x.moveTo(d,0);x.lineTo(d-W*.4,W)}else{x.moveTo(d,W-d);x.lineTo(d+W*.3,W-d+W*.12);x.moveTo(d,W-d);x.lineTo(d-W*.12,W-d-W*.3)}x.stroke()
+   if(m){x.lineWidth=[0,1,2.5][m];for(let y=0;y<W;y+=[0,7,22][m]){const bx=d-y*.4;x.beginPath();x.moveTo(bx,y);x.lineTo(bx+g*.45,y-g*.2);x.moveTo(bx,y);x.lineTo(bx-g*.45,y-g*.2);x.stroke();
+     if(m==2){x.beginPath();x.arc(bx+g*.45,y-g*.2-4,4,0,3.6);x.stroke()}}x.lineWidth=[1.2,3,9][m]}}},
+ microbes(x,W,sp,m,r,t){const sc=[.25,1,3.2][m];
+  x.strokeStyle='#3f9b4f';x.lineWidth=7*sc;for(let i=0;i<3;i++){const a=r()*W,b=r()*W,c=r()*W,d=r()*W;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();
+   if(m){x.strokeStyle='#cfe8c4';x.lineWidth=1.5;const L=Math.hypot(c-a,d-b),k=L/(12*sc)|0;for(let j=1;j<k;j++){const px=a+(c-a)*j/k,py=b+(d-b)*j/k,nx=-(d-b)/L*4*sc,ny=(c-a)/L*4*sc;x.beginPath();x.moveTo(px-nx,py-ny);x.lineTo(px+nx,py+ny);x.stroke()}x.strokeStyle='#3f9b4f';x.lineWidth=7*sc}}
+  for(let i=0;i<8;i++){const a=r()*W,b=r()*W,q=r()*3;x.fillStyle='#c9a13a';x.beginPath();x.ellipse(a,b,9*sc,3.5*sc,q,0,7);x.fill()}
+  for(let i=0;i<[14,5,2][m];i++){const ph=r()*6.283,sp2=.3+r()*.5,cx=(r()*W+t*.03*sp2*sc*(i%2?1:-1))%W,cy=W*r()+Math.sin(t/900+ph)*18*sc,X=(cx+W)%W;
+   x.fillStyle='rgba(120,150,190,.75)';x.beginPath();x.ellipse(X,cy,16*sc,7*sc,Math.sin(t/700+ph)*.4,0,7);x.fill();
+   if(m==2){x.strokeStyle='#5a6f95';x.lineWidth=1.5;for(let k=0;k<14;k++){const q=k/14*6.283+t/120;x.beginPath();x.moveTo(X+Math.cos(q)*16*sc,cy+Math.sin(q)*7*sc);x.lineTo(X+Math.cos(q)*19*sc,cy+Math.sin(q)*10*sc);x.stroke()}x.fillStyle='#5a6f95';x.beginPath();x.arc(X,cy,4*sc,0,7);x.fill()}}},
+ hyphae(x,W,sp,m,r){
+  if(!m){x.strokeStyle=sp.algae?'#8fa37a':'#b89a78';x.lineWidth=sp.algae?10:5;for(let i=0;i<(sp.algae?22:26);i++){x.beginPath();if(sp.algae){x.arc(r()*W,r()*W,10+r()*26,0,7)}else{x.moveTo(i*W/26,0);x.lineTo(i*W/26+12,W)}x.stroke()}return}
+  x.strokeStyle='#9c8466';x.lineWidth=[0,3,9][m];for(let i=0;i<[0,26,9][m];i++){x.beginPath();x.moveTo(r()*W,r()*W);x.bezierCurveTo(r()*W,r()*W,r()*W,r()*W,r()*W,r()*W);x.stroke()}
+  if(sp.algae){x.fillStyle='#3f9b4f';for(let i=0;i<[0,50,16][m];i++){x.beginPath();x.arc(r()*W,r()*W,[0,3.5,12][m],0,7);x.fill()}}
+  else if(m==2){x.fillStyle='#5a3a1e';for(let i=0;i<26;i++){x.beginPath();x.ellipse(r()*W,r()*W,9,6,r()*3,0,7);x.fill()}}},
+ pollen(x,W,sp,m,r){const n=[500,60,7][m],s=[1.4,7,34][m];
+  for(let i=0;i<n;i++){const cx=r()*W,cy=r()*W;x.fillStyle='#e0b422';x.beginPath();x.arc(cx,cy,s,0,7);x.fill();
+   if(m==2){x.strokeStyle='#8a6a0c';x.lineWidth=3;x.stroke();for(let k=0;k<18;k++){const q=k/18*6.283;x.beginPath();x.moveTo(cx+Math.cos(q)*s,cy+Math.sin(q)*s);x.lineTo(cx+Math.cos(q)*(s+8),cy+Math.sin(q)*(s+8));x.stroke()}x.fillStyle='#f6dc7a';x.beginPath();x.arc(cx-s*.3,cy-s*.3,s*.3,0,7);x.fill()}}}};
+/* field of view: 4.5 mm at 40x, 1.8 mm at 100x, 0.45 mm at 400x */
+const BAR=[['1 mm',1/4.5],['500 µm',1/3.6],['100 µm',1/4.5]];
+function drawSpec(c,sp,m,t){const x=c.getContext('2d'),W=c.width,r=rng(sp.seed+m*7);
+  x.save();x.clearRect(0,0,W,W);x.beginPath();x.arc(W/2,W/2,W/2-5,0,7);x.clip();x.fillStyle=sp.bg;x.fillRect(0,0,W,W);REND[sp.r](x,W,sp,m,r,t||0);
+  const b=BAR[m],bw=W*b[1],bx=W/2-bw/2,by=W*.84;x.fillStyle='rgba(251,253,252,.88)';x.fillRect(bx-10,by-26,bw+20,40);x.fillStyle='#14312d';x.fillRect(bx,by,bw,5);x.font='700 17px "Atkinson Hyperlegible",Verdana,sans-serif';x.textAlign='center';x.fillText(b[0],W/2,by-7);
+  x.restore();x.lineWidth=9;x.strokeStyle='#14312d';x.beginPath();x.arc(W/2,W/2,W/2-5,0,7);x.stroke()}
+
+/* ---------- 3D stage ---------- */
+let L=null;            // the live 3D stage
+const tweens=[];
+function tw(obj,to,ms=900){return new Promise(res=>{const from={};for(const k in to)from[k]=obj[k];tweens.push({obj,from,to,ms,t0:performance.now(),res})})}
+const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C=(a,b,h,s=24)=>new THREE.CylinderGeometry(a,b,h,s),Sp=r=>new THREE.SphereGeometry(r,24,16),Co=(r,h)=>new THREE.ConeGeometry(r,h,24);
+const GL={transparent:true,opacity:.28,roughness:.1,depthWrite:false};
+function P(name,geo,col,pos,opt,parent){const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.65},opt||{})));m.position.set(pos[0],pos[1],pos[2]);if(name){m.name=name;L.o[name]=m}(parent||L.root).add(m);return m}
+function G_(name,pos,parent){const g=new THREE.Group();g.position.set(pos[0],pos[1],pos[2]);g.name=name;L.o[name]=g;(parent||L.root).add(g);return g}
+function tag(text,pos,parent){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.fillStyle='#fbfdfc';rr(x,4,4,248,88,20);x.fill();x.strokeStyle='#14312d';x.lineWidth=5;x.stroke();x.fillStyle='#14312d';x.font='700 44px Lexend,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,50);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(1.1,.42,1);s.position.set(pos[0],pos[1],pos[2]);(parent||L.root).add(s);return s}
+const tint=(m,hex)=>{const c=new THREE.Color(hex);return tw(m.material.color,{r:c.r,g:c.g,b:c.b},700)};
+async function pulse(o){if(!o)return;const s=o.scale.clone();for(let i=0;i<2;i++){await tw(o.scale,{x:s.x*1.14,y:s.y*1.14,z:s.z*1.14},240);await tw(o.scale,{x:s.x,y:s.y,z:s.z},240)}}
+async function pour(g,x,y,z=0){const p=g.position.clone(),r=g.rotation.z;await tw(g.position,{x:x-.6,y:y+1,z});await tw(g.rotation,{z:r-1},500);await wait(600);await tw(g.rotation,{z:r},400);await tw(g.position,{x:p.x,y:p.y,z:p.z})}
+function clock(pos){const g=G_('clock',pos);P('',C(.5,.5,.08,32),0xfbfdfc,[0,0,0],0,g).rotation.x=Math.PI/2;const h=P('clockHand',B(.06,.4,.03),0xb4236a,[0,0,.06],0,g);h.geometry.translate(0,.2,0);return g}
+const tick=()=>tw(L.o.clockHand.rotation,{z:L.o.clockHand.rotation.z-12.57},1800);
+function beaker(name,pos,col,lvl){const g=G_(name,pos);P('',C(.5,.5,1.1,32),0xffffff,[0,.55,0],GL,g);const q=P(name+' liquid',C(.46,.46,1,32),col,[0,.02,0],{transparent:true,opacity:.7},g);q.geometry.translate(0,.5,0);q.scale.y=lvl||.01;q.visible=!!lvl;return g}
+const fill=(q,lvl)=>{q.visible=true;return tw(q.scale,{y:lvl},900)};
+function scope(pos,parent){const g=G_('microscope',pos,parent);
+  P('',B(1.6,.25,2),0x26403c,[0,.12,0],0,g);P('',B(.35,2.7,.35),0x26403c,[0,1.5,-.8],0,g);P('',B(.35,.35,1),0x26403c,[0,2.75,-.4],0,g);
+  P('',B(1.5,.1,1.3),0x3d5a55,[0,1.1,0],0,g);P('scopeLight',Sp(.14),0xfff2b0,[0,.45,0],{emissive:0xffe27a},g);
+  P('',C(.22,.22,1.2),0xd7dedc,[0,2.6,0],0,g);P('eyepiece',C(.16,.2,.5),0x14312d,[0,3.4,0],0,g);
+  const t=G_('turret',[0,1.98,0],g);P('',C(.36,.36,.1),0x9aa6a3,[0,0,0],0,t);
+  [['lens 4x',.3,0xc0392b],['lens 10x',.42,0xe0b422],['lens 40x',.58,0x2f6fb5]].forEach((d,i)=>{const a=i*2.094,lz=P(d[0],C(.09,.07,d[1]),d[2],[Math.sin(a)*.22,-d[1]/2-.05,Math.cos(a)*.22],0,t)});
+  return g}
+function stageOpen(host,target,radius){
+  if(!self.THREE){host.textContent='The 3D library did not load. Check the connection and open the app again.';return false}
+  let renderer;const cv=document.createElement('canvas');
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){host.textContent='This device could not start 3D graphics.';return false}
+  host.insertBefore(cv,host.firstChild);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,1.6,.1,100),root=new THREE.Group();scene.add(root);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x9fb3ae,.95));const d=new THREE.DirectionalLight(0xffffff,.75);d.position.set(4,8,6);scene.add(d);
+  L={host,cv,renderer,scene,camera,root,o:{},taps:new Set(),alias:{},onPick:null,th:.5,ph:1.12,rad:radius,tg:new THREE.Vector3(target[0],target[1],target[2]),alive:true};
+  const size=()=>{const w=host.clientWidth,h=Math.round(Math.min(w*.62,innerHeight*.58));renderer.setSize(w,h,false);cv.style.height=h+'px';camera.aspect=w/h;camera.updateProjectionMatrix()};
+  size();L.size=size;addEventListener('resize',size);
+  const pts=new Map();let moved=0,pinch=0;
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0};
+  cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size==2){const a=[...pts.values()],dd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pinch)L.rad=Math.max(3.5,Math.min(14,L.rad*pinch/dd));pinch=dd;moved=99;return}
+    moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){L.th-=dx*.008;L.ph=Math.max(.35,Math.min(1.5,L.ph-dy*.006))}};
+  cv.onpointerup=e=>{pts.delete(e.pointerId);if(moved<=8)pick(e)};cv.onpointercancel=e=>pts.delete(e.pointerId);
+  cv.onwheel=e=>{e.preventDefault();L.rad=Math.max(3.5,Math.min(14,L.rad*(e.deltaY>0?1.08:.93)))};
+  const ray=new THREE.Raycaster();
+  function pick(e){if(!L||!L.onPick)return;const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},camera);
+    for(const hit of ray.intersectObjects(root.children,true)){const names=[];let vis=true;for(let o=hit.object;o&&o!==root;o=o.parent){if(!o.visible)vis=false;const n=L.alias[o.name]||o.name;if(o.name&&L.taps.has(n))names.push(n)}
+      if(vis&&names.length){L.onPick(names);return}}}
+  const me=L;(function loop(now){if(!me.alive)return;requestAnimationFrame(loop);
+    for(let i=tweens.length-1;i>=0;i--){const t=tweens[i],p=Math.min(1,(now-t.t0)/t.ms),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;for(const k in t.to)t.obj[k]=t.from[k]+(t.to[k]-t.from[k])*e;if(p>=1){tweens.splice(i,1);t.res()}}
+    if(me.frame)me.frame(now);
+    camera.position.set(me.tg.x+me.rad*Math.sin(me.ph)*Math.sin(me.th),me.tg.y+me.rad*Math.cos(me.ph),me.tg.z+me.rad*Math.sin(me.ph)*Math.cos(me.th));camera.lookAt(me.tg);renderer.render(scene,camera)})(performance.now());
+  return true}
+function clearRoot(){if(!L)return;tweens.length=0;L.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});while(L.root.children.length)L.root.remove(L.root.children[0]);L.o={};L.frame=null}
+function stageClose(){if(!L)return;clearRoot();L.alive=false;removeEventListener('resize',L.size);try{L.renderer.dispose()}catch(e){}L=null}
+
+/* ---------- the 12 labs ---------- */
+const bench=()=>P('',B(10,.3,5.4),0xd3deda,[0,-.15,0]);
+const LABS=[,
+{title:'Do plants need light?',build(){
+  for(const[n,x]of[['A',-1.3],['B',1.3]]){const col=n=='A'?0x3f9b4f:0xd9d58a;
+   P('',C(.55,.4,.7),0xb5683c,[x,.35,0]);P('soil'+n,C(.5,.5,.06),0x5b4030,[x,.7,0]);P('seed'+n,Sp(.08),0xe8d9a0,[x,1.7,0]).visible=false;tag('Pot '+n,[x,.3,.9]);
+   const g=G_('sprout'+n,[x,.72,0]);P('',C(.04,.05,1),col,[0,.5,0],0,g);P('',Sp(.22),col,[.2,.95,0],0,g).scale.set(1,.3,.6);P('',Sp(.22),col,[-.2,.8,0],0,g).scale.set(1,.3,.6);g.scale.set(.01,.01,.01);g.visible=false}
+  P('seed packet',B(.5,.7,.08),0xf2c14e,[0,.35,1.6]);
+  const can=G_('watering can',[-3.4,.45,1.2]);P('',C(.35,.35,.7),0x3d7fb8,[0,0,0],0,can);P('',C(.05,.08,.7),0x3d7fb8,[.5,.15,0],0,can).rotation.z=-1;
+  const lamp=G_('lamp',[-2.5,0,-.8]);P('',C(.07,.07,2.7),0x555f66,[0,1.35,0],0,lamp);P('',B(1.3,.07,.07),0x555f66,[.6,2.7,.4],0,lamp).rotation.y=-.6;P('lampHead',Co(.45,.5),0xe0e4e2,[1.2,2.6,.8],{emissive:0x000000},lamp);
+  L.lampLight=new THREE.PointLight(0xffe9a0,0,6);L.lampLight.position.set(-1.3,2.3,0);L.root.add(L.lampLight);
+  P('box',B(1.4,2.3,1.4),0xb89a6a,[3.6,1.15,0]);clock([0,.6,-1.9])},
+ steps:[
+  {t:'seed packet',do:'Tap the seed packet to plant a seed in each pot.',say:'We plant one seed in each pot.',adv:'Both seeds are the same kind, so light is the only thing we change.',run:async o=>{for(const n of'AB'){o['seed'+n].visible=true;await tw(o['seed'+n].position,{y:.74},700)}}},
+  {t:'watering can',do:'Tap the watering can to water both pots.',say:'Both pots get the same amount of water.',adv:'Keeping the water the same makes this a fair test.',run:async o=>{await pour(o['watering can'],-1.3,.9);tint(o.soilA,0x3a2a20);await pour(o['watering can'],1.3,.9);tint(o.soilB,0x3a2a20)}},
+  {t:'lamp',do:'Tap the lamp to switch it on over pot A.',say:'Pot A sits under a bright lamp.',adv:'The lamp stands in for the sun.',run:async o=>{o.lampHead.material.emissive.setHex(0xffd95a);L.lampLight.intensity=1.2}},
+  {t:'box',do:'Tap the box to cover pot B.',say:'Pot B goes under a box, in the dark.',adv:'Pot A is the control. Pot B is the test.',run:o=>tw(o.box.position,{x:1.3})},
+  {t:'clock',do:'Tap the clock to let two weeks pass.',say:'After two weeks we lift the box and compare.',adv:'A seedling in the dark grows long and pale as it reaches for light. This is called etiolation.',run:async o=>{await tick();o.sproutA.visible=o.sproutB.visible=true;tw(o.sproutA.scale,{x:1,y:1,z:1},1500);await tw(o.sproutB.scale,{x:.6,y:1.35,z:.6},1500);await tw(o.box.position,{x:3.6},900)}}],
+ result:'The plant in the light is green and strong. The plant in the dark is pale and weak. Plants need light to make their food.'},
+{title:'From egg to butterfly',build(){
+  P('',C(1.5,1.5,3,32),0xffffff,[0,1.5,0],GL);P('lid',C(1.55,1.55,.12,32),0x555f66,[0,3.06,0]);
+  P('stick',C(.05,.05,2.6),0x6b4a2b,[.5,1.4,0]).rotation.z=.5;P('leaf',Sp(.5),0x3f9b4f,[-.5,.9,0]).scale.set(1,.12,.6);
+  P('egg',Sp(.09),0xfff8e0,[-.5,1,0]);
+  const c=G_('caterpillar',[-.5,1.02,0]);for(let i=0;i<5;i++)P('',Sp(.1),0x6fb64a,[i*.16-.32,0,0],0,c);c.scale.set(.3,.3,.3);c.visible=false;
+  const ch=P('chrysalis',Sp(.2),0x8aa35a,[.55,1.6,0]);ch.scale.set(.8,1.6,.8);ch.visible=false;
+  const b=G_('butterfly',[.55,1.6,0]);P('',C(.04,.04,.5),0x3a2a1a,[0,0,0],0,b).rotation.x=1.57;for(const s of[-1,1]){const w=P('wing'+s,Sp(.4),0xe8892b,[s*.32,0,0],0,b);w.scale.set(1,.06,.8)}b.visible=false},
+ steps:[
+  {t:'egg',do:'Tap the egg to watch it hatch.',say:'A butterfly begins as a tiny egg on a leaf. A caterpillar hatches out.',adv:'The mother chose a plant the caterpillar can eat.',run:async o=>{await tw(o.egg.scale,{x:.01,y:.01,z:.01},600);o.egg.visible=false;o.caterpillar.visible=true;await tw(o.caterpillar.scale,{x:.5,y:.5,z:.5},700)}},
+  {t:'leaf',do:'Tap the leaf to feed the caterpillar.',say:'The caterpillar eats leaves and grows fast. It sheds its skin as it grows.',adv:'This feeding stage is called the larva.',run:async o=>{tw(o.leaf.scale,{x:.5,z:.3},1400);await tw(o.caterpillar.scale,{x:1.2,y:1.2,z:1.2},1400)}},
+  {t:'stick',do:'Tap the stick so the caterpillar can climb it.',say:'The caterpillar hangs from the stick and forms a chrysalis. Inside, its body is rebuilt.',adv:'This stage is the pupa. The change is called metamorphosis.',run:async o=>{await tw(o.caterpillar.position,{x:.55,y:1.7},1200);tw(o.caterpillar.scale,{x:.01,y:.01,z:.01},700);o.chrysalis.visible=true;await wait(800);o.caterpillar.visible=false}},
+  {t:'chrysalis',do:'Tap the chrysalis to see what comes out.',say:'The adult butterfly comes out. Its wings dry and open.',adv:'The adult has six legs, two pairs of wings, and a tube mouth for drinking nectar.',run:async o=>{await tint(o.chrysalis,0xd8d2b0);tw(o.chrysalis.scale,{x:.3,y:.6,z:.3},600);o.butterfly.visible=true;for(let i=0;i<3;i++){tw(o['wing-1'].rotation,{z:.9},260);await tw(o.wing1.rotation,{z:-.9},260);tw(o['wing-1'].rotation,{z:0},260);await tw(o.wing1.rotation,{z:0},260)}}},
+  {t:'lid',do:'Tap the lid to open the jar and let the butterfly go.',say:'We open the jar and the butterfly flies away. It will lay eggs, and the cycle begins again.',adv:'Egg, larva, pupa, adult. This is complete metamorphosis.',run:async o=>{await tw(o.lid.position,{x:2.4,y:.1},900);await tw(o.butterfly.position,{y:5.5,x:-1.5},1800)}}],
+ result:'A butterfly has four stages: egg, caterpillar, chrysalis, and adult. Every living thing has a life cycle.'},
+{title:'Take a flower apart',build(){
+  P('',C(2.2,2.2,.08,40),0xfbfdfc,[0,.04,0]);P('',C(.07,.07,.8),0x2f7d3f,[0,.45,0]);
+  const se=G_('sepals',[0,.85,0]);for(let i=0;i<5;i++){const a=i*1.257,m=P('',Co(.14,.5),0x3f9b4f,[Math.cos(a)*.28,0,Math.sin(a)*.28],0,se);m.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9)}
+  const pe=G_('petals',[0,1.15,0]);for(let i=0;i<6;i++){const a=i*1.047,m=P('',Sp(.5),0xf3a9c9,[Math.cos(a)*.6,.15,Math.sin(a)*.6],0,pe);m.scale.set(1,.12,.6);m.rotation.y=-a;m.rotation.z=.5}
+  const st=G_('stamens',[0,1.1,0]);for(let i=0;i<6;i++){const a=i*1.047+.5;P('',C(.02,.02,.8),0xb9a13a,[Math.cos(a)*.25,.4,Math.sin(a)*.25],0,st);P('',Sp(.07),0xf2c14e,[Math.cos(a)*.25,.82,Math.sin(a)*.25],0,st)}
+  const pi=G_('pistil',[0,1.1,0]);P('',C(.035,.035,1),0x7fb069,[0,.55,0],0,pi);P('',Sp(.09),0xb4236a,[0,1.08,0],0,pi);P('ovary',Sp(.2),0x9fd08a,[0,.05,0],0,pi).scale.set(1,1.3,1);
+  const ov=G_('ovules',[0,0,0],pi);for(let i=0;i<5;i++)P('',Sp(.05),0xfff8e0,[(i-2)*.13,.05,.05],0,ov);ov.visible=false},
+ steps:[
+  {t:'petals',do:'Tap the petals to pull them off.',say:'Petals are bright to bring insects to the flower. We set them to one side.',adv:'Together the petals are called the corolla.',run:o=>Promise.all([tw(o.petals.position,{x:-1.4,y:.15,z:.9}),tw(o.petals.scale,{x:.6,y:.6,z:.6})])},
+  {t:'sepals',do:'Tap the sepals, the small green leaves under the petals.',say:'Sepals covered and protected the bud before it opened.',adv:'Together the sepals are called the calyx.',run:o=>tw(o.sepals.position,{x:1.4,y:.3,z:.9})},
+  {t:'stamens',do:'Tap the stamens, the thin stalks with yellow tips.',say:'Stamens make pollen. The yellow tip that holds the pollen is the anther.',adv:'Stamens are the male parts of the flower.',run:o=>Promise.all([tw(o.stamens.position,{x:1.3,y:.1,z:-.9}),tw(o.stamens.rotation,{z:-1.4})])},
+  {t:'pistil',do:'Tap the pistil, the part left in the middle.',say:'The pistil is the middle of the flower. Its sticky top, the stigma, catches pollen.',adv:'The pistil is the female part. Stigma, style and ovary make up one pistil.',run:o=>Promise.all([tw(o.pistil.position,{x:-1.2,y:.25,z:-.8}),tw(o.pistil.rotation,{z:1.45})])},
+  {t:'ovary',do:'Tap the round ovary at the base of the pistil to open it.',say:'Inside the ovary are tiny ovules. When pollen reaches them, they become seeds.',adv:'After fertilization the ovary wall often grows into a fruit.',run:async o=>{o.ovary.material.transparent=true;await tw(o.ovary.material,{opacity:.25},700);o.ovules.visible=true}}],
+ result:'A flower has four rings of parts: sepals, petals, stamens, and the pistil. Its job is to make seeds.'},
+{title:'Build an ecosystem in a jar',build(){
+  P('',C(1.4,1.4,2.8,32),0xffffff,[0,1.4,0],GL);
+  const gl=P('gravel layer',C(1.34,1.34,.3,32),0x8f989a,[0,.02,0]);gl.geometry.translate(0,.15,0);gl.scale.y=.01;gl.visible=false;
+  const w=P('jar water',C(1.34,1.34,1,32),0x7fc0e8,[0,.3,0],{transparent:true,opacity:.45,depthWrite:false});w.geometry.translate(0,.5,0);w.scale.y=.01;w.visible=false;
+  P('gravel',C(.6,.45,.4),0x8f989a,[-3.2,.2,.8]);
+  const j=G_('water jug',[-3.2,.6,-.9]);P('',C(.4,.4,1.2),0x3d7fb8,[0,0,0],{transparent:true,opacity:.75},j);
+  const pl=G_('water plant',[3,.1,.9]);for(let i=0;i<4;i++)P('',Co(.12,1.3),0x2f8f5b,[(i-1.5)*.16,.65,(i%2)*.12],0,pl);
+  const sn=G_('snail',[3,.18,-.8]);P('',Sp(.2),0x8a5a2b,[0,.08,0],0,sn);P('',Sp(.12),0xd9c7a3,[.24,-.05,0],0,sn).scale.set(1.6,.6,.8);
+  P('lid',C(1.45,1.45,.12,32),0x555f66,[0,.06,2.1]);
+  for(let i=0;i<6;i++){const b=P('bubble'+i,Sp(.06),0xffffff,[.4+(i%3)*.12,1,.1*i-.3],{transparent:true,opacity:.8});b.visible=false}},
+ steps:[
+  {t:'gravel',do:'Tap the gravel to pour it into the jar.',say:'Gravel goes in first. It gives roots a place to hold on.',adv:'Helpful bacteria live on the gravel and break down waste.',run:async o=>{await pour(o.gravel,0,2.8);o['gravel layer'].visible=true;await tw(o['gravel layer'].scale,{y:1},700)}},
+  {t:'water jug',do:'Tap the water jug to fill the jar.',say:'Next comes water. Everything in the jar needs it.',adv:'Water dissolves the gases and minerals that living things trade.',run:async o=>{const p=pour(o['water jug'],0,2.8);await wait(1400);o['jar water'].visible=true;await tw(o['jar water'].scale,{y:2},900);await p}},
+  {t:'water plant',do:'Tap the water plant to put it in.',say:'The plant is the producer. It uses light to make food and oxygen.',adv:'It takes in carbon dioxide and gives off oxygen.',run:async o=>{await tw(o['water plant'].position,{y:3.2});await tw(o['water plant'].position,{x:.5,z:0});await tw(o['water plant'].position,{y:.3})}},
+  {t:'snail',do:'Tap the snail to add it.',say:'The snail is the consumer. It eats bits of plant and algae.',adv:'It takes in oxygen and gives off carbon dioxide.',run:async o=>{await tw(o.snail.position,{y:3.2});await tw(o.snail.position,{x:-.6,z:.2});await tw(o.snail.position,{y:.5})}},
+  {t:'lid',do:'Tap the lid to close the jar and set it in the light.',say:'With the lid on, nothing goes in or out. The plant makes oxygen for the snail. The snail makes carbon dioxide and waste for the plant.',adv:'Only light energy enters. Matter cycles round and round inside.',run:async o=>{await tw(o.lid.position,{y:3.3});await tw(o.lid.position,{z:0});await tw(o.lid.position,{y:2.86});for(let i=0;i<6;i++){const b=o['bubble'+i];b.visible=true;b.position.y=1;tw(b.position,{y:2.2},1500+i*200).then(()=>b.visible=false);await wait(220)}}}],
+ result:'The plant and the snail keep each other alive. A food chain and the cycles of air and water all fit inside one jar.'},
+{title:'What makes bread go moldy?',build(){
+  for(const[n,x]of[['A',-1.4],['B',1.4]]){P('',C(.95,.95,.06,32),0xfbfdfc,[x,.03,0]);tag(n=='A'?'A dry':'B wet',[x,.3,1.25]);
+   P('bread'+n,B(1.1,.16,1.1),0xe3c08a,[3.4,.1+(n=='A'?0:.17),-1.2]);P('bag'+n,B(1.5,.5,1.5),0xffffff,[x,2.6,0],GL).visible=false;
+   const m=G_('mold'+n,[x,.24,0]);const r=rng(n=='A'?5:9);for(let i=0;i<(n=='A'?1:16);i++)P('',Sp(.1),i%3?0x4a7a6a:0x2f4f6a,[(r()-.5)*.9,0,(r()-.5)*.9],0,m).scale.y=.3;m.scale.set(.01,.01,.01);m.visible=false}
+  L.o.bread=L.o.breadA;L.alias={breadA:'bread',breadB:'bread'};
+  const d=G_('dropper',[0,.5,1.6]);P('',C(.07,.03,.7),0xffffff,[0,0,0],GL,d);P('',Sp(.12),0x3d7fb8,[0,.42,0],0,d);
+  const b=G_('bags',[-3.4,.2,-1.2]);P('',B(1.2,.1,1.2),0xffffff,[0,0,0],{transparent:true,opacity:.5},b);clock([0,.6,-1.9])},
+ steps:[
+  {t:'bread',do:'Tap the bread to put one slice on each plate.',say:'We put one slice of bread on each plate.',adv:'Both slices come from the same loaf, so they start the same.',run:async o=>{await tw(o.breadA.position,{x:-1.4,y:.15,z:0});await tw(o.breadB.position,{x:1.4,y:.15,z:0})}},
+  {t:'dropper',do:'Tap the dropper to wet slice B.',say:'We drip water on slice B. Slice A stays dry.',adv:'Water is the one thing we change. It is the variable.',run:async o=>{await tw(o.dropper.position,{x:1.4,y:1.1,z:0});await wait(500);await tint(o.breadB,0xc79a5a);await tw(o.dropper.position,{x:0,y:.5,z:1.6})}},
+  {t:'bags',do:'Tap the bags to seal each slice.',say:'Each slice goes into a sealed bag. The bags stay closed from now on.',adv:'Mold spores are already in the air and on the bread. Sealing keeps them in.',run:async o=>{o.bags.visible=false;for(const n of'AB'){o['bag'+n].visible=true;await tw(o['bag'+n].position,{y:.3},700)}}},
+  {t:'clock',do:'Tap the clock to let one week pass.',say:'After a week in a warm, dark place, we look through the bags.',adv:'Mold is a fungus. Its threads digest the bread and take in the food.',run:async o=>{await tick();for(const n of'AB')o['mold'+n].visible=true;tw(o.moldA.scale,{x:.4,y:.4,z:.4},1500);await tw(o.moldB.scale,{x:1,y:1,z:1},1500)}}],
+ result:'The wet bread is covered in mold. The dry bread has almost none. Decomposers need water to grow.'},
+{title:'Make an onion skin slide',build(){
+  P('onion',Sp(.6),0xd9b8d6,[-3,.6,.6]);P('peel',B(.5,.02,.35),0xf4eaf2,[-3,.9,.6],{transparent:true,opacity:.85}).visible=false;
+  P('slide',B(1.5,.04,.5),0xffffff,[-.9,.03,1.2],{transparent:true,opacity:.45});
+  const d=G_('iodine dropper',[.8,.5,1.7]);P('',C(.07,.03,.7),0xffffff,[0,0,0],GL,d);P('',Sp(.12),0xa35f0c,[0,.42,0],0,d);
+  P('cover slip',B(.4,.02,.4),0xcfe6f5,[2.2,.03,1.6],{transparent:true,opacity:.7});
+  scope([2.6,0,-.6]).scale.set(.85,.85,.85);L.o.microscope.rotation.y=-.5},
+ steps:[
+  {t:'onion',do:'Tap the onion to peel off a thin skin.',say:'We peel a very thin layer of skin from inside the onion and lay it on the slide.',adv:'This skin is one cell thick, so light can pass through it.',run:async o=>{o.peel.visible=true;await tw(o.peel.position,{x:-.9,y:.07,z:1.2})}},
+  {t:'iodine dropper',do:'Tap the iodine dropper to stain the skin.',say:'A drop of iodine stains the cells so we can see them.',adv:'Iodine colors the nucleus and any starch darker than the rest.',run:async o=>{await tw(o['iodine dropper'].position,{x:-.9,y:.8,z:1.2});await wait(400);await tint(o.peel,0xd9a24a);await tw(o['iodine dropper'].position,{x:.8,y:.5,z:1.7})}},
+  {t:'cover slip',do:'Tap the cover slip to lower it over the skin.',say:'A cover slip holds the skin flat. We lower it slowly to keep air bubbles out.',adv:'A flat, thin sample keeps the whole view in focus.',run:o=>tw(o['cover slip'].position,{x:-.9,y:.1,z:1.2})},
+  {t:'slide',do:'Tap the slide to move it onto the microscope stage.',say:'The slide goes on the stage, over the light.',adv:'Light shines up through the sample, through the lens, to your eye.',run:o=>{const m=o.microscope.position;return Promise.all(['slide','peel','cover slip'].map((k,i)=>tw(o[k].position,{x:m.x,y:1.1*.85+.08+i*.03,z:m.z})))}},
+  {t:'microscope',do:'Tap the microscope to look through it.',say:'Through the lens, the skin is made of boxes packed side by side. Each box is one cell.',adv:'You can see the cell wall and the nucleus. Onion skin has no chloroplasts because it grows underground.',run:async()=>{labView({r:'cells',bg:'#f1ddb0',fill:'#f0d08a',wall:'#8a5a1e',nuc:'#6b3a0c',long:1,seed:42},1)}}],
+ result:'All living things are made of cells. A microscope and a stain let us see them.'},
+{title:'Yeast blows up a balloon',build(){
+  P('',C(.7,.7,2,32),0xffffff,[0,1,0],GL);P('',C(.22,.7,.6,32),0xffffff,[0,2.3,0],GL);
+  const q=P('bottle liquid',C(.64,.64,1,32),0xcfe6f5,[0,.03,0],{transparent:true,opacity:.6});q.geometry.translate(0,.5,0);q.scale.y=.01;q.visible=false;
+  const j=G_('warm water',[-3.2,.6,.8]);P('',C(.4,.4,1.2),0x7fc0e8,[0,0,0],{transparent:true,opacity:.7},j);
+  P('sugar',B(.5,.5,.5),0xffffff,[-1.8,.25,1.7]);P('yeast',B(.5,.6,.1),0xd9c7a3,[1.8,.3,1.7]);
+  const b=P('balloon',Sp(.3),0xc0392b,[3.1,.2,.8]);b.scale.set(1,.3,1);clock([0,.6,-1.9]);
+  for(let i=0;i<8;i++)P('fizz'+i,Sp(.05),0xffffff,[(i%4-1.5)*.25,.2,(i>3?.2:-.2)],{transparent:true,opacity:.8}).visible=false},
+ steps:[
+  {t:'warm water',do:'Tap the warm water to pour it into the bottle.',say:'Warm water goes into the bottle.',adv:'Warm, not hot. Too much heat would kill the yeast.',run:async o=>{const p=pour(o['warm water'],0,2.6);await wait(1400);await fill(o['bottle liquid'],1.2);await p}},
+  {t:'sugar',do:'Tap the sugar to add it.',say:'Sugar is the food.',adv:'Sugar is a store of chemical energy.',run:async o=>{await tw(o.sugar.position,{x:0,y:3.2,z:0});await tw(o.sugar.scale,{x:.3,y:.3,z:.3},300);await tw(o.sugar.position,{y:.4},600);o.sugar.visible=false}},
+  {t:'yeast',do:'Tap the yeast packet to add it.',say:'Yeast is a living thing. Each grain holds thousands of tiny cells.',adv:'Yeast is a single-celled fungus.',run:async o=>{await tw(o.yeast.position,{x:.3,y:3.2,z:0});await tw(o.yeast.rotation,{z:1.2},400);await tint(o['bottle liquid'],0xd9c7a3);await tw(o.yeast.rotation,{z:0},300);await tw(o.yeast.position,{x:1.8,y:.3,z:1.7})}},
+  {t:'balloon',do:'Tap the balloon to stretch it over the top of the bottle.',say:'A balloon over the top will catch any gas.',adv:'The balloon lets us see and measure a gas we cannot see.',run:o=>tw(o.balloon.position,{x:0,y:2.75,z:0})},
+  {t:'clock',do:'Tap the clock to let thirty minutes pass.',say:'The yeast eats the sugar and gives off a gas. The gas fills the balloon.',adv:'The gas is carbon dioxide. The yeast breaks sugar down to release energy. Without oxygen this is called fermentation.',run:async o=>{const t=tick();for(let i=0;i<8;i++){const f=o['fizz'+i];f.visible=true;tw(f.position,{y:1.2},1200+i*150).then(()=>f.visible=false)}tw(o.balloon.position,{y:3.3},2400);await tw(o.balloon.scale,{x:2.6,y:2.6,z:2.6},2400);await t}}],
+ result:'Living cells take in food and give off carbon dioxide. This is respiration, and it happens in your cells too.'},
+{title:'Pull DNA out of a strawberry',build(){
+  const bag=G_('bag',[-2.6,.5,.4]);P('',B(1.3,1,.5),0xffffff,[0,0,0],GL,bag);
+  const s=P('strawberry',Co(.35,.6),0xc0392b,[0,-.1,0],0,bag);s.rotation.z=3.1416;
+  beaker('soap mix',[-.2,0,1.5],0x8fc7e8,.5);
+  P('',C(.55,.55,1.2,32),0xffffff,[1.8,.6,0],GL);const q=P('cup liquid',C(.5,.5,1,32),0xd9455a,[1.8,.03,0],{transparent:true,opacity:.8});q.geometry.translate(0,.5,0);q.scale.y=.01;q.visible=false;
+  const a=P('alcohol layer',C(.5,.5,1,32),0xeef6fb,[1.8,.45,0],{transparent:true,opacity:.5});a.geometry.translate(0,.5,0);a.scale.y=.01;a.visible=false;
+  const f=P('filter',Co(.6,.7),0xf1efe8,[1.8,1.6,0],{transparent:true,opacity:.85});f.rotation.z=3.1416;
+  const al=G_('cold alcohol',[3.6,.7,-.6]);P('',C(.3,.3,1.4),0xeef6fb,[0,0,0],{transparent:true,opacity:.6},al);tag('cold',[0,.2,.4],al);
+  P('stick',C(.03,.03,1.8),0x8a5a2b,[3.4,.05,1.5]).rotation.z=1.57;
+  const d=P('dna',Sp(.16),0xffffff,[1.8,.5,0]);d.visible=false},
+ steps:[
+  {t:'strawberry',do:'Tap the strawberry to mash it inside the bag.',say:'We mash the strawberry in a sealed bag. This breaks the fruit into separate cells.',adv:'Strawberries have eight copies of each chromosome, so they hold a lot of DNA.',run:o=>tw(o.strawberry.scale,{x:1.8,y:.3,z:1.2},900)},
+  {t:'soap mix',do:'Tap the soap mix to pour it into the bag.',say:'We add soapy salt water. The soap breaks open the cells and lets the DNA out.',adv:'Soap dissolves the fatty membranes. Salt helps the DNA strands clump together.',run:async o=>{await pour(o['soap mix'],-2.6,1.1,.4);tw(o['soap mix liquid'].scale,{y:.05},300);await tint(o.strawberry,0xe06a80)}},
+  {t:'filter',do:'Tap the filter to strain the mash into the cup.',say:'The filter holds back the pulp. The red liquid that drips through carries the DNA.',adv:'DNA is dissolved in this liquid, so we cannot see it yet.',run:async o=>{await tw(o.bag.position,{x:1.4,y:2.6,z:0});await tw(o.bag.rotation,{z:-.8},400);await fill(o['cup liquid'],.42);await tw(o.bag.rotation,{z:0},300);await tw(o.bag.position,{x:-2.6,y:.5,z:.4});tw(o.filter.position,{x:3.4,y:.4,z:-1.9})}},
+  {t:'cold alcohol',do:'Tap the cold alcohol to pour it gently on top.',say:'Cold alcohol floats on top. Where the two liquids meet, a white cloud appears.',adv:'DNA does not dissolve in alcohol, so it comes out of the liquid as a solid.',run:async o=>{const p=pour(o['cold alcohol'],1.8,1.3);await wait(1400);await fill(o['alcohol layer'],.4);o.dna.visible=true;o.dna.scale.set(.2,.2,.2);await tw(o.dna.scale,{x:1.6,y:.6,z:1.6},900);await p}},
+  {t:'stick',do:'Tap the stick to lift the white cloud out.',say:'We wind the white strands onto a stick. This is DNA from millions of cells clumped together.',adv:'One DNA molecule is far too thin to see. We can see it here only because so many are tangled together.',run:async o=>{await tw(o.stick.rotation,{z:.15},400);await tw(o.stick.position,{x:1.9,y:1.4,z:0});await tw(o.stick.position,{y:1.2});tw(o.dna.scale,{x:.5,y:2.2,z:.5},900);tw(o.dna.position,{y:2},900);await tw(o.stick.position,{y:2.6},900)}}],
+ result:'Every cell of every living thing holds DNA. It carries the instructions for traits, passed from parent to offspring.'},
+{title:'Osmosis in potato cores',build(){
+  beaker('fresh water',[-1.3,0,0],0xbfe0f2,.7);beaker('salt water',[1.3,0,0],0xbfe0f2,.7);tag('fresh',[-1.3,.3,.85]);tag('salt',[1.3,.3,.85]);
+  P('potato',Sp(.55),0xc9a66b,[-3.3,.4,.9]).scale.set(1.4,.8,1);
+  for(const[n,z]of[['A',1.5],['B',1.9]]){const c=P('core'+n,C(.1,.1,.8),0xf1e3bf,[-3.3,.12,z]);c.rotation.z=1.57;c.visible=false}
+  L.o.cores=L.o.coreA;L.alias={coreA:'cores',coreB:'cores'};
+  const s=G_('salt',[3.3,.4,.9]);P('',C(.22,.22,.8),0xffffff,[0,0,0],0,s);P('',C(.23,.23,.12),0x9aa6a3,[0,.45,0],0,s);clock([0,.6,-1.9])},
+ steps:[
+  {t:'potato',do:'Tap the potato to cut two cores.',say:'We cut two cores from the same potato. They are the same size.',adv:'Using matched cores means any change comes from the water, not the potato.',run:async o=>{for(const n of'AB'){o['core'+n].visible=true;await tw(o['core'+n].position,{x:-2.2},500)}}},
+  {t:'salt',do:'Tap the salt to stir it into the second beaker.',say:'Salt goes into one beaker. The other stays as fresh water.',adv:'The salt water now has less free water than the potato cells do.',run:async o=>{await pour(o.salt,1.3,1.1);await tint(o['salt water liquid'],0xdfe7ea)}},
+  {t:'cores',do:'Tap a potato core to drop one into each beaker.',say:'One core goes in fresh water. One goes in salt water.',adv:'Each potato cell is wrapped in a membrane that water can cross.',run:async o=>{for(const[n,x]of[['A',-1.3],['B',1.3]]){const c=o['core'+n];await tw(c.position,{x,y:1.6,z:0},700);await tw(c.rotation,{z:0},300);await tw(c.position,{y:.45},500)}}},
+  {t:'clock',do:'Tap the clock to let one hour pass.',say:'After an hour, the core in fresh water is swollen and firm. The core in salt water is thin and bendy.',adv:'Water moved into the first core and out of the second. A cell that loses water this way is plasmolyzed.',run:async o=>{await tick();tw(o.coreA.scale,{x:1.25,y:1.1,z:1.25},1200);tw(o.coreB.rotation,{z:.3},1200);await tw(o.coreB.scale,{x:.75,y:.9,z:.75},1200)}}],
+ result:'Water moves across a membrane toward the side with more dissolved material. This is osmosis.'},
+{title:'Enzymes and temperature',build(){
+  [['ice',-1.8,0x9fd0ee,'0 °C'],['warm',0,0xf2b24e,'37 °C'],['boiling',1.8,0xd9534f,'100 °C']].forEach(([n,x,col,lab],i)=>{
+   P('',B(1.2,.8,1.2),col,[x,.4,0],{transparent:true,opacity:.6});tag(lab,[x,.4,.9]);P('',C(.22,.22,2.2,24),0xffffff,[x,1.3,0],GL);
+   P('liver'+i,B(.22,.22,.22),0x7a1f2b,[-3.4+i*.35,.15,1.5]);
+   const q=P('tubeLiquid'+i,C(.19,.19,1,24),0xeef6fb,[x,.3,0],{transparent:true,opacity:.6});q.geometry.translate(0,.5,0);q.scale.y=.01;q.visible=false;
+   const f=P('foam'+i,C(.19,.19,1,24),0xffffff,[x,.9,0]);f.geometry.translate(0,.5,0);f.scale.y=.01;f.visible=false});
+  L.o.liver=L.o.liver1;L.alias={liver0:'liver',liver1:'liver',liver2:'liver'};
+  const t=G_('timer',[3.4,.3,1.5]);P('',B(.7,.6,.25),0x26403c,[0,0,0],0,t);P('',B(.5,.3,.05),0xcfe6c4,[0,.05,.14],0,t);
+  const p=G_('peroxide',[-3.4,.6,-.9]);P('',C(.3,.3,1.2),0x6b4a2b,[0,0,0],0,p);P('',C(.12,.12,.3),0xfbfdfc,[0,.75,0],0,p);
+  P('ruler',B(.2,2.4,.05),0xf2c14e,[3.5,1.2,-1])},
+ steps:[
+  {t:'liver',do:'Tap the liver pieces to drop one into each tube.',say:'A small piece of liver goes into each tube. Liver is rich in an enzyme called catalase.',adv:'Catalase protects cells by breaking down hydrogen peroxide, a harmful waste.',run:async o=>{for(let i=0;i<3;i++){const c=o['liver'+i],x=(i-1)*1.8;await tw(c.position,{x,y:2.8,z:0},600);await tw(c.position,{y:.42},500)}}},
+  {t:'timer',do:'Tap the timer to wait five minutes.',say:'We wait so each piece reaches the temperature of its bath.',adv:'One tube is ice cold, one is body temperature, and one is boiling.',run:async o=>{await pulse(o.timer);await wait(600)}},
+  {t:'peroxide',do:'Tap the peroxide bottle to add the same amount to each tube.',say:'We add hydrogen peroxide. Foam means the enzyme is working.',adv:'The bubbles are oxygen. Catalase splits hydrogen peroxide into water and oxygen.',run:async o=>{for(let i=0;i<3;i++){await pour(o.peroxide,(i-1)*1.8,2.5);fill(o['tubeLiquid'+i],.6)}const h=[.25,1.3,.02];for(let i=0;i<3;i++){o['foam'+i].visible=true;tw(o['foam'+i].scale,{y:h[i]},1600)}await wait(1700)}},
+  {t:'ruler',do:'Tap the ruler to compare the foam.',say:'The warm tube foams the most. The cold tube foams a little. The boiled tube does not foam at all.',adv:'Cold slows the molecules down. Boiling changes the shape of the enzyme so the substrate no longer fits. The enzyme is denatured.',run:async o=>{await tw(o.ruler.position,{x:.5,z:.2});note('Foam height: 0 °C low, 37 °C high, 100 °C none.')}}],
+ result:'Enzymes work best at one temperature. For enzymes in the human body, that is close to 37 degrees Celsius.'},
+{title:'Grow bacteria on a plate',build(){
+  P('agar plate',C(1.3,1.3,.14,40),0xe8c98a,[0,.07,0]);
+  const h=G_('door handle',[-3.2,.5,-.6]);P('',B(.2,1,.6),0x9aa6a3,[0,0,0],0,h);P('',C(.08,.08,.9),0x9aa6a3,[.3,.1,0],0,h).rotation.z=1.57;
+  const s=G_('swab',[-2.6,.1,1.5]);P('',C(.03,.03,1.4),0xe8dcc0,[0,0,0],0,s).rotation.z=1.57;P('',Sp(.08),0xffffff,[.7,0,0],0,s);
+  P('antibiotic disc',C(.14,.14,.04),0xfbfdfc,[2.8,.03,1.5]);P('lid',C(1.36,1.36,.1,40),0xffffff,[3,.05,-.8],GL);clock([0,.6,-2.1]);
+  const col=G_('colonies',[0,.16,0]);for(let i=0;i<34;i++){const t=i/34,x=-1+t*2,z=Math.sin(t*16)*.75*(1-t*.3);if(Math.hypot(x-.55,z-.1)<.42||Math.hypot(x,z)>1.2)continue;P('',Sp(.07),0xf7efd8,[x,0,z],0,col).scale.y=.5}col.scale.set(1,.01,1);col.visible=false},
+ steps:[
+  {t:'swab',do:'Tap the swab to rub it on the door handle.',say:'We rub a clean swab on a door handle. Bacteria too small to see stick to it.',adv:'Surfaces people touch carry bacteria from skin and from the air.',run:async o=>{await tw(o.swab.position,{x:-3.6,y:.7,z:-.6});for(let i=0;i<2;i++){await tw(o.swab.position,{y:.4},250);await tw(o.swab.position,{y:.8},250)}await tw(o.swab.position,{x:-1.6,y:.3,z:0})}},
+  {t:'agar plate',do:'Tap the agar plate to streak the swab across it.',say:'We wipe the swab over a plate of agar jelly. The agar is food for bacteria.',adv:'Streaking spreads the cells apart so each one can grow into its own colony.',run:async o=>{for(let i=0;i<4;i++){await tw(o.swab.position,{x:-1.5+i*.5,z:.6},260);await tw(o.swab.position,{x:-1.3+i*.5,z:-.6},260)}await tw(o.swab.position,{x:-2.6,y:.1,z:1.5})}},
+  {t:'antibiotic disc',do:'Tap the antibiotic disc to place it on the agar.',say:'A paper disc soaked in antibiotic goes on one side.',adv:'The antibiotic spreads out into the agar around the disc.',run:async o=>{await tw(o['antibiotic disc'].position,{x:.55,y:1.2,z:.1});await tw(o['antibiotic disc'].position,{y:.17})}},
+  {t:'lid',do:'Tap the lid to cover the plate.',say:'The lid goes on and is taped shut. In a real lab it is never opened again.',adv:'A grown plate can hold harmful bacteria, so it stays sealed and is disposed of safely.',run:async o=>{await tw(o.lid.position,{x:0,y:1.4,z:0});await tw(o.lid.position,{y:.3})}},
+  {t:'clock',do:'Tap the clock to let two days pass in a warm place.',say:'Dots appear along the streak. Each dot is a colony of millions of bacteria. Around the disc, nothing grows.',adv:'Each colony grew from one cell by dividing again and again. The clear ring is the zone of inhibition, where the antibiotic stopped growth.',run:async o=>{await tick();o.colonies.visible=true;await tw(o.colonies.scale,{y:1},1800)}}],
+ result:'Bacteria are everywhere, and they multiply fast when they have food and warmth. Antibiotics can stop them.'},
+{title:'Count a population with a quadrat',build(){
+  P('',B(8,.1,4),0x7fb069,[0,.05,0]);const r=rng(77),pts=[];L.flowers=[];
+  for(let i=0;i<64;i++){const x=(r()-.5)*7.6,z=(r()-.5)*3.6;pts.push([x,z]);P('',C(.02,.02,.3),0x2f7d3f,[x,.25,z]);L.flowers.push(P('',Sp(.09),0xf2c14e,[x,.42,z]))}
+  L.pts=pts;L.counts=[];
+  const q=G_('quadrat',[-4.6,.2,2.4]);for(const[x,z,w,d]of[[0,.75,1.5,.06],[0,-.75,1.5,.06],[.75,0,.06,1.5],[-.75,0,.06,1.5]])P('',B(w,.06,d),0xb4236a,[x,0,z],0,q);
+  const c=G_('clicker',[4.6,.3,2.3]);P('',B(.5,.6,.3),0x26403c,[0,0,0],0,c);P('',C(.1,.1,.15),0xc0392b,[0,.36,0],0,c);
+  const k=G_('calculator',[4.6,.2,1.2]);P('',B(.6,.1,.8),0x555f66,[0,0,0],0,k);P('',B(.5,.02,.25),0xcfe6c4,[0,.06,-.2],0,k)},
+ steps:[
+  {t:'quadrat',do:'Tap the quadrat to throw it onto the field.',say:'A quadrat is a square frame. We drop it at a random spot.',adv:'Random placement keeps us from choosing the busiest patch.',run:o=>Promise.all([tw(o.quadrat.position,{x:-2,y:.15,z:.5}),tw(o.quadrat.rotation,{y:6.283},900)])},
+  {t:'clicker',do:'Tap the clicker to count the flowers inside the frame.',say:'We count every flower inside the frame.',adv:'This count is one sample of the whole field.',run:o=>countQ(-2,.5)},
+  {t:'quadrat',do:'Tap the quadrat to throw it a second time.',say:'We throw the quadrat again in a new spot.',adv:'More samples give a better estimate.',run:o=>Promise.all([tw(o.quadrat.position,{x:1.5,z:-.8}),tw(o.quadrat.rotation,{y:12.566},900)])},
+  {t:'clicker',do:'Tap the clicker to count again.',say:'We count the flowers in the second sample.',adv:'The two counts differ because the flowers are not spread evenly.',run:o=>countQ(1.5,-.8)},
+  {t:'calculator',do:'Tap the calculator to estimate the whole field.',say:'We find the average count, then scale it up to the size of the whole field.',adv:'Estimate equals the average per square meter times the area of the field. Scientists use many more samples to get closer to the true number.',run:async o=>{await pulse(o.calculator);const m=(L.counts[0]+L.counts[1])/2,est=Math.round(m/2.25*32);note('Counts: '+L.counts[0]+' and '+L.counts[1]+'. Average '+m+' in 2.25 square meters. Field is 32 square meters. Estimate: '+est+' flowers. Actual number planted: 64.')}}],
+ result:'We cannot count every living thing in a habitat. Sampling lets us estimate the size of a population.'}];
+async function countQ(cx,cz){let n=0;L.pts.forEach((p,i)=>{if(Math.abs(p[0]-cx)<.75&&Math.abs(p[1]-cz)<.75){n++;L.flowers[i].material.color.setHex(0xb4236a);L.flowers[i].scale.set(1.6,1.6,1.6)}});L.counts.push(n);note('Flowers inside the frame: '+n);await wait(900)}
+function note(t){const e=$('#labNote');if(e)e.textContent=t}
+function labView(sp,m){const c=$('#labView');if(!c)return;c.hidden=false;drawSpec(c,sp,m)}
+
+/* ---------- screens ---------- */
+const view=$('#view'),doneOf=g=>['book','lab','out'].filter(k=>S.done['g'+g+'.'+k]).length;
+function go(scr,grade,sample){navTok++;sayTok++;stopVoice();stageClose();N.scr=scr;if(grade)N.grade=grade;N.sample=sample||null;
+  $('#back').hidden=scr==='home';$('#crumb').textContent=scr==='home'?'Biology, grades 1 to 12':'Grade '+N.grade+', '+TOPIC[N.grade];
+  $('#capWord').textContent='';({home,grade:gradeScr,book,lab,out,scope:scopeScr})[scr]();scrollTo(0,0)}
+$('#back').onclick=()=>go({grade:'home',book:'grade',lab:'grade',out:'grade',scope:'out'}[N.scr]||'home');
+
+function home(){view.innerHTML='<h2>Pick your grade</h2><p class="lead">Each grade has three parts: book work with diagrams, a 3D lab you watch and then do, and outside exploration with a 3D microscope.</p><div class="grades" id="grades">'+
+  TOPIC.map((t,g)=>g?`<button class="g" data-g="${g}"><b>${g}</b><span>${esc(t)}</span><i></i></button>`:'').join('')+'</div>';wireHome()}
+function wireHome(){document.querySelectorAll('.g').forEach(b=>{const g=+b.dataset.g,d=doneOf(g),i=b.querySelector('i');i.textContent=d==3?'All 3 parts done':d+' of 3 parts done';i.className=d==3?'all':'';b.onclick=()=>go('grade',g)})}
+
+function gradeScr(){const g=N.grade,pill=k=>S.done['g'+g+'.'+k]?'<span class="pill done">Done</span>':'<span class="pill">Not done yet</span>';
+  view.innerHTML=`<h2>Grade ${g}: ${esc(TOPIC[g])}</h2>
+  <div class="row" style="margin:14px 0"><strong>Level</strong><div class="seg" role="group" aria-label="Level">
+   <button id="lvB" aria-pressed="${S.level=='basic'}">Basics</button><button id="lvA" aria-pressed="${S.level=='adv'}">Advanced</button></div>
+   <span style="color:var(--muted)">${S.level=='adv'?'Advanced adds the scientific terms and the reasons why.':'Basics keeps to the main idea.'}</span></div>
+  <div class="parts">
+   <button class="part" data-p="book"><h3>Book work</h3><p>Study the diagram. Tap each part to see and hear what it does.</p>${pill('book')}</button>
+   <button class="part" data-p="lab"><h3>Lab: ${esc(LABS[g].title)}</h3><p>Watch the experiment in 3D. Then do it yourself.</p>${pill('lab')}</button>
+   <button class="part" data-p="out"><h3>Outside exploration</h3><p>Collect real samples and study them under the 3D microscope.</p>${pill('out')}</button>
+  </div>
+  <h3 style="margin:8px 0">How this connects to other sciences</h3><ul class="links">${LINKS[g].map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+  $('#lvB').onclick=()=>{S.level='basic';save();gradeScr()};$('#lvA').onclick=()=>{S.level='adv';save();gradeScr()};
+  view.querySelectorAll('.part').forEach(b=>b.onclick=()=>go(b.dataset.p))}
+
+function book(){const g=N.grade,bk=BOOK[g],seen=new Set();
+  const lab=bk.parts.map((p,i)=>`<line x1="${p.p[0]}" y1="${p.p[1]}" x2="${p.l[0]}" y2="${p.l[1]+(p.l[1]>p.p[1]?-13:5)}" stroke="#14312d" stroke-width="1.5"/><text x="${p.l[0]}" y="${p.l[1]}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(p.n)}</text>`).join('');
+  view.innerHTML=`<h2>Book work: ${esc(TOPIC[g])}</h2><p class="lead">Tap a part of the diagram, or a name below it. Study every part to finish.</p>
+  <div class="two"><div><svg class="dia" viewBox="0 0 400 300" role="img" aria-label="Diagram for ${esc(TOPIC[g])}">${bk.deco}${bk.parts.map((p,i)=>`<g data-i="${i}">${p.s}</g>`).join('')}${lab}</svg>
+   <div class="legend">${bk.parts.map((p,i)=>`<button data-i="${i}" aria-pressed="false">${esc(p.n)}</button>`).join('')}</div></div>
+  <div class="panel"><h3 id="pName">Choose a part</h3><p id="pText">Each part has a job. Tap one to begin.</p><p id="pCount" class="pill">0 of ${bk.parts.length} parts studied</p></div></div>`;
+  const pickPart=i=>{const p=bk.parts[i];seen.add(i);view.querySelectorAll('svg g[data-i]').forEach(e=>e.classList.toggle('sel',+e.dataset.i==i));
+   view.querySelectorAll('.legend button').forEach(e=>{e.setAttribute('aria-pressed',+e.dataset.i==i);if(seen.has(+e.dataset.i))e.classList.add('seen')});
+   $('#pName').textContent=p.n;$('#pText').textContent=lv(p.d,p.a);const c=$('#pCount');c.textContent=seen.size+' of '+bk.parts.length+' parts studied';
+   if(seen.size==bk.parts.length){c.classList.add('done');S.done['g'+g+'.book']=true;save()}
+   say(p.n+'. '+lv(p.d,p.a))};
+  view.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>pickPart(+e.dataset.i))}
+
+function lab(){const g=N.grade,lb=LABS[g];
+  view.innerHTML=`<h2>Lab: ${esc(lb.title)}</h2>
+  <div class="two"><div><div id="stage"><span class="hint">Drag to turn. Pinch or scroll to zoom.</span></div><canvas id="labView" class="view" width="360" height="360" hidden style="margin-top:12px"></canvas></div>
+  <div class="panel"><div class="row"><button class="btn" id="watchBtn">1. Watch the lab</button><button class="btn alt" id="doBtn" ${S.done['g'+g+'.lab']?'':'disabled'}>2. Do it yourself</button></div>
+   <ol class="steps" id="steps">${lb.steps.map(s=>`<li>${esc(s.do)}</li>`).join('')}</ol><div class="note" id="labNote">Press Watch the lab. Each step waits until the sentence has finished.</div></div></div>`;
+  if(!stageOpen($('#stage'),[0,1.1,0],9))return;
+  const build=()=>{clearRoot();L.o={};L.alias={};L.taps=new Set(lb.steps.map(s=>s.t));bench();lb.build();$('#labView').hidden=true};build();
+  const mark=i=>document.querySelectorAll('#steps li').forEach((e,k)=>{e.className=k<i?'ok':k==i?'now':''});
+  const tapOn=(t,tok)=>new Promise(res=>{let miss=0;L.onPick=names=>{if(tok!==navTok)return res(false);
+    if(names.includes(t)){L.onPick=null;note('Good. That is the '+t+'.');res(true)}
+    else{note('That is the '+names[0].replace(/[AB0-9]$/,'')+'. Look for the '+t+'.');if(++miss>=2)pulse(L.o[t])}}});
+  async function run(mode){const tok=navTok;$('#watchBtn').disabled=$('#doBtn').disabled=true;build();
+   note(mode=='watch'?'Watch each step.':'Your turn. Tap the right object for each step.');
+   for(let i=0;i<lb.steps.length;i++){const s=lb.steps[i];mark(i);
+    if(mode=='watch'){pulse(L.o[s.t]);if(!await say(lv(s.say,s.adv),900))return}
+    else{if(!await say(s.do,300))return;if(!await tapOn(s.t,tok))return;await wait(700)}
+    await s.run(L.o);if(tok!==navTok)return;
+    if(mode=='do'){if(!await say(lv(s.say,s.adv),900))return}else await wait(600)}
+   mark(lb.steps.length);if(!await say(lb.result))return;
+   if(mode=='do'){S.done['g'+g+'.lab']=true;save();note('Lab complete. You did every step yourself.')}else note('Now press Do it yourself and repeat the lab with your own hands.');
+   $('#watchBtn').disabled=$('#doBtn').disabled=false}
+  $('#watchBtn').onclick=()=>run('watch');$('#doBtn').onclick=()=>run('do')}
+
+function out(){const g=N.grade,o=OUT[g],mine=S.samples.filter(s=>s.g==g),safe=o.s.map(k=>SAFE[k]).filter(Boolean);
+  view.innerHTML=`<h2>Outside exploration: ${esc(TOPIC[g])}</h2><p class="lead">${esc(o.m)}</p>
+  <div class="safe"><strong>Collect with care.</strong> Take only what has already fallen. Photograph living things and leave them where they are. ${esc(safe.join(' '))}</div>
+  <h3>Samples to find</h3><div class="legend">${o.s.map(k=>`<span class="pill ${mine.some(s=>s.k==k)?'done':''}">${esc(SPEC[k].n)}${mine.some(s=>s.k==k)?', collected':''}</span>`).join('')}</div>
+  <div class="row"><button class="btn" id="capBtn">Capture a sample with the camera</button><button class="btn alt" id="noPhoto">Add a sample without a photo</button>
+   <input id="capFile" type="file" accept="image/*" capture="environment" hidden></div>
+  <div id="chooser"></div>
+  <h3 style="margin-top:18px">Your collection for this grade</h3>
+  <div class="samples">${mine.length?mine.map(s=>`<div class="samp">${s.img?`<img src="${s.img}" alt="Your photo of ${esc(SPEC[s.k].n)}">`:'<div class="ph">No photo</div>'}<strong>${esc(SPEC[s.k].n)}</strong><button class="btn" data-id="${s.id}">Study under the microscope</button></div>`).join(''):'<p style="color:var(--muted)">Nothing collected yet.</p>'}</div>`;
+  let pending='';
+  const choose=()=>{$('#chooser').innerHTML=`<div class="panel" style="margin-top:12px"><h3>What did you collect?</h3><p style="margin:4px 0">Pick the match. The microscope loads a stored close-up of that kind of sample.</p>
+    <div class="legend">${Object.keys(SPEC).map(k=>`<button data-k="${k}">${esc(SPEC[k].n)}${o.s.includes(k)?' (on your list)':''}</button>`).join('')}</div></div>`;
+   $('#chooser').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.samples.push({id:Date.now().toString(36),g,k:b.dataset.k,img:pending,ts:Date.now(),seen:[]});save();out()})};
+  $('#capBtn').onclick=()=>$('#capFile').click();$('#noPhoto').onclick=()=>{pending='';choose()};
+  $('#capFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,280/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);pending=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(im.src);choose()};im.onerror=()=>{pending='';choose()};im.src=URL.createObjectURL(f)};
+  view.querySelectorAll('.samp button').forEach(b=>b.onclick=()=>go('scope',g,b.dataset.id))}
+
+function scopeScr(){const s=S.samples.find(x=>x.id==N.sample);if(!s)return go('out');const sp=SPEC[s.k];
+  view.innerHTML=`<h2>Microscope: ${esc(sp.n)}</h2><p class="lead">Your sample is on the slide. Pick a lens, lowest power first. The view is a stored close-up that matches what you collected.</p>
+  <div class="two"><div id="stage"><span class="hint">Drag to turn. Tap a lens on the microscope, or use the buttons.</span></div>
+  <div class="panel"><div class="row" role="group" aria-label="Lens">${['4x lens','10x lens','40x lens'].map((t,i)=>`<button class="btn alt" data-m="${i}">${t}</button>`).join('')}</div>
+   <canvas id="scopeView" class="view" width="360" height="360" style="margin-top:12px"></canvas>
+   <p id="scopeMag" style="font-weight:700;margin:8px 0 0">Choose a lens to look.</p><div class="note" id="scopeText">Total magnification is the lens power times the eyepiece, which is 10.</div></div></div>`;
+  const cv=$('#scopeView');const x=cv.getContext('2d');x.fillStyle='#14312d';x.beginPath();x.arc(180,180,175,0,7);x.fill();
+  if(!stageOpen($('#stage'),[0,1.7,0],8))return;
+  scope([0,0,0]);P('',B(1.2,.04,.4),0xffffff,[0,1.17,0],{transparent:true,opacity:.5});P('',B(.3,.02,.3),sp.fill?new THREE.Color(sp.fill).getHex():0xcdb79a,[0,1.2,0]);
+  L.taps=new Set(['lens 4x','lens 10x','lens 40x']);let mag=-1;
+  const tok0=navTok;const setLens=async m=>{if(m===mag||m<0)return;mag=m;view.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('alt',+b.dataset.m!==m));
+   await tw(L.o.turret.rotation,{y:-m*2.094},700);if(tok0!==navTok||!L)return;drawSpec(cv,sp,m,performance.now());L.frame=sp.r==='microbes'?now=>drawSpec(cv,sp,m,now):null;
+   $('#scopeMag').textContent='Lens '+[4,10,40][m]+' times, eyepiece 10 times. Total: '+[40,100,400][m]+' times.';$('#scopeText').textContent=sp.t[m];
+   if(!s.seen.includes(m))s.seen.push(m);if(s.seen.length==3)S.done['g'+s.g+'.out']=true;save();say(sp.t[m])};
+  view.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setLens(+b.dataset.m));
+  L.onPick=names=>setLens(['lens 4x','lens 10x','lens 40x'].indexOf(names[0]))}
+
+/* ---------- settings ---------- */
+function syncSet(){$('#voiceSel').value=S.voice;$('#rateRange').value=S.rate;$('#rateOut').textContent=(+S.rate).toFixed(1);$('#capSel').value=S.cap;$('#colSel').value=S.col;$('#cap').classList.toggle('off',!+S.cap)}
+$('#setBtn').onclick=()=>{const on=$('#set').classList.toggle('on');$('#setBtn').setAttribute('aria-expanded',on)};
+$('#voiceSel').onchange=e=>{S.voice=e.target.value;save()};$('#rateRange').oninput=e=>{S.rate=+e.target.value;save();syncSet()};
+$('#capSel').onchange=e=>{S.cap=+e.target.value;save();syncSet()};$('#colSel').onchange=e=>{S.col=+e.target.value;save()};
+$('#testVoice').onclick=()=>say('This is how your lessons will sound in Bio Lab.');
+
+/* ---------- start, and keep the learner's place across updates ---------- */
+function start(d){syncSet();if(d&&d.scr&&d.scr!=='home'&&TOPIC[d.grade])go(d.scr==='scope'?'out':d.scr,d.grade);else wireHome()}
+const hot=self.claude&&self.claude.hot;
+try{hot&&hot.snapshot(()=>({scr:N.scr,grade:N.grade}))}catch(e){}
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+</script>
+</body>
+</html>

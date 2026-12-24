@@ -243,6 +243,31 @@ Named in STATUS.md but not counted, because they look like saved web pages or do
 | Voxel Stack Complete | New build (Meta AI) | meta-ai/voxel-stack-complete.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/voxel-stack-complete.html | Single file | 34 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-voxel-stack-complete/CHANGELOG.md | no | everything else |
 | Voxel Stack Lab | New build (Meta AI) | meta-ai/voxel-stack-lab.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/meta-ai/voxel-stack-lab.html | Single file | 703 KB | 2026-12-23 | yes, docs/fleet/history/meta-ai-voxel-stack-lab/CHANGELOG.md | no | everything else |
 
+## g) Learning apps, built in Claude chat (added 2026-12-24)
+
+- Lane asked for these on 2026-12-24. They were copied in from `C:\Users\joshu\Documents\learning apps`. Those files stay untouched.
+- **12 apps, each a single HTML file.** All 12 are on the home page in the "Learning apps" section.
+- Each keeps its untouched original in `docs/fleet/history/learning-apps-<name>/original/` and its change log beside it. Every working copy is byte for byte the same as its original: nothing has been fixed yet.
+- Each has a notes file beside it, `learning-apps/<name>-notes.md`, with its sections, what it loads from the internet and a read-only code check (2026-12-24).
+- **Power and Signal** is Lane's Dec 22 chat build. The older copy on the branch `claude-code/power-and-signal` (section d) was left alone and not compared.
+- The counts at the top of this file were not redone. These 12 are extra to them.
+- Also added to the home page on 2026-12-24: an "Information" section linking Lane's 4 research files in `docs/research/` (documents, not apps).
+
+| Name | Category | Path | Live link | Single file or folder | File size | Last change | Notes file | Tour | Money group | Code check |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3D Lab Works | Learning app (Claude chat) | learning-apps/3d-lab-works.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/3d-lab-works.html | Single file | 133 KB | 2026-12-22 | yes, learning-apps/3d-lab-works-notes.md | yes (step-by-step tour of the controls and equipment) | everything else | clean |
+| Bio Lab | Learning app (Claude chat) | learning-apps/bio-lab.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/bio-lab.html | Single file | 93 KB | 2026-12-22 | yes, learning-apps/bio-lab-notes.md | no | everything else | minor problems |
+| Chemistry knowledge map | Learning app (Claude chat) | learning-apps/chemistry-knowledge-map.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/chemistry-knowledge-map.html | Single file | 40 KB | 2026-12-22 | yes, learning-apps/chemistry-knowledge-map-notes.md | no | everything else | minor problems |
+| Chips & Robotics Study: Foundations | Learning app (Claude chat) | learning-apps/chips-robotics-foundations.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/chips-robotics-foundations.html | Single file | 40 KB | 2026-12-22 | yes, learning-apps/chips-robotics-foundations-notes.md | no | everything else | minor problems |
+| Electronics History | Learning app (Claude chat) | learning-apps/electronics-history.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/electronics-history.html | Single file | 83 KB | 2026-12-22 | yes, learning-apps/electronics-history-notes.md | no | everything else | minor problems |
+| Human Genetics Course | Learning app (Claude chat) | learning-apps/human-genetics-course.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/human-genetics-course.html | Single file | 353 KB | 2026-12-22 | yes, learning-apps/human-genetics-course-notes.md | no | everything else | minor problems |
+| Info Cell | Learning app (Claude chat) | learning-apps/info-cell.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/info-cell.html | Single file | 160 KB | 2026-12-22 | yes, learning-apps/info-cell-notes.md | no | everything else | minor problems |
+| Physics | Learning app (Claude chat) | learning-apps/physics.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/physics.html | Single file | 84 KB | 2026-12-22 | yes, learning-apps/physics-notes.md | no | everything else | minor problems |
+| Physics (lab on scales) | Learning app (Claude chat) | learning-apps/physics-lab-on-scales.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/physics-lab-on-scales.html | Single file | 170 KB | 2026-12-22 | yes, learning-apps/physics-lab-on-scales-notes.md | no | everything else | minor problems |
+| Power and Signal | Learning app (Claude chat) | learning-apps/power-and-signal.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/power-and-signal.html | Single file | 110 KB | 2026-12-22 | yes, learning-apps/power-and-signal-notes.md | no | everything else | minor problems |
+| Resources Globe | Learning app (Claude chat) | learning-apps/resources-globe.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/resources-globe.html | Single file | 492 KB | 2026-12-22 | yes, learning-apps/resources-globe-notes.md | no | everything else | minor problems |
+| Science lab | Learning app (Claude chat) | learning-apps/science-lab.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/science-lab.html | Single file | 58 KB | 2026-12-22 | yes, learning-apps/science-lab-notes.md | no | everything else | minor problems |
+
 ## Not sure about, for Lane
 
 - **Ask Lane, paid tool or not (12):** Gift Box Unblocker, Vextrix Nexus, Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep.

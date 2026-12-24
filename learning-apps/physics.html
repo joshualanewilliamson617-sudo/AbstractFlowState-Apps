@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Physics</title>
+<meta name="claude:search" content="A physics learning app on a black screen covering every pillar from cosmology down to string theory. Each lesson goes symbols, history, definitions, thinking questions, an old theater-film lecture read aloud, and a lab where you build the equation, move sliders and explain it back. It adds a universe-to-strings scale zoom, spaced review with a collectible symbol deck, a daily thinking question, constant connections and breakthrough news reels. Also called a physics course or equation explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#d9dde3;--dim:#7d8590;--line:#1c1f24;--sym:#ffcf5a;--def:#8fd3ff;--acc:#4ff2ff;--glow:rgba(79,242,255,.55)}
+[data-pal=stone]{--acc:#f2c894;--glow:rgba(242,200,148,.55)}
+[data-pal=digital]{--acc:#4ff2ff;--glow:rgba(79,242,255,.55)}
+[data-pal=cyber]{--acc:#ff4fd8;--glow:rgba(255,79,216,.55)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.eq{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;color:var(--acc);text-shadow:0 0 6px var(--glow),0 0 22px var(--glow),0 2px 0 rgba(255,255,255,.15),0 10px 14px #000;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;font-weight:500;margin:0;flex:1;color:var(--dim)}
+header h1 b{color:var(--ink);font-weight:700}
+@media(max-width:600px){header h1{flex-basis:100%}}
+.chip{background:#0b0d10;border:1px solid var(--line);border-radius:22px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.streak{color:var(--sym)}
+</style>
+<div id="app">
+<header>
+  <h1><b id="hTitle">Physics</b> <span id="hSub"></span></h1>
+  <button class="chip" id="lvlBtn" aria-pressed="false" title="Switch Basics and Advanced">Basics</button>
+  <button class="chip" id="voiceBtn" aria-pressed="false" title="Read aloud">Read aloud: off</button>
+  <span class="chip streak" id="streakChip" title="Daily streak">0 day streak</span>
+</header>
+
+<style>
+main{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;display:none;padding:0 0 20px}
+.view.on{display:block}
+#lesson.on{display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:10px 14px 6px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:8px 10px;min-height:44px;font-size:14px;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-color:var(--acc)}
+.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.card{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;padding:14px 18px 30px}
+.wrap{max-width:860px;margin:0 auto}
+.card h2{font-size:30px;line-height:1.05;margin:6px 0 4px;font-weight:700}
+.card h2 small{display:block;font-size:14px;color:var(--dim);font-weight:400;margin-top:6px}
+.bigeq{font-size:clamp(28px,7vw,52px);margin:26px 0 8px;line-height:1.2;overflow-wrap:anywhere}
+.mean{color:var(--def);max-width:62ch}
+.note{font-size:14px;color:var(--dim);border-left:2px solid var(--line);padding-left:10px;margin:14px 0}
+.syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin-top:16px}
+.sym{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#050607}
+.sym .s{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:34px;color:var(--sym);line-height:1}
+.sym .n{font-weight:500;margin-top:6px}
+.sym .u{font-size:13px;color:var(--dim)}
+.sym .d{font-size:14px;color:var(--def);margin-top:4px}
+.hist{list-style:none;padding:0;margin:16px 0}
+.hist li{display:grid;grid-template-columns:5.5em 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist .y{color:var(--sym);font-weight:700}
+.defs dt{color:var(--sym);font-weight:500;margin-top:14px}
+.defs dd{margin:2px 0 0;color:var(--def)}
+.q{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;background:#050607}
+.q p{margin:0 0 8px;font-size:18px}
+.q details{color:var(--dim);font-size:14px}
+.q summary{cursor:pointer;min-height:32px}
+.q textarea{width:100%;min-height:70px;background:#000;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px;margin-top:8px;resize:vertical}
+.links a{color:var(--acc)}
+.pill{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--dim);margin-left:6px}
+.navbtns{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.navbtns button,.act{background:#0b0d10;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px}
+.act.pri{border-color:var(--acc);color:var(--acc)}
+.lab{border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0;background:#050607}
+.lab h3{margin:0 0 6px;font-size:18px}
+.slots{min-height:64px;border:1px dashed #2a2e35;border-radius:10px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.slots.ok{border-color:var(--acc);box-shadow:0 0 18px var(--glow)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.tile{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:22px;color:var(--acc);background:#000;border:1px solid #2a2e35;border-radius:8px;min-height:44px;padding:0 12px}
+.tile[disabled]{opacity:.25}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:4px 10px;align-items:center;margin:6px 0}
+.sl input{width:100%;accent-color:var(--acc);height:36px}
+.sl output{font-size:14px;text-align:right;color:var(--sym)}
+#simcv{width:100%;height:160px;display:block;margin-top:6px}
+.simout{font-size:22px;text-align:center;color:var(--acc);text-shadow:0 0 12px var(--glow)}
+.rw li{margin:6px 0;color:var(--def)}
+.hit{color:#7dffb0}.miss{color:var(--dim)}
+</style>
+<main>
+  <section class="view on" id="lesson">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="deck" id="deck"></div>
+  </section>
+
+<style>
+#map .wrap,#news .wrap,#prof .wrap{padding:16px 18px}
+.grp{font-size:13px;color:var(--dim);margin:22px 0 8px}
+.pil{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#050607;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0;min-height:56px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.pil .t{flex:1}
+.pil .t small{display:block;color:var(--dim);font-size:13px}
+.pil .pc{font-size:13px;color:var(--dim)}
+.ladder{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);flex-wrap:wrap;margin-top:6px}
+.ladder span{color:var(--ink)}
+</style>
+  <section class="view" id="map"><div class="wrap">
+    <h2 style="font-size:32px;margin:6px 0 2px">Macro to micro</h2>
+    <div class="ladder"><span>Universe</span>→ stars → planets → everyday motion → heat and waves → fields → atoms → nuclei → particles → quantum fields → <span>strings</span></div>
+    <div class="grp">Today's mind spinner</div>
+    <div id="daily"></div>
+    <div id="pillars"></div>
+    <div class="grp">Connections: tap a constant to see every lesson it lives in</div>
+    <div id="consts" class="row"></div>
+    <div id="constOut"></div>
+    <div class="grp">Bonus lessons, unlocked by your daily streak</div>
+    <div id="bonusList"></div>
+  </div></section>
+
+<style>
+#zoom.on{display:grid;grid-template-rows:auto 1fr auto auto;overflow:hidden}
+#zcv{width:100%;height:100%;display:block;cursor:pointer;touch-action:none}
+.zbar{display:flex;gap:10px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+.zbar input[type=range]{flex:1;min-width:180px;accent-color:var(--acc);height:44px}
+.zhead{padding:12px 18px 0}
+.zhead h2{font-size:28px;margin:0;line-height:1.1}
+.zstops{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 10px}
+.zstops button{flex:none;background:#0b0d10;border:1px solid var(--line);border-radius:18px;min-height:40px;padding:0 12px;font-size:13px}
+</style>
+  <section class="view" id="zoom">
+    <div class="zhead"><h2 id="zName">Observable universe</h2><div class="note" style="margin:4px 0 0" id="zSize"></div></div>
+    <canvas id="zcv" aria-label="Zoom from the universe to a string"></canvas>
+    <div class="zbar"><button class="act pri" id="zPlay">Play zoom</button><label for="zR" class="note" style="margin:0;border:0;padding:0">Scale</label><input type="range" id="zR" min="-35" max="27" step="0.01" value="27"><button class="act" id="zOpen">Open lesson</button></div>
+    <div class="zstops" id="zStops"></div>
+  </section>
+
+<style>
+.rtabs{display:flex;gap:8px;margin:10px 0}
+.rc{border:1px solid var(--line);border-radius:14px;padding:22px 18px;text-align:center;background:#050607;margin-top:10px}
+.rc .front{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:48px;color:var(--sym);line-height:1.2}
+.rc .front.eqf{color:var(--acc);font-size:30px;text-shadow:0 0 14px var(--acc)}
+.rc .back{margin-top:12px;color:var(--def)}
+.rc .from{font-size:13px;color:var(--dim);margin-top:6px}
+.deckg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.fc{perspective:700px;height:170px;background:none;border:0;padding:0;text-align:center}
+.fc .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.fc.f .in{transform:rotateY(180deg)}
+.fc .fa,.fc .fb{position:absolute;inset:0;backface-visibility:hidden;border:1px solid var(--line);border-radius:12px;background:#050607;padding:10px;display:flex;flex-direction:column;justify-content:center;gap:4px;overflow:hidden}
+.fc .fb{transform:rotateY(180deg);font-size:13px;color:var(--def)}
+.fc .fa .s{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:40px;color:var(--sym);line-height:1}
+.fc .fa small,.fc .fb small{color:var(--dim)}
+</style>
+  <section class="view" id="review"><div class="wrap">
+    <h2 style="font-size:32px;margin:6px 0 2px">Review</h2>
+    <p class="note">What you learn comes back after 1, 3, 7, 21 and 60 days so it sticks.</p>
+    <div class="rtabs"><button class="chip" id="rtDue" aria-pressed="true">Due</button><button class="chip" id="rtDeck" aria-pressed="false">Symbol deck</button></div>
+    <div id="revOut"></div>
+  </div></section>
+
+<style>
+.nw{border-bottom:1px solid var(--line);padding:14px 0}
+.nw h3{margin:0;font-size:17px;font-weight:500}
+.nw p{margin:4px 0 0;color:var(--def);font-size:15px}
+.tag{font-size:12px;border-radius:10px;padding:1px 8px;margin-right:6px;border:1px solid}
+.tag.c{color:#7dffb0;border-color:#1f5a3a}.tag.p{color:#ffcf5a;border-color:#5a4a1f}.tag.x{color:#ff8a8a;border-color:#5a1f1f}
+</style>
+  <section class="view" id="news"><div class="wrap">
+    <h2 style="font-size:32px;margin:6px 0 2px">Breakthroughs</h2>
+    <p class="note">Checked against sources on Dec 14, 2026. Each item shows how sure it is. The weekly breakthrough check that notifies you is not switched on yet; it starts only when you say go.</p>
+    <div id="newsList"></div>
+  </div></section>
+
+<style>
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.row input{background:#000;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:44px;font-size:16px;flex:1;min-width:160px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:30px;color:var(--sym);line-height:1.1}
+.stat span{font-size:13px;color:var(--dim)}
+.bar{height:6px;background:#111;border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px;padding:6px 0}
+</style>
+  <section class="view" id="prof"><div class="wrap">
+    <h2 style="font-size:32px;margin:6px 0 2px">Profile</h2>
+    <div class="row"><label for="profSel" class="note" style="margin:0;border:0;padding:0">Who is learning</label></div>
+    <div class="row" id="profRow"></div>
+    <div class="row"><input id="newProf" placeholder="New profile name" aria-label="New profile name"><button class="act pri" id="addProf">Add profile</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="grp">Progress by pillar</div>
+    <div id="progList"></div>
+    <p class="note">Progress saves in this browser on this device.</p>
+  </div></section>
+
+<style>
+#film{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+#film.on{display:flex}
+#film canvas{flex:1;width:100%;height:100%;display:block}
+.fbar{display:flex;gap:8px;justify-content:center;padding:10px;flex-wrap:wrap;background:#000}
+</style>
+  <div id="film" role="dialog" aria-label="Lecture">
+    <canvas id="cv"></canvas>
+    <div class="fbar">
+      <button class="act" id="fBack">Close</button>
+      <button class="act" id="fPlay">Pause</button>
+      <button class="act" id="fRe">Replay</button>
+      <button class="act" id="fSpd">Speed 1×</button>
+    </div>
+  </div>
+</main>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line)}
+nav button{background:none;border:0;min-height:56px;color:var(--dim);font-size:13px;padding:0 2px}
+nav button.on{color:var(--acc)}
+</style>
+<nav aria-label="Main">
+  <button data-v="lesson" class="on">Lesson</button>
+  <button data-v="map">Pillars</button>
+  <button data-v="zoom">Zoom</button>
+  <button data-v="review">Review</button>
+  <button data-v="news">News</button>
+  <button data-v="prof">Profile</button>
+</nav>
+</div>
+
+<script>
+{
+/* ---------- content ---------- */
+const PAL={stone:'#f2c894',digital:'#4ff2ff',cyber:'#ff4fd8'};
+const L=[
+{id:'cosmo',g:'Universe',t:'Cosmology',pal:'cyber',
+ b:{eq:'v = H₀ · d',parts:['v','=','H₀','·','d'],m:'The farther away a galaxy is, the faster it moves away from us. Space itself is stretching.'},
+ a:{eq:'(ȧ/a)² = 8πGρ/3 − kc²/a² + Λc²/3',parts:['(ȧ/a)²','=','8πGρ/3','− kc²/a²','+ Λc²/3'],m:'The Friedmann equation: how fast the universe grows depends on what is in it (ρ), its curvature (k) and dark energy (Λ).'},
+ sym:[['v','recession velocity','m/s or km/s','How fast a galaxy moves away.'],['H₀','Hubble constant','km/s per megaparsec','Today’s expansion rate. Early-universe value ≈ 67.4; nearby measurements ≈ 70–73. The gap is the “Hubble tension.”'],['d','distance','m or megaparsecs','How far away the galaxy is.'],['a','scale factor','no unit','How big the universe is compared with today (a = 1 now). ȧ is its rate of change.'],['ρ','density','kg/m³','Mass-energy packed into each cubic meter.'],['Λ','cosmological constant','1/m²','Dark energy as a constant push on space.'],['k','curvature','no unit (−1, 0, +1)','Whether space is closed, flat or open.']],
+ hist:[['1917','Einstein adds Λ to keep his model universe still.'],['1922','Friedmann finds the growing-universe equations.'],['1929','Hubble publishes the distance–velocity law.'],['1998','Supernova surveys show expansion speeding up, and Λ returns.'],['2025','DESI hints dark energy may change over time (2.8–4.2σ; one re-analysis lowers it to 3.2σ). Not confirmed.']],
+ defs:[['Expansion','Space stretching, carrying galaxies apart.'],['Redshift','Light stretched to longer, redder wavelengths by that stretching.'],['Dark energy','Whatever makes the expansion speed up.'],['Megaparsec','About 3.26 million light-years.']],
+ qs:[['If every galaxy moves away from us, does that put us at the center?','Picture dots on a balloon being blown up. Ask what any single dot sees.'],['Where is the universe expanding into?','Ask whether “into” needs a space outside space.'],['If dark energy changes over time, what might the far future look like?','Think about a push that grows, stays, or fades.']]},
+
+{id:'astro',g:'Universe',t:'Astrophysics',pal:'cyber',
+ b:{eq:'L = 4πR²σT⁴',parts:['L','=','4πR²','σ','T⁴'],m:'A star’s brightness comes from its surface area and its temperature. Double the temperature and it shines 16 times brighter.'},
+ a:{eq:'dP/dr = − G m(r) ρ / r²',parts:['dP/dr','=','− G m(r)','ρ','/ r²'],m:'Hydrostatic equilibrium: inside a star, pressure pushing out balances gravity pulling in, layer by layer.'},
+ sym:[['L','luminosity','W (watts)','Total power a star gives off.'],['R','radius','m','Size of the star.'],['σ','Stefan–Boltzmann constant','5.670374419×10⁻⁸ W/(m²·K⁴)','How strongly hot surfaces glow.'],['T','surface temperature','K (kelvin)','How hot the star’s surface is.'],['P','pressure','Pa','Push of hot gas inside the star.'],['m(r)','enclosed mass','kg','All the mass inside radius r.']],
+ hist:[['1879','Stefan finds the T⁴ law from experiments.'],['1884','Boltzmann derives it from theory.'],['1926','Eddington’s “The Internal Constitution of the Stars.”'],['1939','Bethe explains how fusion powers the Sun.']],
+ defs:[['Fusion','Light nuclei joining into heavier ones, releasing energy.'],['Main sequence','The long, steady hydrogen-burning stage of a star’s life.'],['Black body','An ideal object that absorbs all light and glows only by its temperature.']],
+ qs:[['Why doesn’t the Sun collapse under its own weight?','Look at what the pressure term is pushing against.'],['A star twice as hot but half as wide: brighter or dimmer?','Try the numbers: R² and T⁴.'],['What happens when the fuel that keeps the pressure up runs out?','Follow the balance when one side weakens.']]},
+
+{id:'grav',g:'Universe',t:'Gravity and orbits',pal:'cyber',
+ b:{eq:'F = G m₁ m₂ / r²',parts:['F','=','G','m₁ m₂','/ r²'],m:'Every mass pulls on every other mass. Double the distance and the pull drops to a quarter.'},
+ a:{eq:'∇²Φ = 4πGρ',parts:['∇²Φ','=','4πG','ρ'],m:'Poisson’s equation: mass (ρ) shapes the gravitational potential (Φ) around it, like a weight denting a sheet.'},
+ sym:[['F','force','N (newtons)','The pull between the two masses.'],['G','gravitational constant','6.67430×10⁻¹¹ m³/(kg·s²)','How strong gravity is. Very weak.'],['m₁, m₂','masses','kg','The two objects pulling on each other.'],['r','distance','m','Center to center.'],['Φ','gravitational potential','J/kg','Energy per kilogram at each point.'],['∇','nabla (del)','1/m','The operator that measures change across space. ∇² measures how a value curves.']],
+ hist:[['1609–19','Kepler’s three laws of planetary orbits.'],['1687','Newton’s Principia: universal gravitation.'],['1798','Cavendish weighs the Earth with a torsion balance.'],['1846–47','Hamilton writes a sideways Δ for his operator; Tait prints ∇ in 1867; the name “nabla” (a Greek harp) was suggested later by William Robertson Smith.'],['1894','C. V. Boys gives the constant the letter G. Newton never wrote G.']],
+ defs:[['Orbit','Falling around a body while moving sideways fast enough to keep missing it.'],['Escape velocity','Speed needed to coast away forever: √(2GM/r).'],['Potential','Stored energy per kilogram, set by position.']],
+ qs:[['If gravity is so weak, why does it rule the cosmos?','Compare it with forces that cancel out between + and − charges.'],['Is an astronaut in orbit weightless, or falling?','Ask what “weight” would feel like while falling.'],['What would orbits look like if gravity fell off with 1/r³ instead of 1/r²?','Think about whether a slightly bumped orbit would come back.']]},
+
+{id:'mech',g:'Everyday',t:'Classical mechanics',pal:'stone',link:['Wedge demo','The ball-and-wedge demo of equal and opposite forces lives in the science lab build.'],
+ b:{eq:'F = m a',parts:['F','=','m','a'],m:'Force equals mass times acceleration. A heavier thing needs more push to speed up just as fast.'},
+ a:{eq:'d/dt (∂L/∂q̇) − ∂L/∂q = 0',parts:['d/dt','(∂L/∂q̇)','− ∂L/∂q','= 0'],m:'The Euler–Lagrange equation: nature picks the path that makes a quantity called the action stationary. F = ma falls out of it.'},
+ sym:[['F','force','N','A push or pull.'],['m','mass','kg','How hard something is to speed up or slow down.'],['a','acceleration','m/s²','How fast velocity changes.'],['L','Lagrangian','J','Kinetic energy minus potential energy.'],['q, q̇','position and velocity','m, m/s','The dot means “rate of change in time.”'],['∂','partial derivative','—','Change in one variable while holding the others still.']],
+ hist:[['1675','Leibniz writes ∫ (29 Oct) and dx (11 Nov) in his notes.'],['1687','Newton’s three laws; his dot notation for rates of change.'],['1770–86','Condorcet and Legendre use the curly ∂; Jacobi revives it in 1841.'],['1788','Lagrange’s Analytical Mechanics.'],['1833','Hamilton reformulates mechanics with energy.']],
+ defs:[['Inertia','The tendency to keep doing what you are doing.'],['Newton’s third law','Every push comes with an equal, opposite push back.'],['Action','A running total of the Lagrangian along a path.'],['Momentum','Mass times velocity, p = mv.']],
+ qs:[['If you push a wall and it pushes back equally, why does anything ever move?','Ask which object each force acts on.'],['Why is a heavy truck harder to stop than to keep moving?','Separate “mass” from “friction.”'],['Why would nature “choose” a path at all?','Think of light taking the quickest route through glass.']]},
+
+{id:'fluid',g:'Everyday',t:'Fluids',pal:'digital',
+ b:{eq:'P + ½ρv² + ρgh = constant',parts:['P','+ ½ρv²','+ ρgh','= constant'],m:'Bernoulli: where a fluid speeds up, its pressure drops.'},
+ a:{eq:'ρ(∂v/∂t + v·∇v) = −∇p + μ∇²v + f',parts:['ρ(∂v/∂t','+ v·∇v)','= −∇p','+ μ∇²v','+ f'],m:'Navier–Stokes: mass × acceleration for every drop of fluid, pushed by pressure, slowed by viscosity, acted on by outside forces.'},
+ sym:[['P, p','pressure','Pa','Push per square meter.'],['ρ','density','kg/m³','Mass per volume of fluid.'],['v','flow velocity','m/s','How fast and which way the fluid moves.'],['g','gravity','9.81 m/s²','Acceleration of falling things near Earth.'],['h','height','m','Height above a reference level.'],['μ','dynamic viscosity','Pa·s','How thick or sticky the fluid is.']],
+ hist:[['1738','Daniel Bernoulli’s Hydrodynamica.'],['1822–45','Navier and Stokes write the full equations.'],['1883','Reynolds studies the switch from smooth to turbulent flow.'],['2000','Clay Institute lists Navier–Stokes as a million-dollar problem.'],['2026','AI-assisted “blow-up” claims (Sept, Nov). Contested and not refereed; the prize is still listed as open.']],
+ defs:[['Laminar flow','Smooth layers sliding past each other.'],['Turbulence','Chaotic swirling flow.'],['Viscosity','Internal friction of a fluid.']],
+ qs:[['How can a plane wing lift tons using only moving air?','Follow the air above and below the wing.'],['Why is turbulence still one of the hardest problems in physics?','Think about swirls inside swirls inside swirls.'],['Is honey a slow liquid or a weak solid?','Ask what viscosity measures.']]},
+
+{id:'thermo',g:'Everyday',t:'Thermodynamics',pal:'digital',
+ b:{eq:'ΔU = Q − W',parts:['ΔU','=','Q','− W'],m:'Energy is conserved: a system’s internal energy rises by the heat put in, minus the work it does.'},
+ a:{eq:'S = k_B ln Ω',parts:['S','=','k_B','ln Ω'],m:'Entropy counts how many tiny arrangements (Ω) look the same from outside. More arrangements, more entropy.'},
+ sym:[['U','internal energy','J','Total energy stored in the jiggling particles.'],['Q','heat','J','Energy that flows because of a temperature difference.'],['W','work','J','Energy given out by pushing on something.'],['S','entropy','J/K','How spread out energy is.'],['k_B','Boltzmann constant','1.380649×10⁻²³ J/K (exact)','Links temperature to particle energy.'],['Ω','number of microstates','no unit','Ways to arrange the particles. Often written W, which clashes with work.']],
+ hist:[['1824','Sadi Carnot studies the limits of heat engines.'],['1865','Clausius coins “entropy” and writes S. Why S is unknown; the “S for Sadi” story is almost certainly untrue.'],['1877','Boltzmann connects entropy to counting arrangements.'],['1900–01','Planck writes S = k log W and introduces k.'],['2019','k_B becomes an exact defined value.']],
+ defs:[['Temperature','Average energy of particle jiggling.'],['Heat engine','A device that turns heat flow into work.'],['Second law','Entropy of an isolated system never goes down.']],
+ qs:[['Why does a broken glass never put itself back together?','Count the ways to be broken versus whole.'],['Is cold just “less heat,” or something real?','Ask what flows when you touch ice.'],['Could a fridge ever run without a power cord?','Follow where the heat has to go.']]},
+
+{id:'waves',g:'Everyday',t:'Waves and sound',pal:'digital',link:['Sound lab','This lesson merges with Wavebench (intro) and Cymatics Plate (advanced) on the next build.'],
+ b:{eq:'v = f λ',parts:['v','=','f','λ'],m:'Wave speed equals how often the wave repeats times how long each wave is.'},
+ a:{eq:'∂²y/∂t² = v² ∂²y/∂x²',parts:['∂²y/∂t²','=','v²','∂²y/∂x²'],m:'The wave equation: how sharply the string bends in space sets how fast it accelerates in time.'},
+ sym:[['v','wave speed','m/s','About 343 m/s for sound in air.'],['f','frequency','Hz','Waves passing each second.'],['λ','wavelength','m','Distance from crest to crest.'],['y','displacement','m','How far the medium moves from rest.'],['x, t','position, time','m, s','Where and when.']],
+ hist:[['1636','Mersenne measures string vibration laws.'],['1747','d’Alembert writes the wave equation.'],['1787','Chladni makes sand patterns on vibrating plates.'],['1816','Sophie Germain wins the Paris prize for plate vibration theory.'],['1850','Kirchhoff fixes the plate edge conditions.']],
+ defs:[['Standing wave','A wave pattern that seems to stay in place, with still points called nodes.'],['Resonance','A big response when pushed at a natural frequency.'],['Decibel','Loudness on a log scale: L = 10 log₁₀(I/I₀).']],
+ qs:[['If sound is moving air, why doesn’t a concert blow you over?','Think about the air moving back and forth, not along.'],['Why do sand grains gather on the still lines of a Chladni plate?','Ask where a grain gets kicked and where it rests.'],['Could two loud sounds ever add up to silence?','Line up a crest with a trough.']]},
+
+{id:'light',g:'Everyday',t:'Light and optics',pal:'digital',link:['Light lab','This lesson merges with your Interference Lab on the light-lesson branch.'],
+ b:{eq:'n₁ sin θ₁ = n₂ sin θ₂',parts:['n₁ sin θ₁','=','n₂ sin θ₂'],m:'Snell’s law: light bends when it crosses into a material where it travels at a different speed.'},
+ a:{eq:'d sin θ = m λ',parts:['d sin θ','=','m','λ'],m:'Bright fringes in Young’s double slit appear where the two paths differ by a whole number of wavelengths.'},
+ sym:[['n','refractive index','no unit','How much a material slows light: n = c/v. Water 1.33, diamond 2.42.'],['θ','angle','degrees or rad','Measured from the line straight out of the surface.'],['d','slit spacing','m','Distance between the two slits.'],['m','order','whole number','Which bright fringe: 0, 1, 2…'],['λ','wavelength','m','Visible light is about 380–750 nm.']],
+ hist:[['984','Ibn Sahl describes the refraction law geometrically.'],['1621','Snell finds it; Descartes publishes it in 1637.'],['1801–03','Young’s interference experiments.'],['1821–23','Fresnel’s equations for reflection and transmission.'],['2025','LIGO’s GW250114, the clearest gravitational-wave signal yet, measured with a giant interferometer.']],
+ defs:[['Refraction','Bending of light at a boundary.'],['Interference','Waves adding up or cancelling.'],['Total internal reflection','Light trapped inside a material past the critical angle.']],
+ qs:[['Why does a diamond sparkle more than glass cut the same way?','Compare their n values and the critical angle.'],['If light is a wave, how can it also arrive as single photons?','Look at the fringes building up one dot at a time.'],['Why is the sky blue but sunsets red?','Short wavelengths scatter much more (1/λ⁴).']]},
+
+{id:'em',g:'Fields',t:'Electromagnetism',pal:'digital',
+ b:{eq:'F = k q₁ q₂ / r²',parts:['F','=','k','q₁ q₂','/ r²'],m:'Coulomb’s law: like charges push apart, opposite charges pull together, weaker with distance squared.'},
+ a:{eq:'∇·E = ρ/ε₀   ∇·B = 0   ∇×E = −∂B/∂t   ∇×B = μ₀J + μ₀ε₀∂E/∂t',parts:['∇·E = ρ/ε₀','∇·B = 0','∇×E = −∂B/∂t','∇×B = μ₀J + μ₀ε₀∂E/∂t'],m:'Maxwell’s equations: charges make electric fields, magnetic field lines always loop, changing magnetism makes electric fields, and currents and changing electric fields make magnetism. Light is these fields chasing each other.'},
+ sym:[['q','charge','C (coulombs)','Amount of electric charge.'],['k','Coulomb constant','8.99×10⁹ N·m²/C²','Strength of electric force.'],['E','electric field','N/C','Force per unit charge.'],['B','magnetic field','T (tesla)','Field that pushes moving charges sideways.'],['ε₀','vacuum permittivity','8.8541878188×10⁻¹² F/m','How empty space responds to electric fields.'],['μ₀','vacuum permeability','1.25663706127×10⁻⁶ N/A²','How empty space responds to magnetic fields.']],
+ hist:[['1785','Coulomb measures the electric force law.'],['1831','Faraday discovers induction.'],['1865','Maxwell unites electricity, magnetism and light.'],['c. 1884','Heaviside rewrites Maxwell’s many equations as four vector equations.'],['1886–88','Hertz makes and detects radio waves.']],
+ defs:[['Field','A value at every point in space that tells a charge how it will be pushed.'],['Induction','A changing magnetic field driving a current.'],['Electromagnetic wave','Linked electric and magnetic fields traveling at c.']],
+ qs:[['How does a magnet push on something it never touches?','Ask what fills the space between them.'],['Why would a changing field be more important than a steady one?','Think about a generator spinning.'],['If light is electric and magnetic, why doesn’t sunlight shock you?','Compare how fast the fields flip with how electrons respond.']]},
+
+{id:'rel',g:'Fields',t:'Relativity',pal:'cyber',
+ b:{eq:'E = m c²',parts:['E','=','m','c²'],m:'Mass is a form of energy. One kilogram holds about 9×10¹⁶ joules.'},
+ a:{eq:'G_μν + Λ g_μν = (8πG/c⁴) T_μν',parts:['G_μν','+ Λ g_μν','=','(8πG/c⁴)','T_μν'],m:'Einstein’s field equations: matter and energy (T) tell spacetime how to curve (G), and curved spacetime tells matter how to move.'},
+ sym:[['E','energy','J','Capacity to do work.'],['c','speed of light','299 792 458 m/s (exact)','The cosmic speed limit.'],['γ','Lorentz factor','no unit','1/√(1 − v²/c²). Sets how much time slows at speed v.'],['g_μν','metric','no unit','The ruler of spacetime: how distances and times are measured.'],['G_μν','Einstein tensor','1/m²','How spacetime curves.'],['T_μν','stress–energy','J/m³','Where energy, momentum and pressure are.']],
+ hist:[['1856','Weber and Kohlrausch use c for a constant in electrodynamics.'],['1889–92','FitzGerald and Lorentz propose length contraction.'],['1905','Einstein’s special relativity and E = mc².'],['1907','Einstein switches from Maxwell’s V to c for light speed.'],['1915–16','General relativity; Einstein introduces the summation convention.']],
+ defs:[['Time dilation','Moving clocks tick slower, as seen by you.'],['Spacetime','Space and time woven into one fabric.'],['Geodesic','The straightest possible path through curved spacetime.']],
+ qs:[['If time slows when you move fast, whose time is the “real” one?','Ask whether there is one clock for the whole universe.'],['Is gravity a force, or is it the shape of the road?','Picture two travelers heading north on a globe.'],['GPS clocks must be corrected by about 38 microseconds a day. Why does that matter for your phone map?','Multiply that time by the speed of light.']]},
+
+{id:'qm',g:'Atoms',t:'Quantum mechanics',pal:'digital',
+ b:{eq:'E = h f',parts:['E','=','h','f'],m:'Light comes in packets. Each photon’s energy is Planck’s constant times its frequency.'},
+ a:{eq:'iħ ∂ψ/∂t = Ĥ ψ',parts:['iħ','∂ψ/∂t','=','Ĥ','ψ'],m:'The Schrödinger equation: the energy operator (Ĥ) tells the wave function (ψ) how to change in time. |ψ|² gives where the particle is likely found.'},
+ sym:[['h','Planck constant','6.62607015×10⁻³⁴ J·s (exact)','The size of the smallest energy step.'],['ħ','reduced Planck constant','h/2π','Planck’s constant divided by 2π.'],['ψ','wave function','depends','The full quantum description of a particle.'],['Ĥ','Hamiltonian','J','The energy operator. The hat means it acts on ψ.'],['i','imaginary unit','—','√−1. It lets waves rotate instead of just grow or shrink.']],
+ hist:[['1900','Planck introduces h to explain glowing hot objects.'],['1905','Einstein explains the photoelectric effect with photons.'],['1926','Schrödinger writes his equation and the letter ψ.'],['1930','Dirac’s book introduces the barred ħ and bra-ket notation.'],['2025','Nobel Prize to Clarke, Devoret and Martinis for quantum effects in electric circuits.']],
+ defs:[['Quantum','The smallest possible packet of something.'],['Superposition','Being in a blend of states at once until measured.'],['Uncertainty principle','Position and momentum can’t both be pinned exactly: ΔxΔp ≥ ħ/2.']],
+ qs:[['If a particle is a cloud of chances, where is it really?','Ask whether “really” has a meaning before you look.'],['Why don’t baseballs act like waves?','Compute the wavelength λ = h/(mv) for a ball.'],['Could computers use superposition to think in many ways at once?','Look up what a qubit stores.']]},
+
+{id:'atom',g:'Atoms',t:'Atoms',pal:'stone',
+ b:{eq:'Eₙ = −13.6 eV / n²',parts:['Eₙ','=','−13.6 eV','/ n²'],m:'Hydrogen’s electron can only sit on certain energy steps. Jumping between them gives each element its own colors.'},
+ a:{eq:'α = e² / (4πε₀ ħ c) ≈ 1/137.036',parts:['α','=','e²','/ (4πε₀ ħ c)','≈ 1/137.036'],m:'The fine-structure constant ties charge, quantum and light speed into one pure number that sets how strongly light and matter talk.'},
+ sym:[['Eₙ','energy level','eV','Energy of the n-th step.'],['n','principal quantum number','1, 2, 3…','Which step.'],['eV','electron-volt','1.602176634×10⁻¹⁹ J','Energy an electron gains across 1 volt.'],['e','elementary charge','1.602176634×10⁻¹⁹ C (exact)','Charge of one proton.'],['α','fine-structure constant','no unit','α⁻¹ = 137.035999177.']],
+ hist:[['1897','Thomson discovers the electron.'],['1911','Rutherford finds the tiny nucleus.'],['1913','Bohr’s energy-level model.'],['1916','Sommerfeld introduces α.'],['1928','Dirac’s equation gives hydrogen’s exact fine structure.']],
+ defs:[['Orbital','A cloud showing where an electron is likely to be.'],['Spectrum','The set of colors an element gives off or absorbs.'],['Ion','An atom with electrons added or removed.']],
+ qs:[['If an atom is mostly empty, why can’t you walk through walls?','Think about electron clouds pushing on electron clouds.'],['Why does neon glow red-orange and not blue?','Its energy steps fix which photons come out.'],['Why might a pure number like 1/137 matter so much?','Imagine it a little bigger or smaller.']]},
+
+{id:'nuc',g:'Atoms',t:'Nuclear physics',pal:'stone',
+ b:{eq:'E = Δm c²',parts:['E','=','Δm','c²'],m:'A nucleus weighs a little less than its parts. That missing mass is the binding energy holding it together.'},
+ a:{eq:'B = a_V A − a_S A^⅔ − a_C Z²/A^⅓ − a_A (A−2Z)²/A ± δ',parts:['B = a_V A','− a_S A^⅔','− a_C Z²/A^⅓','− a_A (A−2Z)²/A','± δ'],m:'The liquid-drop mass formula: binding energy from bulk, surface, proton repulsion, neutron–proton balance and pairing.'},
+ sym:[['Δm','mass defect','kg or u','Mass lost when nucleons bind.'],['A','mass number','count','Protons plus neutrons.'],['Z','atomic number','count','Number of protons.'],['a_V…a_A','fit coefficients','MeV','≈ 15.8, 18.3, 0.714, 23.2 MeV.'],['δ','pairing term','MeV','≈ 12 MeV × A^(−½); other fits use 34 MeV × A^(−¾).']],
+ hist:[['1896','Becquerel discovers radioactivity.'],['1932','Chadwick finds the neutron.'],['1935','Weizsäcker publishes the mass formula from Gamow’s liquid drop.'],['1938','Fission discovered (Hahn, Strassmann, Meitner, Frisch).']],
+ defs:[['Fission','A heavy nucleus splitting.'],['Fusion','Light nuclei joining.'],['Half-life','Time for half a sample to decay.']],
+ qs:[['Why does iron sit at the bottom of the energy valley?','Compare the binding energy per nucleon on both sides.'],['What holds protons together when they all repel each other?','Ask what force works only at tiny distances.'],['Where did the gold in a ring come from?','Follow neutron-star collisions.']]},
+
+{id:'part',g:'Particles',t:'Particle physics',pal:'stone',
+ b:{eq:'p = u + u + d   →   +⅔ +⅔ −⅓ = +1',parts:['p = u + u + d','→','+⅔ +⅔ −⅓','= +1'],m:'A proton is two up quarks and one down quark. Their fractional charges add to exactly +1.'},
+ a:{eq:'ℒ = −¼F_μνF^μν + iψ̄D̸ψ + |D_μφ|² − V(φ) + ψ̄ y ψ φ',parts:['ℒ = −¼F_μνF^μν','+ iψ̄D̸ψ','+ |D_μφ|²','− V(φ)','+ ψ̄yψφ'],m:'The Standard Model in one line (schematic): force fields, matter particles, the Higgs field, its potential, and how matter gets mass from the Higgs.'},
+ sym:[['u, d','up and down quarks','charge +⅔, −⅓','Building blocks of protons and neutrons.'],['ℒ','Lagrangian density','J/m³','The rulebook every particle obeys.'],['F_μν','field strength','depends','The force fields (photon, gluons, W, Z).'],['ψ','fermion field','—','Matter particles: quarks and leptons.'],['φ','Higgs field','—','The field that gives particles mass.']],
+ hist:[['1948','Feynman diagrams.'],['1963','Gell-Mann names quarks from Finnegans Wake.'],['1973–74','The Standard Model takes its modern form.'],['2012','Higgs boson discovered at CERN.'],['2026','NA62: kaon decay at about 1 in 10 billion, matching the Standard Model (4 Mar 2026). Muon g−2 final result; 2026 Breakthrough Prize.']],
+ defs:[['Fermion','A matter particle (quark, electron).'],['Boson','A force-carrier particle (photon, gluon).'],['Color charge','The strong-force “charge” of quarks.']],
+ qs:[['Why do we never see a lone quark?','Imagine stretching a rubber band until it snaps into new bands.'],['If the Standard Model works so well, why do physicists hunt past it?','List what it leaves out: gravity, dark matter.'],['Why would nature make three copies of each matter family?','No one knows yet.']]},
+
+{id:'cond',g:'Atoms',t:'Condensed matter',pal:'digital',
+ b:{eq:'Δ(0) ≈ 1.764 k_B T_c',parts:['Δ(0)','≈','1.764','k_B T_c'],m:'In a superconductor, electrons pair up. The energy to break a pair is set by the temperature where superconductivity starts.'},
+ a:{eq:'ψ_k(r) = e^{ik·r} u_k(r)',parts:['ψ_k(r)','=','e^{ik·r}','u_k(r)'],m:'Bloch’s theorem: an electron in a crystal is a wave shaped by the repeating pattern of atoms. This explains metals, insulators and chips.'},
+ sym:[['Δ','superconducting gap','J or eV','Energy to break a Cooper pair.'],['T_c','critical temperature','K','Where superconductivity begins.'],['k','wave vector','1/m','Direction and wavelength of the electron wave.'],['u_k(r)','periodic part','—','Repeats with the crystal lattice.']],
+ hist:[['1911','Onnes discovers superconductivity in mercury.'],['1928','Bloch’s theorem.'],['1947','The transistor is invented.'],['1957','BCS theory of superconductivity (Nobel 1972).']],
+ defs:[['Band gap','An energy range where electrons cannot sit.'],['Semiconductor','A material whose small gap can be switched; the heart of chips.'],['Cooper pair','Two electrons bound together in a superconductor.']],
+ qs:[['Why does copper conduct but glass doesn’t, though both are made of atoms?','Look at the gap between filled and empty bands.'],['How can resistance drop to exactly zero?','Think of pairs that move as one team.'],['What would room-temperature superconductors change?','Power lines, trains, MRI.']]},
+
+{id:'plasma',g:'Fields',t:'Plasma',pal:'digital',
+ b:{eq:'f_p ≈ 8.98 √nₑ  Hz',parts:['f_p','≈','8.98','√nₑ  Hz'],m:'Plasma has a natural ringing frequency set by its electron density. Radio below it bounces off; above it passes through.'},
+ a:{eq:'λ_D = √( ε₀ k_B Tₑ / (nₑ e²) )',parts:['λ_D','=','√( ε₀ k_B Tₑ','/ (nₑ e²) )'],m:'The Debye length: the distance past which a plasma hides any single charge from the rest.'},
+ sym:[['f_p','plasma frequency','Hz','Natural electron oscillation rate.'],['nₑ','electron density','1/m³','Electrons per cubic meter.'],['λ_D','Debye length','m','Shielding distance.'],['Tₑ','electron temperature','K','How hot the electrons are.']],
+ hist:[['1879','Crookes calls it “radiant matter.”'],['1923','Debye and Hückel describe charge shielding.'],['1928','Langmuir names it “plasma.”'],['1950s','Tokamak fusion devices begin.']],
+ defs:[['Plasma','Gas so hot its atoms lose electrons; the fourth state of matter.'],['Ionosphere','Plasma layer of Earth’s upper air.'],['Tokamak','A donut-shaped magnetic bottle for fusion.']],
+ qs:[['Why can AM radio travel beyond the horizon at night?','Picture a plasma mirror in the sky.'],['If 99% of visible matter is plasma, why does it feel rare?','Look up at the Sun.'],['Why is it so hard to hold a star in a box?','Think about what touches the walls.']]},
+
+{id:'qft',g:'Particles',t:'Quantum field theory',pal:'cyber',
+ b:{eq:'E² = (p c)² + (m c²)²',parts:['E²','=','(p c)²','+ (m c²)²'],m:'Energy, momentum and mass in one relation. A massless photon still carries energy through its momentum.'},
+ a:{eq:'(iγ^μ ∂_μ − m) ψ = 0',parts:['(iγ^μ ∂_μ','− m)','ψ','= 0'],m:'The Dirac equation (natural units): quantum plus relativity. It predicted antimatter.'},
+ sym:[['p','momentum','kg·m/s','Mass in motion.'],['γ^μ','gamma matrices','—','Four matrices that mix space and time.'],['∂_μ','spacetime derivative','1/m','Change across space and time together.'],['ψ','spinor field','—','The electron field.']],
+ hist:[['1928','Dirac writes his equation.'],['1932','Anderson finds the positron, Dirac’s antimatter.'],['1948','Feynman, Schwinger, Tomonaga build QED; Feynman diagrams.'],['2026','Nobel Prize to Francis Halzen for IceCube’s high-energy neutrinos (6 Oct 2026).']],
+ defs:[['Quantum field','A field filling space whose ripples are particles.'],['Antimatter','Particles with the same mass but opposite charge.'],['Virtual particle','A bookkeeping ripple inside an interaction.']],
+ qs:[['If every electron is a ripple of one field, why are all electrons identical?','Ask whether ripples on one pond can differ in kind.'],['Where did all the antimatter go?','No one knows for sure yet.'],['Is “empty” space really empty?','Think about fields that never fully go still.']]},
+
+{id:'higgs',g:'Particles',t:'The Higgs field',pal:'cyber',
+ b:{eq:'m_H ≈ 125 GeV/c²',parts:['m_H','≈','125 GeV/c²'],m:'The Higgs boson weighs about 125 GeV, roughly 133 protons. It is a ripple of the field that gives particles mass.'},
+ a:{eq:'V(φ) = −μ²|φ|² + λ|φ|⁴',parts:['V(φ)','=','−μ²|φ|²','+ λ|φ|⁴'],m:'The “Mexican hat” potential: the field’s lowest-energy state is not zero, so the field fills the universe and particles moving through it gain mass.'},
+ sym:[['φ','Higgs field','—','Field present everywhere.'],['V(φ)','potential','energy density','Energy cost of each field value.'],['μ, λ','parameters','—','Set the hat’s shape.'],['GeV','giga-electron-volt','10⁹ eV','Energy unit; mass via E = mc².']],
+ hist:[['1964','Higgs, Englert–Brout and others propose the mechanism.'],['2012','ATLAS and CMS discover the boson.'],['2013','Nobel to Englert and Higgs.'],['2030','High-Luminosity LHC on track for commissioning (Long Shutdown 3 began 29 June 2026).']],
+ defs:[['Symmetry breaking','A system settling into a state less symmetric than its rules.'],['Vacuum expectation value','The field’s value in empty space.']],
+ qs:[['If the Higgs gives mass, why is most of your mass not from the Higgs?','Look at the energy of gluons inside protons.'],['Could the Higgs field ever shift to a new value?','Ask what “stable vacuum” means.'],['Why is it called a hat?','Draw V(φ) in 3D.']]},
+
+{id:'string',g:'Particles',t:'String theory',pal:'cyber',
+ b:{eq:'T = 1 / (2π α′)',parts:['T','=','1','/ (2π α′)'],m:'A fundamental string has a tension set by one length scale. Different vibrations would look like different particles.'},
+ a:{eq:'S = −T ∫ d²σ √(−det h_ab)',parts:['S','=','−T','∫ d²σ','√(−det h_ab)'],m:'The Nambu–Goto action: a string sweeps out a sheet in spacetime, and nature picks the sheet of extreme area.'},
+ sym:[['T','string tension','energy per length','How tight the string is.'],['α′','Regge slope','m² (natural units: 1/energy²)','Sets the string length √α′ (conventions vary).'],['S','action','J·s','Quantity nature makes stationary.'],['σ','worldsheet coordinates','—','Two numbers labeling points on the string’s sheet.'],['h_ab','induced metric','—','Distances measured on the worldsheet.']],
+ hist:[['1968','Veneziano’s formula starts string theory.'],['1970–73','Nambu and Goto write the string action.'],['1984','Green and Schwarz’s anomaly cancellation: first superstring revolution.'],['2026','“Strings from Almost Nothing” (PRL, 22 June 2026) derives strings from simple scattering rules. A 5D string model with dark energy (Jan 2026). Theory only; no experiment yet.']],
+ defs:[['Extra dimensions','Superstrings need 10 spacetime dimensions; the extra ones would be tiny and curled.'],['Bekenstein–Hawking entropy','S = k c³ A / (4 G ħ): a black hole’s entropy is set by its surface area.'],['Swampland','The study of which theories can come from strings (started 2005).']],
+ qs:[['If strings can never be seen directly, is it still science?','Ask what a theory has to predict.'],['Why would a black hole’s information live on its surface?','Compare area with volume.'],['What would extra dimensions feel like to an ant on a hose?','Think of a hose seen from far away.']]}
+];
+const BONUS=[
+ {d:3,t:'Planck units',eq:'ℓ_P = √(ħG/c³) ≈ 1.616×10⁻³⁵ m',m:'Combine ħ, G and c and you get the smallest length physics can talk about.'},
+ {d:7,t:'Noether’s theorem',eq:'symmetry  ⇒  conservation law',m:'If the rules don’t change over time, energy is conserved. If they don’t change across space, momentum is conserved.'},
+ {d:14,t:'Black hole entropy',eq:'S = k c³ A / (4 G ħ)',m:'Gravity, quantum and heat meet in one formula. A black hole’s hidden information scales with its area.'},
+ {d:30,t:'The Dirac sea',eq:'E = ± √((pc)² + (mc²)²)',m:'Dirac took the minus sign seriously and predicted antimatter four years before it was found.'}
+];
+const NEWS=[
+ ['c','Nobel Prize in Physics 2026','Francis Halzen, for IceCube and high-energy neutrinos from space (6 Oct 2026).'],
+ ['c','Nobel Prize in Physics 2025','Clarke, Devoret and Martinis, for quantum effects in electric circuits.'],
+ ['c','Muon g−2 final result','127 parts-per-billion precision. Theory now agrees after switching to lattice calculations; one data-driven estimate is still unsettled. 2026 Breakthrough Prize.'],
+ ['c','NA62 rare kaon decay','About 1 in 10 billion, matching the Standard Model (4 Mar 2026; paper July 2026).'],
+ ['c','“Strings from Almost Nothing”','Phys. Rev. Lett., 22 June 2026: simple scattering rules lead to string theory. Theory, not experiment.'],
+ ['c','LIGO GW250114','Clearest gravitational-wave signal yet (signal-to-noise about 80); confirms Hawking’s area theorem.'],
+ ['p','DESI evolving dark energy','2.8–4.2σ hint that dark energy changes over time; a re-analysis lowers 4.2σ to 3.2σ. Below discovery level.'],
+ ['p','String model with dark energy','First explicit de Sitter model from strings (Jan 2026), but 5-dimensional and unstable.'],
+ ['p','Testing strings with axions','King’s College London (Aug 2026): if a heavier axion is found, it constrains string models. No axion found yet.'],
+ ['x','Navier–Stokes blow-up claims','AI-assisted claim (Sept 2026) and a separate unforced claim (Nov 2026). Contested, not refereed; prize still listed as open.'],
+ ['p','Coming next','High-Luminosity LHC commissioning around 2030; DESI, Euclid and Rubin should confirm or rule out evolving dark energy.']
+];
+const SECS=['Symbols','History','Definitions','Questions','Lecture','Lab'];
+
+/* ---------- storage ---------- */
+const KEY='physicsApp:v1';
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!db||!db.profiles)db={cur:'Lane',profiles:{Lane:{lvl:'b',voice:false,last:'cosmo',done:{},days:[],thoughts:{}}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const P=()=>db.profiles[db.cur];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function streak(){const days=new Set(P().days);let n=0;const d=new Date();if(!days.has(today()))d.setDate(d.getDate()-1);for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(days.has(k)){n++;d.setDate(d.getDate()-1)}else break}return n}
+function touchDay(){const p=P();if(!p.days.includes(today())){p.days.push(today());p.days=p.days.slice(-400);save()}}
+function mark(id,s){const p=P();p.done[id]=p.done[id]||{};if(!p.done[id][s]){p.done[id][s]=1;save()}}
+
+/* ---------- speech ---------- */
+let voice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^en/i.test(x.lang))||v[0]||null}catch(e){}}
+try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}
+function say(t,done){try{if(!P().voice){done&&setTimeout(done,Math.max(1400,t.length*55/spd));return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[₀-₉⁰-⁹]/g,' '));if(voice)u.voice=voice;u.rate=Math.min(1.6,1.05*spd);u.onend=()=>done&&done();u.onerror=()=>done&&done();speechSynthesis.speak(u)}catch(e){done&&setTimeout(done,1800)}}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- render lesson ---------- */
+const $=i=>document.getElementById(i);
+let cur=L.find(x=>x.id===P().last)||L[0],sec=0,spd=1;
+function lv(){return P().lvl==='a'?cur.a:cur.b}
+function renderLesson(){
+ document.documentElement.dataset.pal=cur.pal;
+ $('hTitle').textContent=cur.t;$('hSub').textContent='· '+cur.g;
+ const e=lv(),adv=P().lvl==='a';
+ const head=`<h2>${esc(cur.t)}<small>${adv?'Advanced · calculus':'Basics · algebra'} · swipe for the next step</small></h2><div class="bigeq eq">${esc(e.eq)}</div><p class="mean">${esc(e.m)}</p>`;
+ const link=cur.link?`<p class="note links">${esc(cur.link[0])}: ${esc(cur.link[1])}</p>`:'';
+ const cards=[
+  head+link+`<div class="syms">${cur.sym.map(s=>`<div class="sym"><div class="s">${esc(s[0])}</div><div class="n">${esc(s[1])}</div><div class="u">${esc(s[2])}</div><div class="d">${esc(s[3])}</div></div>`).join('')}</div>`,
+  `<h2>Where the symbols came from</h2><ul class="hist">${cur.hist.map(h=>`<li><span class="y">${esc(h[0])}</span><span>${esc(h[1])}</span></li>`).join('')}</ul>`,
+  `<h2>Definitions</h2><dl class="defs">${cur.defs.map(d=>`<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join('')}</dl>`,
+  `<h2>Get the mind spinning</h2><p class="note">No right answers here. Think, write, come back later.</p>${cur.qs.map((q,i)=>`<div class="q"><p>${esc(q[0])}</p><details><summary>A thread to pull</summary>${esc(q[1])}</details><textarea id="th-${cur.id}-${i}" aria-label="Your thinking" placeholder="Your thinking…">${esc((P().thoughts||{})[cur.id+'-'+i]||'')}</textarea></div>`).join('')}`,
+  `<h2>Lecture</h2><p class="mean">An old theater-film lecture. It builds <span class="eq" style="display:inline-block">${esc(e.eq)}</span> piece by piece and reads it aloud.</p><div class="navbtns" style="justify-content:flex-start"><button class="act pri" id="playLec">Play lecture</button></div><p class="note">Turn on Read aloud at the top to hear the narration.</p>`,
+  labHTML(e)
+ ];
+ $('deck').innerHTML=cards.map((c,i)=>`<article class="card" role="tabpanel" aria-label="${SECS[i]}"><div class="wrap">${c}<div class="navbtns"><button data-go="${i-1}" ${i?'':'disabled'}>← ${i?SECS[i-1]:''}</button><button data-go="${i+1}">${i<5?SECS[i+1]+' →':'Next lesson →'}</button></div></div></article>`).join('');
+ $('tabs').innerHTML=SECS.map((s,i)=>`<button role="tab" data-t="${i}">${s}</button>`).join('');
+ $('deck').scrollLeft=0;sec=0;setTab(0);
+ const pb=$('playLec');if(pb)pb.onclick=()=>openFilm();
+ initLab(e);
+}
+function setTab(i){if(i===0)learnLesson(cur);sec=i;[...$('tabs').children].forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-selected',k===i)});mark(cur.id,i);touchDay();updStreak();if(P().voice)readSec(i)}
+function go(i){if(i>5){const n=L.indexOf(cur);cur=L[(n+1)%L.length];P().last=cur.id;save();renderLesson();return}if(i<0)return;const c=$('deck').children[i];c&&c.scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'})}
+function readSec(i){const e=lv();const t=[`${cur.t}. ${e.m} The symbols: `+cur.sym.map(s=>`${s[1]}, ${s[3]}`).join(' '),'History. '+cur.hist.map(h=>h[0]+'. '+h[1]).join(' '),'Definitions. '+cur.defs.map(d=>d[0]+'. '+d[1]).join(' '),'Questions. '+cur.qs.map(q=>q[0]).join(' '),'Lecture. Press play.','Lab. Build the equation, move the sliders, and explain it back in your own words.'][i];say(t)}
+$('deck').addEventListener('scroll',()=>{const w=$('deck').clientWidth||1;const i=Math.round($('deck').scrollLeft/w);if(i!==sec)setTab(i)},{passive:true});
+$('deck').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)go(+b.dataset.t)});
+$('deck').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('th-')){P().thoughts=P().thoughts||{};P().thoughts[t.id.slice(3)]=t.value;save()}});
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(!$('lesson').classList.contains('on'))return;if(e.key==='ArrowRight')go(sec+1);if(e.key==='ArrowLeft')go(sec-1)});
+
+/* ---------- top controls ---------- */
+function updTop(){const a=P().lvl==='a';$('lvlBtn').textContent=a?'Advanced':'Basics';$('lvlBtn').setAttribute('aria-pressed',a);$('voiceBtn').textContent='Read aloud: '+(P().voice?'on':'off');$('voiceBtn').setAttribute('aria-pressed',!!P().voice)}
+function updStreak(){const n=streak();$('streakChip').textContent=n+' day streak'}
+$('lvlBtn').onclick=()=>{P().lvl=P().lvl==='a'?'b':'a';save();updTop();renderLesson()};
+$('voiceBtn').onclick=()=>{P().voice=!P().voice;save();updTop();if(P().voice)say('Read aloud is on.');else hush()};
+
+/* ---------- views ---------- */
+function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(zAnim&&v!=='zoom'){cancelAnimationFrame(zAnim);zAnim=0;$('zPlay').textContent='Play zoom'}if(v==='map'){renderDaily();renderMap()}if(v==='review'){rShow=false;renderReview()}if(v==='zoom')requestAnimationFrame(drawZoom);if(v==='prof')renderProf();if(v==='lesson')document.documentElement.dataset.pal=cur.pal;hush()}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+function pct(id){const d=P().done[id]||{};return Math.round(Math.min(6,Object.keys(d).length)/6*100)}
+function renderMap(){const groups=[...new Set(L.map(x=>x.g))];
+ $('pillars').innerHTML=groups.map(g=>`<div class="grp">${esc(g)}</div>`+L.filter(x=>x.g===g).map(x=>`<button class="pil" data-id="${x.id}"><span class="dot" style="background:${PAL[x.pal]};box-shadow:0 0 10px ${PAL[x.pal]}"></span><span class="t">${esc(x.t)}<small>${esc(x.b.eq)}</small></span><span class="pc">${pct(x.id)}%</span></button>`).join('')).join('');
+ const n=streak();$('bonusList').innerHTML=BONUS.map((b,i)=>n>=b.d?`<div class="q"><p>${esc(b.t)}</p><div class="eq" style="font-size:26px;margin:10px 0">${esc(b.eq)}</div><div class="mean">${esc(b.m)}</div></div>`:`<div class="pil" style="opacity:.5"><span class="dot" style="background:#333"></span><span class="t">${esc(b.t)}<small>Unlocks at a ${b.d}-day streak</small></span></div>`).join('')}
+$('pillars').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;cur=L.find(x=>x.id===b.dataset.id);P().last=cur.id;save();renderLesson();show('lesson')};
+$('newsList').innerHTML=NEWS.map((n,i)=>`<div class="nw"><h3><span class="tag ${n[0]}">${{c:'Confirmed',p:'Preliminary',x:'Contested'}[n[0]]}</span>${esc(n[1])}</h3><p>${esc(n[2])}</p><button class="act" style="margin-top:8px" data-n="${i}">Play reel</button></div>`).join('');
+$('newsList').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=NEWS[+b.dataset.n],lab={c:'Confirmed',p:'Preliminary',x:'Contested'}[n[0]];const parts=n[2].split(/(?<=[.:;])\s+/).filter(Boolean);openFilm([{k:'lead'},{k:'title',txt:n[1],sub:lab,say:n[1]+'. '+lab+'.'}].concat(parts.map(t=>({k:'text',txt:t,say:t}))).concat([{k:'end'}]))};
+function renderProf(){const p=P(),names=Object.keys(db.profiles);
+ $('profRow').innerHTML=names.map(n=>`<button class="chip" aria-pressed="${n===db.cur}" data-p="${esc(n)}">${esc(n)}</button>`).join('');
+ const total=L.reduce((s,x)=>s+pct(x.id),0)/L.length,full=L.filter(x=>pct(x.id)===100).length;
+ $('stats').innerHTML=`<div class="stat"><b>${streak()}</b><span>day streak</span></div><div class="stat"><b>${p.days.length}</b><span>days learned</span></div><div class="stat"><b>${full}/${L.length}</b><span>lessons complete</span></div><div class="stat"><b>${Math.round(total)}%</b><span>of the course</span></div>`;
+ $('progList').innerHTML=L.map(x=>`<div class="prow"><span>${esc(x.t)}<div class="bar"><i style="width:${pct(x.id)}%;background:${PAL[x.pal]}"></i></div></span><span class="pc" style="text-align:right">${pct(x.id)}%</span></div>`).join('')}
+$('profRow').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;db.cur=b.dataset.p;save();updTop();updStreak();cur=L.find(x=>x.id===P().last)||L[0];renderLesson();renderProf()};
+$('addProf').onclick=()=>{const n=$('newProf').value.trim().slice(0,30);if(!n||db.profiles[n])return;db.profiles[n]={lvl:'b',voice:false,last:'cosmo',done:{},days:[],thoughts:{}};db.cur=n;$('newProf').value='';save();updTop();updStreak();cur=L[0];renderLesson();renderProf()};
+
+/* ---------- old theater film lecture ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');let film=null,raf=0,paused=false;
+function buildSteps(){const e=lv(),s=[];s.push({k:'lead'});s.push({k:'title',txt:cur.t,sub:P().lvl==='a'?'Advanced lecture':'Basics lecture',say:cur.t+'. '+(P().lvl==='a'?'Advanced.':'Basics.')});
+ e.parts.forEach((p,i)=>{const sm=cur.sym.find(x=>p.includes(x[0].split(',')[0].trim()));s.push({k:'part',n:i+1,say:sm?`${p.trim()}. ${sm[1]}. ${sm[3]}`:p.trim()})});
+ s.push({k:'full',say:e.m});s.push({k:'end'});return s}
+function openFilm(custom){hush();$('film').classList.add('on');film={custom:Array.isArray(custom),steps:Array.isArray(custom)?custom:buildSteps(),i:0,t0:performance.now(),shown:0,wait:false};paused=false;$('fPlay').textContent='Pause';fit();step();cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
+function closeFilm(){hush();$('film').classList.remove('on');cancelAnimationFrame(raf);film=null}
+function step(){if(!film)return;const st=film.steps[film.i];if(!st)return;film.t0=performance.now();
+ if(!film.custom){if(st.k==='part')film.shown=st.n;if(st.k==='full'||st.k==='end')film.shown=lv().parts.length}
+ if(st.k==='lead'){film.wait=true;setTimeout(next,3000/spd);return}
+ if(st.k==='end'){film.wait=true;if(!film.custom)mark(cur.id,4);return}
+ film.wait=true;say(st.say||'',()=>setTimeout(next,350/spd))}
+function next(){if(!film||paused){if(film)film.pend=true;return}film.i++;step()}
+function fit(){const r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r}
+addEventListener('resize',()=>film&&fit());
+let lastSkip=0,jump=0,flick=1;
+function draw(now){raf=requestAnimationFrame(draw);if(!film)return;const W=cv.width,H=cv.height,r=devicePixelRatio||1;
+ if(Math.random()<.08*spd)return; /* skipped frame: hold the last image */
+ flick=.82+Math.random()*.18;if(now-lastSkip>900/spd&&Math.random()<.04){jump=(Math.random()-.5)*H*.04;lastSkip=now}else jump*=.6;
+ cx.setTransform(1,0,0,1,0,jump);cx.fillStyle='#050403';cx.fillRect(0,-H,W,H*3);
+ const g=cx.createRadialGradient(W/2,H/2,H*.1,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,`rgba(40,34,26,${.55*flick})`);g.addColorStop(1,'rgba(0,0,0,1)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ const st=film.steps[film.i]||{},acc=PAL[cur.pal],e=lv();
+ cx.textAlign='center';cx.textBaseline='middle';
+ if(st.k==='lead'){const n=3-Math.floor((now-film.t0)/(1000/spd));const c=Math.max(1,n);cx.strokeStyle=`rgba(220,210,190,${.7*flick})`;cx.lineWidth=3*r;cx.beginPath();cx.arc(W/2,H/2,H*.28,0,Math.PI*2);cx.stroke();cx.beginPath();cx.moveTo(W/2-H*.4,H/2);cx.lineTo(W/2+H*.4,H/2);cx.moveTo(W/2,H*.12);cx.lineTo(W/2,H*.88);cx.stroke();const a=((now-film.t0)%(1000/spd))/(1000/spd)*Math.PI*2;cx.fillStyle='rgba(220,210,190,.12)';cx.beginPath();cx.moveTo(W/2,H/2);cx.arc(W/2,H/2,H*.28,-Math.PI/2,-Math.PI/2+a);cx.fill();cx.fillStyle=`rgba(235,225,205,${flick})`;cx.font=`700 ${H*.3}px "Space Grotesk",sans-serif`;cx.fillText(c,W/2,H/2)}
+ else if(st.k==='title'){cx.fillStyle=`rgba(235,225,205,${flick})`;cx.font=`500 ${Math.min(W*.08,H*.1)}px "Cormorant Garamond",serif`;wrap(st.txt||cur.t,W/2,H*.42,W*.86,Math.min(W*.08,H*.1)*1.1);cx.font=`${Math.min(W*.035,H*.045)}px "Space Grotesk",sans-serif`;cx.fillStyle=`rgba(200,190,170,${.8*flick})`;cx.fillText(st.sub||'',W/2,H*.62)}
+ else if(st.k==='text'||(film.custom&&st.k==='end')){const fs=Math.min(W*.055,H*.06);cx.font=`italic 500 ${fs}px "Cormorant Garamond",serif`;cx.save();cx.shadowColor=acc;cx.shadowBlur=16*r*flick;cx.fillStyle=st.k==='end'?'rgba(200,190,170,.7)':acc;cx.globalAlpha=flick;wrap(st.k==='end'?'— end of reel —':st.txt,W/2,H*.42,W*.84,fs*1.35);cx.restore()}
+ else{const parts=e.parts.slice(0,film.shown);const full=st.k==='full'||st.k==='end';
+  let fs=Math.min(H*.12,W*.09);cx.font=`italic 500 ${fs}px "Cormorant Garamond",serif`;
+  let lines=[[]],lw=0;parts.forEach(p=>{const w=cx.measureText(p+' ').width;if(lw+w>W*.88&&lines[lines.length-1].length){lines.push([]);lw=0}lines[lines.length-1].push(p);lw+=w});
+  const y0=H*(full?.4:.48)-(lines.length-1)*fs*.65;
+  lines.forEach((ln,li)=>{const txt=ln.join(' ');const age=(now-film.t0)/1000*spd;const isNew=li===lines.length-1&&!full;cx.save();cx.shadowColor=acc;cx.shadowBlur=(full?28:18)*r*flick;cx.fillStyle=acc;cx.globalAlpha=flick*(isNew?Math.min(1,.2+age*2):1);const sc=isNew?1+Math.max(0,.25-age*.6):1;cx.translate(W/2,y0+li*fs*1.3);cx.scale(sc,sc);cx.fillText(txt,0,0);cx.restore()});
+  if(st.k==='part'){const sm=cur.sym.find(x=>e.parts[film.shown-1].includes(x[0].split(',')[0].trim()));if(sm){cx.font=`${Math.min(W*.032,H*.042)}px "Space Grotesk",sans-serif`;cx.fillStyle='#ffcf5a';cx.globalAlpha=flick;cx.fillText(sm[0]+' — '+sm[1]+' ('+sm[2]+')',W/2,H*.76);cx.globalAlpha=1}}
+  if(full){cx.font=`${Math.min(W*.03,H*.04)}px "Space Grotesk",sans-serif`;cx.fillStyle='#8fd3ff';cx.globalAlpha=flick;wrap(e.m,W/2,H*.66,W*.8,Math.min(W*.03,H*.04)*1.4);cx.globalAlpha=1}
+  if(st.k==='end'){cx.font=`${Math.min(W*.03,H*.04)}px "Space Grotesk",sans-serif`;cx.fillStyle='rgba(200,190,170,.7)';cx.fillText('— end of reel —',W/2,H*.9)}}
+ /* grain, scratches, dust */
+ cx.setTransform(1,0,0,1,0,0);for(let i=0;i<260;i++){cx.fillStyle=`rgba(255,245,225,${Math.random()*.08})`;cx.fillRect(Math.random()*W,Math.random()*H,r*1.5,r*1.5)}
+ for(let i=0;i<3;i++)if(Math.random()<.35){const x=Math.random()*W;cx.strokeStyle=`rgba(230,220,200,${Math.random()*.25})`;cx.lineWidth=r*(Math.random()<.5?1:2);cx.beginPath();cx.moveTo(x,0);cx.lineTo(x+(Math.random()-.5)*20,H);cx.stroke()}
+ if(Math.random()<.15){cx.fillStyle='rgba(0,0,0,.6)';cx.beginPath();cx.arc(Math.random()*W,Math.random()*H,r*(2+Math.random()*5),0,7);cx.fill()}
+ const v=cx.createLinearGradient(0,0,0,H);v.addColorStop(0,'rgba(0,0,0,.7)');v.addColorStop(.1,'rgba(0,0,0,0)');v.addColorStop(.9,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.7)');cx.fillStyle=v;cx.fillRect(0,0,W,H)}
+function wrap(t,x,y,mw,lh){const w=t.split(' ');let line='',yy=y;w.forEach(word=>{const test=line+word+' ';if(cx.measureText(test).width>mw&&line){cx.fillText(line,x,yy);line=word+' ';yy+=lh}else line=test});cx.fillText(line,x,yy)}
+$('fBack').onclick=closeFilm;
+$('fPlay').onclick=()=>{paused=!paused;$('fPlay').textContent=paused?'Play':'Pause';if(paused){try{speechSynthesis.pause()}catch(e){}}else{try{speechSynthesis.resume()}catch(e){}if(film&&film.pend){film.pend=false;next()}}};
+$('fRe').onclick=()=>openFilm();
+$('fSpd').onclick=()=>{spd=spd===1?1.5:spd===1.5?2:1;$('fSpd').textContent='Speed '+spd+'×'};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&film)closeFilm()});
+
+/* ---------- real world + live sliders data ---------- */
+const RW={
+ cosmo:['Light from far galaxies arrives redder than it left','The cosmic background glow, part of old TV static','Your atoms were made in stars that lived and died'],
+ astro:['The Sun on your skin is fusion from 150 million km away','Red stars are cooler than blue ones; look at Betelgeuse and Rigel','A stove coil glows red, then orange, as it heats'],
+ grav:['Ocean tides, pulled by the Moon','Satellites feeding your phone’s GPS','A dropped phone falling 9.8 m/s faster each second'],
+ mech:['A bus braking: you keep moving forward','Pushing a full cart versus an empty one','A rocket pushing gas back so it goes forward'],
+ fluid:['A shower curtain pulled in by fast water','Wind over a roof lifting shingles','Honey versus water pouring from a spoon'],
+ thermo:['An ice cube melting on a counter, never refreezing on its own','A fridge pumping heat out its back','Hands warming as you rub them'],
+ waves:['Guitar strings and the pitch they make','Thunder arriving after the flash','Ripples crossing in a puddle'],
+ light:['A straw that looks bent in a glass','Rainbows and soap-bubble colors','Sparkle in a cut gemstone'],
+ em:['Your phone charger and wireless charging pad','Static shock from a doorknob','A compass needle turning north'],
+ rel:['GPS clocks corrected 38 microseconds a day','The Sun’s fusion turning mass into light','Particles from space reaching the ground because their time slows'],
+ qm:['LEDs giving off one exact color','Solar panels knocking electrons loose with light','The chip in your phone, built on quantum rules'],
+ atom:['Neon signs glowing their own color','Fireworks colored by different metals','Street lights with an orange sodium glow'],
+ nuc:['Smoke detectors with a tiny radioactive source','Nuclear power plants','The Sun, a giant fusion reactor'],
+ part:['Cosmic rays passing through you right now','PET scans in hospitals using antimatter','Billions of neutrinos from the Sun crossing your hand every second'],
+ cond:['Every transistor in your phone','MRI magnets kept superconducting with liquid helium','Copper wire versus a glass window'],
+ plasma:['Lightning bolts','The Northern Lights','Neon and fluorescent tubes'],
+ qft:['Antimatter used in PET scans','Magnets in your phone’s speaker','Electrons that are all perfectly identical'],
+ higgs:['The mass of the electrons in your body','Why a W boson is heavy and a photon is not','CERN’s detectors, the size of buildings'],
+ string:['Guitar strings: different vibrations make different notes','Black-hole images from telescope networks','The idea behind “extra dimensions” in science fiction']
+};
+const SIM={
+ cosmo:{v:[['H','Hubble constant (km/s/Mpc)',50,80,.5,70],['d','distance (Mpc)',1,1000,1,100]],f:o=>o.H*o.d,o:['recession speed','km/s']},
+ astro:{v:[['R','radius (Suns)',.1,100,.1,1],['T','surface temperature (K)',2000,40000,100,5772]],f:o=>o.R**2*(o.T/5772)**4,o:['brightness','× the Sun']},
+ grav:{v:[['m1','mass 1 (kg)',1,1000,1,100],['m2','mass 2 (kg)',1,1000,1,100],['r','distance (m)',.1,10,.1,1]],f:o=>6.6743e-11*o.m1*o.m2/o.r**2,o:['pull','N']},
+ mech:{v:[['m','mass (kg)',1,2000,1,70],['a','acceleration (m/s²)',0,20,.1,5]],f:o=>o.m*o.a,o:['force','N']},
+ fluid:{v:[['rho','density (kg/m³)',1.2,1000,.1,1.2],['v','speed (m/s)',0,60,.5,20]],f:o=>.5*o.rho*o.v**2,o:['pressure drop from moving','Pa']},
+ thermo:{v:[['Q','heat in (J)',0,5000,10,2000],['W','work out (J)',0,5000,10,500]],f:o=>o.Q-o.W,o:['change in internal energy','J']},
+ waves:{v:[['v','wave speed (m/s)',100,6000,1,343],['f','frequency (Hz)',20,20000,1,440]],f:o=>o.v/o.f,o:['wavelength','m']},
+ light:{v:[['n1','n₁ (from)',1,2.5,.01,1],['t','θ₁ (degrees)',0,89,1,30],['n2','n₂ (into)',1,2.5,.01,1.33]],f:o=>{const s=o.n1*Math.sin(o.t*Math.PI/180)/o.n2;return s>1?NaN:Math.asin(s)*180/Math.PI},o:['θ₂','degrees'],nan:'Total internal reflection: the light can’t get out'},
+ em:{v:[['q1','q₁ (μC)',-10,10,.1,1],['q2','q₂ (μC)',-10,10,.1,1],['r','distance (m)',.01,1,.01,.1]],f:o=>8.9875e9*o.q1*1e-6*o.q2*1e-6/o.r**2,o:['force (+ push, − pull)','N']},
+ rel:{v:[['m','mass (grams)',.001,1000,.001,1]],f:o=>o.m/1000*299792458**2,o:['energy','J']},
+ qm:{v:[['l','wavelength (nm)',100,1000,1,550]],f:o=>1239.84/o.l,o:['photon energy','eV']},
+ atom:{v:[['n','level n',1,10,1,1]],f:o=>-13.6/o.n**2,o:['electron energy','eV']},
+ nuc:{v:[['dm','mass defect (u)',.001,.3,.001,.03]],f:o=>o.dm*931.494,o:['binding energy','MeV']},
+ part:{v:[['u','up quarks',0,3,1,2],['d','down quarks',0,3,1,1]],f:o=>o.u*2/3-o.d/3,o:['total charge','e']},
+ cond:{v:[['Tc','critical temperature (K)',1,150,1,9]],f:o=>1.764*8.617333e-2*o.Tc,o:['gap Δ','meV']},
+ plasma:{v:[['x','electron density (10ˣ per m³)',6,24,.1,12]],f:o=>8.98*Math.sqrt(10**o.x),o:['plasma frequency','Hz']},
+ qft:{v:[['m','mass (MeV/c²)',0,1000,1,0.511],['p','momentum (MeV/c)',0,1000,1,1]],f:o=>Math.sqrt(o.p**2+o.m**2),o:['total energy','MeV']},
+ higgs:{v:[['mu','μ²',.1,4,.1,1],['lam','λ',.05,2,.05,.5]],f:o=>Math.sqrt(o.mu/(2*o.lam)),o:['field value at the bottom of the hat','(arb.)']},
+ string:{v:[['l','string length √α′ (arb.)',.1,5,.1,1]],f:o=>1/(2*Math.PI*o.l**2),o:['tension','(natural units)']}
+};
+const ZOOM=[['Observable universe',8.8e26,'cosmo'],['Milky Way galaxy',1e21,'astro'],['Solar system',1.8e13,'grav'],['The Sun',1.39e9,'astro'],['Earth',1.27e7,'grav'],['A person',1.7,'mech'],['A water drop',4e-3,'fluid'],['Sound wave (440 Hz)',.78,'waves'],['A living cell',2e-5,'thermo'],['Light wave',5.5e-7,'light'],['DNA width',2e-9,'qm'],['An atom',1e-10,'atom'],['A nucleus',1e-14,'nuc'],['A proton',1.7e-15,'part'],['Quark (upper limit)',1e-18,'qft'],['Planck length / strings',1.6e-35,'string']];
+const CONST=[['c','speed of light',['rel','cosmo','nuc','atom','qft','higgs','em','string']],['h, ħ','Planck constant',['qm','atom','qft','string','light']],['G','gravitational constant',['grav','cosmo','astro','rel','string']],['e','elementary charge',['em','atom','plasma','part']],['k_B','Boltzmann constant',['thermo','cond','plasma','string']],['ε₀','vacuum permittivity',['em','atom','plasma']],['α','fine-structure constant',['atom','qft']],['Λ','cosmological constant',['cosmo','rel']]];
+const INT=[1,3,7,21,60];
+
+/* ---------- helpers ---------- */
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmt(x){if(!isFinite(x))return '—';const a=Math.abs(x);if(a!==0&&(a>=1e6||a<1e-3)){const [m,e]=x.toExponential(3).split('e');return m+' × 10'+String(+e).replace(/-/g,'⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])}return String(+x.toPrecision(4))}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- lab: builder, sliders, real world, explain back ---------- */
+function labHTML(e){const s=SIM[cur.id];
+ return `<h2>Lab</h2>
+ <div class="lab"><h3>Build the equation</h3><p class="note" style="margin:4px 0">Tap the pieces in order. Two pieces don’t belong.</p><div class="slots" id="bSlots" aria-live="polite"></div><div class="tiles" id="bTiles"></div><div class="navbtns" style="justify-content:flex-start;margin-top:10px"><button id="bUndo">Undo</button><button id="bClear">Clear</button><span id="bMsg" class="note" style="margin:0;border:0;align-self:center"></span></div></div>
+ ${s?`<div class="lab"><h3>Play with it</h3><p class="note" style="margin:4px 0">${esc(cur.b.eq)}</p>${s.v.map(v=>`<div class="sl"><label for="sv-${v[0]}">${esc(v[1])}</label><output id="so-${v[0]}"></output><input type="range" id="sv-${v[0]}" min="${v[2]}" max="${v[3]}" step="${v[4]}" value="${v[5]}" style="grid-column:1/-1"></div>`).join('')}<canvas id="simcv"></canvas><div class="simout" id="simOut"></div></div>`:''}
+ <div class="lab rw"><h3>See it around you</h3><ul>${(RW[cur.id]||[]).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>
+ <div class="lab"><h3>Explain it back</h3><p class="note" style="margin:4px 0">Type the lesson in your own words, then compare.</p><textarea id="th-${cur.id}-explain" aria-label="Explain it back" style="width:100%;min-height:110px;background:#000;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px">${esc((P().thoughts||{})[cur.id+'-explain']||'')}</textarea><div class="navbtns" style="justify-content:flex-start"><button class="act pri" id="cmpBtn">Compare</button></div><div id="cmpOut"></div></div>`}
+function initLab(e){
+ const others=shuffle(L.filter(x=>x!==cur)).map(x=>shuffle((P().lvl==='a'?x.a:x.b).parts).find(t=>t.trim().length>1&&!e.parts.includes(t))).filter(Boolean).slice(0,2);
+ const tiles=shuffle(e.parts.map((t,i)=>({t,i})).concat(others.map(t=>({t,i:-1}))));let ans=[];
+ const draw=()=>{$('bSlots').innerHTML=ans.map(k=>`<span class="tile" style="cursor:default">${esc(tiles[k].t)}</span>`).join('')||'<span class="note" style="margin:0;border:0">Your equation goes here</span>';$('bTiles').innerHTML=tiles.map((x,k)=>`<button class="tile" data-k="${k}" ${ans.includes(k)?'disabled':''}>${esc(x.t)}</button>`).join('');
+  const ok=ans.length===e.parts.length&&ans.every((k,i)=>tiles[k].i===i);$('bSlots').classList.toggle('ok',ok);$('bMsg').textContent=ok?'Built it.':ans.length===e.parts.length?'Not quite. Try another order.':'';if(ok){mark(cur.id,5);say('Built it. '+e.eq)}};
+ $('bTiles').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b&&ans.length<e.parts.length){ans.push(+b.dataset.k);draw()}};
+ $('bUndo').onclick=()=>{ans.pop();draw()};$('bClear').onclick=()=>{ans=[];draw()};draw();
+ const s=SIM[cur.id];if(s){const val=()=>Object.fromEntries(s.v.map(v=>[v[0],+$('sv-'+v[0]).value]));const base=Math.abs(s.f(Object.fromEntries(s.v.map(v=>[v[0],v[5]]))))||1;
+  const upd=()=>{const o=val();s.v.forEach(v=>$('so-'+v[0]).textContent=fmt(o[v[0]]));const y=s.f(o);$('simOut').textContent=isFinite(y)?`${s.o[0]}: ${fmt(y)} ${s.o[1]}`:(s.nan||'No answer');drawSim(y,base)};
+  s.v.forEach(v=>$('sv-'+v[0]).addEventListener('input',upd));new ResizeObserver(upd).observe($('simcv'));upd()}
+ $('cmpBtn').onclick=()=>{const t=($('th-'+cur.id+'-explain').value||'').toLowerCase();const terms=cur.sym.map(s=>s[1]);const words=cur.defs.map(d=>d[0]);
+  const row=w=>`<li class="${t.includes(w.toLowerCase().split(' ')[0])?'hit':'miss'}">${esc(w)}</li>`;
+  $('cmpOut').innerHTML=`<p class="mean" style="margin-top:12px">${esc(e.m)}</p><p class="note">Ideas you used are green.</p><ul class="rw">${terms.concat(words).map(row).join('')}</ul>`;mark(cur.id,5)}}
+function drawSim(y,base){const c=$('simcv');if(!c)return;const r=devicePixelRatio||1;c.width=c.clientWidth*r;c.height=c.clientHeight*r;const g=c.getContext('2d'),W=c.width,H=c.height,acc=PAL[cur.pal];g.clearRect(0,0,W,H);
+ if(!isFinite(y)){g.strokeStyle='#ff8a8a';g.lineWidth=2*r;g.beginPath();g.moveTo(W/2-30*r,H/2-30*r);g.lineTo(W/2+30*r,H/2+30*r);g.moveTo(W/2+30*r,H/2-30*r);g.lineTo(W/2-30*r,H/2+30*r);g.stroke();return}
+ const k=Math.abs(y)/base,rad=Math.max(4*r,Math.min(H*.46,H*.22*(1+Math.log10(Math.max(k,1e-9))*.35)));
+ const gr=g.createRadialGradient(W/2,H/2,0,W/2,H/2,rad);gr.addColorStop(0,'#fff');gr.addColorStop(.25,y<0?'#8fd3ff':acc);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(W/2,H/2,rad,0,7);g.fill();
+ g.strokeStyle='rgba(255,255,255,.15)';g.setLineDash([4*r,6*r]);g.beginPath();g.arc(W/2,H/2,H*.22,0,7);g.stroke();g.setLineDash([])}
+
+/* ---------- review + symbol deck ---------- */
+function learnLesson(l){const p=P();p.rev=p.rev||{};l.sym.forEach((s,i)=>{const k='sym:'+l.id+':'+i;if(!p.rev[k])p.rev[k]={s:0,due:addDays(1)}});if(!p.rev['eq:'+l.id])p.rev['eq:'+l.id]={s:0,due:addDays(1)};save()}
+function revItem(k){const [t,id,i]=k.split(':');const l=L.find(x=>x.id===id);if(!l)return null;if(t==='eq')return{l,front:l.b.eq,eq:1,back:l.b.m};const s=l.sym[+i];return s?{l,front:s[0],back:`${s[1]} · ${s[2]}. ${s[3]}`,s}:null}
+let rTab='due',rShow=false;
+function renderReview(){$('rtDue').setAttribute('aria-pressed',rTab==='due');$('rtDeck').setAttribute('aria-pressed',rTab==='deck');const rev=P().rev||{};
+ if(rTab==='due'){const due=Object.keys(rev).filter(k=>rev[k].due<=today()&&revItem(k));$('rtDue').textContent='Due ('+due.length+')';
+  if(!due.length){$('revOut').innerHTML=`<div class="rc"><div class="back">Nothing due. Open a lesson’s Symbols to add cards. Next review: ${esc(Object.values(rev).map(x=>x.due).sort()[0]||'none yet')}</div></div>`;return}
+  const k=due[0],it=revItem(k);$('revOut').innerHTML=`<div class="rc"><div class="front ${it.eq?'eqf':''}">${esc(it.front)}</div><div class="from">${esc(it.l.t)}</div>${rShow?`<div class="back">${esc(it.back)}</div><div class="navbtns" style="justify-content:center"><button class="act" data-r="again">Again</button><button class="act pri" data-r="good">Got it</button></div>`:`<div class="navbtns" style="justify-content:center"><button class="act pri" data-r="show">Show</button></div>`}</div>`;$('revOut').dataset.k=k}
+ else{const ks=Object.keys(rev).filter(k=>k.startsWith('sym:')).map(revItem).filter(Boolean);
+  $('revOut').innerHTML=ks.length?`<p class="note">${ks.length} symbols collected. Tap a card to flip it.</p><div class="deckg">${ks.map(it=>{const h=it.l.hist.find(x=>x[1].includes(it.s[0].split(',')[0].trim()))||it.l.hist[0];return `<button class="fc" aria-label="${esc(it.s[1])}"><div class="in"><div class="fa"><div class="s">${esc(it.s[0])}</div><div>${esc(it.s[1])}</div><small>${esc(it.l.t)}</small></div><div class="fb"><small>${esc(h[0])}</small>${esc(h[1])}<small>${esc(it.s[2])}</small></div></div></button>`}).join('')}</div>`:`<div class="rc"><div class="back">Your deck is empty. Every lesson’s Symbols page adds its cards here.</div></div>`}}
+$('revOut').onclick=e=>{const fc=e.target.closest('.fc');if(fc){fc.classList.toggle('f');return}const b=e.target.closest('[data-r]');if(!b)return;const k=$('revOut').dataset.k,r=P().rev[k];
+ if(b.dataset.r==='show'){rShow=true;const it=revItem(k);say(it.back)}else{if(b.dataset.r==='good')r.s=Math.min(INT.length-1,r.s+1);else r.s=0;r.due=addDays(INT[r.s]);rShow=false;touchDay();updStreak();save()}renderReview()};
+$('rtDue').onclick=()=>{rTab='due';renderReview()};$('rtDeck').onclick=()=>{rTab='deck';renderReview()};
+
+/* ---------- daily mind spinner + connections ---------- */
+function renderDaily(){const all=L.flatMap(l=>l.qs.map(q=>[l,q]));let h=0;for(const ch of today())h=(h*31+ch.charCodeAt(0))>>>0;const [l,q]=all[h%all.length];const key='daily-'+today();const did=(P().thoughts||{})[key+'-done'];
+ $('daily').innerHTML=`<div class="q"><p>${esc(q[0])}</p><details><summary>A thread to pull · from ${esc(l.t)}</summary>${esc(q[1])}</details><textarea id="th-${key}" aria-label="Your thinking" placeholder="Your thinking…">${esc((P().thoughts||{})[key]||'')}</textarea><div class="navbtns" style="justify-content:flex-start"><button class="act ${did?'':'pri'}" id="dDone">${did?'Counted for today':'I thought about it'}</button><button class="act" data-open="${l.id}">Open ${esc(l.t)}</button></div></div>`}
+$('daily').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('th-')){P().thoughts=P().thoughts||{};P().thoughts[t.id.slice(3)]=t.value;save()}});
+$('daily').onclick=e=>{if(e.target.id==='dDone'){P().thoughts=P().thoughts||{};P().thoughts['daily-'+today()+'-done']=1;touchDay();updStreak();save();renderDaily();renderMap()}const o=e.target.closest('[data-open]');if(o)openLesson(o.dataset.open)};
+function openLesson(id){cur=L.find(x=>x.id===id)||cur;P().last=cur.id;save();renderLesson();show('lesson')}
+$('consts').innerHTML=CONST.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false"><span class="eq" style="font-size:20px">${esc(c[0])}</span>&nbsp;${esc(c[1])}</button>`).join('');
+$('consts').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;[...$('consts').children].forEach(x=>x.setAttribute('aria-pressed',x===b));const c=CONST[+b.dataset.c];
+ $('constOut').innerHTML=`<p class="mean">${esc(c[0])} shows up in ${c[2].length} lessons:</p>`+c[2].map(id=>{const l=L.find(x=>x.id===id);return `<button class="pil" data-open="${id}"><span class="dot" style="background:${PAL[l.pal]}"></span><span class="t">${esc(l.t)}<small>${esc(l.b.eq)}</small></span></button>`}).join('')};
+$('constOut').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openLesson(o.dataset.open)};
+
+/* ---------- scale zoom ---------- */
+const zc=$('zcv'),zx=zc.getContext('2d');let zE=27,zAnim=0,zFocus=ZOOM[0];
+$('zStops').innerHTML=ZOOM.map((z,i)=>`<button data-z="${i}">${esc(z[0])}</button>`).join('');
+function drawZoom(){const r=devicePixelRatio||1;zc.width=zc.clientWidth*r;zc.height=zc.clientHeight*r;const W=zc.width,H=zc.height,R=Math.min(W,H)*.42,V=10**zE;
+ zx.fillStyle='#000';zx.fillRect(0,0,W,H);let best=null,bd=1e9;
+ ZOOM.forEach(z=>{const rad=z[1]/V*R;if(rad<1.5*r||rad>W*4)return;const l=L.find(x=>x.id===z[2]);const col=PAL[l.pal];zx.strokeStyle=col;zx.globalAlpha=Math.min(1,rad/(40*r));zx.lineWidth=1.5*r;zx.shadowColor=col;zx.shadowBlur=12*r;zx.beginPath();zx.arc(W/2,H/2,rad,0,7);zx.stroke();zx.shadowBlur=0;
+  if(rad>14*r&&rad<W*.7){zx.fillStyle=col;zx.font=`${13*r}px "Space Grotesk",sans-serif`;zx.textAlign='center';zx.fillText(z[0],W/2,H/2-rad-6*r)}zx.globalAlpha=1;const d=Math.abs(Math.log10(rad/R));if(d<bd){bd=d;best=z}});
+ if(best){zFocus=best;$('zName').textContent=best[0];}
+ $('zSize').textContent='View about 10'+String(Math.round(zE)).replace(/-/g,'⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])+' meters across · '+(zFocus?L.find(x=>x.id===zFocus[2]).t:'')}
+$('zR').oninput=e=>{zE=+e.target.value;drawZoom()};
+$('zStops').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;zE=Math.log10(ZOOM[+b.dataset.z][1]);$('zR').value=zE;drawZoom()};
+$('zOpen').onclick=()=>zFocus&&openLesson(zFocus[2]);zc.onclick=()=>zFocus&&openLesson(zFocus[2]);
+zc.addEventListener('wheel',e=>{e.preventDefault();zE=Math.max(-35,Math.min(27,zE+e.deltaY*.004));$('zR').value=zE;drawZoom()},{passive:false});
+let zPy=null;zc.addEventListener('pointerdown',e=>{zPy=e.clientY});addEventListener('pointerup',()=>zPy=null);zc.addEventListener('pointermove',e=>{if(zPy==null)return;zE=Math.max(-35,Math.min(27,zE+(e.clientY-zPy)*.03));zPy=e.clientY;$('zR').value=zE;drawZoom()});
+$('zPlay').onclick=()=>{if(zAnim){cancelAnimationFrame(zAnim);zAnim=0;$('zPlay').textContent='Play zoom';return}$('zPlay').textContent='Stop';if(zE<=-34.9)zE=27;let last=performance.now(),spoken='';const tick=t=>{zE-=(t-last)/1000*2.2;last=t;if(zE<=-35){zE=-35;zAnim=0;$('zPlay').textContent='Play zoom'}else zAnim=requestAnimationFrame(tick);$('zR').value=zE;drawZoom();if(zFocus&&zFocus[0]!==spoken){spoken=zFocus[0];if(P().voice)say(spoken)}};zAnim=requestAnimationFrame(tick)};
+new ResizeObserver(()=>{if($('zoom').classList.contains('on'))drawZoom()}).observe(zc);
+
+/* ---------- start ---------- */
+updTop();updStreak();renderLesson();
+}
+</script>
+</body>
+</html>
