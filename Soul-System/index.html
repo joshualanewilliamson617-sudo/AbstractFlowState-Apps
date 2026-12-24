@@ -4120,10 +4120,9 @@ function buildMilkyWay() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('tint', new THREE.BufferAttribute(col, 3)); geo.setAttribute('gsize', new THREE.BufferAttribute(siz, 1));
   const pts = new THREE.Points(geo, gMat); pts.frustumCulled = false; gRoot.add(pts);
-  // the galactic center: a soft glow, and a marker for the black hole Sagittarius A*
+  // the galactic center: a soft glow. The black hole Sagittarius A* itself is the model built in buildSgr, drawn giant from far away
   const core = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex('rgba(255,236,205,.9)', 'rgba(255,175,95,.3)'), blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false}));
   core.scale.setScalar(16000); gRoot.add(core); gCore = core;
-  gRoot.add(gDot('rgba(255,255,255,1)', 'rgba(255,190,120,.5)', .03));
   gSunDot = gDot('rgba(255,250,225,1)', 'rgba(255,190,80,.7)', .045); gSunFrame.add(gSunDot);
   for (const bd of bodies) if (bd.orbit && bd.kind === 'planet') {
     const l = new THREE.LineLoop(bd.orbit.geometry, new THREE.LineBasicMaterial({color: bd.col, transparent: true, opacity: .45, depthTest: false, depthWrite: false}));
@@ -4177,18 +4176,18 @@ function makeBH(opt = {}) {
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, extensions: {fragDepth: true}});
   const disk = new THREE.Mesh(new THREE.RingGeometry(3, 16, 192, 8), dMat); disk.renderOrder = 5; tilt.add(disk);
-  const rMat = new THREE.ShaderMaterial({uniforms: {uGain: {value: opt.gain || 1}},
+  const rMat = new THREE.ShaderMaterial({uniforms: {uGain: {value: opt.gain || 1}, uW: {value: .06}},
     vertexShader: `varying vec2 vU; void main(){ vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float uGain; varying vec2 vU; void main(){ float r = length(vU); if (r < 2.5) discard;
-      float k = exp(-pow((r - 2.62)/0.06, 2.0))*1.5 + exp(-pow((r - 2.9)/0.5, 2.0))*0.3;
+    fragmentShader: `uniform float uGain, uW; varying vec2 vU; void main(){ float r = length(vU); if (r < 2.5) discard;
+      float k = exp(-pow((r - 2.62)/uW, 2.0))*1.5 + exp(-pow((r - 2.9)/0.5, 2.0))*0.3;
       float m = 0.7 + 0.3*cos(atan(vU.y, vU.x) - 0.5);
       gl_FragColor = vec4(vec3(1.0, 0.8, 0.5) * k * m * uGain, 1.0); }`,
     transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending});
   const ringB = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), rMat); ringB.renderOrder = 6; g.add(ringB);
   const far = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex('rgba(255,240,215,1)', 'rgba(255,150,60,.45)'), sizeAttenuation: false, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false}));
-  const farS = opt.far || .05; far.renderOrder = 3; g.add(far);
+  const farS = opt.far == null ? .05 : opt.far; far.renderOrder = 3; g.add(far);   // far: 0 = no glow dot (the model itself is drawn bigger from far away)
   const qa = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
-  return {group: g, tilt, disk, dMat, far,
+  const api = {group: g, tilt, disk, dMat, rMat, far, px: 0, autoRing: false,
     update(t) {
       g.updateMatrixWorld(true);
       dMat.uniforms.uT.value = t;
@@ -4196,9 +4195,19 @@ function makeBH(opt = {}) {
       g.getWorldQuaternion(qa); ringB.quaternion.copy(qa.invert()).multiply(camera.quaternion);
       const sc = g.matrixWorld.getMaxScaleOnAxis(), dist = camera.position.distanceTo(va.setFromMatrixPosition(g.matrixWorld));
       const px = 3*sc/Math.max(dist, 1e-30) * canvas.clientHeight/(2*Math.tan(camera.fov*D2R/2));
-      far.scale.setScalar(farS/Math.max(sc, 1e-30)); far.material.opacity = 1 - ramp01(px, 2, 14); far.visible = far.material.opacity > .01;
+      far.scale.setScalar(farS/Math.max(sc, 1e-30)); far.material.opacity = 1 - ramp01(px, 2, 14); far.visible = farS > 0 && far.material.opacity > .01;
+      api.px = px;   // how many pixels 3 Rs covers on screen right now
+      if (api.autoRing) rMat.uniforms.uW.value = Math.min(.45, Math.max(.06, 3.9/Math.max(px, 1e-6)));   // keep the photon ring at least about a pixel wide
     }};
+  return api;
 }
+// How much bigger than real a far-off black hole is drawn. Up close the answer is 1: its true size. From far away its true size
+// would be far less than one pixel, so its whole disk is never drawn smaller than `floor` (an angle on screen, in radians).
+// The two blend smoothly, so zooming in or out never jumps.
+const bhBoost = (trueAng, floor) => { const k = Math.hypot(trueAng, floor)/Math.max(trueAng, 1e-30); return k < 1.001 ? 1 : k; };
+const smooth01 = (v, a, b) => { const t = ramp01(v, a, b); return t*t*(3 - 2*t); };
+// 1 when the black hole is part of the view you are looking at; small when you are looking at something tiny a long way from it
+const bhInView = dist => .12 + .88*smooth01(Math.log10(Math.max(camera.position.length(), 1e-30)/dist), -3, -1);
 
 // ---------- places you can fly to in galaxy view ----------
 const SUN_SITE = {id: 'sun', name: 'Sun', at: (t, o) => sunLocal(t, o).add(gSunOff), sky: true};
@@ -4225,8 +4234,10 @@ function sOrbitPos(s, tYr, out) { // position (AU) in the galaxy frame: x along 
 const yearNow = () => 2000 + (simMs - J2000MS)/(365.25*864e5);
 function buildSgr() {
   const g = new THREE.Group(); g.scale.setScalar(AU_LY); gRoot.add(g); SGR.group = g;
-  const bh = makeBH({out: 14, far: .001}); bh.group.scale.setScalar(SGR_RS); bh.tilt.quaternion.setFromUnitVectors(Z1, SGR_N); g.add(bh.group); SGR.bh = bh;
-  bh.far.visible = false; bh.far.material.opacity = 0;
+  // the black hole sits in its own holder, so it shows at every zoom: true size up close, drawn giant from far away (see sgrUpdate)
+  const hold = new THREE.Group(); hold.scale.setScalar(AU_LY); gRoot.add(hold); SGR.hold = hold;
+  const bh = makeBH({out: 14, far: 0}); bh.group.scale.setScalar(SGR_RS); bh.tilt.quaternion.setFromUnitVectors(Z1, SGR_N); hold.add(bh.group); SGR.bh = bh;
+  bh.autoRing = true; bh.far.visible = false; bh.far.material.opacity = 0;
   // the crowded nuclear star cluster round it (a sample)
   const R = mulberry(4300000), Gs = gaussOf(R), n = isTouch ? 1500 : 3000;
   const pos = new Float32Array(n*3), col = new Float32Array(n*3), siz = new Float32Array(n);
@@ -4249,10 +4260,18 @@ function buildSgr() {
 }
 function sgrUpdate() {
   if (!SGR.group) return;
-  const near = camera.position.distanceTo(gRoot.position) < 20; SGR.group.visible = near;
-  if (!near) return;
-  const ty = yearNow(); for (const s of S_STARS) sOrbitPos(s, ty, s.obj.position);
-  SGR.bh.update(performance.now()/1000);
+  const Dc = Math.max(camera.position.distanceTo(gRoot.position), 1e-12), near = Dc < 20; SGR.group.visible = near;
+  gMatNear.uniforms.uFade.value = 1 - ramp01(Dc, 6, 20);   // the star cluster round it fades out, so it never pops
+  // The giant black hole. Its disk is never drawn smaller than: a speck near the S-stars, growing to about 7% of your distance
+  // from it once the galaxy is in view. Past 200,000 light-years it shrinks along with the galaxy, but never below a small ring.
+  // While you are looking at something small and far from it (the Sun, a planet system), it is kept small in the background.
+  const lg = Math.log10(Dc), out = Math.min(1, Math.max(.23, 2e5/Dc));
+  const floor = (.004 + .066*smooth01(lg, Math.log10(3), Math.log10(3000))*out)*bhInView(Dc);
+  const k = bhBoost(14*SGR_RS*AU_LY/Dc, floor), far = ramp01(Math.log10(k), 1, 4); SGR.boost = k;
+  SGR.bh.group.scale.setScalar(SGR_RS*k);
+  SGR.bh.dMat.uniforms.uGain.value = 1 + .5*far; SGR.bh.rMat.uniforms.uGain.value = 1 + .8*far;
+  SGR.bh.update(performance.now()/1000); SGR.px = SGR.bh.px*8/3;   // the bright part of the disk, in pixels, for taps
+  if (near) { const ty = yearNow(); for (const s of S_STARS) sOrbitPos(s, ty, s.obj.position); }
 }
 SGR.fly = () => glideTo(4*AU_LY*LY, toScene(SGR_N.clone().multiplyScalar(Math.sin(14*D2R)).addScaledVector(new THREE.Vector3().crossVectors(SGR_N, Z1).normalize(), Math.cos(14*D2R))).normalize(), 5200, SGR);
 SGR.card = () => `<span class="lab">Galactic center · supermassive black hole</span><h2>Sagittarius A*</h2>
@@ -4260,7 +4279,7 @@ SGR.card = () => `<span class="lab">Galactic center · supermassive black hole</
   <dt>Event horizon</dt><dd>~25 million km across, smaller than Mercury's orbit</dd><dt>First image</dt><dd>May 2022, Event Horizon Telescope</dd>
   <dt>Size in our sky</dt><dd>like a doughnut on the Moon, seen from Earth</dd><dt>Proof it's there</dt><dd>stars whipping round it (2020 Nobel Prize)</dd>
   <dt>Star S2</dt><dd>one lap every 16 years; at its closest, 120 AU away at ~7,700 km/s</dd></dl>
-  <p class="note">The black ball is the hole's <b>shadow</b>: light bends round it, so it looks about 2.6 times wider than the event horizon inside. The glowing ring is hot gas spiralling in, brighter on the side moving toward you. The real Sagittarius A* is a quiet, dim eater, so its glow is turned up here so you can see it. Zoom out to see the S-stars on their orbits (their tilts are approximate). They move with the date in the Controls card.</p>
+  <p class="note">The black ball is the hole's <b>shadow</b>: light bends round it, so it looks about 2.6 times wider than the event horizon inside. The glowing ring is hot gas spiralling in, brighter on the side moving toward you. The real Sagittarius A* is a quiet, dim eater, so its glow is turned up here so you can see it. Up close it is its true size; from far away it is drawn far bigger than real, so you can see it at the heart of the galaxy. Zoom out to see the S-stars on their orbits (their tilts are approximate). They move with the date in the Controls card.</p>
   <div class="row"><button class="b" data-act="close">Close-up</button><button class="b" data-act="wide">The S-stars</button><button class="b" data-act="year">Watch them orbit (1 year/sec)</button></div>`;
 
 // Andromeda: 2.5 million light-years away, tilted 77° to our line of sight, coming toward us
@@ -4435,20 +4454,27 @@ for (const s of NBH) {
     <dt>Partner star</dt><dd>${s.comp}, going round ${s.P}</dd><dt>Found</dt><dd>${s.found}</dd>
     <dt>State</dt><dd>${s.dormant ? 'quiet (dormant): no gas falling in' : 'feeds on gas from its partner (an X-ray binary)'}</dd></dl>
     <ul class="facts">${s.facts.map(f => `<li>${f}</li>`).join('')}</ul>
-    <p class="note">Shown at true size, with its real direction and distance from the Sun. ${s.dormant ? 'This one is quiet, so in reality it has no bright disk; a faint one is drawn so you can see it.' : 'Its real disk is much wider and hotter than drawn here, shining mostly in X-rays.'} Its partner star is too far out to fit in this view. Distances are measured to within about 5–10%.</p>`;
+    <p class="note">Up close it is its true size, at its real direction and distance from the Sun. From far away it is drawn far bigger than real, so you can find it. ${s.dormant ? 'This one is quiet, so in reality it has no bright disk; a faint one is drawn so you can see it.' : 'Its real disk is much wider and hotter than drawn here, shining mostly in X-rays.'} Its partner star is too far out to fit in this view. Distances are measured to within about 5–10%.</p>`;
   SITES[s.id] = s;
 }
 const gTmpB = new THREE.Vector3(), gTmpB2 = new THREE.Vector3();
 function buildNBH(s) {
   // the black hole lives in the galaxy scene itself, placed relative to where you are each frame, so it stays sharp even
   // though it is a trillion times smaller than the galaxy around it
-  const bh = makeBH({out: 14, far: .03, gain: s.dormant ? .4 : 1}); bh.group.scale.setScalar(s.rs*AU_LY); bh.group.quaternion.copy(G_Q);
-  bh.tilt.quaternion.setFromUnitVectors(Z1, s.normal); gScene.add(bh.group); s.bh = bh; s.group = bh.group;
+  const bh = makeBH({out: 14, far: 0, gain: s.dormant ? .4 : 1}); bh.group.scale.setScalar(s.rs*AU_LY); bh.group.quaternion.copy(G_Q);
+  bh.autoRing = true; bh.tilt.quaternion.setFromUnitVectors(Z1, s.normal); gScene.add(bh.group); s.bh = bh; s.group = bh.group;
   gLabel('⚫ ' + s.name + ' · black hole', 'bhn', new THREE.Vector3(), bh.group, 0, s.dist*40, {pick: s, vis: D => D < s.dist*40 || site === s});
 }
 function nbhUpdate() {
   const t = performance.now()/1000;
-  for (const s of NBH) if (s.bh) { s.at(galYears, gTmpB2).sub(gFocus).applyQuaternion(G_Q); s.bh.group.position.copy(gTmpB2); s.bh.update(t); }
+  for (const s of NBH) if (s.bh) { s.at(galYears, gTmpB2).sub(gFocus).applyQuaternion(G_Q); s.bh.group.position.copy(gTmpB2);
+    // from far away each one is drawn as a small black hole (always smaller than the giant one at the center), not a glow dot
+    const Db = Math.max(camera.position.distanceTo(gTmpB2), 1e-30), lg = Math.log10(Db);
+    const floor = (.03 - .018*smooth01(lg, Math.log10(2e4), Math.log10(1.5e5)) - .008*smooth01(lg, Math.log10(1.5e5), Math.log10(2e6)))*smooth01(lg, Math.log10(.5), Math.log10(50))*bhInView(Db);
+    const k = bhBoost(14*s.rs*AU_LY/Db, floor), far = ramp01(Math.log10(k), 1, 4), g0 = s.dormant ? .4 : 1; s.boost = k;
+    s.bh.group.scale.setScalar(s.rs*AU_LY*k);
+    s.bh.dMat.uniforms.uGain.value = g0 + (1.2 - g0)*far; s.bh.rMat.uniforms.uGain.value = g0 + (1.5 - g0)*far;
+    s.bh.update(t); s.px = s.bh.px*8/3; }
 }
 
 function setBob(x) {
@@ -4590,6 +4616,12 @@ function galPick(cx, cy) {
     const d = dx >= 4 && dx <= w + 14 && Math.abs(dy) <= 13 ? 0 : Math.hypot(dx, dy);
     if (d < bd) { bd = d; best = L.pick; }
   }
+  if (!best) for (const s of [SGR, ...NBH]) { // no label under the tap: was it on a black hole itself?
+    if (!s.bh || !(s.px > 2)) continue;
+    tmp.copy(s === SGR ? gRoot.position : s.bh.group.position).project(camera); if (tmp.z >= 1) continue;
+    const d = Math.max(0, Math.hypot(cx - (tmp.x + 1)/2*canvas.clientWidth, cy - (1 - tmp.y)/2*canvas.clientHeight) - Math.max(s.px, 12));
+    if (d < bd) { bd = d; best = s; }
+  }
   if (!best && site !== SUN_SITE && site !== MID && !glide && Math.hypot(cx - innerWidth/2, cy - innerHeight/2) < 70) best = site;
   if (best) tapSite(best);
 }
@@ -4626,6 +4658,7 @@ function galHud() {
     ['Orbital speed', fmt(2*Math.PI*G_R0*9.4607e12/(G_P*3.15576e7)) + ' km/s'],
     ['One lap', 'about 230 million years'],
     ['Up-and-down wave', '±' + G_A + ' ly, every ~63 million yr' + (bobX > 1 ? ` (drawn ×${bobX}, exaggerated)` : ' (true scale)')],
+    ['Black hole at the center', SGR.boost > 1.5 ? `drawn ${bigNum(SGR.boost)} times bigger than real, so you can see it` : 'shown at its true size'],
     ['View width', lyTxt(span)]];
   galRead.innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
   spanEl.textContent = 'View width ≈ ' + lyTxt(span);
