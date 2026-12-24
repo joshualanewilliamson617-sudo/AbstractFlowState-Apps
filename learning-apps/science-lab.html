@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Science lab</title>
+<meta name="claude:search" content="A dark first-person 3D science lab that runs on a phone or computer. You walk the room, put on safety gear, collect glassware and chemicals, mix classroom experiments at the workbench, run a ball-and-wedge force experiment on a ramp, step outside to collect samples, and study them under many kinds of microscope. Everything is read aloud with word-by-word subtitles and saved in a lab notebook. Also called a virtual lab, lab simulator or microscope simulator.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one full-screen 3D view, thin HUD on top and bottom, one panel at a time slides over it. Single dark theme by choice (easy on the eyes). */
+:root{--bg:#07090c;--panel:#10161d;--line:#24323f;--text:#dfe7ee;--dim:#8d9cab;--accent:#5fd3c4;--warm:#f2b566;--warn:#e8705a;--body:"Atkinson Hyperlegible",Verdana,Arial,sans-serif;--mono:ui-monospace,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.5;letter-spacing:.02em;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{background:#17212b;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:46px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent)}
+button.go{background:#12423d;border-color:var(--accent)}
+body.speaking .gate{opacity:.45;pointer-events:none}
+.fade{transition:opacity .6s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 3D view -->
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#warm{position:fixed;inset:0;background:rgba(255,150,60,.10);pointer-events:none;opacity:0}
+</style>
+<canvas id="gl" aria-label="3D science lab. Use the on-screen controls or the W A S D keys to walk."></canvas>
+<div id="warm" class="fade"></div>
+
+<!-- HUD -->
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hud>*{pointer-events:auto}
+#top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px;background:linear-gradient(#07090ce6,#07090c00)}
+#who{font-weight:700;margin-right:auto}
+#gear{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:2px 10px;color:var(--dim)}
+.chip.ok{color:var(--accent);border-color:var(--accent)}
+#top button{min-height:40px;padding:6px 12px;font-size:15px}
+#sub{position:absolute;left:0;right:0;bottom:150px;text-align:center;font-size:34px;font-weight:700;min-height:50px;pointer-events:none;text-shadow:0 2px 6px #000}
+#use{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);min-width:220px;display:none}
+#stick{position:absolute;left:22px;bottom:22px;width:120px;height:120px;border:1px solid var(--line);border-radius:50%;background:#10161d88;pointer-events:none}
+#knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--accent);opacity:.7}
+#hint{position:absolute;right:16px;bottom:26px;color:var(--dim);font-size:14px;text-align:right;max-width:46%;pointer-events:none}
+#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;opacity:0;pointer-events:none;max-width:90%}
+</style>
+<div id="hud">
+  <div id="top">
+    <span id="who"></span>
+    <span id="gear"></span>
+    <button id="bLevel" class="gate"></button>
+    <button id="bBag">Bag</button>
+    <button id="bBook">Notebook</button>
+    <button id="bSet">Settings</button>
+  </div>
+  <div id="toast" class="fade" role="status"></div>
+  <div id="sub" aria-live="polite"></div>
+  <button id="use" class="go gate"></button>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="hint">Left side: walk. Right side: look around.<br>Computer: W A S D keys, drag to look, E to use.</div>
+</div>
+
+<!-- Panel (one at a time) -->
+<style>
+#panel{position:fixed;inset:0;background:#07090cf2;display:none;opacity:0;overflow:auto;touch-action:pan-y;padding:14px 16px 30px}
+#panel.show{opacity:1}
+#pin{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+#phead{display:flex;align-items:center;gap:10px}
+#phead h2{margin:0;font-size:24px;flex:1;text-wrap:balance}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card p{margin:6px 0;max-width:62ch}
+.dim{color:var(--dim)}.code{font-family:var(--mono);font-size:13px;color:var(--warm)}
+.adv{border-left:3px solid var(--warm);padding-left:10px;margin-top:8px}
+label.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+label.sl input{grid-column:1/3;width:100%;height:34px}
+label.sl b{font-family:var(--mono);color:var(--accent);font-variant-numeric:tabular-nums}
+canvas.view{width:100%;max-width:560px;display:block;margin:0 auto;background:#05070a;border:1px solid var(--line);border-radius:12px}
+canvas.round{border-radius:50%;aspect-ratio:1;max-width:440px;touch-action:none}
+table.rd{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+table.rd td{padding:4px 6px;border-bottom:1px solid var(--line)}table.rd td:last-child{text-align:right;font-family:var(--mono);color:var(--accent)}
+.entry{border-bottom:1px solid var(--line);padding:8px 0}
+select{background:#17212b;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:46px;max-width:100%}
+</style>
+<div id="panel" class="fade" role="dialog" aria-modal="true">
+  <div id="pin">
+    <div id="phead"><h2 id="ptitle"></h2><button id="pclose" class="gate">Back to lab</button></div>
+    <div id="pbody" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+</div>
+
+<!-- Eye break -->
+<style>
+#brk{position:fixed;inset:0;background:#030405f5;display:none;opacity:0;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:24px}
+#brk.show{opacity:1}
+</style>
+<div id="brk" class="fade"><div>Eye break.<br>Look at something far away.<br><span id="brkN" style="font-family:var(--mono);color:var(--accent);font-size:44px">20</span></div></div>
+
+<!-- Start screen: microscope intro -->
+<style>
+#start{position:fixed;inset:0;background:var(--bg);overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 16px 30px}
+#intro{width:min(78vw,400px);aspect-ratio:1;border-radius:50%;border:10px solid #151c24;box-shadow:0 0 0 2px var(--line), inset 0 0 60px #000;background:#0b1512}
+#start h1{margin:0;font-size:22px;font-weight:400;color:var(--dim)}
+#profiles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#pname{background:#17212b;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:220px;user-select:text;-webkit-user-select:text}
+</style>
+<div id="start" class="fade">
+  <canvas id="intro" width="600" height="600" aria-label="View through a microscope. Living cells drift together and spell the words Science Lab."></canvas>
+  <h1>Looking through the eyepiece</h1>
+  <div id="profiles"></div>
+  <div class="row" style="justify-content:center">
+    <input id="pname" maxlength="24" placeholder="New profile name" aria-label="New profile name">
+    <button id="enter" class="go">Enter the lab</button>
+  </div>
+  <div id="err" class="dim" role="alert"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ============ helpers ============ */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rad=d=>d*Math.PI/180;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function h3(i,j,k){const n=Math.sin(i*127.1+j*311.7+(k||0)*74.7)*43758.5453;return n-Math.floor(n);}
+
+/* ============ saved state (per browser) ============ */
+const KEY='scienceLab.v1';
+let S={current:null,profiles:{}};
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.profiles)S=d;}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function newProfile(){return{inv:[],ppe:[],book:[],level:'basics',set:{speak:true,voice:0,rate:.9,subs:true,subColor:'#f2b566',motion:true,tilt:false,warm:true,breaks:true,low:false}};}
+const P=()=>S.profiles[S.current];
+const cfg=()=>P()?P().set:newProfile().set;
+const has=id=>P().inv.includes(id), wear=id=>P().ppe.includes(id);
+const adv=()=>P().level==='advanced';
+const calm=()=>!cfg().motion||matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ============ voice + flashing subtitles ============ */
+function voices(){try{const all=speechSynthesis.getVoices();const pre=(navigator.language||'en').slice(0,2);const m=all.filter(v=>v.lang&&v.lang.slice(0,2)===pre);return (m.length?m:all).slice(0,5);}catch(e){return[];}}
+const Voice={q:[],busy:false,
+  say(t){return new Promise(r=>{this.q.push([t,r]);if(!this.busy)this.next();});},
+  next(){
+    const it=this.q.shift(), sub=$('sub');
+    if(!it){this.busy=false;document.body.classList.remove('speaking');sub.textContent='';return;}
+    this.busy=true;document.body.classList.add('speaking');
+    const t=it[0],res=it[1],set=cfg(),words=t.split(/\s+/),per=430/set.rate;
+    let done=false,wi=0,iv=null,to=null,speaking=false;
+    sub.style.color=set.subColor;
+    const show=i=>{sub.textContent=set.subs?(words[i]||''):'';};
+    const fin=()=>{if(done)return;done=true;clearInterval(iv);clearTimeout(to);sub.textContent='';setTimeout(()=>{res();this.next();},800);};
+    show(0);
+    iv=setInterval(()=>{wi++;if(wi<words.length)show(wi);else{clearInterval(iv);if(!speaking)fin();}},per);
+    if(set.speak&&'speechSynthesis' in window){
+      try{const u=new SpeechSynthesisUtterance(t);u.rate=set.rate;const v=voices()[set.voice];if(v)u.voice=v;
+        u.onboundary=e=>{if(e.name&&e.name!=='word')return;clearInterval(iv);show(t.slice(0,e.charIndex).split(/\s+/).length-1);};
+        u.onend=fin;u.onerror=fin;speaking=true;speechSynthesis.speak(u);}catch(e){speaking=false;}
+    }
+    to=setTimeout(fin,words.length*per+(speaking?4000:300));
+  }};
+const narr=t=>Voice.say(t);
+let toastT=null;
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,3200);}
+
+/* ============ content ============ */
+const PPE=[{id:'goggles',n:'Safety goggles',w:'Keeps splashes out of your eyes.'},{id:'gloves',n:'Gloves',w:'Keeps chemicals and germs off your skin.'},{id:'coat',n:'Lab coat',w:'Covers your arms and clothes.'},{id:'apron',n:'Apron',w:'Extra cover for messy mixing.'}];
+const GLASS=[{id:'beaker',n:'Beaker'},{id:'flask',n:'Flask'},{id:'cylinder',n:'Measuring cylinder'},{id:'testtube',n:'Test tube'},{id:'jar',n:'Sample jar'},{id:'slide',n:'Blank slides'}];
+const CHEM=[
+ {id:'water',n:'Water',c:'#5d8fb3',d:1.00},{id:'vinegar',n:'Vinegar',c:'#b9b48a',d:1.01},{id:'lemon',n:'Lemon juice',c:'#d9d27a',d:1.03},
+ {id:'oil',n:'Cooking oil',c:'#d6b84a',d:.92},{id:'honey',n:'Honey',c:'#b8741a',d:1.42},{id:'cabbage',n:'Red cabbage juice',c:'#6a3d9a',d:1.00},
+ {id:'soap',n:'Dish soap',c:'#4fb39a',d:1.03},{id:'peroxide',n:'Hydrogen peroxide 3%',c:'#8fb7c9',d:1.01,haz:true},
+ {id:'soda',n:'Baking soda',solid:true},{id:'salt',n:'Salt',solid:true},{id:'sugar',n:'Sugar',solid:true},{id:'yeast',n:'Yeast',solid:true}];
+const CH=id=>CHEM.find(c=>c.id===id);
+const SAMPLES={leaf:'Leaf',pond:'Pond water',soil:'Soil',moss:'Moss',snake:'Shed snake skin'};
+const SCOPES=[
+ {n:'Compound light microscope',m:'bright',mags:[40,100,400,1000],t:'Light shines up through a thin sample. Shows cells. Smallest detail: about 0.2 micrometers.'},
+ {n:'Stereo (dissecting) microscope',m:'stereo',mags:[10,20,40],t:'Light bounces off the top of a solid object. Low power, 3D view of surfaces.'},
+ {n:'Inverted microscope',m:'bright',mags:[40,100,400],t:'A light microscope turned upside down. The lens is under the dish, for living cells in liquid.'},
+ {n:'Digital microscope',m:'stereo',mags:[20,50,200],t:'A camera takes the place of the eyepiece and shows the view on a screen.'},
+ {n:'Phase contrast microscope',m:'phase',mags:[100,400,1000],t:'Turns tiny delays in light into dark and bright edges. Shows clear living cells without stain.'},
+ {n:'Darkfield microscope',m:'dark',mags:[100,400,1000],t:'Only light scattered by the sample reaches your eye. Bright shapes on a black field.'},
+ {n:'Polarizing microscope',m:'polar',mags:[40,100,400],t:'Uses filtered light. Crystals and fibers show bright colors.'},
+ {n:'Fluorescence microscope',m:'fluor',mags:[100,400,1000],t:'Dyes glow when lit with one color of light. Each dye marks one part of the cell.'},
+ {n:'Confocal laser microscope',m:'confocal',mags:[100,400,1000],t:'A laser scans one thin layer at a time. Sharp glowing slices that stack into 3D.'},
+ {n:'Super-resolution microscope',m:'confocal',mags:[1000,4000,10000],t:'Special light tricks beat the normal light limit. Detail down to tens of nanometers.'},
+ {n:'Scanning electron microscope (SEM)',m:'sem',mags:[100,1000,10000,100000],t:'A beam of electrons sweeps the surface. Gray 3D pictures. Detail near 1 nanometer. The sample must be dead, dry and coated, in a vacuum.'},
+ {n:'Transmission electron microscope (TEM)',m:'tem',mags:[1000,10000,100000,1000000],t:'Electrons pass through a very thin slice. Shows the inside of cells. Detail below 1 nanometer. The sample must be dead and in a vacuum.'},
+ {n:'Cryo electron microscope',m:'tem',mags:[10000,100000,1000000],t:'The sample is frozen fast, then viewed with electrons. Used to map the shape of proteins.'},
+ {n:'Atomic force microscope (AFM)',m:'afm',mags:[10000,100000,1000000],t:'A tiny tip feels the surface like a finger reading bumps. Makes a height map. Can reach single atoms.'},
+ {n:'Scanning tunneling microscope (STM)',m:'afm',mags:[100000,1000000,10000000],t:'A tip hovers over metal and measures a tiny electric current. Shows single atoms.'},
+ {n:'X-ray microscope',m:'tem',mags:[100,1000,10000],t:'X-rays pass through thick samples. Sees inside without cutting.'}];
+const SPEC=[
+ {id:'onion',n:'Onion skin (prepared slide)',t:'Long box-shaped plant cells with a wall and a round nucleus. Each cell is about a third of a millimeter long.'},
+ {id:'cheek',n:'Cheek cells (prepared slide)',t:'Flat animal cells with no wall. Each is about 60 micrometers across.'},
+ {id:'frog',n:'Frog skin (prepared slide)',t:'Small skin cells packed like tiles. Dark star-shaped cells hold pigment. Round openings are glands that keep the skin wet.'},
+ {id:'salt',n:'Salt crystals (prepared slide)',t:'Salt grows as cubes. Try the polarizing and stereo microscopes.'},
+ {id:'leaf',n:'Leaf surface',need:'leaf',t:'Puzzle-shaped cells. Pairs of bean-shaped guard cells open and close a pore called a stoma.'},
+ {id:'pond',n:'Pond water',need:'pond',t:'Living things in one drop: paramecium, diatoms, green algae threads.'},
+ {id:'soil',n:'Soil',need:'soil',t:'Rock grains of many sizes with fungus threads between them.'},
+ {id:'moss',n:'Moss leaf',need:'moss',t:'One layer of cells, each filled with green chloroplasts.'},
+ {id:'snake',n:'Shed snake skin',need:'snake',t:'Overlapping scales a few millimeters long. Zoom in to find the tiny ridges on each scale.'}];
+
+/* ============ start screen: cells spell SCIENCE LAB ============ */
+const Intro={cells:[],t0:0,run:true};
+function introInit(){
+  const off=document.createElement('canvas');off.width=600;off.height=600;const o=off.getContext('2d');
+  o.fillStyle='#fff';o.textAlign='center';o.font='bold 104px Arial';o.fillText('SCIENCE',300,270);o.fillText('LAB',300,390);
+  const d=o.getImageData(0,0,600,600).data,pts=[];
+  for(let y=150;y<420;y+=9)for(let x=60;x<540;x+=9)if(d[(y*600+x)*4+3]>128)pts.push([x,y]);
+  Intro.cells=pts.map((p,i)=>{const a=h3(i,1)*6.283,r=Math.sqrt(h3(i,2))*270;return{x:300+Math.cos(a)*r,y:300+Math.sin(a)*r,tx:p[0],ty:p[1],ph:h3(i,3)*6.283,r:4+h3(i,4)*2};});
+  Intro.t0=performance.now();requestAnimationFrame(introDraw);
+}
+function introDraw(now){
+  if(!Intro.run)return;requestAnimationFrame(introDraw);
+  const x=$('intro').getContext('2d'),t=(now-Intro.t0)/1000,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const k=still?1:clamp((t-1.5)/5,0,1),e=k*k*(3-2*k);
+  x.fillStyle='#0b1512';x.fillRect(0,0,600,600);
+  for(const c of Intro.cells){
+    const wob=still?0:1;
+    const dx=Math.cos(t*.7+c.ph)*(1-e)*26*wob+Math.cos(t*1.3+c.ph)*1.2*wob, dy=Math.sin(t*.6+c.ph*1.7)*(1-e)*26*wob+Math.sin(t*1.1+c.ph)*1.2*wob;
+    const px=c.x+(c.tx-c.x)*e+dx,py=c.y+(c.ty-c.y)*e+dy;
+    x.beginPath();x.arc(px,py,c.r,0,6.283);x.fillStyle='rgba(95,211,196,.28)';x.fill();x.strokeStyle='rgba(140,230,215,.8)';x.lineWidth=1;x.stroke();
+    x.beginPath();x.arc(px+1,py+.5,1.6,0,6.283);x.fillStyle='#d8fff6';x.fill();
+  }
+}
+
+/* ============ profiles ============ */
+function drawProfiles(){
+  const box=$('profiles');box.textContent='';
+  Object.keys(S.profiles).forEach(n=>{const b=el('button',S.current===n?'on':'',n);b.onclick=()=>{S.current=n;$('pname').value='';drawProfiles();};box.appendChild(b);});
+}
+$('enter').onclick=()=>{
+  const n=$('pname').value.trim();
+  if(n){if(!S.profiles[n])S.profiles[n]=newProfile();S.current=n;}
+  if(!S.current||!S.profiles[S.current]){$('err').textContent='Type a profile name, or tap a saved profile, then press Enter the lab.';return;}
+  save();enterLab();
+};
+
+/* ============ 3D lab ============ */
+let renderer,scene,cam,started=false,panelOpen=false,hemi,amb;
+const pl={x:0,z:3,yaw:0,pitch:0}, inp={jx:0,jy:0,keys:{}}, tilt={x:0,y:0};
+const BLOCK=[[-3.6,-.7,-.4,.7],[1.7,-.2,4.3,1.2],[5.8,-2.2,7,.2],[4.5,11.5,5.5,12.5]];
+const ST=[
+ {id:'ppe',n:'Safety gear locker',x:-6.6,z:-1.5},{id:'glass',n:'Glassware shelf',x:-3,z:-4.7},{id:'chem',n:'Chemical shelf',x:1.5,z:-4.7},
+ {id:'bench',n:'Workbench',x:-2,z:0},{id:'wedge',n:'Ramp and wedge',x:3,z:.5},{id:'scope',n:'Microscope bench',x:6.3,z:-1},
+ {id:'pond',n:'Pond',x:-6,z:16},{id:'leaf',n:'Tree',x:5,z:12},{id:'soil',n:'Garden soil',x:0,z:21},{id:'moss',n:'Mossy rock',x:8,z:19},{id:'snake',n:'Old log',x:-8,z:10}];
+function M(c,o){return new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));}
+function box(w,h,d,c,x,y,z,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);scene.add(m);return m;}
+function label(t,x,y,z){
+  const c=document.createElement('canvas');c.width=512;c.height=112;const g=c.getContext('2d');
+  g.fillStyle='rgba(16,22,29,.85)';g.fillRect(0,0,512,112);g.strokeStyle='#5fd3c4';g.lineWidth=4;g.strokeRect(2,2,508,108);
+  g.fillStyle='#dfe7ee';g.font='bold 44px Verdana';g.textAlign='center';g.textBaseline='middle';g.fillText(t,256,58,490);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(2.2,.48,1);s.position.set(x,y,z);scene.add(s);
+}
+function buildWorld(){
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x07090c);scene.fog=new THREE.Fog(0x07090c,14,40);
+  cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
+  amb=new THREE.AmbientLight(0xbfd6e6,.42);scene.add(amb);
+  hemi=new THREE.HemisphereLight(0x7fa6c4,0x1a2a1c,.25);scene.add(hemi);
+  [[-3.5,-1.5],[3.5,-1.5],[0,2.5]].forEach(p=>{const l=new THREE.PointLight(0xfff0dc,.55,13);l.position.set(p[0],2.9,p[1]);scene.add(l);box(1.2,.06,.3,0xf3ead8,p[0],3.14,p[1],{emissive:0x6b6458});});
+  /* room */
+  box(14.4,.1,10.4,0x1b222a,0,-.05,0);box(14.4,.1,10.4,0x12171d,0,3.2,0);
+  box(14.4,3.2,.2,0x232d38,0,1.6,-5.1);box(.2,3.2,10.4,0x202a34,-7.1,1.6,0);box(.2,3.2,10.4,0x202a34,7.1,1.6,0);
+  box(6.2,3.2,.2,0x232d38,-4,1.6,5.1);box(6.2,3.2,.2,0x232d38,4,1.6,5.1);box(1.8,.9,.2,0x232d38,0,2.75,5.1);
+  /* locker */
+  box(.6,2.2,1.6,0x2f5d6b,-6.75,1.1,-1.5);box(.05,1.9,.7,0x3d7686,-6.43,1.1,-1.9);box(.05,1.9,.7,0x3d7686,-6.43,1.1,-1.1);
+  /* shelves */
+  [[-3,0x3a4654],[1.5,0x44403a]].forEach((s,k)=>{box(3,2.2,.5,s[1],s[0],1.1,-4.75);for(let r=0;r<3;r++){box(2.9,.05,.5,0x8b98a6,s[0],.7+r*.6,-4.7);
+    for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.24,10),k?M(CHEM[(r*6+i)%8].c):M(0xbfe3f0,{transparent:true,opacity:.45}));m.position.set(s[0]-1.15+i*.46,.85+r*.6,-4.62);scene.add(m);}}});
+  /* workbench */
+  box(3,.9,1.2,0x2b3643,-2,.45,0);box(3.1,.06,1.3,0x9aa7b3,-2,.93,0);
+  [[-2.8,0xbfe3f0],[-2.2,0xbfe3f0],[-1.4,0xbfe3f0]].forEach((b,i)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.26+i*.06,12),M(b[1],{transparent:true,opacity:.4}));m.position.set(b[0],1.1+i*.03,0);scene.add(m);});
+  /* ramp table */
+  box(2.4,.9,1.2,0x2b3643,3,.45,.5);box(2.5,.06,1.3,0x9aa7b3,3,.93,.5);
+  const ramp=box(1.9,.05,.5,0xc9a36a,2.9,1.28,.5);ramp.rotation.z=-.3;
+  const wd=box(.3,.3,.5,0xe8705a,3.75,1.08,.5);wd.rotation.z=.2;
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),M(0x5fd3c4));ball.position.set(2.2,1.6,.5);scene.add(ball);
+  /* microscope bench */
+  box(1.1,.9,2.2,0x2b3643,6.45,.45,-1);box(1.15,.06,2.3,0x9aa7b3,6.45,.93,-1);
+  [-1.6,-.4].forEach(z=>{box(.3,.05,.36,0x14181d,6.4,.99,z);box(.08,.5,.08,0x14181d,6.5,1.24,z);const t=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.34,10),M(0xd9dee3));t.position.set(6.38,1.42,z);t.rotation.z=.5;scene.add(t);});
+  /* outdoors */
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(26,22),M(0x1f3a2a));g.rotation.x=-Math.PI/2;g.position.set(0,-.02,16);scene.add(g);
+  const pond=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),M(0x24506a));pond.rotation.x=-Math.PI/2;pond.position.set(-6,0,16);scene.add(pond);
+  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,3,10),M(0x4a3626));tr.position.set(5,1.5,12);scene.add(tr);
+  const cr=new THREE.Mesh(new THREE.IcosahedronGeometry(2,1),M(0x2f6a3a));cr.position.set(5,4,12);scene.add(cr);
+  box(2.4,.12,1.6,0x3a2a1c,0,.06,21);
+  const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(.8),M(0x5c6660));rk.position.set(8,.5,19);scene.add(rk);
+  const ms=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),M(0x3f7a3a));ms.position.set(8,.95,19);ms.scale.y=.35;scene.add(ms);
+  const lg=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,2.6,10),M(0x4a3626));lg.rotation.z=Math.PI/2;lg.position.set(-8,.35,10);scene.add(lg);
+  ST.forEach(s=>label(s.n,s.x<-6?-6.2:s.x>6&&s.z<5?5.9:s.x,s.z>5?2.3:2.55,s.z<-4?-4.4:s.z));
+  label('Door to outdoors',0,2.2,4.9);
+}
+function resize(){if(!renderer)return;const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio||1,cfg().low?1:1.75));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);
+function collide(nx,nz,ox,oz){
+  const door=z=>z>4.6&&z<5.4;
+  if(door(oz))nx=clamp(nx,-.7,.7);
+  else if(oz<=4.6){nx=clamp(nx,-6.5,6.5);nz=Math.max(nz,-4.3);if(nz>4.6&&Math.abs(nx)>.7)nz=4.6;}
+  else{nx=clamp(nx,-11.5,11.5);nz=Math.min(nz,24.5);if(nz<5.4&&Math.abs(nx)>.7)nz=5.4;}
+  const hit=(x,z)=>BLOCK.some(b=>x>b[0]-.35&&x<b[2]+.35&&z>b[1]-.35&&z<b[3]+.35);
+  if(hit(nx,nz)){if(!hit(nx,oz))nz=oz;else if(!hit(ox,nz))nx=ox;else{nx=ox;nz=oz;}}
+  return[nx,nz];
+}
+let near=null,lastT=0;const labC=new THREE.Color(0x07090c),skyC=new THREE.Color(0x24384a),tmpC=new THREE.Color();
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(started&&!panelOpen){
+    let mx=inp.jx,my=inp.jy;const k=inp.keys;
+    if(k.w||k.arrowup)my=1;if(k.s||k.arrowdown)my=-1;if(k.a||k.arrowleft)mx=-1;if(k.d||k.arrowright)mx=1;
+    const fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw),rx=Math.cos(pl.yaw),rz=-Math.sin(pl.yaw),sp=3*dt;
+    const r=collide(pl.x+(fx*my+rx*mx)*sp,pl.z+(fz*my+rz*mx)*sp,pl.x,pl.z);pl.x=r[0];pl.z=r[1];
+    near=null;let best=2.6;
+    for(const s of ST){const dx=s.x-pl.x,dz=s.z-pl.z,d=Math.hypot(dx,dz);if(d<best&&(dx*fx+dz*fz)/d>.15){best=d;near=s;}}
+    const u=$('use');if(near){u.style.display='block';u.textContent='Use: '+near.n;}else u.style.display='none';
+  }
+  const o=clamp((pl.z-4.5)/3,0,1);tmpC.copy(labC).lerp(skyC,o);scene.background.copy(tmpC);scene.fog.color.copy(tmpC);hemi.intensity=.25+o*.55;
+  cam.position.set(pl.x+tilt.x,1.6+tilt.y,pl.z);cam.rotation.set(pl.pitch,pl.yaw,0);
+  renderer.render(scene,cam);
+}
+/* controls */
+function bindControls(){
+  const c=$('gl');let joy=null,look=null;
+  c.addEventListener('pointerdown',e=>{
+    if(panelOpen)return;c.setPointerCapture(e.pointerId);
+    if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&!joy)joy={id:e.pointerId,x:e.clientX,y:e.clientY};
+    else if(!look)look={id:e.pointerId,x:e.clientX,y:e.clientY};
+  });
+  c.addEventListener('pointermove',e=>{
+    if(joy&&e.pointerId===joy.id){const dx=clamp((e.clientX-joy.x)/50,-1,1),dy=clamp((e.clientY-joy.y)/50,-1,1);inp.jx=dx;inp.jy=-dy;$('knob').style.transform='translate('+dx*36+'px,'+dy*36+'px)';}
+    if(look&&e.pointerId===look.id){pl.yaw-=(e.clientX-look.x)*.005;pl.pitch=clamp(pl.pitch-(e.clientY-look.y)*.004,-1.2,1.2);look.x=e.clientX;look.y=e.clientY;}
+  });
+  const up=e=>{if(joy&&e.pointerId===joy.id){joy=null;inp.jx=inp.jy=0;$('knob').style.transform='';}if(look&&e.pointerId===look.id)look=null;};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();inp.keys[k]=true;if(k==='e'&&near&&!panelOpen&&!Voice.busy)useStation(near);if(k==='escape'&&panelOpen&&!Voice.busy)closePanel();});
+  addEventListener('keyup',e=>{inp.keys[e.key.toLowerCase()]=false;});
+  addEventListener('deviceorientation',e=>{if(!cfg().tilt||calm()||e.gamma==null)return;tilt.x=clamp(e.gamma/90,-.5,.5)*.12;tilt.y=clamp((e.beta-45)/90,-.5,.5)*-.08;});
+}
+
+/* ============ HUD ============ */
+function drawHud(){
+  $('who').textContent=S.current;
+  const g=$('gear');g.textContent='';PPE.forEach(p=>g.appendChild(el('span','chip'+(wear(p.id)?' ok':''),p.n)));
+  $('bLevel').textContent=adv()?'Advanced':'Basics';
+  $('warm').style.opacity=(cfg().warm&&(new Date().getHours()>=20||new Date().getHours()<6))?1:0;
+}
+$('bLevel').onclick=()=>{P().level=adv()?'basics':'advanced';save();drawHud();narr(adv()?'Advanced is on. You will see the math.':'Basics is on.');};
+$('use').onclick=()=>{if(near)useStation(near);};
+$('bBag').onclick=()=>openBag();$('bBook').onclick=()=>openBook();$('bSet').onclick=()=>openSettings();
+
+/* ============ panels ============ */
+let onClose=null;
+function openPanel(title){panelOpen=true;inp.jx=inp.jy=0;inp.keys={};const p=$('panel');$('ptitle').textContent=title;$('pbody').textContent='';p.style.display='block';p.scrollTop=0;requestAnimationFrame(()=>p.classList.add('show'));return $('pbody');}
+function closePanel(){const p=$('panel');p.classList.remove('show');if(onClose){onClose();onClose=null;}setTimeout(()=>{p.style.display='none';panelOpen=false;},calm()?0:600);}
+$('pclose').onclick=closePanel;
+function card(parent,title){const c=el('div','card');if(title)c.appendChild(el('b',null,title));parent.appendChild(c);return c;}
+function para(parent,t,cls){const p=el('p',cls,t);parent.appendChild(p);return p;}
+function log(title,lines,code){P().book.unshift({t:new Date().toISOString(),title:title,lines:lines,code:code||''});save();toast('Saved to your notebook');}
+
+function useStation(s){
+  if(Voice.busy)return;
+  if(s.id==='ppe')return openPPE();
+  if(s.id==='glass')return openShelf('Glassware shelf',GLASS,false);
+  if(s.id==='chem')return openShelf('Chemical shelf',CHEM,true);
+  if(s.id==='bench')return openBench();
+  if(s.id==='wedge')return openWedge();
+  if(s.id==='scope')return openScope();
+  /* outdoor samples */
+  if(!wear('gloves'))return narr('Put on gloves first. They are in the safety gear locker.');
+  if(!has('jar'))return narr('You need a sample jar. Get one from the glassware shelf.');
+  if(has(s.id))return narr('You already have this sample. Take it to the microscope bench.');
+  P().inv.push(s.id);save();
+  log('Field sample: '+SAMPLES[s.id],['Collected at: '+s.n,'Next step: view it at the microscope bench.'],'MS-LS1-1');
+  narr('You collected '+SAMPLES[s.id].toLowerCase()+'. Take it to the microscope bench.');
+}
+function openPPE(){
+  const b=openPanel('Safety gear locker');
+  PPE.forEach(p=>{const c=card(b,p.n);para(c,p.w,'dim');const bt=el('button',wear(p.id)?'on':'',wear(p.id)?'Wearing. Tap to take off':'Put on');
+    bt.onclick=()=>{const a=P().ppe,i=a.indexOf(p.id);if(i<0)a.push(p.id);else a.splice(i,1);save();drawHud();openPPE();};c.appendChild(bt);});
+  narr('Pick your safety gear. Goggles, gloves and a lab coat are needed for chemicals.');
+}
+function openShelf(title,list,chem){
+  const b=openPanel(title);
+  if(chem&&!(wear('goggles')&&wear('gloves')&&wear('coat'))){para(card(b),'This shelf is locked until you wear goggles, gloves and a lab coat. Go to the safety gear locker.');narr('Put on goggles, gloves and a lab coat first.');return;}
+  const c=card(b),r=el('div','row');c.appendChild(r);
+  list.forEach(it=>{const bt=el('button',has(it.id)?'on':'',it.n+(has(it.id)?' (in bag)':''));
+    bt.onclick=()=>{if(!has(it.id)){P().inv.push(it.id);save();bt.className='on';bt.textContent=it.n+' (in bag)';}};r.appendChild(bt);});
+  narr(chem?'Tap each chemical you want to carry to the workbench.':'Tap each piece of glassware you want to carry.');
+}
+function openBag(){
+  const b=openPanel('Bag'),c=card(b);
+  const all=GLASS.concat(CHEM).map(x=>[x.id,x.n]).concat(Object.keys(SAMPLES).map(k=>[k,SAMPLES[k]]));
+  const mine=all.filter(x=>has(x[0]));
+  if(!mine.length)para(c,'Your bag is empty. Collect glassware and chemicals from the shelves, and samples from outdoors.');
+  else{const r=el('div','row');mine.forEach(x=>r.appendChild(el('span','chip ok',x[1])));c.appendChild(r);}
+}
+function openBook(){
+  const b=openPanel('Lab notebook'),c=card(b);
+  if(!P().book.length){para(c,'No entries yet. Every experiment you run is saved here.');return;}
+  const cp=el('button',null,'Copy notebook');cp.onclick=()=>{const t=P().book.map(e=>e.t.slice(0,16).replace('T',' ')+'  '+e.title+'\n'+e.lines.join('\n')).join('\n\n');
+    try{navigator.clipboard.writeText(t).then(()=>toast('Notebook copied'),()=>toast('Copy was blocked here'));}catch(e){toast('Copy was blocked here');}};c.appendChild(cp);
+  P().book.forEach(e=>{const d=el('div','entry');d.appendChild(el('b',null,e.title));d.appendChild(el('div','dim',new Date(e.t).toLocaleString()+(e.code?'   Standard '+e.code:'')));e.lines.forEach(l=>d.appendChild(el('div',null,l)));c.appendChild(d);});
+}
+function openSettings(){
+  const b=openPanel('Settings'),s=cfg(),c=card(b,'Voice and subtitles');
+  const tog=(par,name,key,after)=>{const bt=el('button',s[key]?'on':'',name+': '+(s[key]?'On':'Off'));bt.onclick=()=>{s[key]=!s[key];save();bt.className=s[key]?'on':'';bt.textContent=name+': '+(s[key]?'On':'Off');if(after)after();};par.appendChild(bt);};
+  const r1=el('div','row');c.appendChild(r1);tog(r1,'Read aloud','speak');tog(r1,'Flashing subtitles','subs');
+  const vs=voices(),sel=el('select');sel.id='setVoice';sel.setAttribute('aria-label','Voice');
+  if(!vs.length)sel.appendChild(new Option('Phone default voice',0));
+  vs.forEach((v,i)=>sel.appendChild(new Option(v.name,i)));sel.value=Math.min(s.voice,Math.max(0,vs.length-1));sel.onchange=()=>{s.voice=+sel.value;save();};c.appendChild(sel);
+  const lb=el('label','sl');lb.appendChild(el('span',null,'Speech speed'));const bv=el('b',null,s.rate.toFixed(2));lb.appendChild(bv);
+  const rg=el('input');rg.type='range';rg.id='setRate';rg.min=.5;rg.max=1.5;rg.step=.05;rg.value=s.rate;rg.oninput=()=>{s.rate=+rg.value;bv.textContent=s.rate.toFixed(2);save();};lb.appendChild(rg);c.appendChild(lb);
+  const r2=el('div','row');c.appendChild(r2);r2.appendChild(el('span','dim','Subtitle color'));
+  ['#f2b566','#5fd3c4','#dfe7ee','#f08fb0','#9fc2ff'].forEach(col=>{const bt=el('button',s.subColor===col?'on':'','Aa');bt.style.color=col;bt.setAttribute('aria-label','Subtitle color '+col);bt.onclick=()=>{s.subColor=col;save();openSettings();};r2.appendChild(bt);});
+  const ts=el('button','gate','Test voice');ts.onclick=()=>narr('This is how the lab will talk to you.');c.appendChild(ts);
+  const c2=card(b,'Light and motion'),r3=el('div','row');c2.appendChild(r3);
+  tog(r3,'Motion effects','motion');tog(r3,'Tilt to look around','tilt',()=>{tilt.x=tilt.y=0;try{if(s.tilt&&window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});}catch(e){}});
+  tog(r3,'Warm screen at night','warm',drawHud);tog(r3,'Eye break every 20 minutes','breaks');tog(r3,'Low detail (older phones)','low',resize);
+  para(c2,'Tilt needs the phone motion sensor. Some apps block it; it works when the page is opened in a normal phone browser.','dim');
+}
+
+/* ============ workbench ============ */
+function mixResult(sel){
+  const h=id=>sel.includes(id),acid=h('vinegar')||h('lemon');
+  const liq=sel.map(CH).filter(c=>!c.solid).sort((a,b)=>b.d-a.d);
+  const flat=col=>[{c:col,f:1}];
+  if(h('peroxide')&&h('yeast'))return{title:'Oxygen foam',see:'Thick foam climbs out of the container. The glass feels warm.',why:'Yeast breaks hydrogen peroxide into water and oxygen gas. '+(h('soap')?'The soap traps the gas as foam.':'Add dish soap next time to trap the gas as foam.'),adv:'2 H2O2 → 2 H2O + O2. The enzyme catalase in yeast speeds it up. Heat is released (exothermic).',code:'MS-PS1-2',layers:flat('#cfe3ea'),bub:1,foam:h('soap')?1:.35};
+  if(acid&&h('soda'))return{title:'Fizzing gas reaction',see:'Fast bubbles and fizz.'+(h('cabbage')?' The cabbage juice shifts color as the acid is used up.':'')+(h('soap')?' Soap turns the gas into a rising foam.':''),why:'An acid and baking soda make a new substance: carbon dioxide gas. A new substance means a chemical change.',adv:h('lemon')&&!h('vinegar')?'H3C6H5O7 + 3 NaHCO3 → Na3C6H5O7 + 3 H2O + 3 CO2':'CH3COOH + NaHCO3 → CH3COONa + H2O + CO2',code:'5-PS1-4',layers:flat(h('cabbage')?'#7a5aa8':'#c9c6a8'),bub:1,foam:h('soap')?.8:.15};
+  if(h('cabbage')&&(acid||h('soda')||h('soap')||h('water'))){const col=acid?'#d2457a':h('soda')?'#2f9a8a':h('soap')?'#4a8a6a':'#6a3d9a';
+    return{title:'Color indicator test',see:acid?'The purple juice turns pink.':h('soda')?'The purple juice turns blue-green.':h('soap')?'The purple juice turns green.':'The juice stays purple.',why:'Red cabbage juice changes color with acids and bases. Pink means acid. Green or blue means base. Purple means neutral.',adv:'The pigment is anthocyanin. Its shape, and so its color, changes with pH: about pH 2 to 4 pink, 7 purple, 8 to 10 blue-green.',code:'MS-PS1-2',layers:flat(col),bub:0,foam:0};}
+  if(h('yeast')&&h('sugar')&&h('water'))return{title:'Yeast making gas',see:'Slow, steady small bubbles.',why:'Yeast is alive. It eats sugar and gives off carbon dioxide gas.',adv:'Fermentation: C6H12O6 → 2 C2H5OH + 2 CO2',code:'MS-LS1-7',layers:flat('#b9a98a'),bub:.3,foam:.1};
+  const dens=liq.filter(c=>['honey','oil','water','vinegar','soap'].includes(c.id));
+  if(h('oil')&&dens.length>=2&&h('soap'))return{title:'Oil and water held together',see:'The layers break into a cloudy mix.',why:'Soap grabs oil on one end and water on the other. It holds tiny oil drops in the water.',adv:'This is an emulsion. Soap molecules have a water-loving head and an oil-loving tail.',code:'5-PS1-3',layers:flat('#c9c79a'),bub:0,foam:.1};
+  if(dens.length>=2&&(h('oil')||h('honey')))return{title:'Density layers',see:'The liquids stack in layers: '+dens.map(c=>c.n.toLowerCase()).join(' on the bottom, then ')+' on top.',why:'Heavier liquids for their size sink. Lighter ones float.',adv:'Density = mass ÷ volume. '+dens.map(c=>c.n+' '+c.d.toFixed(2)+' g/mL').join(', ')+'.',code:'5-PS1-3',layers:dens.map(c=>({c:c.c,f:1/dens.length})),bub:0,foam:0};
+  if((h('salt')||h('sugar'))&&h('water'))return{title:'Dissolving',see:'The grains get smaller and vanish. The water stays clear.',why:'The solid breaks into pieces too small to see. It is still there. The mix weighs the same as the water plus the solid.',adv:'A physical change. Mass is conserved: m(solution) = m(water) + m(solid).',code:'5-PS1-1',layers:flat('#5d8fb3'),bub:0,foam:0};
+  return{title:'Simple mixture',see:'Nothing new forms that you can see.',why:'These things mix without making a new substance.',adv:'No gas, color change, heat or solid appeared, so there is no evidence of a chemical reaction.',code:'5-PS1-4',layers:liq.length?liq.map(c=>({c:c.c,f:1/liq.length})):flat('#39424c'),bub:0,foam:0};
+}
+let benchRAF=0;
+function openBench(){
+  const b=openPanel('Workbench');cancelAnimationFrame(benchRAF);onClose=()=>cancelAnimationFrame(benchRAF);
+  const cont=GLASS.filter(g=>['beaker','flask','cylinder','testtube'].includes(g.id)&&has(g.id)),mine=CHEM.filter(c=>has(c.id));
+  if(!wear('goggles')){para(card(b),'Put on safety goggles before you mix anything. They are in the safety gear locker.');narr('Put on safety goggles first.');return;}
+  if(!cont.length||mine.length<2){para(card(b),'You need one container from the glassware shelf and at least two chemicals from the chemical shelf.');narr('Collect a container and at least two chemicals first.');return;}
+  const sel=[],c1=card(b,'Pick up to 4 things to mix in your '+cont[0].n.toLowerCase()),r=el('div','row');c1.appendChild(r);
+  mine.forEach(ch=>{const bt=el('button',null,ch.n);bt.onclick=()=>{const i=sel.indexOf(ch.id);if(i>=0){sel.splice(i,1);bt.className='';}else if(sel.length<4){sel.push(ch.id);bt.className='on';}};r.appendChild(bt);});
+  const mix=el('button','go gate','Mix');c1.appendChild(mix);
+  const cv=el('canvas','view');cv.width=560;cv.height=380;cv.setAttribute('aria-label','Container view');b.appendChild(cv);
+  const out=card(b,'Result');para(out,'Pick your ingredients, then press Mix.','dim');
+  let res=null,t0=0;
+  function draw(now){
+    benchRAF=requestAnimationFrame(draw);const x=cv.getContext('2d'),t=(now-t0)/1000,grow=res?clamp(t/2.5,0,1):0;
+    x.clearRect(0,0,560,380);const L=180,R=380,T=70,B=330,fill=res?(B-T)*.6:0;
+    if(res){let y=B;res.layers.forEach(l=>{const hh=fill*l.f;x.fillStyle=l.c;x.globalAlpha=.85;x.fillRect(L,y-hh,R-L,hh);y-=hh;});x.globalAlpha=1;
+      if(res.foam){const fh=res.foam*grow*(calm()?1:1)*110;x.fillStyle='#e9efe9';x.globalAlpha=.8;x.fillRect(L,B-fill-fh,R-L,fh);x.globalAlpha=1;}
+      if(res.bub&&!calm()){x.fillStyle='rgba(255,255,255,.7)';const n=Math.round(res.bub*40);for(let i=0;i<n;i++){const px=L+10+h3(i,5)*(R-L-20),sp=.25+h3(i,6)*.3,py=B-((t*sp+h3(i,7))%1)*fill;x.beginPath();x.arc(px,py,2+h3(i,8)*3,0,6.283);x.fill();}}}
+    x.strokeStyle='#bfe3f0';x.lineWidth=4;x.beginPath();x.moveTo(L,T-20);x.lineTo(L,B);x.lineTo(R,B);x.lineTo(R,T-20);x.stroke();
+    x.strokeStyle='#bfe3f055';x.lineWidth=1;x.fillStyle='#8d9cab';x.font='13px monospace';for(let i=1;i<=5;i++){const y=B-i*43;x.beginPath();x.moveTo(R-22,y);x.lineTo(R,y);x.stroke();x.fillText(i*50+' mL',R+8,y+4);}
+  }
+  benchRAF=requestAnimationFrame(draw);
+  mix.onclick=async()=>{
+    if(sel.length<2){narr('Pick at least two things.');return;}
+    if(sel.includes('peroxide')&&!wear('gloves')){narr('Hydrogen peroxide needs gloves. Put them on first.');return;}
+    res=mixResult(sel);t0=performance.now();
+    out.textContent='';out.appendChild(el('b',null,res.title));para(out,'What you see: '+res.see);para(out,'Why: '+res.why);
+    if(adv()){const a=el('div','adv');para(a,res.adv);out.appendChild(a);}
+    para(out,'Standard '+res.code,'code');
+    log(res.title,['Mixed: '+sel.map(i=>CH(i).n).join(', '),'Saw: '+res.see,'Why: '+res.why].concat(adv()?[res.adv]:[]),res.code);
+    await narr(res.see);await narr(res.why);
+  };
+  narr('Pick what to mix. Then press Mix.');
+}
+
+/* ============ ramp and wedge ============ */
+function openWedge(){
+  const b=openPanel('Ramp and wedge');let raf=0;onClose=()=>cancelAnimationFrame(raf);
+  const w={th:20,ph:90,m:.2,d:.5,s:.5,run:false,t:0},G=9.81,RB=.05;
+  const cv=el('canvas','view');cv.width=900;cv.height=520;cv.style.maxWidth='760px';cv.setAttribute('aria-label','Side view of a ball on a ramp rolling into a wedge');b.appendChild(cv);
+  const c=card(b);
+  const sl=(name,key,min,max,step,unit)=>{const lb=el('label','sl');lb.appendChild(el('span',null,name));const v=el('b',null,w[key]+unit);lb.appendChild(v);const i=el('input');i.type='range';i.id='wd_'+key;i.min=min;i.max=max;i.step=step;i.value=w[key];
+    i.oninput=()=>{w[key]=+i.value;v.textContent=w[key]+unit;w.run=false;w.s=w.d;read();draw();};lb.appendChild(i);c.appendChild(lb);};
+  sl('Ramp angle','th',5,45,1,'°');sl('Wedge face angle (measured from the ramp)','ph',30,150,1,'°');sl('Ball mass','m',.05,1,.05,' kg');sl('Start distance from the wedge','d',.2,.8,.05,' m');
+  const r=el('div','row');c.appendChild(r);const go=el('button','go gate','Release the ball'),rs=el('button','gate','Reset'),sv=el('button','gate','Save to notebook');r.appendChild(go);r.appendChild(rs);r.appendChild(sv);
+  const rd=card(b,'Readings'),tb=el('table','rd');rd.appendChild(tb);const msg=para(rd,'');const ad=el('div','adv');rd.appendChild(ad);
+  function calc(){const th=rad(w.th),ph=rad(w.ph),mg=w.m*G,a=5/7*G*Math.sin(th),v=Math.sqrt(2*a*w.d),holds=w.ph<180-w.th;
+    const N2=mg*Math.sin(th)/Math.sin(ph),N1=mg*Math.cos(th)+N2*Math.cos(ph);return{th,ph,mg,a,v,holds,N2,N1:Math.max(0,N1),scale:RB/Math.tan(ph/2)*100,sum:w.th+w.ph};}
+  function read(){const k=calc();tb.textContent='';
+    [['Speed when it reaches the wedge',k.v.toFixed(2)+' m/s'],['Weight of the ball',k.mg.toFixed(2)+' N'],['Pull down the ramp',(k.mg*Math.sin(k.th)).toFixed(2)+' N'],['Wedge pushes on ball',k.holds?k.N2.toFixed(2)+' N':'none'],['Ball pushes on wedge (equal and opposite)',k.holds?k.N2.toFixed(2)+' N':'none'],['Ramp pushes up on ball',k.N1.toFixed(2)+' N'],['Where the ball touches the face scale',k.scale.toFixed(1)+' cm']]
+      .forEach(x=>{const tr=el('tr');tr.appendChild(el('td',null,x[0]));tr.appendChild(el('td',null,x[1]));tb.appendChild(tr);});
+    msg.textContent=!k.holds?'The face now leans back so far that it is level or lower. The ball rides up onto it. The wedge no longer stops the ball.':k.sum<88?'The wedge pushes the ball back and down into the ramp.':k.sum<=92?'The wedge pushes straight back, level with the ground.':'The wedge pushes back and upward. The force has turned upward and starts to lift the ball.';
+    ad.textContent='';ad.style.display=adv()?'block':'none';
+    if(adv())['Rolling ball: a = (5/7) g sin θ = '+k.a.toFixed(2)+' m/s².  v = √(2ad)','Wedge force: N₂ = mg sin θ ÷ sin φ.  Ramp force: N₁ = mg cos θ + N₂ cos φ','Newton\'s third law: force of ball on wedge = −(force of wedge on ball)','The wedge force points upward when θ + φ > 90°. Right now θ + φ = '+k.sum+'°.','Face scale reading = r ÷ tan(φ/2), with r = 5 cm'].forEach(t=>para(ad,t));}
+  function draw(){
+    const x=cv.getContext('2d'),k=calc(),ppm=560,r=RB*ppm,cx=650,cy=250+w.th*4.2;
+    x.clearRect(0,0,900,520);x.strokeStyle='#24323f';x.lineWidth=2;x.beginPath();x.moveTo(40,cy);x.lineTo(880,cy);x.stroke();
+    x.fillStyle='#8d9cab';x.font='18px monospace';x.fillText('θ '+w.th+'°',cx-150,cy-6);
+    x.save();x.translate(cx,cy);x.rotate(k.th);
+    x.strokeStyle='#c9a36a';x.lineWidth=6;x.beginPath();x.moveTo(-640,3);x.lineTo(220,3);x.stroke();
+    const L=170,fx=-Math.cos(k.ph)*L,fy=-Math.sin(k.ph)*L;
+    x.fillStyle='#8a3f33';x.strokeStyle='#e8705a';x.lineWidth=3;x.beginPath();x.moveTo(0,0);x.lineTo(fx,fy);x.lineTo(Math.max(150,fx+70),0);x.closePath();x.fill();x.stroke();
+    x.strokeStyle='#ffe6d8';x.fillStyle='#ffe6d8';x.lineWidth=1.5;x.font='13px monospace';
+    for(let i=0;i*5.6<=L;i++){const px=-Math.cos(k.ph)*i*5.6,py=-Math.sin(k.ph)*i*5.6,len=i%5===0?14:6;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.sin(k.ph)*len,py-Math.cos(k.ph)*len);x.stroke();
+      if(i%5===0&&i>0)x.fillText(i,px+Math.sin(k.ph)*20-5,py-Math.cos(k.ph)*20+4);}
+    const rest=r/Math.tan(k.ph/2),bx=-(rest+w.s*ppm),by=-r,rot=(w.d-w.s)*ppm/r;
+    x.fillStyle='#5fd3c4';x.beginPath();x.arc(bx,by,r,0,6.283);x.fill();x.strokeStyle='#07090c';x.lineWidth=3;x.beginPath();x.moveTo(bx,by);x.lineTo(bx+Math.cos(rot)*r,by+Math.sin(rot)*r);x.stroke();
+    if(w.s<=0&&k.holds){
+      const U=70/k.mg,arrow=(ox,oy,dx,dy,col,txt)=>{const len=Math.hypot(dx,dy);if(len<2)return;x.strokeStyle=col;x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(ox,oy);x.lineTo(ox+dx,oy+dy);x.stroke();
+        const ux=dx/len,uy=dy/len;x.beginPath();x.moveTo(ox+dx,oy+dy);x.lineTo(ox+dx-ux*12-uy*7,oy+dy-uy*12+ux*7);x.lineTo(ox+dx-ux*12+uy*7,oy+dy-uy*12-ux*7);x.closePath();x.fill();x.font='15px monospace';x.fillText(txt,ox+dx+6,oy+dy-6);};
+      arrow(bx,by,Math.sin(k.th)*k.mg*U,Math.cos(k.th)*k.mg*U,'#dfe7ee','weight');
+      arrow(bx,by,0,-k.N1*U,'#9fc2ff','ramp');
+      const nx=-Math.sin(k.ph),ny=Math.cos(k.ph),px=-Math.cos(k.ph)*rest,py=-Math.sin(k.ph)*rest;
+      arrow(px,py,nx*k.N2*U,ny*k.N2*U,'#5fd3c4','wedge on ball');
+      arrow(px,py,-nx*k.N2*U,-ny*k.N2*U,'#f2b566','ball on wedge');
+    }
+    x.restore();
+  }
+  function step(now){if(!w.run)return;raf=requestAnimationFrame(step);const k=calc(),t=(now-w.t)/1000;w.s=Math.max(0,w.d-.5*k.a*t*t);draw();
+    if(w.s<=0){w.run=false;narr(k.holds?'The ball stops. The wedge pushes on the ball as hard as the ball pushes on the wedge.':'The ball rides up onto the face. The wedge does not stop it.');}}
+  go.onclick=()=>{if(w.run)return;w.s=w.d;if(calm()){w.s=0;draw();return;}w.run=true;w.t=performance.now();raf=requestAnimationFrame(step);};
+  rs.onclick=()=>{w.run=false;w.s=w.d;draw();};
+  sv.onclick=()=>{const k=calc();log('Ramp and wedge run',['Ramp '+w.th+'°, wedge face '+w.ph+'°, ball '+w.m+' kg, start '+w.d+' m','Speed at wedge '+k.v.toFixed(2)+' m/s','Wedge on ball '+(k.holds?k.N2.toFixed(2)+' N':'none')+', ball on wedge the same, opposite way','Face scale reading '+k.scale.toFixed(1)+' cm',msg.textContent],'MS-PS2-1');};
+  read();draw();
+  narr('Set the ramp and the wedge. Then release the ball. Read the scale on the face of the wedge.');
+}
+
+/* ============ microscope ============ */
+const PAL={
+ bright:{bg:'#b9c6c4',wall:'#4d5b58',fill:'rgba(205,222,214,.55)',nuc:'#6b3f73',green:'#3f8a3a',pig:'#3a2a1c',lw:1.4},
+ stereo:{bg:'#1d2326',wall:'#d9d2bd',fill:'rgba(150,160,120,.75)',nuc:'#7a5a80',green:'#4f9a48',pig:'#2a1d12',lw:1.8},
+ phase:{bg:'#6f7a7c',wall:'#161b1d',fill:'rgba(60,68,70,.6)',nuc:'#0d1112',green:'#2a3a2c',pig:'#111',lw:2.2,halo:'#e6f0ee'},
+ dark:{bg:'#04060a',wall:'#cfe6ff',fill:'rgba(0,0,0,0)',nuc:'#ffffff',green:'#9fe89a',pig:'#c9a98a',lw:1.4},
+ polar:{bg:'#0a0a12',wall:'#f2b566',fill:'rgba(80,60,160,.35)',nuc:'#5fd3c4',green:'#f08fb0',pig:'#9fc2ff',lw:1.6,rainbow:true},
+ fluor:{bg:'#02040a',wall:'#1fae5a',fill:'rgba(20,90,50,.25)',nuc:'#3c7dff',green:'#ff3b3b',pig:'#3a2a40',lw:2.2},
+ confocal:{bg:'#010206',wall:'#2ee07a',fill:'rgba(0,0,0,0)',nuc:'#4f8cff',green:'#ff4a4a',pig:'#2a1a30',lw:1},
+ tem:{bg:'#9a9a9a',wall:'#262626',fill:'rgba(120,120,120,.6)',nuc:'#3a3a3a',green:'#555',pig:'#1a1a1a',lw:1.2},
+ sem:{bg:'#101010',wall:'#e2e2e2',fill:'rgba(120,120,120,.9)',nuc:'#bdbdbd',green:'#9a9a9a',pig:'#d0d0d0',lw:2},
+ afm:{bg:'#1c0d02',wall:'#ffd27a',fill:'rgba(138,74,18,.9)',nuc:'#fff0c0',green:'#e89a3a',pig:'#ffb84a',lw:2}};
+function drawSpec(x,id,v,p,t){
+  const R=300/v.ppu,x0=v.cx-R,x1=v.cx+R,y0=v.cy-R,y1=v.cy+R,X=u=>(u-v.cx)*v.ppu+300,Y=u=>(u-v.cy)*v.ppu+300,Z=u=>u*v.ppu;
+  const wall=(i,j)=>p.rainbow?'hsl('+Math.floor(h3(i,j,9)*360)+',80%,65%)':p.wall;
+  const grid=(cw,chh,fn,stag)=>{if(Z(Math.min(cw,chh))<3){x.fillStyle=p.fill;x.fillRect(0,0,600,600);x.strokeStyle=p.wall;x.globalAlpha=.15;for(let i=0;i<600;i+=4){x.beginPath();x.moveTo(i,0);x.lineTo(i,600);x.stroke();}x.globalAlpha=1;return;}
+    for(let j=Math.floor(y0/chh)-1;j<=y1/chh+1;j++){const off=stag&&(j&1)?cw/2:0;for(let i=Math.floor((x0-off)/cw)-1;i<=(x1-off)/cw+1;i++)fn(i*cw+off,j*chh,i,j);}};
+  const circ=(ux,uy,ur,fill,stroke)=>{x.beginPath();x.arc(X(ux),Y(uy),Math.max(.6,Z(ur)),0,6.283);if(fill){x.fillStyle=fill;x.fill();}if(stroke){x.strokeStyle=stroke;x.stroke();}};
+  x.lineWidth=p.lw;
+  if(id==='onion')grid(300,70,(gx,gy,i,j)=>{if(p.halo){x.strokeStyle=p.halo;x.lineWidth=p.lw+3;x.strokeRect(X(gx),Y(gy),Z(300),Z(70));x.lineWidth=p.lw;}x.fillStyle=p.fill;x.fillRect(X(gx),Y(gy),Z(300),Z(70));x.strokeStyle=wall(i,j);x.strokeRect(X(gx),Y(gy),Z(300),Z(70));circ(gx+60+h3(i,j,1)*180,gy+20+h3(i,j,2)*30,9,p.nuc);},true);
+  else if(id==='cheek')grid(150,150,(gx,gy,i,j)=>{if(h3(i,j,1)<.4)return;const ux=gx+40+h3(i,j,2)*70,uy=gy+40+h3(i,j,3)*70;x.beginPath();for(let a=0;a<=8;a++){const an=a/8*6.283,rr=28+h3(i,j,10+a%8)*12;x[a?'lineTo':'moveTo'](X(ux+Math.cos(an)*rr),Y(uy+Math.sin(an)*rr));}x.fillStyle=p.fill;x.fill();x.strokeStyle=wall(i,j);x.stroke();circ(ux,uy,4.5,p.nuc);});
+  else if(id==='frog'){grid(28,28,(gx,gy,i,j)=>{circ(gx+14,gy+14,13.5,p.fill,wall(i,j));circ(gx+14,gy+14,2.5,p.nuc);},true);
+    grid(240,240,(gx,gy,i,j)=>{const ux=gx+60+h3(i,j,1)*120,uy=gy+60+h3(i,j,2)*120;x.strokeStyle=p.pig;x.lineWidth=Math.max(1.5,Z(7));for(let a=0;a<7;a++){const an=a/7*6.283+h3(i,j,3),l=40+h3(i,j,4+a)*35;x.beginPath();x.moveTo(X(ux),Y(uy));x.lineTo(X(ux+Math.cos(an)*l),Y(uy+Math.sin(an)*l));x.stroke();}x.lineWidth=p.lw;circ(ux,uy,14,p.pig);});
+    grid(420,420,(gx,gy,i,j)=>{circ(gx+210,gy+150+h3(i,j,5)*120,26,p.bg,p.wall);});}
+  else if(id==='salt')grid(500,500,(gx,gy,i,j)=>{const s=150+h3(i,j,1)*200,ux=gx+250,uy=gy+250,a=h3(i,j,2)*1.5;x.save();x.translate(X(ux),Y(uy));x.rotate(a);x.fillStyle=p.rainbow?'hsla('+Math.floor(h3(i,j,3)*360)+',80%,55%,.7)':p.fill;x.strokeStyle=wall(i,j);const z=Z(s);x.fillRect(-z/2,-z/2,z,z);x.strokeRect(-z/2,-z/2,z,z);x.strokeRect(-z/4,-z/4,z/2,z/2);x.restore();});
+  else if(id==='leaf'){grid(55,55,(gx,gy,i,j)=>{const ux=gx+27,uy=gy+27;x.beginPath();for(let a=0;a<=12;a++){const an=a/12*6.283,rr=27+(a%2?5:-5)*h3(i,j,a%12);x[a?'lineTo':'moveTo'](X(ux+Math.cos(an)*rr),Y(uy+Math.sin(an)*rr));}x.fillStyle=p.fill;x.fill();x.strokeStyle=wall(i,j);x.stroke();if(Z(2.5)>.8)for(let q=0;q<6;q++)circ(ux-16+h3(i,j,20+q)*32,uy-16+h3(i,j,30+q)*32,2.5,p.green);},true);
+    grid(165,165,(gx,gy,i,j)=>{const ux=gx+40+h3(i,j,1)*80,uy=gy+40+h3(i,j,2)*80;[-6,6].forEach(o=>{x.beginPath();x.ellipse(X(ux+o),Y(uy),Math.max(1,Z(5.5)),Math.max(1,Z(15)),0,0,6.283);x.fillStyle=p.green;x.fill();x.strokeStyle=p.wall;x.stroke();});});}
+  else if(id==='moss')grid(32,28,(gx,gy,i,j)=>{circ(gx+16,gy+14,15,p.fill,wall(i,j));if(Z(3)>.8)for(let q=0;q<5;q++)circ(gx+7+h3(i,j,q)*18,gy+6+h3(i,j,q+9)*16,3,p.green);},true);
+  else if(id==='soil'){grid(200,200,(gx,gy,i,j)=>{for(let q=0;q<3;q++){const ux=gx+h3(i,j,q)*200,uy=gy+h3(i,j,q+5)*200,rr=10+h3(i,j,q+11)*80;x.beginPath();for(let a=0;a<=6;a++){const an=a/6*6.283,r2=rr*(.7+h3(i,j,q*7+a%6)*.5);x[a?'lineTo':'moveTo'](X(ux+Math.cos(an)*r2),Y(uy+Math.sin(an)*r2));}x.fillStyle=p.rainbow?'hsla('+Math.floor(h3(i,j,q+40)*360)+',70%,55%,.8)':p.pig;x.globalAlpha=.85;x.fill();x.globalAlpha=1;x.strokeStyle=p.wall;x.stroke();}
+      x.strokeStyle=p.green;x.beginPath();x.moveTo(X(gx),Y(gy+h3(i,j,50)*200));x.quadraticCurveTo(X(gx+100),Y(gy+h3(i,j,51)*200),X(gx+200),Y(gy+h3(i+1,j,50)*200));x.stroke();});}
+  else if(id==='snake'){grid(3000,2200,(gx,gy,i,j)=>{x.beginPath();x.moveTo(X(gx),Y(gy+1100));x.quadraticCurveTo(X(gx+600),Y(gy-300),X(gx+2300),Y(gy+200));x.lineTo(X(gx+3300),Y(gy+1100));x.lineTo(X(gx+2300),Y(gy+2000));x.quadraticCurveTo(X(gx+600),Y(gy+2500),X(gx),Y(gy+1100));x.fillStyle=p.fill;x.fill();x.strokeStyle=wall(i,j);x.lineWidth=p.lw+1;x.stroke();x.lineWidth=p.lw;},true);
+    [40,2].forEach(sp=>{if(Z(sp)>4&&Z(sp)<400){x.strokeStyle=p.wall;x.globalAlpha=.45;for(let u=Math.floor(y0/sp)*sp;u<y1;u+=sp){x.beginPath();x.moveTo(0,Y(u)+Math.sin(u)*2);x.lineTo(600,Y(u)+Math.cos(u)*2);x.stroke();}x.globalAlpha=1;}});}
+  else if(id==='pond'){const T=3000,mv=calm()?0:t;
+    for(let ty=Math.floor(y0/T)-1;ty<=y1/T;ty++)for(let tx=Math.floor(x0/T)-1;tx<=x1/T;tx++){
+      for(let q=0;q<4;q++){const ux=tx*T+((h3(tx,ty,q)*T+mv*(30+q*14))%T),uy=ty*T+h3(tx,ty,q+4)*T+Math.sin(mv*.8+q)*60,an=Math.sin(mv*.5+q)*.4;x.save();x.translate(X(ux),Y(uy));x.rotate(an);x.beginPath();x.ellipse(0,0,Math.max(1.5,Z(100)),Math.max(1,Z(32)),0,0,6.283);x.fillStyle=p.fill;x.fill();x.strokeStyle=p.wall;x.stroke();if(Z(100)>20){x.fillStyle=p.nuc;x.beginPath();x.arc(Z(-15),0,Z(12),0,6.283);x.fill();x.fillStyle=p.green;for(let d=0;d<6;d++){x.beginPath();x.arc(Z(-70+d*26),Z(Math.sin(d*2)*12),Z(5),0,6.283);x.fill();}}x.restore();}
+      for(let q=0;q<10;q++){const ux=tx*T+h3(tx,ty,q+20)*T,uy=ty*T+h3(tx,ty,q+30)*T;x.save();x.translate(X(ux),Y(uy));x.rotate(h3(tx,ty,q+40)*3);x.beginPath();x.ellipse(0,0,Math.max(1,Z(30)),Math.max(.6,Z(7)),0,0,6.283);x.fillStyle=p.pig;x.globalAlpha=.6;x.fill();x.globalAlpha=1;x.strokeStyle=p.wall;x.stroke();x.restore();}
+      const fy=ty*T+1500;x.strokeStyle=p.wall;x.fillStyle=p.fill;x.fillRect(X(tx*T),Y(fy),Z(T)+1,Z(40));x.strokeRect(X(tx*T),Y(fy),Z(T)+1,Z(40));
+      if(Z(40)>5){x.strokeStyle=p.green;x.lineWidth=Math.max(1,Z(6));x.beginPath();for(let u=0;u<=T;u+=10){const yy=fy+20+Math.sin(u/22)*15;x[u?'lineTo':'moveTo'](X(tx*T+u),Y(yy));}x.stroke();x.lineWidth=p.lw;}
+    }}
+}
+function openScope(){
+  const b=openPanel('Microscope bench');let raf=0;onClose=()=>cancelAnimationFrame(raf);
+  const st={sc:0,mi:0,sp:'onion',cx:0,cy:0,focus:50,ideal:35+Math.random()*30};
+  const c1=card(b),selS=el('select'),selP=el('select');selS.id='scType';selP.id='scSpec';selS.setAttribute('aria-label','Microscope type');selP.setAttribute('aria-label','Specimen');
+  SCOPES.forEach((s,i)=>selS.appendChild(new Option(s.n,i)));
+  SPEC.forEach(s=>{const ok=!s.need||has(s.need);const o=new Option(s.n+(ok?'':' (collect outdoors first)'),s.id);o.disabled=!ok;selP.appendChild(o);});
+  c1.appendChild(el('div','dim','Microscope'));c1.appendChild(selS);c1.appendChild(el('div','dim','Specimen on the stage'));c1.appendChild(selP);
+  const info=para(c1,''),info2=para(c1,'','dim');
+  const cv=el('canvas','view round');cv.width=600;cv.height=600;cv.setAttribute('aria-label','Eyepiece view. Drag to move the slide.');b.appendChild(cv);
+  const c2=card(b),turret=el('div','row');c2.appendChild(el('div','dim','Lens turret (total magnification)'));c2.appendChild(turret);
+  const lb=el('label','sl');lb.appendChild(el('span',null,'Focus knob'));const fv=el('b',null,'');lb.appendChild(fv);const fr=el('input');fr.type='range';fr.id='scFocus';fr.min=0;fr.max=100;fr.value=50;lb.appendChild(fr);c2.appendChild(lb);
+  const field=para(c2,'','code');const svb=el('button','gate','Save observation to notebook');c2.appendChild(svb);
+  const c3=card(b,'Measuring the very small');
+  [['1 millimeter (mm)','1 meter cut into 1,000 parts. A grain of salt is about 0.3 mm.'],['1 micrometer (µm)','1 millimeter cut into 1,000 parts. A hair is about 70 µm wide. A red blood cell is about 7 µm. A bacterium is 1 to 2 µm.'],['1 nanometer (nm)','1 micrometer cut into 1,000 parts. A virus is about 100 nm. DNA is 2 nm wide. An atom is about 0.1 nm.']].forEach(u=>{const d=el('div','entry');d.appendChild(el('b',null,u[0]));d.appendChild(el('div',null,u[1]));c3.appendChild(d);});
+  para(c3,'The specimens here are drawn models at true scale, not photographs.','dim');
+  const fmt=um=>um>=1000?(um/1000).toPrecision(3)+' mm':um>=1?um.toPrecision(3)+' µm':(um*1000).toPrecision(3)+' nm';
+  const mag=()=>SCOPES[st.sc].mags[st.mi], fov=()=>180000/mag();
+  function ui(){
+    const s=SCOPES[st.sc];info.textContent=s.t;info2.textContent=SPEC.find(q=>q.id===st.sp).t;turret.textContent='';
+    s.mags.forEach((m,i)=>{const bt=el('button',i===st.mi?'on':'',m.toLocaleString()+'×');bt.onclick=()=>{st.mi=i;st.ideal=30+Math.random()*40;ui();};turret.appendChild(bt);});
+    const blur=Math.abs(st.focus-st.ideal);fv.textContent=blur<4?'Sharp':'Blurry';cv.style.filter='blur('+(blur<4?0:(blur-4)*.22).toFixed(1)+'px)';
+    field.textContent='Field of view is '+fmt(fov())+' wide at '+mag().toLocaleString()+'×';
+  }
+  selS.onchange=()=>{st.sc=+selS.value;st.mi=0;ui();};selP.onchange=()=>{st.sp=selP.value;st.cx=st.cy=0;ui();};fr.oninput=()=>{st.focus=+fr.value;ui();};
+  let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const k=600/cv.clientWidth/(560/fov());st.cx-=(e.clientX-drag.x)*k;st.cy-=(e.clientY-drag.y)*k;drag={x:e.clientX,y:e.clientY};});
+  cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+  svb.onclick=()=>log('Microscope observation',['Specimen: '+SPEC.find(q=>q.id===st.sp).n,'Microscope: '+SCOPES[st.sc].n,'Magnification: '+mag().toLocaleString()+'×, field of view '+fmt(fov())+' wide',SPEC.find(q=>q.id===st.sp).t],'MS-LS1-1');
+  function draw(now){
+    raf=requestAnimationFrame(draw);const x=cv.getContext('2d'),p=PAL[SCOPES[st.sc].m],v={cx:st.cx,cy:st.cy,ppu:560/fov()};
+    x.save();x.beginPath();x.arc(300,300,298,0,6.283);x.clip();x.fillStyle=p.bg;x.fillRect(0,0,600,600);
+    drawSpec(x,st.sp,v,p,now/1000);x.restore();
+    /* scale bar */
+    const target=fov()/4,pow=Math.pow(10,Math.floor(Math.log10(target))),nice=[1,2,5].map(n=>n*pow).filter(n=>n<=target).pop()||pow,len=nice*v.ppu;
+    x.fillStyle='rgba(7,9,12,.75)';x.fillRect(300-len/2-12,500,len+24,50);x.fillStyle='#f2b566';x.fillRect(300-len/2,512,len,6);x.font='bold 20px monospace';x.textAlign='center';x.fillText(fmt(nice),300,542);x.textAlign='left';
+  }
+  ui();raf=requestAnimationFrame(draw);
+  narr('Pick a microscope and a specimen. Turn the focus knob until the view is sharp. Drag to move the slide.');
+}
+
+/* ============ eye break (20-20-20) ============ */
+let lastBreak=Date.now();
+setInterval(()=>{
+  if(!started||!cfg().breaks||Voice.busy||Date.now()-lastBreak<20*60*1000)return;
+  lastBreak=Date.now();const b=$('brk');let n=20;$('brkN').textContent=n;b.style.display='flex';requestAnimationFrame(()=>b.classList.add('show'));
+  narr('Eye break. Look at something far away for twenty seconds.');
+  const iv=setInterval(()=>{n--;$('brkN').textContent=n;if(n<=0){clearInterval(iv);b.classList.remove('show');setTimeout(()=>b.style.display='none',700);}},1000);
+},5000);
+
+/* ============ boot ============ */
+function enterLab(){
+  if(!window.THREE){$('err').textContent='The 3D engine did not load. Check your connection and reload the page.';return;}
+  if(!renderer){
+    try{renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:!cfg().low});}catch(e){$('err').textContent='This device could not start 3D graphics.';return;}
+    buildWorld();bindControls();resize();requestAnimationFrame(tick);
+  }
+  Intro.run=false;started=true;$('hud').style.display='block';drawHud();
+  const s=$('start');s.style.opacity=0;setTimeout(()=>s.style.display='none',700);
+  narr('Welcome to the science lab. Start at the safety gear locker on your left.');
+}
+function boot(d){
+  load();if(d&&d.profiles&&!Object.keys(S.profiles).length)S=d;
+  drawProfiles();introInit();
+  try{speechSynthesis.getVoices();}catch(e){}
+  try{if(window.claude&&window.claude.hot)window.claude.hot.snapshot(()=>S);}catch(e){}
+}
+(window.claude&&window.claude.hot&&window.claude.hot.ready)?window.claude.hot.ready(boot):boot({});
+</script>
+</body>
+</html>

@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>3D Lab Works</title>
+<meta name="claude:search" content="3D Lab Works is a first-person 3D science lab game for phone and computer. You walk an outdoor field with two on-screen joysticks, collect leaves, soil, pond water, insects, rocks and flowers, switch safety gear, gather glassware and chemicals, and run experiments in the lab such as microscope viewing, pH testing, chromatography, a density column, reactions and flame tests. Soft, low-glare colors; a virtual lab simulator and science learning game.">
+<style>
+:root{--bg:#1c2126;--panel:#262d33;--panel2:#2f373e;--line:#3d4850;--ink:#e6e1d6;--dim:#a9a89d;--acc:#8fbf9a;--warn:#d9a65b;--bad:#cf7f6f;--blue:#8fb3c9}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root">
+
+<!-- ================= 3D view ================= -->
+<style>
+#root{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:var(--bg)}
+#root.rot{transform-origin:0 0;transform:rotate(90deg)}
+#view{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;pointer-events:none;display:none}
+#ovGoggles{box-shadow:inset 0 0 0 9px rgba(45,58,66,.55),inset 0 0 60px 20px rgba(30,40,46,.35);border-radius:46px}
+#ovShield{background:linear-gradient(rgba(170,200,210,.10),rgba(170,200,210,.03) 30%,rgba(170,200,210,.05))}
+#ovResp{inset:auto 0 0 0;height:15%;background:radial-gradient(ellipse 22% 100% at 50% 100%,rgba(52,60,66,.9) 0 60%,transparent 62%)}
+</style>
+<canvas id="view"></canvas>
+<div class="ov" id="ovShield"></div>
+<div class="ov" id="ovGoggles"></div>
+<div class="ov" id="ovResp"></div>
+
+<!-- ================= HUD ================= -->
+<style>
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#info{position:absolute;left:8px;top:8px;background:rgba(28,33,38,.72);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px;max-width:33%;pointer-events:none}
+#info b{color:var(--acc);font-weight:600}
+#ppeStrip span{display:inline-block;margin:2px 3px 0 0;padding:0 5px;border-radius:9px;border:1px solid var(--line);color:var(--dim);font-size:10px}
+#ppeStrip span.on{border-color:var(--acc);color:var(--acc)}
+#obj{position:absolute;left:35.5%;right:316px;top:8px;background:rgba(28,33,38,.72);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;text-align:center;pointer-events:none}
+#obj small{display:block;color:var(--dim)}
+#btns{position:absolute;right:8px;top:8px;display:flex;gap:5px}
+.hb{background:rgba(38,45,51,.85);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;min-width:44px}
+.hb:active{background:var(--panel2)}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(230,225,214,.7);pointer-events:none}
+#prompt{position:absolute;left:50%;top:56%;transform:translateX(-50%);background:rgba(28,33,38,.8);border:1px solid var(--acc);border-radius:8px;padding:4px 10px;font-size:13px;display:none;pointer-events:none;white-space:nowrap}
+#belt{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:4px}
+.tb{background:rgba(38,45,51,.85);border:1px solid var(--line);border-radius:8px;padding:6px 7px;font-size:11px;min-width:50px}
+.tb.on{border-color:var(--acc);color:var(--acc)}
+.tb.lock{opacity:.4}
+.stick{position:absolute;bottom:16px;width:120px;height:120px;border-radius:50%;background:rgba(38,45,51,.45);border:1px solid var(--line);display:none}
+.stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(143,191,154,.55);pointer-events:none}
+.stick em{position:absolute;left:0;right:0;top:-18px;text-align:center;font:11px system-ui;color:var(--dim);pointer-events:none}
+#stickL{left:16px}#stickR{right:16px}
+#useBtn{position:absolute;right:40px;bottom:156px;width:72px;height:72px;border-radius:50%;background:rgba(143,191,154,.3);border:2px solid var(--acc);font-size:15px;font-weight:600;display:none}
+body.touch .stick,body.touch #useBtn{display:block}
+#alert{position:absolute;left:50%;top:48px;transform:translateX(-50%);background:rgba(90,48,40,.92);border:1px solid var(--bad);border-radius:8px;padding:6px 12px;font-size:13px;display:none;text-align:center;pointer-events:none}
+#toasts{z-index:40;position:absolute;left:50%;top:22%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:70%}
+.toast{background:rgba(38,45,51,.94);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;text-align:center}
+.toast.good{border-color:var(--acc)}.toast.bad{border-color:var(--bad)}
+.pulse{outline:3px solid var(--warn);outline-offset:3px;animation:pulse 1s infinite alternate}
+@keyframes pulse{from{outline-color:var(--warn)}to{outline-color:transparent}}
+</style>
+<div id="hud">
+  <div id="info"><div><b id="hClock">Day 1, 9:00 AM</b> · <span id="hWx">Clear</span> · <span id="hTemp"></span></div><div id="hZone">Meadow</div><div id="ppeStrip"></div></div>
+  <div id="obj"><span id="objT">Job</span><small id="objS"></small></div>
+  <div id="btns">
+    <button class="hb" id="bJobs">Jobs</button><button class="hb" id="bNotes">Notes</button><button class="hb" id="bBag">Bag</button><button class="hb" id="bPPE">PPE</button><button class="hb" id="bMenu">Menu</button>
+  </div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="alert"></div>
+  <div id="toasts"></div>
+  <div id="belt"></div>
+  <div class="stick" id="stickL"><em>Walk</em><i></i></div>
+  <div class="stick" id="stickR"><em>Look</em><i></i></div>
+  <button id="useBtn">Use</button>
+</div>
+
+<!-- ================= Panel (experiments, bag, notebook) ================= -->
+<style>
+#panel{position:absolute;inset:0;background:rgba(18,22,26,.74);display:none;align-items:center;justify-content:center;z-index:20}
+.pwin{width:min(95%,880px);max-height:94%;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+.phead{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line)}
+.phead b{font-size:16px}
+#pbody{overflow:auto;padding:10px 12px;touch-action:auto;-webkit-overflow-scrolling:touch}
+#pbody p{margin:4px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.split{display:flex;gap:12px;flex-wrap:wrap}
+.col{flex:1 1 260px;min-width:0}.col.c{text-align:center}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn.go{border-color:var(--acc);color:var(--acc)}
+.btn.on{border-color:var(--acc);background:#33443a}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.4}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid var(--line);font-size:12px}
+.chip.ok{border-color:var(--acc);color:var(--acc)}.chip.no{border-color:var(--bad);color:var(--bad)}.chip.warn{border-color:var(--warn);color:var(--warn)}
+.msg{margin:6px 0;color:var(--warn);min-height:1em}
+.msg.good{color:var(--acc)}
+.tiny{font-size:11px;color:var(--dim)}
+.sl{display:flex;align-items:center;gap:8px;margin:6px 0}
+.sl input{flex:1}
+.card{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--panel2);margin:5px 0}
+.card h4{margin:0 0 2px;font-size:13px}
+.card .tiny{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.grid .card{margin:0}
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+h3{margin:10px 0 4px;font-size:14px;color:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+td,th{border:1px solid var(--line);padding:3px 6px;text-align:left}
+.scopewrap{position:relative;display:inline-block;width:min(100%,300px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:6px solid #14181b;background:#14181b}
+.scopewrap canvas{width:100%;height:100%;display:block}
+.sbar{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);height:4px;background:#14181b;border:1px solid #e6e1d6}
+.sbar span{position:absolute;left:50%;top:-18px;transform:translateX(-50%);font-size:11px;white-space:nowrap;background:rgba(20,24,27,.7);padding:0 4px;border-radius:4px}
+canvas.pc{background:#1f262b;border:1px solid var(--line);border-radius:8px;max-width:100%}
+.phrow{display:flex;gap:2px;flex-wrap:wrap}
+.phrow button{width:30px;height:34px;border:1px solid #14181b;border-radius:4px;color:#14181b;font-weight:600;font-size:12px}
+</style>
+<div id="panel"><div class="pwin"><div class="phead"><b id="ptitle"></b><button class="btn sm" id="pclose">Close</button></div><div id="pbody"></div></div></div>
+
+<!-- ================= Tour ================= -->
+<style>
+#tour{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;pointer-events:none}
+#tourBox{pointer-events:auto;width:min(92%,640px);max-height:78%;overflow:auto;background:var(--panel);border:1px solid var(--warn);border-radius:12px;padding:10px 14px}
+#tourBox h2{margin:0 0 4px;font-size:16px}
+</style>
+<div id="tour"><div id="tourBox"><h2 id="tourT"></h2><div id="tourB"></div><div class="row"><button class="btn sm" id="tourBack">Back</button><button class="btn sm go" id="tourNext">Next</button><button class="btn sm" id="tourSkip">Skip tour</button><span class="tiny" id="tourN"></span></div></div></div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   3D Lab Works
+   Sections: 1 helpers and data, 2 saved state, 3 world, 4 player and input,
+   5 HUD and panels, 6 collecting, 7 experiments, 8 lab upkeep and safety,
+   9 info panels, 10 jobs, 11 tour, 12 start
+   ===================================================================== */
+
+/* ---------- 1. helpers and data ---------- */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const r1 = v => Math.round(v * 10) / 10;
+const r2 = v => Math.round(v * 100) / 100;
+function hash(a, b, c) { const n = Math.sin(a * 127.1 + b * 311.7 + (c || 0) * 74.7) * 43758.5453; return n - Math.floor(n); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function on(root, sel, ev, fn) { root.querySelectorAll(sel).forEach(e => e.addEventListener(ev, fn)); }
+const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+
+const PPE = [
+  { id: 'goggles', name: 'Goggles', why: 'Keeps splashes out of your eyes.' },
+  { id: 'gloves', name: 'Gloves', why: 'Keeps chemicals and germs off your skin.' },
+  { id: 'coat', name: 'Lab coat', why: 'Protects skin and clothes from spills and flame.' },
+  { id: 'shield', name: 'Face shield', why: 'Covers the whole face when something may foam or spray.' },
+  { id: 'respirator', name: 'Respirator', why: 'Filters dust before you breathe it in.' },
+  { id: 'boots', name: 'Boots', why: 'Keeps feet dry and safe in mud and water.' }
+];
+const PPEN = {}; PPE.forEach(p => PPEN[p.id] = p.name);
+const LOADOUTS = [
+  { name: 'Field', set: ['gloves', 'boots'] },
+  { name: 'Wet lab', set: ['goggles', 'gloves', 'coat'] },
+  { name: 'Foam and spray', set: ['goggles', 'gloves', 'coat', 'shield'] },
+  { name: 'Dust', set: ['goggles', 'gloves', 'coat', 'respirator'] },
+  { name: 'Flame', set: ['goggles', 'coat'] },
+  { name: 'Nothing on', set: [] }
+];
+const TOOLS = [
+  { id: 'hand', name: 'Hand', unlock: 0, use: 'Pick up leaves and rocks.' },
+  { id: 'tweezers', name: 'Tweezers', unlock: 0, use: 'Pick flowers and leaves without crushing them.' },
+  { id: 'jar', name: 'Jar', unlock: 0, use: 'Scoop soil and pond water.' },
+  { id: 'magnifier', name: 'Magnifier', unlock: 0, use: 'Look closely at anything outside before you collect it.' },
+  { id: 'net', name: 'Net', unlock: 2, use: 'Catch insects gently.' },
+  { id: 'thermo', name: 'Thermo', unlock: 5, use: 'Thermometer. Measures air, soil and water temperature.' }
+];
+/* things you collect from the lab shelves */
+const ITEM = {
+  beaker: { name: 'Beaker', glass: 1, c: 0xa9c9d6, use: 'Holds and mixes liquids.' },
+  flask: { name: 'Flask', glass: 1, c: 0xa9c9d6, use: 'Narrow neck keeps swirled liquid in.' },
+  cylinder: { name: 'Graduated cylinder', glass: 1, c: 0xa9c9d6, use: 'Measures liquid volume exactly.' },
+  tubes: { name: 'Test tubes', glass: 1, c: 0xa9c9d6, use: 'Hold small samples for testing.' },
+  slides: { name: 'Slides', glass: 1, c: 0xb9d3dc, use: 'Thin glass that holds a sample under the microscope.' },
+  dropper: { name: 'Dropper', glass: 1, c: 0xb9d3dc, use: 'Moves liquid one drop at a time.' },
+  talljar: { name: 'Tall jar', glass: 1, c: 0xa9c9d6, use: 'For layering liquids and settling soil.' },
+  loop: { name: 'Wire loop', glass: 1, c: 0x9a9a9a, use: 'Holds a bit of salt in the flame.' },
+  vinegar: { name: 'Vinegar', c: 0xd9d2b0, use: 'A weak acid (acetic acid).' },
+  soda: { name: 'Baking soda', c: 0xe6e1d6, use: 'A weak base (sodium bicarbonate).' },
+  citric: { name: 'Citric acid', c: 0xe0d9a0, use: 'The acid in lemons, as a powder.' },
+  indicator: { name: 'Cabbage indicator', c: 0x7a5a9a, use: 'Changes color with acid or base.' },
+  peroxide: { name: 'Hydrogen peroxide', c: 0x8a6a4a, use: 'Breaks down into water and oxygen.' },
+  yeast: { name: 'Yeast', c: 0xc9b089, use: 'Its enzyme speeds up peroxide breakdown.' },
+  soap: { name: 'Dish soap', c: 0x7fb28a, use: 'Traps gas as foam. Also a density layer.' },
+  cacl2: { name: 'Calcium chloride', c: 0xd6d6d6, use: 'A salt that warms water as it dissolves.' },
+  salts: { name: 'Flame test salts', c: 0xc98a6a, use: 'Six metal salts for the flame test.' },
+  alcohol: { name: 'Rubbing alcohol', c: 0x9ab8c9, use: 'Solvent for chromatography. Also a density layer.' },
+  acid: { name: 'Dilute acid', c: 0xc9b25a, use: 'Cleans the wire loop and tests rocks for fizz.' },
+  strips: { name: 'pH strips', c: 0xd9a65b, use: 'Paper that changes color with pH.' },
+  denskit: { name: 'Density kit', c: 0xc98f3a, use: 'Honey, corn syrup and cooking oil.' }
+};
+const GLASS = Object.keys(ITEM).filter(k => ITEM[k].glass);
+const CHEMS = Object.keys(ITEM).filter(k => !ITEM[k].glass);
+
+const ROCKS = {
+  granite: { name: 'Granite', hard: 6.5, fizz: false, dens: 2.7, col: 0xb5a39c, look: 'Speckled pink, grey and black crystals locked together.', streak: 'white' },
+  limestone: { name: 'Limestone', hard: 3, fizz: true, dens: 2.6, col: 0xc4bfae, look: 'Fine and even, cream to grey, with tiny shell bits.', streak: 'white' },
+  sandstone: { name: 'Sandstone', hard: 6.5, fizz: false, dens: 2.3, col: 0xbfa276, look: 'Gritty rounded sand grains in tan layers. Grains rub off.', streak: 'pale tan' },
+  quartz: { name: 'Quartz', hard: 7, fizz: false, dens: 2.65, col: 0xd9d6cc, look: 'Glassy and milky white, breaks with curved surfaces.', streak: 'white' }
+};
+const FLOWERS = {
+  Daisy: { col: 0xefe9d2, pig: [['Flavonol', '#e6dc8a', .62], ['Carotenoid', '#e0a23a', .93]] },
+  Violet: { col: 0x8f78b8, pig: [['Anthocyanin', '#7a4f9c', .30], ['Flavonol', '#e6dc8a', .60]] },
+  Clover: { col: 0xd59ab5, pig: [['Anthocyanin', '#c0618c', .34], ['Chlorophyll', '#6f9a4a', .46]] },
+  Marigold: { col: 0xe0a343, pig: [['Flavonol', '#e6dc8a', .58], ['Xanthophyll', '#e3c94a', .70], ['Carotenoid', '#e08a2a', .94]] }
+};
+const LEAVES = { Oak: 0x5f8048, Maple: 0x6f8f45, Birch: 0x7f9a55 };
+const LEAFPIG = [['Chlorophyll b', '#7f9a3a', .30], ['Chlorophyll a', '#3f8a6a', .45], ['Xanthophyll', '#e3c94a', .70], ['Carotene', '#e0972a', .95]];
+const SOILS = {
+  'Garden bed': { sand: 40, silt: 40, clay: 20, ph: 6.6, life: 9 },
+  'Meadow': { sand: 58, silt: 28, clay: 14, ph: 6.2, life: 6 },
+  'Pond shore': { sand: 20, silt: 46, clay: 34, ph: 7.0, life: 7 },
+  'Tree line': { sand: 44, silt: 40, clay: 16, ph: 5.6, life: 10 },
+  'Rock outcrop': { sand: 76, silt: 15, clay: 9, ph: 7.4, life: 3 }
+};
+const PHC = ['#d7352c', '#e2502f', '#ee7340', '#f49b52', '#f8c463', '#eedd66', '#a9cf5a', '#5fb46a', '#3a9f86', '#3089a8', '#366cb0', '#45509f', '#553f94', '#4a2c78'];
+function phColor(v) {
+  v = clamp(v, 1, 14); const i = Math.floor(v) - 1, f = v - Math.floor(v), a = PHC[i], b = PHC[Math.min(13, i + 1)];
+  const p = (s, k) => parseInt(s.substr(1 + k * 2, 2), 16);
+  return 'rgb(' + [0, 1, 2].map(k => Math.round(lerp(p(a, k), p(b, k), f))).join(',') + ')';
+}
+function soilClass(sand, silt, clay) {
+  if (clay >= 40) return 'Clay';
+  if (clay >= 27) return sand > 45 ? 'Sandy clay loam' : silt > 40 ? 'Silty clay loam' : 'Clay loam';
+  if (sand >= 85) return 'Sand';
+  if (sand >= 70) return 'Loamy sand';
+  if (sand >= 52) return 'Sandy loam';
+  if (silt >= 80) return 'Silt';
+  if (silt >= 50) return 'Silt loam';
+  return 'Loam';
+}
+
+/* ---------- 2. saved state ---------- */
+const SAVE_KEY = '3dlabworks.v1';
+function fresh() {
+  return { v: 1, tour: false, ppe: {}, tool: 'hand', bag: [], inv: {}, dirty: {}, waste: [], flags: {}, mission: 0, notes: [], charts: [], writeups: 0,
+    clock: 540, day: 1, weather: 'clear', set: { bright: 1, warm: true, sens: 1 }, seq: 1, unknown: Math.floor(Math.random() * 6), rx: {}, fl: {}, emg: null, pos: null };
+}
+let S = fresh();
+function save() { S.pos = [PL.x, PL.z, PL.yaw]; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage may be off */ } }
+function load(d) {
+  let o = null;
+  if (d && d.v === 1) o = d;
+  else { try { o = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { o = null; } }
+  if (o && o.v === 1) { S = Object.assign(fresh(), o); S.set = Object.assign(fresh().set, o.set || {}); }
+}
+function clockStr() { const h = Math.floor(S.clock / 60), m = Math.floor(S.clock % 60), ap = h < 12 ? 'AM' : 'PM', hh = h % 12 === 0 ? 12 : h % 12; return hh + ':' + (m < 10 ? '0' : '') + m + ' ' + ap; }
+function note(text) { S.notes.unshift({ d: S.day, t: clockStr(), x: text }); if (S.notes.length > 200) S.notes.length = 200; }
+function addChart(c) { c.d = S.day; c.t = clockStr(); S.charts.unshift(c); if (S.charts.length > 30) S.charts.length = 30; }
+function writeup(text) { S.writeups++; note('SAFETY WRITE-UP: ' + text); }
+
+/* ---------- 3. world ---------- */
+let scene, camera, renderer, hemi, sun, rain, inside = false;
+const boxes = [], circles = [], inter = [], nodes = [], bugs = [], shelfMesh = {};
+const PL = { x: 0, z: 10, yaw: 0, pitch: 0 };
+const POND = { x: 24, z: 4, r: 9 };
+const ZONES = [['Meadow', 0, 8], ['Pond shore', 24, 4], ['Tree line', -26, 2], ['Garden bed', -12, 14], ['Rock outcrop', 26, -24]];
+const matCache = {};
+function mat(c, o) { if (o) return new THREE.MeshLambertMaterial(Object.assign({ color: c }, o)); return matCache[c] || (matCache[c] = new THREE.MeshLambertMaterial({ color: c })); }
+function add(m, x, y, z, parent) { m.position.set(x, y, z); (parent || scene).add(m); return m; }
+function box(w, h, d, c, x, y, z, parent) { return add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)), x, y, z, parent); }
+function cyl(rt, rb, h, c, x, y, z, parent) { return add(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 10), mat(c)), x, y, z, parent); }
+function ball(r, c, x, y, z, parent) { return add(new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat(c)), x, y, z, parent); }
+function disc(r, c, x, y, z, o) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28), mat(c, o)); m.rotation.x = -Math.PI / 2; return add(m, x, y, z); }
+function label(text, x, y, z, w) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 56; const g = cv.getContext('2d');
+  g.fillStyle = 'rgba(28,33,38,.82)'; g.fillRect(0, 0, 256, 56); g.strokeStyle = '#8fbf9a'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 253, 53);
+  g.fillStyle = '#e6e1d6'; g.font = '600 26px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 29, 244);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); w = w || 1.3; s.scale.set(w, w * 56 / 256, 1); return add(s, x, y, z);
+}
+function wall(x1, x2, z1, z2) { boxes.push({ x1: Math.min(x1, x2), x2: Math.max(x1, x2), z1: Math.min(z1, z2), z2: Math.max(z1, z2) }); }
+function solid(w, h, d, c, x, y, z) { const m = box(w, h, d, c, x, y, z); wall(x - w / 2, x + w / 2, z - d / 2, z + d / 2); return m; }
+function zoneAt(x, z) {
+  if (x > -9 && x < 9 && z > -34 && z < -18) return 'Lab';
+  let best = 'Meadow', bd = 14 * 14;
+  for (const zn of ZONES) { const d = (x - zn[1]) ** 2 + (z - zn[2]) ** 2; if (d < bd) { bd = d; best = zn[0]; } }
+  return best;
+}
+
+function buildWorld() {
+  scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xa9c4cf, 28, 115); scene.background = new THREE.Color(0xa9c4cf);
+  camera = new THREE.PerspectiveCamera(70, 1, 0.1, 220); camera.rotation.order = 'YXZ';
+  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  hemi = new THREE.HemisphereLight(0xdfe6e2, 0x6f7a5a, 0.9); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xfff0da, 0.55); sun.position.set(30, 50, 20); scene.add(sun);
+
+  /* ground, path, patches */
+  disc(130, 0x7f9a63, 0, 0, 0);
+  for (let i = 0; i < 26; i++) disc(rnd(2, 5), i % 2 ? 0x88a36a : 0x76915c, rnd(-55, 55), 0.004 + i * 0.0002, rnd(-12, 55));
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 30), mat(0xb5a888)); path.rotation.x = -Math.PI / 2; add(path, 0, 0.012, -3);
+
+  /* pond */
+  disc(POND.r + 1.6, 0xb5a57f, POND.x, 0.014, POND.z);
+  disc(POND.r, 0x5f8f9c, POND.x, 0.03, POND.z, { transparent: true, opacity: 0.88 });
+  circles.push({ x: POND.x, z: POND.z, r: POND.r - 0.4 });
+  for (let i = 0; i < 14; i++) { const a = hash(i, 3) * 6.283, r = POND.r - 0.2 + hash(i, 7); cyl(0.03, 0.04, 1.1 + hash(i, 5) * 0.6, 0x7a8f4f, POND.x + Math.cos(a) * r, 0.6, POND.z + Math.sin(a) * r); }
+  [[-9.3, 0], [-6.6, 6.6], [0, -9.3], [0, 9.3]].forEach((p, i) => addNode({ type: 'water', x: POND.x + p[0], z: POND.z + p[1], y: 0.2, range: 3.4 }));
+
+  /* trees with a low branch to pick leaves from */
+  [[-24, -8, 'Oak'], [-28, -2, 'Maple'], [-24, 4, 'Birch'], [-30, 10, 'Oak'], [-25, 16, 'Maple'], [-32, -14, 'Birch'], [-12, -6, 'Maple'], [12, 14, 'Oak'], [-6, 24, 'Birch'], [16, -8, 'Oak'], [34, 18, 'Maple'], [8, 30, 'Oak'], [-18, 28, 'Maple'], [36, -8, 'Birch']]
+    .forEach((t, i) => {
+      const [x, z, sp] = t, hgt = 3 + hash(i, 1) * 1.2;
+      cyl(0.22, 0.34, hgt, sp === 'Birch' ? 0xcfc9b8 : 0x6b5441, x, hgt / 2, z);
+      ball(1.7 + hash(i, 2) * 0.5, LEAVES[sp], x, hgt + 0.9, z); ball(1.1, LEAVES[sp], x + 0.9, hgt + 0.2, z + 0.5);
+      ball(0.42, LEAVES[sp], x + 0.75, 1.55, z + 0.2);
+      circles.push({ x, z, r: 0.5 });
+      addNode({ type: 'leaf', species: sp, x: x + 0.75, z: z + 0.2, y: 1.55, range: 2.6 });
+    });
+
+  /* flowers */
+  [[-13, 13, 'Daisy'], [-11, 15.4, 'Violet'], [-13.4, 16.2, 'Clover'], [-9.6, 13.2, 'Marigold'], [5, 16, 'Daisy'], [-3, 12, 'Clover'], [8, 6, 'Violet'], [14, 11, 'Marigold'], [19.5, 15.6, 'Violet']]
+    .forEach((f, i) => {
+      const g = new THREE.Group(); scene.add(g);
+      for (let k = 0; k < 7; k++) { const a = k * 0.9, r = 0.15 + hash(i, k) * 0.45, fx = f[0] + Math.cos(a) * r, fz = f[1] + Math.sin(a) * r, h = 0.25 + hash(k, i) * 0.2; cyl(0.012, 0.012, h, 0x5f8048, fx, h / 2, fz, g); ball(0.07, FLOWERS[f[2]].col, fx, h + 0.04, fz, g); }
+      addNode({ type: 'flower', species: f[2], x: f[0], z: f[1], y: 0.35, range: 2.4, mesh: g, respawn: true });
+    });
+  solid(4.6, 0.18, 0.18, 0x6b5441, -11.5, 0.09, 11.6); /* garden bed edging */
+
+  /* rocks */
+  [[26, -24, 'granite'], [28.4, -26, 'limestone'], [24, -27.4, 'sandstone'], [29.4, -22, 'quartz'], [24.6, -20.6, 'limestone'], [35.2, 1, 'granite'], [15.6, 12.6, 'sandstone'], [-27, 7.4, 'quartz']]
+    .forEach((r, i) => {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3, 0), mat(ROCKS[r[2]].col)); m.scale.set(1, 0.7, 1.1); m.rotation.y = i; add(m, r[0], 0.18, r[1]);
+      addNode({ type: 'rock', kind: r[2], x: r[0], z: r[1], y: 0.2, range: 2.4, mesh: m, respawn: true });
+    });
+  [[30, -28, 1.8], [21, -24, 1.4], [27, -18.6, 1.2]].forEach((b, i) => { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(b[2], 0), mat(0x9a958a)); m.scale.y = 0.75; m.rotation.y = i * 2; add(m, b[0], b[2] * 0.45, b[1]); circles.push({ x: b[0], z: b[1], r: b[2] * 0.9 }); });
+
+  /* soil patches */
+  [[-11.6, 12.4], [4, 10], [14.2, 1.6], [-26, 1], [23, -22.6]].forEach(s => { disc(1.0, 0x6f5a45, s[0], 0.02, s[1]); ball(0.3, 0x65513e, s[0], 0.02, s[1]); addNode({ type: 'soil', x: s[0], z: s[1], y: 0.15, range: 2.6 }); });
+
+  /* logs and insects */
+  [[-20, 6], [10, 22], [20, -14]].forEach((l, i) => { const m = cyl(0.22, 0.24, 1.9, 0x5f4a38, l[0], 0.22, l[1]); m.rotation.z = Math.PI / 2; m.rotation.y = i; addBug('Ground beetle', l[0] + 0.6, l[1] + 0.9); });
+  [[5, 16], [-12, 14.4], [14, 11]].forEach(p => addBug('Cabbage white butterfly', p[0], p[1]));
+  addBug('Moth', 0.5, -16.6); addBug('Moth', -0.6, -16.4);
+
+  /* rain */
+  const rp = new Float32Array(500 * 3); for (let i = 0; i < 500; i++) { rp[i * 3] = rnd(-15, 15); rp[i * 3 + 1] = rnd(0, 12); rp[i * 3 + 2] = rnd(-15, 15); }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+  rain = new THREE.Points(rg, new THREE.PointsMaterial({ color: 0xbfd0d6, size: 0.07, transparent: true, opacity: 0.7 })); rain.visible = false; scene.add(rain);
+
+  buildLab();
+}
+
+function addNode(n) {
+  n.gone = 0; n.pos = new THREE.Vector3(n.x, n.y, n.z); nodes.push(n);
+  inter.push({ pos: n.pos, range: n.range, node: n, text: () => (n.respawn && performance.now() < n.gone) ? null : nodeVerb(n), act: () => collect(n) });
+  return n;
+}
+function addBug(species, hx, hz) {
+  const g = new THREE.Group(); scene.add(g);
+  if (species === 'Ground beetle') { const b = ball(0.07, 0x2f3330, 0, 0, 0, g); b.scale.set(1, 0.6, 1.5); }
+  else { const c = species === 'Moth' ? 0x8a8070 : 0xe6e2d2; const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.14), mat(c, { side: THREE.DoubleSide })), w2 = w1.clone(); w1.position.x = -0.08; w2.position.x = 0.08; g.add(w1); g.add(w2); g.userData.w = [w1, w2]; }
+  const n = { type: 'insect', species, x: hx, z: hz, y: 1, range: 3.2, mesh: g, respawn: true, gone: 0, pos: new THREE.Vector3(hx, 1, hz), hx, hz, ph: bugs.length * 1.7 };
+  nodes.push(n); bugs.push(n);
+  inter.push({ pos: n.pos, range: n.range, node: n, text: () => (!bugActive(n) || performance.now() < n.gone) ? null : nodeVerb(n), act: () => collect(n) });
+}
+function bugActive(n) {
+  const h = S.clock / 60;
+  if (n.species === 'Ground beetle') return true;
+  if (n.species === 'Moth') return h >= 20 || h < 5;
+  return S.weather !== 'rain' && h >= 7 && h < 19;
+}
+
+function buildLab() {
+  const WC = 0xc9c4b4, H = 3.4;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), mat(0x737a76)); floor.rotation.x = -Math.PI / 2; add(floor, 0, 0.02, -26);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), mat(0xd3cfc2)); ceil.rotation.x = Math.PI / 2; add(ceil, 0, H, -26);
+  box(19, 0.3, 17, 0x6f6a60, 0, H + 0.16, -26);
+  solid(18.3, H, 0.3, WC, 0, H / 2, -34); solid(0.3, H, 16, WC, -9, H / 2, -26); solid(0.3, H, 16, WC, 9, H / 2, -26);
+  solid(7.7, H, 0.3, WC, -5.15, H / 2, -18); solid(7.7, H, 0.3, WC, 5.15, H / 2, -18); box(2.6, 0.9, 0.3, WC, 0, H - 0.45, -18);
+  /* sign and lamp over the door */
+  const sc = document.createElement('canvas'); sc.width = 512; sc.height = 96; const g = sc.getContext('2d'); g.fillStyle = '#2f373e'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#e6e1d6'; g.font = '700 56px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3D LAB WORKS', 256, 50);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) })); add(sign, 0, H + 0.9, -17.8);
+  ball(0.14, 0xe9dcae, 0, 2.75, -17.7);
+
+  /* work stations */
+  STATIONS.forEach(st => {
+    const { x, z } = st; let ly = 2.15;
+    if (st.kind === 'bench') { const along = Math.abs(x) > 7; solid(along ? 0.9 : 2.2, 0.9, along ? 2.2 : 0.9, 0x8a857a, x, 0.45, z); box(along ? 0.94 : 2.24, 0.05, along ? 2.24 : 0.94, 0x3f4649, x, 0.93, z); stationProp(st, x, z); }
+    else if (st.id === 'ppe') { solid(0.6, 2, 1.3, 0x9a7a55, x, 1, z); box(0.05, 1.2, 0.5, 0xd9d4c4, x + 0.33, 1.2, z - 0.3); box(0.05, 0.3, 0.4, 0xcf7f6f, x + 0.33, 1.5, z + 0.35); ly = 2.4; }
+    else if (st.id === 'board') { box(1.7, 1.1, 0.06, 0x3f5a4a, x, 1.6, z); for (let i = 0; i < 6; i++) box(0.4, 0.3, 0.02, 0xd9d4c4, x - 0.55 + (i % 3) * 0.55, 1.8 - Math.floor(i / 3) * 0.42, z - 0.04); }
+    else if (st.id === 'locker') { solid(1.3, 2, 0.5, 0x6f8493, x, 1, z); box(0.03, 1.8, 0.02, 0x3f4649, x, 1, z - 0.26); ly = 2.4; }
+    else if (st.id === 'eyewash') { cyl(0.04, 0.04, 1, 0x7fa88a, x, 0.5, z); cyl(0.22, 0.1, 0.12, 0x8fbf9a, x, 1.05, z); ball(0.04, 0xd9d4c4, x - 0.08, 1.14, z); ball(0.04, 0xd9d4c4, x + 0.08, 1.14, z); }
+    else if (st.id === 'shower') { cyl(0.04, 0.04, 2.5, 0xd9b84a, x, 1.25, z); const a = cyl(0.03, 0.03, 0.6, 0xd9b84a, x, 2.5, z - 0.3); a.rotation.x = Math.PI / 2; cyl(0.2, 0.08, 0.1, 0xd9b84a, x, 2.45, z - 0.6); ly = 2.9; }
+    else if (st.id === 'blanket') { box(0.08, 0.7, 0.5, 0xb85a4a, x, 1.5, z); }
+    else if (st.id === 'spill') { solid(0.5, 0.7, 0.5, 0x6f6a60, x, 0.35, z); box(0.45, 0.3, 0.4, 0xd9b84a, x, 0.85, z); ly = 1.6; }
+    else if (st.id === 'sink') { solid(1.6, 0.9, 1, 0x8a857a, x, 0.45, z); box(0.9, 0.06, 0.6, 0x4a5257, x, 0.92, z); const t = cyl(0.03, 0.03, 0.4, 0xb9b9b9, x, 1.12, z - 0.35); box(0.04, 0.04, 0.28, 0xb9b9b9, x, 1.32, z - 0.23); }
+    else if (st.id === 'waste') { [[0xd9b84a, -0.5], [0xb85a4a, 0], [0x7a8288, 0.5]].forEach(b => cyl(0.2, 0.17, 0.6, b[0], x + b[1], 0.3, z)); wall(x - 0.75, x + 0.75, z - 0.25, z + 0.25); ly = 1.5; }
+    st.pos = new THREE.Vector3(x, 1.2, z);
+    label(st.name, x, ly, z, 1.7);
+    inter.push({ pos: st.pos, range: 2.7, text: () => S.mission < st.unlock ? st.name + ' (locked, finish job ' + st.unlock + ')' : 'Use ' + st.name, act: () => openStation(st) });
+  });
+
+  /* shelves with glassware (west) and chemicals (east) to collect */
+  solid(0.5, 1.9, 4.6, 0x7a7468, -8.6, 0.95, -22.9); solid(0.5, 1.9, 4.6, 0x7a7468, 8.6, 0.95, -22.9);
+  label('Glassware', -8.3, 2.3, -22.9, 1.7); label('Chemicals', 8.3, 2.3, -22.9, 1.7);
+  const place = (ids, x, sx) => ids.forEach((id, i) => {
+    const row = i % 2, zz = -24.85 + Math.floor(i / 2) * 0.6 + row * 0.3, y = row ? 1.62 : 1.12, it = ITEM[id];
+    box(0.3, 0.03, 0.5, 0x5f5a50, x + sx * 0.3, y - 0.12, zz);
+    const m = it.glass ? cyl(id === 'loop' ? 0.012 : 0.07, id === 'flask' ? 0.1 : id === 'loop' ? 0.012 : 0.07, id === 'cylinder' || id === 'talljar' ? 0.3 : 0.2, it.c, x + sx * 0.3, y, zz) : cyl(0.06, 0.07, 0.2, it.c, x + sx * 0.3, y, zz);
+    if (!it.glass) cyl(0.03, 0.03, 0.06, 0x3f4649, 0, 0.13, 0, m);
+    m.visible = !S.inv[id]; shelfMesh[id] = m;
+    inter.push({ pos: new THREE.Vector3(x + sx * 0.3, y, zz), range: 2.3, text: () => S.inv[id] ? null : 'Collect ' + it.name, act: () => { S.inv[id] = 1; m.visible = false; toast('Collected: ' + it.name + '. ' + it.use, 'good'); save(); } });
+  });
+  place(GLASS, -8.6, 1); place(CHEMS, 8.6, -1);
+}
+function stationProp(st, x, z) {
+  const y = 0.96;
+  if (st.id === 'micro') { box(0.3, 0.05, 0.3, 0x3f4649, x, y + 0.03, z); cyl(0.04, 0.04, 0.45, 0x3f4649, x, y + 0.25, z - 0.1); const t = cyl(0.05, 0.04, 0.3, 0xd9d4c4, x, y + 0.4, z + 0.02); t.rotation.x = -0.5; }
+  else if (st.id === 'balance') { box(0.4, 0.1, 0.35, 0xd9d4c4, x - 0.4, y + 0.05, z); cyl(0.14, 0.14, 0.02, 0xb9b9b9, x - 0.4, y + 0.12, z); cyl(0.05, 0.06, 0.45, 0xa9c9d6, x + 0.4, y + 0.22, z); }
+  else if (st.id === 'flame') { cyl(0.04, 0.07, 0.25, 0x7a8288, x, y + 0.12, z); const f = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 8), mat(0x6f9fd0)); add(f, x, y + 0.36, z); }
+  else if (st.id === 'density') cyl(0.08, 0.08, 0.5, 0xc98f3a, x, y + 0.25, z);
+  else if (st.id === 'rock') { [0xb5a39c, 0xc4bfae, 0xd9d6cc].forEach((c, i) => { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), mat(c)); add(m, x - 0.3 + i * 0.3, y + 0.08, z); }); }
+  else if (st.id === 'chroma') { cyl(0.09, 0.09, 0.3, 0xa9c9d6, x, y + 0.15, z); box(0.05, 0.34, 0.005, 0xe6e1d6, x, y + 0.22, z); }
+  else { cyl(0.08, 0.08, 0.16, 0xa9c9d6, x - 0.25, y + 0.08, z); cyl(0.05, 0.09, 0.2, 0xa9c9d6, x + 0.2, y + 0.1, z); }
+}
+
+/* sky colors through the day: hour, r, g, b, light level */
+const SKY = [[0, 29, 37, 48, .42], [5, 42, 51, 64, .46], [7, 196, 165, 138, .8], [9, 169, 196, 207, 1], [17, 169, 196, 207, 1], [19, 201, 151, 122, .8], [21, 35, 44, 56, .46], [24, 29, 37, 48, .42]];
+const WX = { slot: -1, hud: 0 };
+function airTemp() { const h = S.clock / 60; return 14 + 8 * Math.sin((h - 9) / 24 * 6.283) + (S.weather === 'clear' ? 2 : S.weather === 'rain' ? -3 : 0); }
+function pondTemp() { const h = S.clock / 60; return 15 + 3 * Math.sin((h - 12) / 24 * 6.283) - (S.weather === 'rain' ? 1 : 0); }
+function rollWeather() { const r = Math.random(), was = S.weather; S.weather = r < 0.5 ? 'clear' : r < 0.8 ? 'cloudy' : 'rain'; if (was !== S.weather) toast('Weather: ' + S.weather + '.'); }
+function tickWorld(dt, now) {
+  S.clock += dt * 2; if (S.clock >= 1440) { S.clock -= 1440; S.day++; }
+  const slot = Math.floor(S.clock / 120); if (slot !== WX.slot) { if (WX.slot !== -1) rollWeather(); WX.slot = slot; }
+  inside = PL.x > -9 && PL.x < 9 && PL.z > -34 && PL.z < -18;
+  const h = S.clock / 60; let i = 0; while (i < SKY.length - 2 && h >= SKY[i + 1][0]) i++;
+  const a = SKY[i], b = SKY[i + 1], t = (h - a[0]) / (b[0] - a[0]);
+  let r = lerp(a[1], b[1], t), g = lerp(a[2], b[2], t), bl = lerp(a[3], b[3], t), L = lerp(a[4], b[4], t);
+  if (S.weather !== 'clear') { const k = (S.weather === 'rain' ? 0.8 : 0.6) * L, gr = S.weather === 'rain' ? [120, 130, 134] : [150, 160, 163]; r = lerp(r, gr[0] * L, k); g = lerp(g, gr[1] * L, k); bl = lerp(bl, gr[2] * L, k); L *= S.weather === 'rain' ? 0.82 : 0.92; }
+  scene.background.setRGB(r / 255, g / 255, bl / 255); scene.fog.color.copy(scene.background);
+  hemi.intensity = inside ? 0.98 : 0.36 + 0.6 * L; sun.intensity = inside ? 0.22 : 0.6 * L * (S.weather === 'clear' ? 1 : 0.5);
+  rain.visible = S.weather === 'rain';
+  if (rain.visible) { const p = rain.geometry.attributes.position; for (let k = 0; k < p.count; k++) { let y = p.getY(k) - 15 * dt; if (y < 0) y += 12; p.setY(k, y); } p.needsUpdate = true; rain.position.set(PL.x, 0, PL.z); }
+  const ts = now / 1000;
+  for (const n of bugs) {
+    const act = bugActive(n) && now >= n.gone; n.mesh.visible = act; if (!act) continue;
+    if (n.species === 'Ground beetle') n.pos.set(n.hx + Math.cos(ts * 0.3 + n.ph) * 0.6, 0.05, n.hz + Math.sin(ts * 0.3 + n.ph) * 0.6);
+    else { const R = n.species === 'Moth' ? 1.1 : 2.6, y0 = n.species === 'Moth' ? 2.4 : 1.1; n.pos.set(n.hx + Math.cos(ts * 0.5 + n.ph) * R, y0 + Math.sin(ts * 1.3 + n.ph) * 0.35, n.hz + Math.sin(ts * 0.7 + n.ph) * R); const f = Math.sin(ts * 14 + n.ph) * 0.9; n.mesh.userData.w[0].rotation.y = f; n.mesh.userData.w[1].rotation.y = -f; }
+    n.mesh.position.copy(n.pos); n.mesh.rotation.y = ts * 0.5 + n.ph;
+  }
+  for (const n of nodes) if (n.respawn && n.type !== 'insect' && n.mesh) n.mesh.visible = now >= n.gone;
+  tickEmergency(dt);
+  WX.hud -= dt; if (WX.hud <= 0) { WX.hud = 0.5; refreshHud(); }
+}
+
+/* ---------- 4. player and input ---------- */
+const keys = new Set();
+let ROT = false, VW = 1, VH = 1, stL, stR, target = null;
+const gd = (dx, dy) => ROT ? [dy, -dx] : [dx, dy];
+function layout() {
+  const w = window.innerWidth, h = window.innerHeight, touch = window.matchMedia('(pointer:coarse)').matches, r = $('root');
+  document.body.classList.toggle('touch', touch);
+  ROT = touch && h > w;
+  r.classList.toggle('rot', ROT);
+  if (ROT) { r.style.left = w + 'px'; r.style.width = h + 'px'; r.style.height = w + 'px'; VW = h; VH = w; }
+  else { r.style.left = '0px'; r.style.width = w + 'px'; r.style.height = h + 'px'; VW = w; VH = h; }
+  if (renderer) { renderer.setSize(VW, VH, false); camera.aspect = VW / VH; camera.updateProjectionMatrix(); }
+}
+function makeStick(elm) {
+  const k = elm.querySelector('i'), st = { x: 0, y: 0, id: null, sx: 0, sy: 0 };
+  elm.addEventListener('pointerdown', e => { st.id = e.pointerId; st.sx = e.clientX; st.sy = e.clientY; try { elm.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
+  elm.addEventListener('pointermove', e => { if (e.pointerId !== st.id) return; let [dx, dy] = gd(e.clientX - st.sx, e.clientY - st.sy); const m = Math.hypot(dx, dy), R = 42; if (m > R) { dx *= R / m; dy *= R / m; } st.x = dx / R; st.y = dy / R; k.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; });
+  const up = e => { if (e.pointerId !== st.id) return; st.id = null; st.x = st.y = 0; k.style.transform = ''; };
+  elm.addEventListener('pointerup', up); elm.addEventListener('pointercancel', up);
+  return st;
+}
+function setupInput() {
+  stL = makeStick($('stickL')); stR = makeStick($('stickR'));
+  const cv = $('view'); let drag = null;
+  cv.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (er) { } });
+  cv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id || paused()) return; const [dx, dy] = gd(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; PL.yaw -= dx * 0.0045 * S.set.sens; PL.pitch = clamp(PL.pitch - dy * 0.0045 * S.set.sens, -1.3, 1.3); });
+  const end = e => { if (drag && e.pointerId === drag.id) drag = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  window.addEventListener('keydown', e => {
+    if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') { if (PN.open) closePanel(); return; }
+    if (paused()) return;
+    keys.add(k);
+    if (k === 'e' || k === ' ') { e.preventDefault(); use(); }
+    else if (k === 'b') openBag(); else if (k === 'n') openNotes(); else if (k === 'j') openJobs(); else if (k === 'p') openPPE();
+    else if (k >= '1' && k <= '6') pickTool(TOOLS[+k - 1].id);
+  });
+  window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('resize', layout);
+  $('useBtn').addEventListener('click', use);
+  $('bJobs').addEventListener('click', openJobs); $('bNotes').addEventListener('click', openNotes); $('bBag').addEventListener('click', openBag); $('bPPE').addEventListener('click', () => openPPE()); $('bMenu').addEventListener('click', openMenu);
+  $('pclose').addEventListener('click', closePanel);
+}
+const paused = () => PN.open || TOUR.open;
+function movePlayer(dt) {
+  let mx = stL.x, my = -stL.y;
+  if (keys.has('w') || keys.has('arrowup')) my += 1; if (keys.has('s') || keys.has('arrowdown')) my -= 1;
+  if (keys.has('d') || keys.has('arrowright')) mx += 1; if (keys.has('a') || keys.has('arrowleft')) mx -= 1;
+  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  PL.yaw -= stR.x * 2.2 * dt * S.set.sens; PL.pitch = clamp(PL.pitch - stR.y * 1.6 * dt * S.set.sens, -1.3, 1.3);
+  const sn = Math.sin(PL.yaw), cs = Math.cos(PL.yaw), sp = 4.3 * dt;
+  PL.x += (-sn * my + cs * mx) * sp; PL.z += (-cs * my - sn * mx) * sp;
+  const R = 0.35;
+  for (const c of circles) { const dx = PL.x - c.x, dz = PL.z - c.z, d = Math.hypot(dx, dz), min = c.r + R; if (d < min && d > 0.0001) { PL.x = c.x + dx / d * min; PL.z = c.z + dz / d * min; } }
+  for (const b of boxes) {
+    if (PL.x > b.x1 - R && PL.x < b.x2 + R && PL.z > b.z1 - R && PL.z < b.z2 + R) {
+      const l = PL.x - (b.x1 - R), r = (b.x2 + R) - PL.x, n = PL.z - (b.z1 - R), f = (b.z2 + R) - PL.z, mn = Math.min(l, r, n, f);
+      if (mn === l) PL.x = b.x1 - R; else if (mn === r) PL.x = b.x2 + R; else if (mn === n) PL.z = b.z1 - R; else PL.z = b.z2 + R;
+    }
+  }
+  const dd = Math.hypot(PL.x, PL.z); if (dd > 62) { PL.x *= 62 / dd; PL.z *= 62 / dd; }
+}
+let fwd, tmp;
+function pickTarget() {
+  camera.position.set(PL.x, 1.6, PL.z); camera.rotation.y = PL.yaw; camera.rotation.x = PL.pitch; camera.getWorldDirection(fwd);
+  let best = null, bs = -1, txt = null;
+  if (!paused()) for (const it of inter) {
+    tmp.copy(it.pos).sub(camera.position); const d = tmp.length(); if (d > it.range) continue;
+    const dot = tmp.normalize().dot(fwd); if (dot < (d < 1.3 ? 0.55 : 0.82)) continue;
+    const t = it.text(); if (!t) continue;
+    const sc = dot - d * 0.02; if (sc > bs) { bs = sc; best = it; txt = t; }
+  }
+  target = best; const p = $('prompt');
+  if (best) { p.textContent = txt + (document.body.classList.contains('touch') ? '' : '  [E]'); p.style.display = 'block'; } else p.style.display = 'none';
+}
+function use() {
+  if (paused()) return;
+  if (S.tool === 'thermo' && (!target || target.node)) return readTemp(target && target.node);
+  if (!target) return;
+  if (S.tool === 'magnifier' && target.node) return magnify(target.node);
+  target.act();
+}
+
+/* ---------- 5. HUD and panels ---------- */
+const PN = { open: false, tick: null, onclose: null };
+function openPanel(title, html) {
+  $('ptitle').textContent = title; const b = $('pbody'); b.innerHTML = html || ''; b.scrollTop = 0;
+  $('panel').style.display = 'flex'; PN.open = true; PN.tick = null; PN.onclose = null; keys.clear(); return b;
+}
+function closePanel() { $('panel').style.display = 'none'; PN.open = false; PN.tick = null; $('pbody').innerHTML = ''; const f = PN.onclose; PN.onclose = null; if (f) f(); save(); }
+function toast(text, kind) {
+  const box = $('toasts'), t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.textContent = text; box.appendChild(t);
+  while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => t.remove(), 4200);
+}
+function refreshHud() {
+  $('hClock').textContent = 'Day ' + S.day + ', ' + clockStr();
+  $('hWx').textContent = S.weather.charAt(0).toUpperCase() + S.weather.slice(1);
+  $('hTemp').textContent = r1(airTemp()) + ' °C';
+  $('hZone').textContent = zoneAt(PL.x, PL.z);
+  $('ppeStrip').innerHTML = PPE.map(p => '<span class="' + (S.ppe[p.id] ? 'on' : '') + '">' + p.name + '</span>').join('');
+  $('ovGoggles').style.display = S.ppe.goggles ? 'block' : 'none'; $('ovShield').style.display = S.ppe.shield ? 'block' : 'none'; $('ovResp').style.display = S.ppe.respirator ? 'block' : 'none';
+  const m = MISSIONS[S.mission];
+  if (!m) { $('objT').textContent = 'All jobs done'; $('objS').textContent = 'The whole lab is open. Run anything you like.'; }
+  else { const s = m.steps.find(s => !S.flags[s.f]); $('objT').textContent = 'Job ' + (S.mission + 1) + ': ' + m.title; $('objS').textContent = s ? s.t : 'Wash the glassware and bin the waste to finish.'; }
+}
+function buildBelt() {
+  $('belt').innerHTML = TOOLS.map((t, i) => '<button class="tb' + (S.tool === t.id ? ' on' : '') + (S.mission < t.unlock ? ' lock' : '') + '" data-t="' + t.id + '">' + t.name + '</button>').join('');
+  on($('belt'), 'button', 'click', e => pickTool(e.currentTarget.dataset.t));
+}
+function pickTool(id) {
+  const t = TOOLS.find(t => t.id === id);
+  if (S.mission < t.unlock) return toast(t.name + ' is locked. It unlocks at job ' + (t.unlock + 1) + '.');
+  S.tool = id; buildBelt(); toast(t.name + ': ' + t.use);
+}
+function applyLook() { $('view').style.filter = 'brightness(' + S.set.bright + ')' + (S.set.warm ? ' sepia(0.16)' : ''); }
+function drawChart(cv, c) {
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, L = 46, B = 34, T = 26, R = 10, pw = W - L - R, ph = H - T - B, v = c.values;
+  x.fillStyle = '#1f262b'; x.fillRect(0, 0, W, H);
+  const lo = c.type === 'line' ? Math.min(...v) - 1 : 0, hi = Math.max(...v, lo + 1e-6) * (c.type === 'line' ? 1 : 1.15) + (c.type === 'line' ? 1 : 0);
+  x.fillStyle = '#e6e1d6'; x.font = '600 13px system-ui'; x.textAlign = 'left'; x.fillText(c.title, 8, 17);
+  x.font = '11px system-ui'; x.strokeStyle = '#3d4850'; x.fillStyle = '#a9a89d'; x.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) { const yy = T + ph - ph * i / 4; x.beginPath(); x.moveTo(L, yy); x.lineTo(W - R, yy); x.stroke(); x.fillText(r2(lo + (hi - lo) * i / 4) + '', L - 5, yy + 4); }
+  x.textAlign = 'center'; const n = v.length, Y = val => T + ph - (val - lo) / (hi - lo) * ph;
+  if (c.type === 'line') {
+    x.strokeStyle = '#8fbf9a'; x.lineWidth = 2; x.beginPath(); v.forEach((val, i) => { const X = L + pw * (n === 1 ? 0.5 : i / (n - 1)); i ? x.lineTo(X, Y(val)) : x.moveTo(X, Y(val)); }); x.stroke(); x.lineWidth = 1;
+    v.forEach((val, i) => { const X = L + pw * (n === 1 ? 0.5 : i / (n - 1)); x.fillStyle = '#8fbf9a'; x.beginPath(); x.arc(X, Y(val), 3, 0, 7); x.fill(); if (n <= 10 || i % 2 === 0) { x.fillStyle = '#a9a89d'; x.fillText(c.labels[i], X, H - 18); } });
+  } else {
+    const bw = pw / n * 0.6; v.forEach((val, i) => { const X = L + pw * (i + 0.5) / n; x.fillStyle = (c.colors && c.colors[i]) || '#8fb3c9'; x.fillRect(X - bw / 2, Y(val), bw, T + ph - Y(val)); x.fillStyle = '#e6e1d6'; x.fillText(r2(val) + '', X, Y(val) - 4); x.fillStyle = '#a9a89d'; x.fillText(c.labels[i], X, H - 18, pw / n - 2); });
+  }
+  x.fillStyle = '#a9a89d'; x.textAlign = 'right'; x.fillText(c.unit || '', W - R, H - 4);
+}
+function showChart(elm, c) { elm.innerHTML = '<canvas class="pc" width="440" height="210"></canvas>'; drawChart(elm.firstChild, c); }
+function samplePicker(elm, types, cb, cur) {
+  const list = S.bag.filter(s => types.includes(s.type));
+  elm.innerHTML = '<div class="row"><b>Sample</b>' + (list.length ? list.map(s => '<button class="btn sm' + (cur && cur.id === s.id ? ' on' : '') + '" data-s="' + s.id + '">' + esc(s.name) + '</button>').join('') : '<span class="tiny">Nothing in your bag fits. Needed: ' + types.join(', ') + '. Collect it outside.</span>') + '</div>';
+  on(elm, 'button', 'click', e => cb(S.bag.find(s => s.id === +e.currentTarget.dataset.s)));
+}
+
+/* ---------- 6. collecting outside ---------- */
+const NEED = { leaf: ['hand', 'tweezers'], flower: ['tweezers'], rock: ['hand'], soil: ['jar'], water: ['jar'], insect: ['net'] };
+function nodeName(n) { return n.type === 'leaf' ? n.species + ' leaf' : n.type === 'flower' ? n.species + ' flower' : n.type === 'water' ? 'pond water' : n.type === 'insect' ? n.species : n.type; }
+function nodeVerb(n) { const nm = nodeName(n); return S.tool === 'magnifier' ? 'Look closely at ' + nm : S.tool === 'thermo' ? 'Take temperature of ' + nm : 'Collect ' + nm; }
+function collect(n) {
+  const need = NEED[n.type];
+  if (!need.includes(S.tool)) return toast('Wrong tool. Use the ' + need.map(t => TOOLS.find(x => x.id === t).name).join(' or ') + ' for this.');
+  if (S.bag.length >= 12) return toast('Your sample bag is full (12). Drop a sample from the Bag first.');
+  const miss = (n.type === 'water' ? ['boots', 'gloves'] : n.type === 'soil' ? ['gloves'] : []).filter(p => !S.ppe[p]);
+  if (miss.length) {
+    writeup('Tried to collect ' + nodeName(n) + ' without ' + miss.map(p => PPEN[p]).join(' and ') + '.');
+    toast(miss.includes('boots') ? 'Water came over your shoes and the sample was spoiled. Put on boots and gloves.' : 'Bare hands spoil the sample and pick up germs. Put on gloves.', 'bad'); save(); return;
+  }
+  const zone = zoneAt(n.x, n.z), rainy = S.weather === 'rain';
+  const s = { id: S.seq++, type: n.type, zone, gx: Math.round(n.x), gz: Math.round(n.z), day: S.day, time: clockStr(), wx: S.weather, air: r1(airTemp()), p: {} };
+  if (n.type === 'leaf') { s.name = n.species + ' leaf'; s.p.species = n.species; }
+  else if (n.type === 'flower') { s.name = n.species + ' flower'; s.p.species = n.species; }
+  else if (n.type === 'insect') { s.name = n.species; s.p.species = n.species; }
+  else if (n.type === 'rock') { s.name = 'Rock sample ' + s.id; s.p.kind = n.kind; s.p.mass = r1(28 + hash(s.id, 2) * 50); }
+  else if (n.type === 'soil') { const b = SOILS[zone] || SOILS.Meadow, j = Math.round(rnd(-3, 3)); s.name = 'Soil, ' + zone; s.p = { sand: b.sand + j, silt: b.silt - j, clay: b.clay, ph: r1(b.ph + rnd(-0.2, 0.2) - (rainy ? 0.2 : 0)), life: b.life + (rainy ? 3 : 0), temp: r1(airTemp() - 2) }; }
+  else { s.name = 'Pond water ' + s.id; s.p = { ph: r1(7.1 + rnd(-0.3, 0.3) - (rainy ? 0.5 : 0)), turb: Math.round(rainy ? rnd(30, 55) : S.weather === 'cloudy' ? rnd(12, 22) : rnd(5, 14)), temp: r1(pondTemp()), life: 2 + Math.floor(rnd(0, 4)) }; }
+  S.bag.push(s); if (n.respawn) n.gone = performance.now() + 45000;
+  note('Collected ' + s.name + ' at ' + zone + ' (grid ' + s.gx + ', ' + s.gz + '). Weather ' + s.wx + ', air ' + s.air + ' °C.');
+  S.flags['got_' + n.type] = 1; toast('In the bag: ' + s.name, 'good'); checkJobs(); save();
+}
+const MAGTXT = {
+  leaf: 'Under the hand lens you see a net of veins that carry water in and sugar out. The top is waxy and darker than the underside.',
+  flower: 'Petals guide insects toward the center. The dusty yellow tips are anthers covered in pollen.',
+  rock: 'Look at the grains. Can you see separate crystals, rounded sand, or a smooth even surface? The lab tests will tell you what it is.',
+  soil: 'Soil is a mix: mineral grains, dark rotted plant matter, roots, and tiny animals. Darker soil usually holds more organic matter.',
+  water: 'Pond water looks clear, but tiny specks drift in it. Many are living things too small to see without a microscope.',
+  insect: 'Six legs, three body parts (head, thorax, abdomen) and two antennae. That is what makes it an insect.'
+};
+function magnify(n) { openPanel('Magnifier: ' + nodeName(n), '<p>' + MAGTXT[n.type] + '</p><p class="tiny">Switch to the right field tool to collect it.</p>'); }
+function readTemp(n) {
+  let t, what;
+  if (n && n.type === 'water') { t = pondTemp(); what = 'Pond water'; S.flags.field_temp = 1; } else if (n && n.type === 'soil') { t = airTemp() - 2; what = 'Soil'; } else { t = airTemp(); what = 'Air'; }
+  t = r1(t + rnd(-0.2, 0.2)); toast(what + ' temperature: ' + t + ' °C', 'good'); note(what + ' temperature at ' + zoneAt(PL.x, PL.z) + ': ' + t + ' °C (' + S.weather + ').'); checkJobs(); save();
+}
+
+/* ---------- 7. experiments ---------- */
+const EMG = {
+  eyewash: { msg: 'Splash near your eyes!', go: 'Use the eyewash station now.', st: 'eyewash' },
+  shower: { msg: 'A spill soaked your clothes!', go: 'Use the safety shower now.', st: 'shower' },
+  blanket: { msg: 'Your sleeve caught the flame!', go: 'Use the fire blanket now.', st: 'blanket' },
+  rinse: { msg: 'Chemical on your bare hands!', go: 'Rinse at the sink now.', st: 'sink' },
+  air: { msg: 'You breathed in dust!', go: 'Step outside for fresh air.', st: null },
+  spill: { msg: 'Spill on the floor!', go: 'Use the spill kit now.', st: 'spill' }
+};
+function emergency(type, why) { writeup(why); S.emg = { type, t: 30, late: false }; if (PN.open) closePanel(); toast(EMG[type].msg + ' ' + EMG[type].go, 'bad'); save(); }
+function consequence(st, miss) {
+  const order = ['goggles', 'shield', 'coat', 'gloves', 'respirator'], m = order.find(p => miss.includes(p)) || miss[0];
+  const type = (m === 'goggles' || m === 'shield') ? 'eyewash' : m === 'coat' ? (st.id === 'flame' ? 'blanket' : 'shower') : m === 'gloves' ? 'rinse' : 'air';
+  emergency(type, st.name + ' started without ' + miss.map(p => PPEN[p]).join(', ') + '. The run failed.');
+}
+function tickEmergency(dt) {
+  const e = S.emg, a = $('alert'); if (!e) { if (a.style.display !== 'none') a.style.display = 'none'; return; }
+  if (e.type === 'air' && !inside) return clearEmg('Fresh air cleared your lungs. Wear the respirator for dusty work.');
+  if (!e.late) { e.t -= dt; if (e.t <= 0) { e.late = true; writeup('Slow response to an emergency.'); toast('Too slow. That is a second write-up.', 'bad'); } }
+  a.style.display = 'block'; a.textContent = EMG[e.type].msg + ' ' + EMG[e.type].go + (e.late ? '' : '  ' + Math.ceil(e.t) + ' s');
+}
+function clearEmg(text) { S.emg = null; note('Emergency handled. ' + text); toast(text, 'good'); $('alert').style.display = 'none'; save(); }
+function openStation(st) {
+  if (S.mission < st.unlock) return toast(st.name + ' is locked. It opens at job ' + (st.unlock + 1) + '.');
+  if (S.emg && !st.safety) return toast('Deal with the emergency first. ' + EMG[S.emg.type].go, 'bad');
+  st.open(st);
+}
+/* first screen of every experiment: what it is, PPE needed, kit needed */
+function intro(st, begin) {
+  const b = openPanel(st.name), need = st.ppe || [], kit = st.kit || [];
+  const ppeH = need.length ? need.map(p => '<span class="chip ' + (S.ppe[p] ? 'ok' : 'no') + '">' + PPEN[p] + '</span>').join('') : '<span class="chip ok">None needed</span>';
+  const kitH = kit.map(k => { const c = !S.inv[k] ? 'no' : S.dirty[k] ? 'warn' : 'ok'; return '<span class="chip ' + c + '">' + ITEM[k].name + (c === 'warn' ? ' (dirty)' : '') + '</span>'; }).join('');
+  b.innerHTML = '<p>' + st.desc + '</p><div class="row"><b>PPE for this job</b>' + ppeH + '</div><div class="row"><b>Kit</b>' + kitH + '</div><div id="imsg" class="msg"></div><div class="row"><button class="btn go" id="ibegin">Begin</button><button class="btn" id="ippe">Change PPE</button></div><p class="tiny">Green is ready. Red is missing. Starting with PPE missing has consequences.</p>';
+  $('ippe').onclick = () => openPPE(() => openStation(st));
+  $('ibegin').onclick = () => {
+    const mk = kit.filter(k => !S.inv[k]), dk = kit.filter(k => S.inv[k] && S.dirty[k]);
+    if (mk.length) return void ($('imsg').textContent = 'Still missing: ' + mk.map(k => ITEM[k].name).join(', ') + '. Collect it from the glassware and chemical shelves.');
+    if (dk.length) return void ($('imsg').textContent = 'Dirty glassware: ' + dk.map(k => ITEM[k].name).join(', ') + '. Wash it at the sink first.');
+    const mp = need.filter(p => !S.ppe[p]); if (mp.length) return consequence(st, mp);
+    begin(b);
+  };
+}
+function useKit(st, waste) { (st.kit || []).forEach(k => { if (ITEM[k].glass) S.dirty[k] = 1; }); (waste || []).forEach(w => S.waste.push({ n: w[0], bin: w[1] })); }
+function record(text, chart, flags) { note(text); if (chart) addChart(chart); (flags || []).forEach(f => S.flags[f] = 1); checkJobs(); save(); toast('Recorded in your notebook.', 'good'); }
+
+/* --- microscope drawings. Everything is drawn in micrometers, then scaled to the field of view. --- */
+function poly(x, pts) { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); }
+function speckle(x, seed, n, cols) { for (let i = 0; i < n; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(hash(i, seed, 1) * 420, hash(seed, i, 2) * 420, 1 + hash(i, 4) * 2, 1 + hash(i, 5) * 2); } }
+function mosaic(x, fov, size, seed, colorFn, stroke) {
+  if (fov / size > 110) size = fov / 110;
+  const px = 420 / fov, n = Math.ceil(fov / size / 2) + 1;
+  const cn = (i, j) => [(i + (hash(i, j, seed) - 0.5) * 0.7) * size * px + 210, (j + (hash(j, i, seed + 9) - 0.5) * 0.7) * size * px + 210];
+  for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { poly(x, [cn(i, j), cn(i + 1, j), cn(i + 1, j + 1), cn(i, j + 1)]); x.fillStyle = colorFn(hash(i, j, seed + 3), hash(j, i, seed + 5)); x.fill(); if (stroke) { x.strokeStyle = stroke; x.stroke(); } }
+}
+const MDRAW = {
+  leaf(x, fov, sm) {
+    const px = 420 / fov, seed = sm.id, w = 60, h = 30, cols = Math.ceil(fov / w) + 2, rows = Math.ceil(fov / h) + 2;
+    x.fillStyle = '#9fb86c'; x.fillRect(0, 0, 420, 420);
+    if (cols * rows <= 6000) {
+      x.lineWidth = Math.max(0.5, px * 2);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const X = (c - cols / 2 + (r % 2) * 0.5) * w * px + 210, Y = (r - rows / 2) * h * px + 210, k = hash(r, c, seed);
+        x.fillStyle = 'hsl(' + (82 + k * 14) + ',' + (34 + k * 10) + '%,' + (52 + k * 10) + '%)'; x.fillRect(X, Y, w * px, h * px); x.strokeStyle = '#64803f'; x.strokeRect(X, Y, w * px, h * px);
+        if (px * w >= 40) { x.fillStyle = '#3f7d34'; for (let d = 0; d < 6; d++) { x.beginPath(); x.arc(X + (0.12 + hash(d, c, r) * 0.76) * w * px, Y + (0.15 + hash(c, d, r + 2) * 0.7) * h * px, Math.max(1.2, px * 3), 0, 7); x.fill(); } }
+        if (px * w >= 14 && k < 0.13) { const cx = X + w * px / 2, cy = Y + h * px / 2, a = h * px * 0.8; x.fillStyle = '#3f6a34'; x.beginPath(); x.ellipse(cx - a * 0.26, cy, a * 0.24, a * 0.5, 0, 0, 7); x.ellipse(cx + a * 0.26, cy, a * 0.24, a * 0.5, 0, 0, 7); x.fill(); x.fillStyle = '#1f2a1c'; x.fillRect(cx - a * 0.05, cy - a * 0.3, a * 0.1, a * 0.6); }
+      }
+    } else speckle(x, seed, 2200, ['#8aa85a', '#b1c87c', '#7c9a4e']);
+    if (fov >= 1500) { x.strokeStyle = '#d5dfa5'; x.lineWidth = Math.max(1.5, px * 55); x.beginPath(); x.moveTo(0, 150); x.lineTo(420, 270); x.stroke(); x.lineWidth = Math.max(1, px * 22); for (let i = 0; i < 9; i++) { const sx = i * 52, sy = 150 + sx * 0.286; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 70, sy + (i % 2 ? 150 : -150)); x.stroke(); } }
+  },
+  flower(x, fov, sm) {
+    const px = 420 / fov, seed = sm.id, col = '#' + FLOWERS[sm.p.species].col.toString(16).padStart(6, '0'), r = 22, cols = Math.ceil(fov / (r * 2)) + 2, rows = Math.ceil(fov / (r * 1.73)) + 2;
+    x.fillStyle = col; x.fillRect(0, 0, 420, 420);
+    if (cols * rows <= 6000) { x.strokeStyle = 'rgba(40,30,40,.35)'; x.lineWidth = Math.max(0.5, px * 2); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { x.beginPath(); x.arc((i - cols / 2 + (j % 2) * 0.5) * r * 2 * px + 210, (j - rows / 2) * r * 1.73 * px + 210, r * px, 0, 7); x.fillStyle = 'rgba(255,255,255,' + (0.05 + hash(i, j, seed) * 0.15) + ')'; x.fill(); x.stroke(); } }
+    else speckle(x, seed, 1500, ['rgba(255,255,255,.25)', 'rgba(40,30,40,.2)']);
+    for (let i = 0; i < 16; i++) { const X = (hash(i, seed, 1) - 0.5) * 4200 * px + 210, Y = (hash(seed, i, 2) - 0.5) * 4200 * px + 210, R = Math.max(1.5, 18 * px); x.fillStyle = '#d9b63a'; x.beginPath(); x.arc(X, Y, R, 0, 7); x.fill(); if (R >= 7) { x.strokeStyle = '#8a6f1c'; x.lineWidth = 1.5; for (let s = 0; s < 14; s++) { const a = s / 14 * 6.283; x.beginPath(); x.moveTo(X + Math.cos(a) * R, Y + Math.sin(a) * R); x.lineTo(X + Math.cos(a) * R * 1.25, Y + Math.sin(a) * R * 1.25); x.stroke(); } } }
+  },
+  insect(x, fov, sm) {
+    const px = 420 / fov, seed = sm.id;
+    if (sm.p.species === 'Ground beetle') {
+      const r = 14, cols = Math.ceil(fov / (r * 1.73)) + 2, rows = Math.ceil(fov / (r * 1.5)) + 2; x.fillStyle = '#23302e'; x.fillRect(0, 0, 420, 420);
+      if (cols * rows <= 6000) { x.strokeStyle = '#0f1716'; x.lineWidth = Math.max(0.5, px * 1.5); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const cx = (i - cols / 2 + (j % 2) * 0.5) * r * 1.73 * px + 210, cy = (j - rows / 2) * r * 1.5 * px + 210; x.beginPath(); for (let s = 0; s < 6; s++) { const a = s / 6 * 6.283 + 0.52; x.lineTo(cx + Math.cos(a) * r * px, cy + Math.sin(a) * r * px); } x.closePath(); x.fillStyle = 'hsl(' + (150 + hash(i, j, seed) * 40) + ',22%,' + (22 + hash(j, i, 3) * 10) + '%)'; x.fill(); x.stroke(); } }
+      else speckle(x, seed, 1800, ['#2f4a44', '#15201f', '#3a5a52']);
+    } else {
+      const moth = sm.p.species === 'Moth', pal = moth ? ['#8a7f6c', '#6f6555', '#a3967e', '#57503f'] : ['#ece7d6', '#dfd9c5', '#f2eedf', '#4a463f'], w = 70, h = 130, cols = Math.ceil(fov / w) + 2, rows = Math.ceil(fov / (h * 0.5)) + 2;
+      x.fillStyle = pal[1]; x.fillRect(0, 0, 420, 420);
+      if (cols * rows <= 6000) { x.strokeStyle = 'rgba(40,36,30,.5)'; x.lineWidth = Math.max(0.4, px * 2); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = hash(i, j, seed); x.fillStyle = pal[k < 0.07 ? 3 : Math.floor(k * 3)]; x.beginPath(); x.ellipse((i - cols / 2 + (j % 2) * 0.5) * w * px + 210, (j - rows / 2) * h * 0.5 * px + 210, w * px * 0.52, h * px * 0.5, 0, 0, 7); x.fill(); x.stroke(); } }
+      else speckle(x, seed, 2000, pal);
+    }
+  },
+  rock(x, fov, sm) {
+    const k = sm.p.kind, seed = sm.id, px = 420 / fov;
+    if (k === 'granite') mosaic(x, fov, 1500, seed, (a, b) => b < 0.14 ? '#3a3836' : a < 0.38 ? '#c9a396' : a < 0.72 ? '#b9b7b0' : '#d8d4c8', 'rgba(30,30,30,.35)');
+    else if (k === 'quartz') { mosaic(x, fov, 4000, seed, a => 'hsl(40,12%,' + (78 + a * 12) + '%)', 'rgba(120,120,120,.5)'); x.strokeStyle = 'rgba(255,255,255,.6)'; for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(hash(i, seed) * 420, hash(seed, i) * 420); x.lineTo(hash(i, seed, 2) * 420, hash(seed, i, 3) * 420); x.stroke(); } }
+    else if (k === 'sandstone') { x.fillStyle = '#a98f68'; x.fillRect(0, 0, 420, 420); const s = Math.max(350, fov / 90), n = Math.ceil(fov / s / 2) + 1; for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { x.fillStyle = 'hsl(' + (32 + hash(i, j, seed) * 10) + ',34%,' + (58 + hash(j, i, 2) * 16) + '%)'; x.beginPath(); x.arc((i + hash(i, j, 7) * 0.5) * s * px + 210, (j + hash(j, i, 8) * 0.5) * s * px + 210, s * px * (0.32 + hash(i, j, 9) * 0.14), 0, 7); x.fill(); } }
+    else { x.fillStyle = '#cfc9b6'; x.fillRect(0, 0, 420, 420); speckle(x, seed, 2600, ['#bdb7a3', '#ddd8c8', '#b3ad98']); x.strokeStyle = '#8f8974'; x.lineWidth = Math.max(1, px * 40); for (let i = 0; i < 14; i++) { const X = (hash(i, seed, 1) - 0.5) * 6000 * px + 210, Y = (hash(seed, i, 2) - 0.5) * 6000 * px + 210; x.beginPath(); x.arc(X, Y, 400 * px, hash(i, 3) * 6, hash(i, 3) * 6 + 2.4); x.stroke(); } }
+  },
+  water(x, fov, sm) {
+    const px = 420 / fov, seed = sm.id; x.fillStyle = '#d3e2da'; x.fillRect(0, 0, 420, 420); speckle(x, seed, 200 + sm.p.turb * 12, ['rgba(110,100,70,.35)', 'rgba(90,120,90,.3)']);
+    for (let i = 0; i < 8; i++) { const X = (hash(i, seed, 1) - 0.5) * 4400 * px + 210, Y = (hash(seed, i, 2) - 0.5) * 4400 * px + 210, a = hash(i, 9) * 6.283, len = 1600 * px; x.strokeStyle = '#5f9a4f'; x.lineWidth = Math.max(1, 22 * px); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * len, Y + Math.sin(a) * len); x.stroke(); if (60 * px > 6) { x.strokeStyle = '#2f5a2a'; x.lineWidth = 1; for (let s = 0; s < 26; s++) { const q = s * 60 * px; x.beginPath(); x.moveTo(X + Math.cos(a) * q - Math.sin(a) * 11 * px, Y + Math.sin(a) * q + Math.cos(a) * 11 * px); x.lineTo(X + Math.cos(a) * q + Math.sin(a) * 11 * px, Y + Math.sin(a) * q - Math.cos(a) * 11 * px); x.stroke(); } } }
+    for (let i = 0; i < 22; i++) { x.fillStyle = '#b59a4a'; x.beginPath(); x.ellipse((hash(i, seed, 4) - 0.5) * 4400 * px + 210, (hash(seed, i, 5) - 0.5) * 4400 * px + 210, Math.max(1, 35 * px), Math.max(0.6, 9 * px), hash(i, 6) * 3, 0, 7); x.fill(); }
+  },
+  soil(x, fov, sm) {
+    const px = 420 / fov, seed = sm.id; x.fillStyle = '#d6c8ad'; x.fillRect(0, 0, 420, 420);
+    for (let i = 0; i < 520; i++) { const big = hash(i, seed, 3) * 100 < sm.p.sand, sz = (big ? 150 + hash(i, 4) * 300 : 20 + hash(i, 4) * 45) * px, X = (hash(i, seed, 1) - 0.5) * 5200 * px + 210, Y = (hash(seed, i, 2) - 0.5) * 5200 * px + 210, k = hash(i, 5); if (sz < 0.5) continue; x.fillStyle = k < 0.18 ? '#3f3428' : k < 0.5 ? '#b89f76' : k < 0.8 ? '#a8a08f' : '#a9704a'; const pts = []; for (let s = 0; s < 6; s++) { const a = s / 6 * 6.283, rr = sz * (0.35 + hash(i, s, 6) * 0.25); pts.push([X + Math.cos(a) * rr, Y + Math.sin(a) * rr]); } poly(x, pts); x.fill(); }
+  }
+};
+const MANIM = {
+  water(x, fov, sm, t) {
+    const px = 420 / fov, n = 3 + sm.p.life;
+    for (let i = 0; i < n; i++) { const X = ((hash(i, sm.id, 7) - 0.5) * 3000 + Math.sin(t * 0.4 + i) * 500 + Math.cos(t * 0.23 + i * 2) * 300) * px + 210, Y = ((hash(sm.id, i, 8) - 0.5) * 3000 + Math.cos(t * 0.35 + i * 1.3) * 500) * px + 210, a = Math.sin(t * 0.3 + i) * 1.5, L = Math.max(2.5, 90 * px), Wd = Math.max(1.2, 32 * px); x.fillStyle = 'rgba(110,140,130,.8)'; x.strokeStyle = '#4f6a62'; x.lineWidth = 1; x.beginPath(); x.ellipse(X, Y, L, Wd, a, 0, 7); x.fill(); x.stroke(); if (L > 22) { x.fillStyle = 'rgba(230,240,235,.8)'; x.beginPath(); x.arc(X + Math.cos(a) * L * 0.4, Y + Math.sin(a) * L * 0.4, Wd * 0.3, 0, 7); x.arc(X - Math.cos(a) * L * 0.4, Y - Math.sin(a) * L * 0.4, Wd * 0.3, 0, 7); x.fill(); } }
+    if (px > 0.4) { x.fillStyle = 'rgba(70,80,75,.7)'; for (let i = 0; i < 40; i++) x.fillRect(hash(i, 1, sm.id) * 420 + Math.sin(t * 5 + i) * 3, hash(i, 2, sm.id) * 420 + Math.cos(t * 4 + i) * 3, 3, 1.5); }
+  },
+  soil(x, fov, sm, t) {
+    const px = 420 / fov, n = Math.round(sm.p.life / 3);
+    x.strokeStyle = 'rgba(235,228,210,.9)'; x.lineWidth = Math.max(1, 18 * px); x.lineCap = 'round';
+    for (let i = 0; i < n; i++) { const X = ((hash(i, sm.id, 11) - 0.5) * 3000 + Math.sin(t * 0.2 + i) * 300) * px + 210, Y = ((hash(sm.id, i, 12) - 0.5) * 3000 + Math.cos(t * 0.17 + i) * 300) * px + 210; x.beginPath(); for (let s = 0; s <= 10; s++) { const q = (s / 10 - 0.5) * 450 * px, wv = Math.sin(s * 0.9 + t * 4 + i) * 40 * px; s ? x.lineTo(X + q, Y + wv) : x.moveTo(X + q, Y + wv); } x.stroke(); }
+  }
+};
+function seenText(sm, mag) {
+  const hi = mag >= 400, mid = mag >= 100;
+  switch (sm.type) {
+    case 'leaf': return hi ? 'guard cells around each stoma and green chloroplasts inside the cells' : mid ? 'brick-like skin cells and stomata, the pores a leaf breathes through' : 'a mosaic of green cells and pale veins';
+    case 'flower': return hi ? 'spiky pollen grains and rounded petal cells' : mid ? 'bumpy petal cells with yellow pollen grains on top' : 'petal surface dotted with pollen';
+    case 'insect': return sm.p.species === 'Ground beetle' ? (mid ? 'the six-sided facets of the compound eye' : 'a dark, shiny surface') : (mid ? 'overlapping wing scales, like roof shingles' : 'a dusty wing surface made of tiny scales');
+    case 'rock': return 'grain pattern: ' + ROCKS[sm.p.kind].look.toLowerCase();
+    case 'water': return hi ? 'single-celled swimmers, algae cells and darting bacteria' : mid ? 'swimming microorganisms, algae threads and boat-shaped diatoms' : 'drifting specks and green algae threads';
+    default: return hi ? 'fine silt grains and a wriggling nematode worm' : mid ? 'sand grains, dark organic bits and nematode worms' : 'a crumb of soil with grains of many sizes';
+  }
+}
+function exMicro(st) {
+  intro(st, b => {
+    const base = document.createElement('canvas'); base.width = base.height = 420; const bx = base.getContext('2d'), MAGS = { Stereo: [10, 20, 40], Compound: [40, 100, 400] };
+    let sm = null, scope = 'Compound', mag = 40, focus = 50, light = 1, redo = true, used = false;
+    b.innerHTML = '<div class="split"><div class="col"><div id="mpick"></div><div class="row"><b>Microscope</b><button class="btn sm" data-sc="Stereo">Stereo (low power, 3D look)</button><button class="btn sm" data-sc="Compound">Compound light</button></div><div class="row"><b>Magnification</b><span id="mmags"></span></div><label class="sl">Focus <input type="range" id="mfocus" min="0" max="100" step="0.5" value="50"></label><label class="sl">Light <input type="range" id="mlight" min="0.5" max="1.3" step="0.05" value="1"></label><div id="minfo" class="tiny"></div><div class="row"><button class="btn go" id="mrec">Record observation</button></div><div id="mres" class="msg"></div></div><div class="col c"><div class="scopewrap"><canvas id="mcv" width="420" height="420"></canvas><div class="sbar" id="mbar"><span id="mbart"></span></div></div><div class="tiny">Drawn illustration of a typical view, not a photograph.</div></div></div>';
+    const cv = $('mcv'), cx = cv.getContext('2d'), fov = () => 180000 / mag, tgt = () => sm ? 18 + hash(sm.id, mag, 3) * 64 : 50;
+    function ui() {
+      $('mmags').innerHTML = MAGS[scope].map(m => '<button class="btn sm' + (m === mag ? ' on' : '') + '" data-m="' + m + '">' + m + 'x</button>').join(''); on($('mmags'), 'button', 'click', e => { mag = +e.currentTarget.dataset.m; redo = true; ui(); });
+      b.querySelectorAll('[data-sc]').forEach(e => e.classList.toggle('on', e.dataset.sc === scope));
+      const f = fov(), bar = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter(v => v <= f / 4).pop();
+      $('mbar').style.width = (bar / f * 100) + '%'; $('mbart').textContent = bar >= 1000 ? bar / 1000 + ' mm' : bar + ' µm';
+      $('minfo').innerHTML = 'Field of view: ' + (f >= 1000 ? r2(f / 1000) + ' mm' : Math.round(f) + ' µm') + ' across. 1 mm = 1,000 µm (micrometers). A human hair is about 70 µm wide.';
+      cv.style.filter = 'blur(' + r1(Math.min(14, Math.abs(focus - tgt()) * 0.6)) + 'px) brightness(' + light + ')';
+      samplePicker($('mpick'), ['leaf', 'flower', 'insect', 'rock', 'water', 'soil'], s => { sm = s; redo = true; $('mres').textContent = ''; ui(); }, sm);
+    }
+    on(b, '[data-sc]', 'click', e => { scope = e.currentTarget.dataset.sc; mag = MAGS[scope][0]; redo = true; ui(); });
+    $('mfocus').oninput = e => { focus = +e.target.value; ui(); }; $('mlight').oninput = e => { light = +e.target.value; ui(); };
+    $('mrec').onclick = () => {
+      const r = $('mres'); r.className = 'msg';
+      if (!sm) return void (r.textContent = 'Put a sample on the stage first.');
+      if (Math.abs(focus - tgt()) > 2.5) return void (r.textContent = 'The view is blurry. Turn the focus slowly until it is sharp.');
+      if (!used) { used = true; useKit(st, sm.type === 'insect' ? [] : [['Used slide sample (' + sm.name + ')', sm.type === 'water' || sm.type === 'soil' ? 'bio' : 'trash']]); }
+      const seen = seenText(sm, mag); r.className = 'msg good'; r.textContent = 'Seen at ' + mag + 'x: ' + seen + '.';
+      record('Microscope (' + scope + ', ' + mag + 'x): ' + sm.name + ' from ' + sm.zone + '. Field ' + Math.round(fov()) + ' µm. Saw ' + seen + '.', null, ['obs_' + sm.type]);
+    };
+    PN.tick = (dt, now) => {
+      if (!sm) { cx.fillStyle = '#14181b'; cx.fillRect(0, 0, 420, 420); return; }
+      if (redo) { bx.lineCap = 'butt'; MDRAW[sm.type](bx, fov(), sm); redo = false; }
+      cx.drawImage(base, 0, 0); if (MANIM[sm.type]) MANIM[sm.type](cx, fov(), sm, now / 1000);
+    };
+    ui();
+  });
+}
+
+/* --- balance and measuring --- */
+function exBalance(st) {
+  intro(st, b => {
+    const beaker = 48.32; let onPan = false, inB = false, tare = 0, sm = null, trials = [], vol = 0, pouring = false, used = false, shown = 0;
+    b.innerHTML = '<div class="split"><div class="col"><h3>Weigh a sample</h3><div id="bread" style="font:600 30px ui-monospace,monospace;background:#14181b;border-radius:8px;padding:8px 12px;text-align:right">0.00 g</div><div class="row"><button class="btn sm" id="bpan">Place beaker on pan</button><button class="btn sm" id="btare">Tare (zero)</button></div><div id="bpick"></div><div class="row"><button class="btn sm" id="badd">Add sample to beaker</button><button class="btn go sm" id="brec">Record trial (0/3)</button></div><div id="bmsg" class="msg"></div><div id="bres"></div><p class="tiny">Tare sets the display to zero with the empty beaker on, so only the sample is weighed. Readings shift a little each time, so take three and average.</p></div><div class="col c"><h3>Measure 50.0 mL</h3><canvas class="pc" id="bcv" width="300" height="290"></canvas><div class="row" style="justify-content:center"><button class="btn sm" id="bpour">Hold to pour</button><button class="btn sm" id="bdrip">One drop</button><button class="btn sm" id="bempty">Empty</button><button class="btn go sm" id="bcheck">Check</button></div><div id="bmsg2" class="msg"></div><p class="tiny">Read the bottom of the curved surface (the meniscus) at eye level.</p></div></div>';
+    const mass = () => !sm ? 0 : sm.type === 'rock' ? sm.p.mass : sm.type === 'soil' ? 15.2 : sm.type === 'water' ? 25 : sm.type === 'leaf' ? 0.42 : 0.21;
+    const load = () => (onPan ? beaker : 0) + (inB ? mass() : 0);
+    const setIn = v => { inB = v; $('badd').textContent = inB ? 'Take sample out' : 'Add sample to beaker'; };
+    const pick = () => samplePicker($('bpick'), ['rock', 'soil', 'water', 'leaf', 'flower'], s => { sm = s; setIn(false); trials = []; $('brec').textContent = 'Record trial (0/3)'; $('bres').innerHTML = ''; pick(); }, sm);
+    $('bpan').onclick = () => { onPan = !onPan; if (!onPan) setIn(false); $('bpan').textContent = onPan ? 'Take beaker off' : 'Place beaker on pan'; };
+    $('btare').onclick = () => { tare = load(); };
+    $('badd').onclick = () => { const m = $('bmsg'); if (!sm) return void (m.textContent = 'Choose a sample to weigh.'); if (!onPan) return void (m.textContent = 'Put the beaker on the pan first. Samples never go on the bare pan.'); m.textContent = ''; setIn(!inB); };
+    $('brec').onclick = () => {
+      const m = $('bmsg');
+      if (!sm || !inB) return void (m.textContent = 'Choose a sample and add it to the beaker.');
+      if (Math.abs(tare - beaker) > 0.001) return void (m.textContent = 'This reading includes the beaker. Take the sample out, tare with the empty beaker on, then add the sample.');
+      m.textContent = ''; trials.push(r2(mass() + rnd(-0.04, 0.04))); $('brec').textContent = 'Record trial (' + trials.length + '/3)';
+      if (trials.length === 3) {
+        if (!used) { used = true; useKit(st, []); }
+        const c = { title: sm.name + ' mass, 3 trials', type: 'bar', labels: ['Trial 1', 'Trial 2', 'Trial 3', 'Average'], values: trials.concat(r2(avg(trials))), unit: 'grams' };
+        showChart($('bres'), c); record('Weighed ' + sm.name + ': ' + trials.join(', ') + ' g. Average ' + r2(avg(trials)) + ' g.', c, sm.type === 'rock' ? ['weigh_rock'] : []); trials = []; $('brec').textContent = 'Record trial (0/3)';
+      }
+    };
+    /* pick-the-sample step: sample goes in only after tare, so load changes */
+    const hold = v => e => { pouring = v; if (e) e.preventDefault(); };
+    $('bpour').addEventListener('pointerdown', hold(true)); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('bpour').addEventListener(ev, hold(false)));
+    $('bdrip').onclick = () => { vol += rnd(0.18, 0.32); }; $('bempty').onclick = () => { vol = 0; $('bmsg2').textContent = ''; };
+    $('bcheck').onclick = () => {
+      const err = vol - 50, m = $('bmsg2'); if (!used) { used = true; useKit(st, []); }
+      if (Math.abs(err) <= 1) { m.className = 'msg good'; m.textContent = 'You measured ' + r1(vol) + ' mL. Within 1 mL of the target.'; record('Measured ' + r1(vol) + ' mL in the graduated cylinder (target 50.0 mL, error ' + r1(err) + ' mL).', null, ['measure_50']); }
+      else { m.className = 'msg'; m.textContent = 'You measured ' + r1(vol) + ' mL. That is ' + r1(Math.abs(err)) + ' mL ' + (err > 0 ? 'over' : 'under') + '. Try again.'; }
+    };
+    const cv = $('bcv'), x = cv.getContext('2d');
+    PN.tick = (dt, now) => {
+      if (pouring) vol += 9 * dt * rnd(0.8, 1.2);
+      if (vol > 100) { vol = 0; return emergency('spill', 'Overfilled the graduated cylinder and spilled water on the floor.'); }
+      shown += dt; if (shown > 0.15) { shown = 0; $('bread').textContent = (load() - tare + rnd(-0.01, 0.01)).toFixed(2) + ' g'; }
+      x.fillStyle = '#1f262b'; x.fillRect(0, 0, 300, 290);
+      /* whole cylinder on the left */
+      x.fillStyle = '#6f9fc9'; x.fillRect(42, 270 - vol * 2.4, 36, vol * 2.4); x.strokeStyle = '#a9c9d6'; x.lineWidth = 2; x.strokeRect(40, 26, 40, 246); x.lineWidth = 1; x.fillStyle = '#a9a89d'; x.font = '10px system-ui'; x.textAlign = 'left';
+      for (let m = 0; m <= 100; m += 10) { x.beginPath(); x.moveTo(80, 270 - m * 2.4); x.lineTo(88, 270 - m * 2.4); x.stroke(); x.fillText(m, 91, 273 - m * 2.4); }
+      /* zoomed window on the right: 10 mL tall */
+      const c0 = clamp(vol, 5, 95), Y = v => 150 - (v - c0) * 24; x.save(); x.beginPath(); x.rect(150, 26, 130, 246); x.clip();
+      x.fillStyle = '#6f9fc9'; x.beginPath(); x.moveTo(150, 280); x.lineTo(150, Y(vol + 0.6)); x.quadraticCurveTo(215, Y(vol - 0.6), 280, Y(vol + 0.6)); x.lineTo(280, 280); x.closePath(); x.fill();
+      x.strokeStyle = '#e6e1d6'; x.fillStyle = '#e6e1d6'; x.font = '11px system-ui';
+      for (let m = Math.floor(c0 - 6); m <= c0 + 6; m++) { if (m < 0 || m > 100) continue; const w = m % 5 === 0 ? 26 : 12; x.beginPath(); x.moveTo(150, Y(m)); x.lineTo(150 + w, Y(m)); x.stroke(); if (m % 5 === 0) x.fillText(m, 180, Y(m) + 4); }
+      x.restore(); x.strokeStyle = '#a9c9d6'; x.lineWidth = 2; x.strokeRect(150, 26, 130, 246); x.lineWidth = 1; x.fillStyle = '#a9a89d'; x.textAlign = 'center'; x.fillText('close-up', 215, 18);
+    };
+    pick();
+  });
+}
+
+/* --- pH --- */
+function exPH(st) {
+  intro(st, b => {
+    let sm = null, trials = [], cur = null, dipT = 9, used = false;
+    b.innerHTML = '<div id="hpick"></div><p class="tiny">Soil is stirred into distilled water first, then the water is tested. Below 7 is acid, 7 is neutral, above 7 is base.</p><div class="row"><canvas class="pc" id="hcv" width="300" height="70"></canvas><button class="btn go" id="hdip">Dip a fresh strip</button></div><div class="row"><b>Match the strip to the chart</b></div><div class="phrow" id="hchart">' + PHC.map((c, i) => '<button style="background:' + c + '" data-p="' + (i + 1) + '">' + (i + 1) + '</button>').join('') + '</div><div id="hmsg" class="msg"></div><div id="hres"></div>';
+    const pick = () => samplePicker($('hpick'), ['water', 'soil'], s => { sm = s; trials = []; cur = null; $('hres').innerHTML = ''; $('hmsg').textContent = ''; pick(); }, sm);
+    $('hdip').onclick = () => { if (!sm) return void ($('hmsg').textContent = 'Choose pond water or soil first.'); cur = sm.p.ph + rnd(-0.35, 0.35); dipT = 0; $('hmsg').textContent = 'Wait for the color, then tap the closest match.'; };
+    on($('hchart'), 'button', 'click', e => {
+      const m = $('hmsg'); if (cur === null || dipT < 1.2) return void (m.textContent = 'Dip a fresh strip and let the color develop first.');
+      trials.push(+e.currentTarget.dataset.p); cur = null; m.textContent = 'Trial ' + trials.length + ' of 3 read as pH ' + trials[trials.length - 1] + '.';
+      if (trials.length === 3) {
+        if (!used) { used = true; useKit(st, [['Used pH strips', 'trash'], ['Rinse water from test tubes', 'drain']]); }
+        const mean = r1(avg(trials)), c = { title: sm.name + ' pH, 3 trials', type: 'bar', labels: ['Trial 1', 'Trial 2', 'Trial 3', 'Average'], values: trials.concat(mean), colors: trials.concat(mean).map(phColor), unit: 'pH' };
+        showChart($('hres'), c); m.className = 'msg good'; m.textContent = 'Average pH ' + mean + ': ' + (mean < 6.5 ? 'acidic' : mean > 7.5 ? 'basic' : 'close to neutral') + '.';
+        record('pH of ' + sm.name + ' (' + sm.zone + ', collected in ' + sm.wx + ' weather): trials ' + trials.join(', ') + ', average ' + mean + '.', c, ['ph_' + sm.type]); trials = [];
+      }
+    });
+    const x = $('hcv').getContext('2d');
+    PN.tick = dt => { dipT += dt; x.fillStyle = '#1f262b'; x.fillRect(0, 0, 300, 70); x.fillStyle = '#e9dfb8'; x.fillRect(20, 25, 260, 20); x.fillStyle = cur === null ? '#d9cf9a' : phColor(lerp(7, cur, clamp(dipT / 1.2, 0, 1))); if (cur === null) x.globalAlpha = 0.5; x.fillRect(215, 25, 65, 20); x.globalAlpha = 1; };
+    pick();
+  });
+}
+
+/* --- reactions --- */
+const RING = ['water', 'vinegar', 'soda', 'citric', 'indicator', 'peroxide', 'yeast', 'soap', 'cacl2'];
+const rName = k => k === 'water' ? 'Water' : ITEM[k].name;
+function reactOutcome(set) {
+  const has = k => set.includes(k), wet = has('water') || has('vinegar') || has('peroxide') || has('indicator'), acid = has('vinegar') || (has('citric') && wet);
+  const o = { fizz: 0, foam: 0, dT: 0, col: '#cfdde0', precip: false, text: 'No visible change.', eq: '', key: null };
+  if (has('peroxide') && has('yeast')) { o.fizz = 0.9; o.foam = has('soap') ? 1 : 0.35; o.dT = 12; o.col = '#e3dcc4'; o.key = has('soap') ? 'foam' : 'oxygen'; o.text = 'Fast bubbling and the beaker warms up. An enzyme in yeast breaks peroxide into water and oxygen gas.' + (has('soap') ? ' The soap traps the gas as a tall column of foam.' : ''); o.eq = '2 H2O2 -> 2 H2O + O2 (gives off heat)'; }
+  else if (has('soda') && acid) { o.fizz = 0.8; o.foam = has('soap') ? 0.6 : 0.2; o.dT = has('vinegar') ? -4 : -6; o.key = has('vinegar') ? 'vinegar' : 'citric'; o.text = 'Strong fizzing and the beaker gets colder. Acid and baking soda make carbon dioxide gas, and the reaction takes in heat.'; o.eq = 'acid + NaHCO3 -> CO2 + H2O + a salt (takes in heat)'; }
+  else if (has('cacl2') && has('soda') && wet) { o.fizz = 0.5; o.precip = true; o.dT = 6; o.key = 'chalk'; o.text = 'Fizzing, and a white solid forms and sinks. The solid is calcium carbonate, the same material as chalk.'; o.eq = 'CaCl2 + 2 NaHCO3 -> CaCO3 (solid) + CO2 + H2O + 2 NaCl'; }
+  else if (has('cacl2') && wet) { o.dT = 14; o.key = 'heat'; o.text = 'The salt dissolves and the beaker gets warm. Dissolving calcium chloride gives off heat.'; o.eq = 'CaCl2 (solid) -> Ca2+ + 2 Cl- in water (gives off heat)'; }
+  else if (!wet) o.text = 'Dry powders just sit there. Most reactions need water so the particles can move and meet.';
+  if (has('indicator')) {
+    if (has('soda') && acid) { o.col = '#8a6aa8'; o.text += ' The indicator ends near purple as the acid and base cancel each other.'; }
+    else if (acid) { o.col = '#c95a7a'; if (!o.key) { o.key = 'ind_acid'; o.text = 'The indicator turns pink-red. That color means acid.'; } }
+    else if (has('soda')) { o.col = '#4f9a8a'; if (!o.key) { o.key = 'ind_base'; o.text = 'The indicator turns blue-green. That color means base.'; } }
+    else o.col = '#7a5a9a';
+  }
+  return o;
+}
+function exReact(st) {
+  intro(st, b => {
+    let sel = [], out = null, t = 0, temps = [], bub = [], nextS = 1;
+    const avail = RING.filter(k => k === 'water' || S.inv[k]);
+    b.innerHTML = '<div class="split"><div class="col"><div class="row"><b>Add to the beaker (2 to 4)</b></div><div class="row" id="ring">' + avail.map(k => '<button class="btn sm" data-k="' + k + '">' + rName(k) + '</button>').join('') + '</div><p class="tiny">Only chemicals you collected from the shelf show here. Hydrogen peroxide also needs the face shield.</p><div class="row"><button class="btn go" id="rmix">Mix</button><button class="btn" id="rempty">Empty beaker</button><button class="btn go" id="rrec">Record</button></div><div id="rmsg" class="msg"></div><div id="rres"></div></div><div class="col c"><canvas class="pc" id="rcv" width="300" height="270"></canvas><div id="rtemp" style="font:600 18px ui-monospace,monospace">21.0 °C</div></div></div>';
+    on($('ring'), 'button', 'click', e => { if (out) return; const k = e.currentTarget.dataset.k, i = sel.indexOf(k); if (i >= 0) sel.splice(i, 1); else if (sel.length < 4) sel.push(k); e.currentTarget.classList.toggle('on', sel.includes(k)); });
+    $('rmix').onclick = () => {
+      if (out) return; if (sel.length < 2) return void ($('rmsg').textContent = 'Choose at least two things to mix.');
+      if (sel.includes('peroxide') && !S.ppe.shield) return consequence(st, ['shield']);
+      out = reactOutcome(sel); t = 0; temps = [21]; nextS = 1; bub = []; $('rmsg').className = 'msg'; $('rmsg').textContent = 'Watch what happens, then record.';
+    };
+    $('rempty').onclick = () => { out = null; sel = []; bub = []; $('rmsg').textContent = ''; b.querySelectorAll('#ring button').forEach(e => e.classList.remove('on')); };
+    $('rrec').onclick = () => {
+      const m = $('rmsg'); if (!out) return void (m.textContent = 'Mix something first.'); if (t < 6) return void (m.textContent = 'Give it a few more seconds to finish.');
+      useKit(st, [['Reaction leftovers (' + sel.map(rName).join(', ') + ')', 'drain']]); if (out.key) S.rx[out.key] = 1; const n = Object.keys(S.rx).length;
+      const c = { title: sel.map(rName).join(' + ') + ': temperature', type: 'line', labels: temps.map((v, i) => i + 's'), values: temps, unit: '°C over time' };
+      showChart($('rres'), c); m.className = 'msg good'; m.textContent = out.text + (out.eq ? ' ' + out.eq : '') + ' Different reactions recorded: ' + n + '.';
+      record('Reaction: ' + sel.map(rName).join(' + ') + '. ' + out.text + ' Temperature went from 21.0 to ' + temps[temps.length - 1] + ' °C.', c, n >= 3 ? ['react3'] : []);
+    };
+    const x = $('rcv').getContext('2d');
+    PN.tick = dt => {
+      x.fillStyle = '#1f262b'; x.fillRect(0, 0, 300, 270);
+      let temp = 21;
+      if (out) { t += dt; temp = 21 + out.dT * (1 - Math.exp(-t / 2.2)); if (t >= nextS && temps.length < 9) { temps.push(r1(temp)); nextS++; } }
+      const top = 150, prog = out ? clamp(t / 5, 0, 1) : 0;
+      x.fillStyle = out ? out.col : (sel.length ? '#cfdde0' : '#262d33'); if (sel.length) x.fillRect(92, top, 116, 90);
+      if (out) {
+        if (out.fizz && t < 9 && Math.random() < out.fizz * (1 - prog * 0.6)) bub.push({ x: rnd(98, 202), y: 238, r: rnd(1.5, 4) });
+        x.strokeStyle = 'rgba(255,255,255,.75)'; bub = bub.filter(q => { q.y -= 70 * dt; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.stroke(); return q.y > top; });
+        if (out.foam) { const fh = out.foam * 130 * prog; x.fillStyle = '#ece6d4'; x.fillRect(92, top - Math.min(fh, 88), 116, Math.min(fh, 88)); if (fh > 88) { x.beginPath(); x.ellipse(150, 62, 62 + (fh - 88) * 0.5, 10 + (fh - 88) * 0.5, 0, 0, 7); x.fill(); } }
+        if (out.precip && t > 1.5) { x.fillStyle = '#f0ece0'; for (let i = 0; i < 60 * clamp((t - 1.5) / 4, 0, 1); i++) x.fillRect(96 + hash(i, 1) * 108, 232 - hash(i, 2) * 8 * clamp(t / 6, 0, 1), 3, 3); }
+      }
+      x.strokeStyle = '#a9c9d6'; x.lineWidth = 3; x.beginPath(); x.moveTo(90, 60); x.lineTo(90, 242); x.lineTo(210, 242); x.lineTo(210, 60); x.stroke(); x.lineWidth = 1;
+      if (!out) { x.fillStyle = '#a9a89d'; x.font = '12px system-ui'; x.textAlign = 'center'; (sel.length ? sel.map(rName) : ['Empty beaker']).forEach((s, i) => x.fillText(s, 150, 100 + i * 16)); }
+      $('rtemp').textContent = temp.toFixed(1) + ' °C';
+    };
+  });
+}
+
+/* --- flame test --- */
+const SALTS = [['Sodium chloride', '#f2c230', 'bright yellow'], ['Potassium chloride', '#b89ad6', 'pale lilac'], ['Copper chloride', '#3fb8a0', 'blue-green'], ['Strontium chloride', '#e0453a', 'red'], ['Calcium chloride', '#e8813a', 'orange-red'], ['Lithium chloride', '#d83a6a', 'crimson']];
+function mixHex(a, b) { const p = (s, k) => parseInt(s.substr(1 + k * 2, 2), 16); return 'rgb(' + [0, 1, 2].map(k => Math.round((p(a, k) + p(b, k)) / 2)).join(',') + ')'; }
+function exFlame(st) {
+  intro(st, b => {
+    let clean = true, loaded = null, burn = 9, col = null, prev = null, used = false, cleanRun = false, rows = [];
+    b.innerHTML = '<div class="split"><div class="col"><p class="tiny">Each metal gives the flame its own color. Clean the loop before every salt or the colors mix.</p><div class="row"><button class="btn" id="fclean">Clean loop in acid</button></div><div class="row" id="fsalts">' + SALTS.map((s, i) => '<button class="btn sm" data-i="' + i + '">' + s[0] + '</button>').join('') + '<button class="btn sm" data-i="u">Unknown salt</button></div><div class="row"><button class="btn go" id="fburn">Hold loop in flame</button></div><div id="fmsg" class="msg"></div><table id="ftab"></table><div class="row" id="fguess" style="display:none"><b>The unknown is</b>' + SALTS.map((s, i) => '<button class="btn sm" data-g="' + i + '">' + s[0] + '</button>').join('') + '</div></div><div class="col c"><canvas class="pc" id="fcv" width="260" height="270"></canvas></div></div>';
+    const msg = (t, good) => { $('fmsg').className = 'msg' + (good ? ' good' : ''); $('fmsg').textContent = t; };
+    $('fclean').onclick = () => { clean = true; loaded = null; msg('Loop dipped in acid and heated until the flame showed no color. It is clean.', true); if (!used) { used = true; useKit(st, [['Used acid from loop cleaning', 'chem'], ['Salt residue wipes', 'trash']]); save(); } };
+    on($('fsalts'), 'button', 'click', e => { loaded = e.currentTarget.dataset.i; cleanRun = clean; b.querySelectorAll('#fsalts button').forEach(q => q.classList.toggle('on', q === e.currentTarget)); msg(clean ? 'Salt picked up on a clean loop.' : 'Salt picked up, but the loop was not cleaned first.'); });
+    $('fburn').onclick = () => {
+      if (loaded === null) return msg('Dip the loop in a salt first.');
+      if (!used) { used = true; useKit(st, [['Used acid from loop cleaning', 'chem'], ['Salt residue wipes', 'trash']]); }
+      const i = loaded === 'u' ? S.unknown : +loaded, c = SALTS[i][1]; col = cleanRun || !prev ? c : mixHex(c, prev); burn = 0;
+      if (!cleanRun && prev) msg('Two colors mixed because the loop still had the last salt on it. This run does not count.');
+      else if (loaded === 'u') { msg('Compare this color with the ones you have seen, then name the unknown.', true); $('fguess').style.display = 'flex'; }
+      else { rows.push(SALTS[i][0] + ': ' + SALTS[i][2]); S.fl[i] = 1; const n = Object.keys(S.fl).length; $('ftab').innerHTML = '<tr><th>Salt</th><th>Flame color</th></tr>' + rows.map(r => '<tr><td>' + r.split(': ')[0] + '</td><td>' + r.split(': ')[1] + '</td></tr>').join(''); msg(SALTS[i][0] + ' burns ' + SALTS[i][2] + '. Known salts tested: ' + n + ' of 6.', true); record('Flame test: ' + SALTS[i][0] + ' gives a ' + SALTS[i][2] + ' flame.', null, n >= 3 ? ['flame3'] : []); }
+      prev = c; clean = false; loaded = null; b.querySelectorAll('#fsalts button').forEach(q => q.classList.remove('on'));
+    };
+    on($('fguess'), 'button', 'click', e => { if (+e.currentTarget.dataset.g === S.unknown) { msg('Correct. The unknown is ' + SALTS[S.unknown][0] + '.', true); record('Flame test: identified the unknown salt as ' + SALTS[S.unknown][0] + ' by its ' + SALTS[S.unknown][2] + ' flame.', null, ['flame_unknown']); $('fguess').style.display = 'none'; } else msg('Not a match. Test more known salts and compare again.'); });
+    const x = $('fcv').getContext('2d');
+    PN.tick = (dt, now) => {
+      burn += dt; const on = burn < 3.5, fl = Math.sin(now / 60) * 4 + Math.sin(now / 23) * 2;
+      x.fillStyle = '#1f262b'; x.fillRect(0, 0, 260, 270);
+      x.fillStyle = on ? col : '#4f7fc0'; x.globalAlpha = on ? 0.9 : 0.55; x.beginPath(); x.moveTo(112, 190); x.quadraticCurveTo(92 - fl, 130, 130 + fl * 0.5, 50 - (on ? 14 : 0)); x.quadraticCurveTo(168 + fl, 130, 148, 190); x.closePath(); x.fill();
+      x.globalAlpha = 0.9; x.fillStyle = '#9fc4e6'; x.beginPath(); x.moveTo(120, 190); x.quadraticCurveTo(130, 120, 130, 120); x.quadraticCurveTo(130, 120, 140, 190); x.closePath(); x.fill(); x.globalAlpha = 1;
+      x.fillStyle = '#7a8288'; x.fillRect(118, 190, 24, 56); x.fillRect(96, 246, 68, 10);
+      if (on) { x.strokeStyle = '#b9b9b9'; x.lineWidth = 2; x.beginPath(); x.moveTo(250, 120); x.lineTo(150, 140); x.stroke(); x.beginPath(); x.arc(144, 141, 5, 0, 7); x.stroke(); x.lineWidth = 1; }
+    };
+  });
+}
+
+/* --- chromatography --- */
+function exChroma(st) {
+  intro(st, b => {
+    let sm = null, stage = 0, t = 0, pig = [];
+    b.innerHTML = '<div class="split"><div class="col"><div id="cpick"></div><p class="tiny">The solvent climbs the paper and carries each pigment a different distance. Rf = pigment distance divided by solvent distance. The sample is crushed, so it is used up.</p><div class="row"><button class="btn" id="cspot">Crush and spot on the pencil line</button><button class="btn" id="crun">Stand strip in solvent</button><button class="btn go" id="cmeas">Measure and record</button></div><div id="cmsg" class="msg"></div><div id="ctab"></div><div id="cres"></div></div><div class="col c"><canvas class="pc" id="ccv" width="240" height="320"></canvas></div></div>';
+    const msg = (t, good) => { $('cmsg').className = 'msg' + (good ? ' good' : ''); $('cmsg').textContent = t; };
+    const pick = () => samplePicker($('cpick'), ['leaf', 'flower'], s => { if (stage) return; sm = s; pick(); }, sm);
+    $('cspot').onclick = () => { if (!sm) return msg('Choose a leaf or a flower.'); if (stage) return; stage = 1; pig = (sm.type === 'leaf' ? LEAFPIG : FLOWERS[sm.p.species].pig).map((p, i) => [p[0], p[1], clamp(p[2] + (hash(sm.id, i, 4) - 0.5) * 0.05, 0.05, 0.97)]); msg('A dark spot of pigment sits on the pencil line, above the solvent level.'); };
+    $('crun').onclick = () => { if (stage !== 1) return msg(stage ? 'This strip is already running.' : 'Spot the sample first.'); stage = 2; t = 0; msg('The solvent is climbing. Wait for it to near the top.'); };
+    $('cmeas').onclick = () => {
+      if (stage !== 3) return msg('Let the strip finish running first.');
+      const front = 92, rows = pig.map(p => { const d = r1(p[2] * front + rnd(-0.8, 0.8)); return [p[0], d, r2(d / front), p[1]]; });
+      $('ctab').innerHTML = '<table><tr><th>Pigment</th><th>Distance (mm)</th><th>Rf</th></tr>' + rows.map(r => '<tr><td><span class="sw" style="background:' + r[3] + '"></span>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>').join('') + '<tr><td>Solvent front</td><td>' + front + '</td><td>1.00</td></tr></table>';
+      const c = { title: sm.name + ' pigments, Rf', type: 'bar', labels: rows.map(r => r[0]), values: rows.map(r => r[2]), colors: rows.map(r => r[3]), unit: 'Rf (0 to 1)' };
+      showChart($('cres'), c); useKit(st, [['Used solvent (alcohol)', 'chem'], ['Paper strip and crushed ' + sm.name, 'trash']]);
+      const type = sm.type; S.bag = S.bag.filter(s => s.id !== sm.id);
+      record('Chromatography of ' + sm.name + ': ' + rows.map(r => r[0] + ' Rf ' + r[2]).join(', ') + '.', c, ['chroma_' + type]); msg('Found ' + rows.length + ' pigments. Wash the beaker before the next strip.', true); stage = 4;
+    };
+    const x = $('ccv').getContext('2d');
+    PN.tick = dt => {
+      if (stage === 2) { t += dt; if (t >= 8) { stage = 3; $('cmsg').textContent = 'Done. Take the strip out and measure.'; } }
+      const p = stage < 2 ? 0 : clamp(t / 8, 0, 1), fy = 270 - 230 * p;
+      x.fillStyle = '#1f262b'; x.fillRect(0, 0, 240, 320);
+      x.fillStyle = '#e9e4d4'; x.fillRect(100, 24, 40, 276); if (stage >= 2) { x.fillStyle = 'rgba(154,184,201,.35)'; x.fillRect(100, fy, 40, 300 - fy); }
+      x.strokeStyle = '#8a8578'; x.beginPath(); x.moveTo(100, 270); x.lineTo(140, 270); x.stroke();
+      if (stage >= 1) { if (p < 0.15) { x.fillStyle = sm.type === 'leaf' ? '#3f6a34' : pig[0][1]; x.globalAlpha = 1 - p / 0.15; x.beginPath(); x.arc(120, 270, 6, 0, 7); x.fill(); x.globalAlpha = 1; } if (p > 0) pig.forEach(q => { x.fillStyle = q[1]; x.globalAlpha = 0.85; x.beginPath(); x.ellipse(120, 270 - q[2] * (270 - fy), 14, 4 + p * 4, 0, 0, 7); x.fill(); x.globalAlpha = 1; }); }
+      x.fillStyle = 'rgba(154,184,201,.5)'; x.fillRect(62, 284, 116, 22); x.strokeStyle = '#a9c9d6'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 60); x.lineTo(60, 308); x.lineTo(180, 308); x.lineTo(180, 60); x.stroke(); x.lineWidth = 1;
+    };
+    pick();
+  });
+}
+
+/* --- density column --- */
+const LIQ = [['honey', 'Honey', 1.42, '#c98f2a', 'denskit'], ['syrup', 'Corn syrup', 1.33, '#d9c27a', 'denskit'], ['soapl', 'Dish soap', 1.06, '#6fae7f', 'soap'], ['water', 'Water (dyed blue)', 1.00, '#6f9fc9', null], ['oil', 'Cooking oil', 0.92, '#d9cf6a', 'denskit'], ['alc', 'Alcohol (dyed red)', 0.79, '#c9736a', 'alcohol']];
+const DROPS = [['Cork', 0.24, '#b08a5a'], ['Plastic bead', 0.95, '#d9d4c4'], ['Grape', 1.10, '#7a5a8a'], ['Steel nut', 7.8, '#9aa0a4']];
+function exDensity(st) {
+  intro(st, b => {
+    let layers = [], mixed = 0, drops = [], rockIn = false;
+    b.innerHTML = '<div class="split"><div class="col"><p class="tiny">Density is how much mass is packed into each milliliter. Heavier liquids sit under lighter ones. Pour the heaviest first, slowly, down the side.</p><div class="row"><b>Pour</b><span id="dliq"></span></div><div class="row"><b>Drop in</b>' + DROPS.map((d, i) => '<button class="btn sm" data-d="' + i + '">' + d[0] + '</button>').join('') + '</div><div id="dpick"></div><div class="row"><button class="btn" id="dreset">Start over</button><button class="btn go" id="drec">Record</button></div><div id="dmsg" class="msg"></div><div id="dres"></div></div><div class="col c"><canvas class="pc" id="dcv" width="240" height="320"></canvas></div></div>';
+    const msg = (t, good) => { $('dmsg').className = 'msg' + (good ? ' good' : ''); $('dmsg').textContent = t; };
+    const sorted = () => layers.map(i => LIQ[i]).sort((a, c) => c[2] - a[2]);
+    function ui() {
+      $('dliq').innerHTML = LIQ.map((l, i) => '<button class="btn sm" data-l="' + i + '"' + (layers.includes(i) ? ' disabled' : '') + '>' + l[1] + '</button>').join('');
+      on($('dliq'), 'button', 'click', e => { const i = +e.currentTarget.dataset.l, l = LIQ[i]; if (layers.some(j => LIQ[j][2] < l[2])) { mixed++; msg('You poured a heavier liquid onto a lighter one. It punched through and stirred the layers before settling.'); } else msg(l[1] + ' poured. Density ' + l[2] + ' g/mL.', true); layers.push(i); ui(); });
+      samplePicker($('dpick'), ['rock'], s => { if (!layers.length) return msg('Pour some liquid first.'); drops.push([s.name, ROCKS[s.p.kind].dens, '#9a958a']); rockIn = true; msg(s.name + ' sinks to the bottom. Rock is denser than every liquid here.', true); });
+    }
+    on(b, '[data-d]', 'click', e => { if (!layers.length) return msg('Pour some liquid first.'); const d = DROPS[+e.currentTarget.dataset.d]; drops.push(d); const s = sorted(), under = s.filter(l => l[2] > d[1]).pop(), over = s.find(l => l[2] < d[1]); msg(d[0] + ' (' + d[1] + ' g/mL) ' + (!under ? 'sinks to the bottom.' : !over ? 'floats on top of the ' + under[1].toLowerCase() + '.' : 'rests between ' + under[1].toLowerCase() + ' and ' + over[1].toLowerCase() + '.'), true); });
+    $('dreset').onclick = () => { layers = []; drops = []; mixed = 0; rockIn = false; msg(''); ui(); };
+    $('drec').onclick = () => {
+      if (layers.length < 4) return msg('Build at least four layers before recording.');
+      const s = sorted(), c = { title: 'Density of each layer', type: 'bar', labels: s.map(l => l[1].split(' (')[0]), values: s.map(l => l[2]), colors: s.map(l => l[3]), unit: 'g/mL' };
+      showChart($('dres'), c); useKit(st, [['Density column liquids (oil, syrup, honey)', 'trash']]);
+      record('Density column, bottom to top: ' + s.map(l => l[1].split(' (')[0] + ' ' + l[2]).join(', ') + '. Layers disturbed by pouring out of order: ' + mixed + '. Dropped in: ' + (drops.map(d => d[0]).join(', ') || 'nothing') + '.', c, rockIn ? ['dens'] : []);
+      msg(rockIn ? 'Recorded.' : 'Recorded. Drop one of your rock samples in to finish the job.', true);
+    };
+    const x = $('dcv').getContext('2d');
+    PN.tick = () => {
+      x.fillStyle = '#1f262b'; x.fillRect(0, 0, 240, 320); const s = sorted(), h = 40; x.font = '11px system-ui'; x.textAlign = 'left';
+      s.forEach((l, i) => { x.fillStyle = l[3]; x.fillRect(72, 300 - (i + 1) * h, 96, h); x.fillStyle = '#a9a89d'; x.fillText(l[2].toFixed(2), 176, 300 - i * h - 15); });
+      drops.forEach((d, k) => { const below = s.filter(l => l[2] > d[1]).length, y = !s.length ? 292 : below === 0 ? 292 : 300 - below * h; x.fillStyle = d[2]; x.strokeStyle = '#14181b'; x.beginPath(); x.arc(86 + (k % 5) * 17, y, 7, 0, 7); x.fill(); x.stroke(); });
+      x.strokeStyle = '#a9c9d6'; x.lineWidth = 3; x.beginPath(); x.moveTo(70, 40); x.lineTo(70, 302); x.lineTo(170, 302); x.lineTo(170, 40); x.stroke(); x.lineWidth = 1;
+    };
+    ui();
+  });
+}
+
+/* --- water quality --- */
+function exWater(st) {
+  intro(st, b => {
+    let sm = null, t0 = -1, tRec = null, depth = 10, cRec = null, phCur = null, phT = 9, phRec = null, cur = 21;
+    b.innerHTML = '<div id="wpick"></div><div class="split"><div class="col"><h3>1. Temperature</h3><div id="wtemp" style="font:600 22px ui-monospace,monospace">--.- °C</div><div class="row"><button class="btn sm" id="wth">Place thermometer</button><button class="btn sm go" id="wtr">Record reading</button></div><p class="tiny">Wait until the number stops changing.</p><h3>3. pH</h3><div class="row"><canvas class="pc" id="wph" width="200" height="40"></canvas><button class="btn sm" id="wdip">Dip strip</button></div><div class="phrow" id="wchart">' + PHC.map((c, i) => '<button style="background:' + c + '" data-p="' + (i + 1) + '">' + (i + 1) + '</button>').join('') + '</div></div><div class="col"><h3>2. Clarity</h3><canvas class="pc" id="wcv" width="300" height="150"></canvas><label class="sl">Water depth <input type="range" id="wdepth" min="2" max="120" step="1" value="10"><span id="wdv">10 cm</span></label><div class="row"><button class="btn sm go" id="wmark">Mark this depth</button></div><p class="tiny">Add water until the black and white pattern at the bottom just disappears. Deeper means clearer water.</p></div></div><div class="row"><button class="btn go" id="wsave">Save water report</button></div><div id="wmsg" class="msg"></div><div id="wres"></div>';
+    const msg = (t, good) => { $('wmsg').className = 'msg' + (good ? ' good' : ''); $('wmsg').textContent = t; };
+    const clar = () => clamp(125 - sm.p.turb * 2, 12, 118), alpha = () => Math.exp(-3 * depth / clar());
+    const pick = () => samplePicker($('wpick'), ['water'], s => { sm = s; t0 = -1; tRec = cRec = phRec = phCur = null; pick(); }, sm);
+    $('wth').onclick = () => { if (!sm) return msg('Choose a pond water sample.'); t0 = 0; };
+    $('wtr').onclick = () => { if (t0 < 0) return msg('Place the thermometer in the sample first.'); tRec = r1(cur); msg('Temperature recorded: ' + tRec + ' °C.' + (t0 < 4 ? ' You read it early, before it settled.' : ''), t0 >= 4); };
+    $('wdepth').oninput = e => { depth = +e.target.value; $('wdv').textContent = depth + ' cm'; };
+    $('wmark').onclick = () => { if (!sm) return msg('Choose a pond water sample.'); const a = alpha(); if (a > 0.14) return msg('You can still see the pattern clearly. Add more water.'); if (depth > clar() + 14) return msg('The pattern vanished well before this depth. Lower the water until it just disappears.'); cRec = depth; msg('Clarity recorded: ' + cRec + ' cm.', true); };
+    $('wdip').onclick = () => { if (!sm) return msg('Choose a pond water sample.'); phCur = sm.p.ph + rnd(-0.3, 0.3); phT = 0; };
+    on($('wchart'), 'button', 'click', e => { if (phCur === null || phT < 1.2) return msg('Dip a strip and let the color develop.'); phRec = +e.currentTarget.dataset.p; phCur = null; msg('pH recorded: ' + phRec + '.', true); });
+    $('wsave').onclick = () => {
+      if (tRec === null || cRec === null || phRec === null) return msg('Finish all three: temperature, clarity and pH.');
+      const rate = cRec > 60 && phRec >= 6.5 && phRec <= 8.5 ? 'Good' : cRec > 30 ? 'Fair' : 'Poor';
+      const c = { title: sm.name + ' water report', type: 'bar', labels: ['Temp (°C)', 'Clarity (cm ÷ 10)', 'pH'], values: [tRec, r1(cRec / 10), phRec], unit: 'rating: ' + rate };
+      showChart($('wres'), c); useKit(st, [['Pond water sample', 'drain'], ['Used pH strip', 'trash']]);
+      record('Water quality of ' + sm.name + ' (collected day ' + sm.day + ' at ' + sm.time + ', ' + sm.wx + '): ' + tRec + ' °C, clarity ' + cRec + ' cm, pH ' + phRec + '. Rating: ' + rate + '.' + (sm.wx === 'rain' ? ' Rain washes soil into the pond, so the water is cloudier.' : ''), c, ['wq']);
+      msg('Rating: ' + rate + '. ' + (rate === 'Good' ? 'Clear water with a pH most pond life can live in.' : 'Cloudy water blocks light that pond plants need.'), true);
+    };
+    const x = $('wcv').getContext('2d'), xp = $('wph').getContext('2d');
+    PN.tick = dt => {
+      if (t0 >= 0 && sm) { t0 += dt; cur = sm.p.temp + (21 - sm.p.temp) * Math.exp(-t0 / 1.4) + rnd(-0.04, 0.04); $('wtemp').textContent = cur.toFixed(1) + ' °C'; }
+      phT += dt; xp.fillStyle = '#1f262b'; xp.fillRect(0, 0, 200, 40); xp.fillStyle = '#e9dfb8'; xp.fillRect(10, 12, 180, 16); xp.fillStyle = phCur === null ? '#d9cf9a' : phColor(lerp(7, phCur, clamp(phT / 1.2, 0, 1))); xp.fillRect(140, 12, 50, 16);
+      x.fillStyle = '#1f262b'; x.fillRect(0, 0, 300, 150); const k = sm ? clamp(sm.p.turb / 55, 0, 1) : 0, wc = 'rgb(' + Math.round(lerp(159, 143, k)) + ',' + Math.round(lerp(192, 138, k)) + ',' + Math.round(lerp(196, 95, k)) + ')';
+      x.fillStyle = wc; x.beginPath(); x.arc(80, 75, 56, 0, 7); x.fill();
+      if (sm) { x.globalAlpha = alpha(); for (let q = 0; q < 4; q++) { x.fillStyle = q % 2 ? '#14181b' : '#f0ece0'; x.beginPath(); x.moveTo(80, 75); x.arc(80, 75, 40, q * 1.5708, (q + 1) * 1.5708); x.closePath(); x.fill(); } x.globalAlpha = 1; }
+      x.strokeStyle = '#a9c9d6'; x.lineWidth = 3; x.beginPath(); x.arc(80, 75, 57, 0, 7); x.stroke(); x.lineWidth = 1;
+      x.fillStyle = wc; x.fillRect(212, 138 - depth, 36, depth); x.strokeStyle = '#a9c9d6'; x.strokeRect(210, 14, 40, 126); x.fillStyle = '#a9a89d'; x.font = '11px system-ui'; x.textAlign = 'center'; x.fillText('looking down the tube', 80, 146); x.fillText(depth + ' cm', 230, 10);
+    };
+    pick();
+  });
+}
+
+/* --- soil test --- */
+function exSoil(st) {
+  intro(st, b => {
+    let sm = null, t = -1, read = false, counts = [];
+    b.innerHTML = '<div id="spick"></div><div class="split"><div class="col"><h3>1. Texture jar</h3><div class="row"><button class="btn" id="sshake">Add water and shake</button><button class="btn go" id="sread">Read the layers</button></div><div id="stab"></div><h3>2. Life count</h3><p class="tiny">Count the tiny animals in three microscope fields and average them.</p><div class="row"><button class="btn" id="scount">Count a field (0/3)</button><span id="scv"></span></div><div class="row"><button class="btn go" id="ssave">Save soil report</button></div><div id="smsg" class="msg"></div><div id="sres"></div></div><div class="col c"><canvas class="pc" id="sj" width="220" height="290"></canvas><div class="tiny" id="stime">Dry soil in the jar</div></div></div>';
+    const msg = (t, good) => { $('smsg').className = 'msg' + (good ? ' good' : ''); $('smsg').textContent = t; };
+    const pick = () => samplePicker($('spick'), ['soil'], s => { sm = s; t = -1; read = false; counts = []; $('stab').innerHTML = ''; $('scount').textContent = 'Count a field (0/3)'; $('scv').textContent = ''; pick(); }, sm);
+    $('sshake').onclick = () => { if (!sm) return msg('Choose a soil sample.'); t = 0; read = false; msg('Shaken. Big grains fall first, the finest stay floating longest.'); };
+    $('sread').onclick = () => { if (!sm || t < 7) return msg('Shake the jar and let all three layers settle first.'); read = true; const p = sm.p; $('stab').innerHTML = '<table><tr><th>Layer</th><th>Thickness (mm)</th><th>Share</th></tr><tr><td>Clay (top, finest)</td><td>' + r1(p.clay * 0.5) + '</td><td>' + p.clay + '%</td></tr><tr><td>Silt (middle)</td><td>' + r1(p.silt * 0.5) + '</td><td>' + p.silt + '%</td></tr><tr><td>Sand (bottom, coarsest)</td><td>' + r1(p.sand * 0.5) + '</td><td>' + p.sand + '%</td></tr></table><p>Texture class: <b>' + soilClass(p.sand, p.silt, p.clay) + '</b> <span class="tiny">(simplified texture triangle)</span></p>'; msg('Layers read.', true); };
+    $('scount').onclick = () => { if (!sm) return msg('Choose a soil sample.'); if (counts.length >= 3) return; counts.push(Math.max(0, sm.p.life + Math.round(rnd(-2, 2)))); $('scount').textContent = 'Count a field (' + counts.length + '/3)'; $('scv').textContent = 'Counts: ' + counts.join(', ') + (counts.length === 3 ? '. Average ' + r1(avg(counts)) : ''); };
+    $('ssave').onclick = () => {
+      if (!read || counts.length < 3) return msg('Finish both parts: read the layers and count three fields.');
+      const p = sm.p, cls = soilClass(p.sand, p.silt, p.clay), c = { title: sm.name + ' texture', type: 'bar', labels: ['Sand', 'Silt', 'Clay'], values: [p.sand, p.silt, p.clay], colors: ['#b89f76', '#8f7a5c', '#6f5a48'], unit: 'percent' };
+      showChart($('sres'), c); useKit(st, [['Soil and muddy water', 'trash']]);
+      record('Soil test of ' + sm.name + ': sand ' + p.sand + '%, silt ' + p.silt + '%, clay ' + p.clay + '%. Class: ' + cls + '. Life count ' + counts.join(', ') + ', average ' + r1(avg(counts)) + ' per field (collected in ' + sm.wx + ' weather).', c, ['soiltest']);
+      msg(cls + '. ' + (p.sand > 60 ? 'Sandy soil drains fast and dries out.' : p.clay > 30 ? 'Clay-rich soil holds water and packs tight.' : 'A balanced mix that holds water and still drains.'), true);
+    };
+    const x = $('sj').getContext('2d');
+    PN.tick = dt => {
+      x.fillStyle = '#1f262b'; x.fillRect(0, 0, 220, 290);
+      if (sm && t >= 0) {
+        t += dt; const p = sm.p, p1 = clamp(t / 2, 0, 1), p2 = clamp((t - 2) / 2.5, 0, 1), p3 = clamp((t - 4.5) / 2.5, 0, 1), hs = p.sand * 1.5 * p1, hi = p.silt * 1.5 * p2, hc = p.clay * 1.5 * p3;
+        x.fillStyle = 'rgba(120,98,72,' + (0.95 - p3 * 0.8) + ')'; x.fillRect(62, 50, 96, 210); x.fillStyle = 'rgba(159,192,196,.35)'; x.fillRect(62, 50, 96, 210);
+        x.fillStyle = '#b89f76'; x.fillRect(62, 260 - hs, 96, hs); x.fillStyle = '#8f7a5c'; x.fillRect(62, 260 - hs - hi, 96, hi); x.fillStyle = '#6f5a48'; x.fillRect(62, 260 - hs - hi - hc, 96, hc);
+        $('stime').textContent = t < 2 ? 'After 1 minute: sand settles' : t < 4.5 ? 'After 2 hours: silt settles' : t < 7 ? 'After 24 hours: clay settles, water clears' : 'Fully settled (time-lapse)';
+      } else if (sm) { x.fillStyle = '#7a6248'; x.fillRect(62, 200, 96, 60); }
+      x.strokeStyle = '#a9c9d6'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 30); x.lineTo(60, 262); x.lineTo(160, 262); x.lineTo(160, 30); x.stroke(); x.lineWidth = 1;
+    };
+    pick();
+  });
+}
+
+/* --- rock identification --- */
+function exRock(st) {
+  intro(st, b => {
+    let sm = null, res = [], used = false;
+    const T = [['Fingernail', 2.5], ['Copper coin', 3.5], ['Steel nail', 5.5]];
+    b.innerHTML = '<div id="kpick"></div><div class="split"><div class="col"><div class="row"><b>Scratch it with</b>' + T.map((t, i) => '<button class="btn sm" data-t="' + i + '">' + t[0] + '</button>').join('') + '</div><div class="row"><button class="btn sm" id="kglass">Scratch glass with the rock</button><button class="btn sm" id="kacid">Acid drop</button><button class="btn sm" id="kstreak">Streak plate</button><button class="btn sm" id="klook">Look closely</button></div><div id="klist"></div><div class="row"><b>This rock is</b>' + Object.keys(ROCKS).map(k => '<button class="btn sm go" data-id="' + k + '">' + ROCKS[k].name + '</button>').join('') + '</div><div id="kmsg" class="msg"></div></div><div class="col"><h3>Field guide</h3><table><tr><th>Rock</th><th>Hardness</th><th>Acid</th><th>Looks like</th></tr>' + Object.values(ROCKS).map(r => '<tr><td>' + r.name + '</td><td>' + r.hard + '</td><td>' + (r.fizz ? 'fizzes' : 'no fizz') + '</td><td>' + r.look + '</td></tr>').join('') + '</table><p class="tiny">Hardness scale: fingernail 2.5, copper 3.5, steel and glass 5.5. A harder thing scratches a softer thing.</p></div></div>';
+    const msg = (t, good) => { $('kmsg').className = 'msg' + (good ? ' good' : ''); $('kmsg').textContent = t; };
+    const add = t => { if (!sm) return msg('Choose a rock sample.'); if (!res.includes(t)) res.push(t); $('klist').innerHTML = res.map(r => '<div class="card">' + r + '</div>').join(''); };
+    const pick = () => samplePicker($('kpick'), ['rock'], s => { sm = s; res = []; $('klist').innerHTML = ''; msg(''); pick(); }, sm);
+    on(b, '[data-t]', 'click', e => { if (!sm) return msg('Choose a rock sample.'); const t = T[+e.currentTarget.dataset.t], h = ROCKS[sm.p.kind].hard; add(t[0] + ': ' + (t[1] > h ? 'leaves a scratch. Hardness is below ' + t[1] + '.' : 'no scratch. Hardness is above ' + t[1] + '.')); });
+    $('kglass').onclick = () => { if (sm) add('Glass: ' + (ROCKS[sm.p.kind].hard > 5.5 ? 'the rock scratches the glass. Hardness is above 5.5.' : 'the glass is not scratched. Hardness is below 5.5.')); else msg('Choose a rock sample.'); };
+    $('kacid').onclick = () => { if (!sm) return msg('Choose a rock sample.'); if (!used) { used = true; useKit(st, [['Acid-wet wipes', 'chem']]); save(); } add('Acid drop: ' + (ROCKS[sm.p.kind].fizz ? 'it fizzes. The rock contains carbonate.' : 'no fizz.')); };
+    $('kstreak').onclick = () => { if (sm) add('Streak: ' + ROCKS[sm.p.kind].streak + ' powder.'); else msg('Choose a rock sample.'); };
+    $('klook').onclick = () => { if (sm) add('Looks: ' + ROCKS[sm.p.kind].look); else msg('Choose a rock sample.'); };
+    on(b, '[data-id]', 'click', e => {
+      if (!sm) return msg('Choose a rock sample.'); if (res.length < 3) return msg('Run at least three tests before you decide.');
+      if (e.currentTarget.dataset.id !== sm.p.kind) return msg('That does not fit your results. Check the field guide and test again.');
+      const r = ROCKS[sm.p.kind]; if (!used) { used = true; useKit(st, []); } sm.name = r.name + ' ' + sm.id; sm.p.known = 1;
+      record('Rock ID: sample from ' + sm.zone + ' is ' + r.name + '. Tests: ' + res.join(' ') , null, ['rockid']); msg('Correct. It is ' + r.name + '.', true); pick();
+    });
+    pick();
+  });
+}
+
+/* ---------- 8. lab upkeep and safety ---------- */
+function openSink(st) {
+  if (S.emg && S.emg.type === 'rinse') clearEmg('You rinsed your hands under running water for 15 minutes.');
+  const b = openPanel('Sink'), stage = {};
+  (function draw() {
+    const d = Object.keys(S.dirty);
+    b.innerHTML = '<p>Wash every piece the same way: rinse, scrub with the brush, then a final rinse with distilled water and rack it to dry.</p>' + (d.length ? d.map(k => '<div class="card row"><b>' + ITEM[k].name + '</b><button class="btn sm go" data-k="' + k + '">' + ['Rinse', 'Scrub with brush', 'Final rinse and rack'][stage[k] || 0] + '</button></div>').join('') : '<p class="msg good">All glassware is clean.</p>') + (S.waste.length ? '<p class="tiny">Waste still waiting at the waste station: ' + S.waste.length + '</p>' : '');
+    on(b, '[data-k]', 'click', e => { const k = e.currentTarget.dataset.k; stage[k] = (stage[k] || 0) + 1; if (stage[k] >= 3) { delete S.dirty[k]; toast(ITEM[k].name + ' is clean.', 'good'); checkJobs(); save(); } draw(); });
+  })();
+}
+const BINS = { chem: 'Chemical waste', bio: 'Biological waste', trash: 'General trash', drain: 'Sink drain, with lots of water' };
+const BINWHY = { chem: 'Acids and solvents go in chemical waste. Never the drain, never the trash.', bio: 'Samples with living things go in biological waste.', trash: 'Solids and sticky liquids clog drains. They go in the trash.', drain: 'This one is weak and water-based, so it is safe down the drain with lots of water.' };
+function openWaste(st) {
+  const b = openPanel('Waste station'); let last = '';
+  (function draw() {
+    b.innerHTML = '<p>Send each item to the right place. A wrong choice is a safety write-up.</p>' + (last ? '<div class="msg">' + last + '</div>' : '') + (S.waste.length ? S.waste.map((w, i) => '<div class="card"><h4>' + esc(w.n) + '</h4><div class="row">' + Object.keys(BINS).map(k => '<button class="btn sm" data-i="' + i + '" data-b="' + k + '">' + BINS[k] + '</button>').join('') + '</div></div>').join('') : '<p class="msg good">No waste waiting.</p>');
+    on(b, '[data-i]', 'click', e => {
+      const i = +e.currentTarget.dataset.i, w = S.waste[i], bin = e.currentTarget.dataset.b;
+      if (bin === w.bin) { S.waste.splice(i, 1); last = ''; toast('Correct: ' + BINS[bin] + '.', 'good'); checkJobs(); save(); return draw(); }
+      if (w.bin === 'chem') return emergency('spill', 'Put ' + w.n + ' in ' + BINS[bin] + '. ' + BINWHY.chem);
+      writeup('Put ' + w.n + ' in ' + BINS[bin] + '.'); last = 'Wrong place. ' + BINWHY[w.bin]; save(); draw();
+    });
+  })();
+}
+const SAFE = {
+  eyewash: { how: ['Shout for help and get to the station fast.', 'Hold both eyes open with your fingers.', 'Flush with water for a full 15 minutes.', 'Get medical help afterward.'], done: 'You flushed your eyes for a full 15 minutes.' },
+  shower: { how: ['Pull the handle and step under the water.', 'Take off clothes the chemical touched.', 'Rinse for a full 15 minutes.', 'Get medical help afterward.'], done: 'You rinsed under the safety shower for 15 minutes.' },
+  blanket: { how: ['Stop, drop and roll if clothes are burning.', 'Wrap the blanket tight to cut off air.', 'Never run. Running feeds the flame.', 'Cool any burn with water and get help.'], done: 'You smothered the flame with the fire blanket.' },
+  spill: { how: ['Warn people nearby and keep them back.', 'Put on gloves and goggles.', 'Ring the spill with absorbent pads, then cover it.', 'Sweep the pads into a bag for chemical waste.'], done: 'You contained the spill with absorbent pads.' }
+};
+function openSafety(st) {
+  const info = SAFE[st.id], e = S.emg, live = e && EMG[e.type].st === st.id;
+  if (live) { if (st.id === 'spill') S.waste.push({ n: 'Used spill pads', bin: 'chem' }); clearEmg(info.done); }
+  const b = openPanel(st.name, (live ? '<p class="msg good">' + info.done + '</p>' : '') + '<p>' + st.desc + '</p><h3>How to use it</h3>' + info.how.map((h, i) => '<div class="card">' + (i + 1) + '. ' + h + '</div>').join('') + '<div class="row"><button class="btn go" id="sdrill">Run a practice drill</button></div>');
+  $('sdrill').onclick = () => { note('Safety drill done: ' + st.name + '.'); S.flags['drill_' + st.id] = 1; toast('Drill logged for the ' + st.name + '.', 'good'); save(); };
+}
+
+/* ---------- 9. info panels ---------- */
+function openPPE(back) {
+  const b = openPanel('PPE loadout');
+  (function draw() {
+    b.innerHTML = '<div class="row"><b>Quick loadouts</b>' + LOADOUTS.map((l, i) => '<button class="btn sm" data-l="' + i + '">' + l.name + '</button>').join('') + '</div><div class="grid">' + PPE.map(p => '<div class="card"><h4>' + p.name + '</h4><span class="tiny">' + p.why + '</span><div class="row"><button class="btn sm' + (S.ppe[p.id] ? ' on' : '') + '" data-p="' + p.id + '">' + (S.ppe[p.id] ? 'Wearing' : 'Put on') + '</button></div></div>').join('') + '</div><p class="tiny">Each job lists the PPE it needs. Wear what the job calls for and take off what it does not.</p>';
+    const after = () => { if (S.ppe.coat && S.ppe.goggles && S.ppe.gloves) S.flags.suit = 1; checkJobs(); save(); draw(); };
+    on(b, '[data-l]', 'click', e => { S.ppe = {}; LOADOUTS[+e.currentTarget.dataset.l].set.forEach(p => S.ppe[p] = true); after(); });
+    on(b, '[data-p]', 'click', e => { const p = e.currentTarget.dataset.p; if (S.ppe[p]) delete S.ppe[p]; else S.ppe[p] = true; after(); });
+  })();
+  PN.onclose = back || null;
+}
+function openBag() {
+  const b = openPanel('Sample bag and lab kit');
+  (function draw() {
+    b.innerHTML = '<h3>Samples (' + S.bag.length + ' of 12)</h3>' + (S.bag.length ? '<div class="grid">' + S.bag.map(s => '<div class="card"><h4>' + esc(s.name) + '</h4><span class="tiny">' + s.zone + ', grid ' + s.gx + ', ' + s.gz + '</span><span class="tiny">Day ' + s.day + ', ' + s.time + '. ' + s.wx + ', air ' + s.air + ' °C</span><div class="row"><button class="btn sm" data-x="' + s.id + '">Drop</button></div></div>').join('') + '</div>' : '<p class="tiny">Empty. Collect samples outside with the field tools.</p>') +
+      '<h3>Glassware</h3><div class="row">' + GLASS.map(k => '<span class="chip ' + (!S.inv[k] ? '' : S.dirty[k] ? 'warn' : 'ok') + '">' + ITEM[k].name + (!S.inv[k] ? ' (on shelf)' : S.dirty[k] ? ' (dirty)' : '') + '</span>').join('') + '</div><h3>Chemicals</h3><div class="row">' + CHEMS.map(k => '<span class="chip ' + (S.inv[k] ? 'ok' : '') + '">' + ITEM[k].name + (S.inv[k] ? '' : ' (on shelf)') + '</span>').join('') + '</div><h3>Waste waiting</h3><p class="tiny">' + (S.waste.length ? S.waste.map(w => esc(w.n)).join('; ') : 'None') + '</p>';
+    on(b, '[data-x]', 'click', e => { S.bag = S.bag.filter(s => s.id !== +e.currentTarget.dataset.x); save(); draw(); });
+  })();
+}
+function openNotes() {
+  const b = openPanel('Lab notebook', '<p>Safety write-ups: <b>' + S.writeups + '</b>. Entries: ' + S.notes.length + '. This notebook fills itself in from what you do.</p>' + (S.charts.length ? '<h3>Result charts</h3><div id="nch" class="row"></div>' : '') + '<h3>Entries, newest first</h3>' + (S.notes.length ? S.notes.map(n => '<div class="card"><span class="tiny">Day ' + n.d + ', ' + n.t + '</span>' + esc(n.x) + '</div>').join('') : '<p class="tiny">Nothing yet.</p>'));
+  S.charts.slice(0, 8).forEach(c => { const cv = document.createElement('canvas'); cv.className = 'pc'; cv.width = 440; cv.height = 210; $('nch').appendChild(cv); drawChart(cv, c); });
+}
+function openJobs() {
+  openPanel('Mission board', '<p>Jobs go from easy to hard. Finishing a job unlocks more of the lab. Write-ups so far: <b>' + S.writeups + '</b>.</p>' + MISSIONS.map((m, i) => {
+    const state = i < S.mission ? 'Done' : i === S.mission ? 'Current' : 'Locked';
+    return '<div class="card"><h4>Job ' + (i + 1) + ': ' + m.title + ' <span class="chip ' + (state === 'Done' ? 'ok' : state === 'Current' ? 'warn' : '') + '">' + state + '</span></h4>' + (i <= S.mission ? m.steps.map(s => '<span class="tiny">' + (S.flags[s.f] ? '[done] ' : '[to do] ') + s.t + '</span>').join('') + (m.clean ? '<span class="tiny">' + (i < S.mission || (isClean() && m.steps.every(s => S.flags[s.f])) ? '[done] ' : '[to do] ') + 'Wash the glassware and bin the waste.</span>' : '') : '') + '<span class="tiny">Reward: ' + m.reward + '</span></div>';
+  }).join(''));
+}
+function gallery() {
+  const card = (name, text, locked) => '<div class="card"><h4>' + name + (locked ? ' <span class="chip">locked</span>' : '') + '</h4><span class="tiny">' + text + '</span></div>';
+  return '<h3>Field tools</h3><div class="grid">' + TOOLS.map(t => card(t.name, t.use, S.mission < t.unlock)).join('') + '</div><h3>PPE</h3><div class="grid">' + PPE.map(p => card(p.name, p.why)).join('') + '</div><h3>Lab stations</h3><div class="grid">' + STATIONS.filter(s => !SAFE[s.id]).map(s => card(s.name, s.short, S.mission < s.unlock)).join('') + '</div><h3>Safety stations</h3><div class="grid">' + STATIONS.filter(s => SAFE[s.id]).map(s => card(s.name, s.short)).join('') + '</div><h3>Glassware</h3><div class="grid">' + GLASS.map(k => card(ITEM[k].name, ITEM[k].use)).join('') + '</div><h3>Chemicals</h3><div class="grid">' + CHEMS.map(k => card(ITEM[k].name, ITEM[k].use)).join('') + '</div>';
+}
+function openLocker() { openPanel('Equipment locker', '<p>Everything in 3D Lab Works. Locked gear opens as you finish jobs.</p>' + gallery()); }
+function openMenu() {
+  const b = openPanel('Menu', '<h3>Easy-on-the-eyes lighting</h3><label class="sl">Brightness <input type="range" id="gbr" min="0.6" max="1.2" step="0.05" value="' + S.set.bright + '"></label><div class="row"><button class="btn' + (S.set.warm ? ' on' : '') + '" id="gwarm">Warm tint: ' + (S.set.warm ? 'on' : 'off') + '</button></div><h3>Controls</h3><label class="sl">Look speed <input type="range" id="gsens" min="0.4" max="2" step="0.1" value="' + S.set.sens + '"></label><p class="tiny">Phone: left stick walks, right stick looks, Use button acts. Keyboard: W A S D to walk, drag to look, E to use, 1 to 6 for tools, J jobs, N notes, B bag, P PPE.</p><div class="row"><button class="btn" id="gtour">Replay the tour</button><button class="btn bad" id="greset">Erase progress</button></div><div id="gmsg" class="msg"></div>');
+  $('gbr').oninput = e => { S.set.bright = +e.target.value; applyLook(); }; $('gsens').oninput = e => { S.set.sens = +e.target.value; };
+  $('gwarm').onclick = () => { S.set.warm = !S.set.warm; applyLook(); $('gwarm').classList.toggle('on', S.set.warm); $('gwarm').textContent = 'Warm tint: ' + (S.set.warm ? 'on' : 'off'); };
+  $('gtour').onclick = () => { closePanel(); tourOpen(); };
+  let armed = false;
+  $('greset').onclick = () => {
+    if (!armed) { armed = true; $('greset').textContent = 'Tap again to erase everything'; $('gmsg').textContent = 'This clears jobs, samples, notebook and kit.'; return; }
+    const set = S.set; S = fresh(); S.set = set; PL.x = 0; PL.z = 10; PL.yaw = 0; PL.pitch = 0; Object.values(shelfMesh).forEach(m => m.visible = true); buildBelt(); closePanel(); refreshHud(); tourOpen();
+  };
+}
+
+/* ---------- 10. jobs and stations ---------- */
+const MISSIONS = [
+  { title: 'Suit up', steps: [{ f: 'suit', t: 'Open PPE and put on lab coat, goggles and gloves.' }], reward: 'The microscope opens.' },
+  { title: 'First look', clean: 1, steps: [{ f: 'got_leaf', t: 'Pick a leaf from a low tree branch with the Hand or Tweezers.' }, { f: 'obs_leaf', t: 'Collect Slides and a Dropper from the glassware shelf, then view the leaf under the microscope.' }], reward: 'The Net unlocks.' },
+  { title: 'Bug survey', clean: 1, steps: [{ f: 'got_insect', t: 'Catch an insect with the Net. Beetles live by logs. Butterflies fly on dry days.' }, { f: 'obs_insect', t: 'View the insect under the microscope.' }], reward: 'The balance opens.' },
+  { title: 'Measure and weigh', clean: 1, steps: [{ f: 'got_rock', t: 'Pick up a rock by hand.' }, { f: 'weigh_rock', t: 'Weigh the rock three times on the balance.' }, { f: 'measure_50', t: 'Measure 50.0 mL in the graduated cylinder.' }], reward: 'The pH bench opens.' },
+  { title: 'pH check', clean: 1, steps: [{ f: 'got_water', t: 'Scoop pond water with the Jar. Wear boots and gloves.' }, { f: 'got_soil', t: 'Scoop soil with the Jar. Wear gloves.' }, { f: 'ph_water', t: 'Test the pond water pH three times.' }, { f: 'ph_soil', t: 'Test the soil pH three times.' }], reward: 'The water bench and the Thermometer unlock.' },
+  { title: 'Water quality', clean: 1, steps: [{ f: 'field_temp', t: 'Take the pond temperature with the Thermometer.' }, { f: 'wq', t: 'Run the water quality test: temperature, clarity and pH.' }], reward: 'The soil bench opens.' },
+  { title: 'Soil test', clean: 1, steps: [{ f: 'soiltest', t: 'Run the soil test: texture jar and life count.' }, { f: 'obs_soil', t: 'View the soil under the microscope.' }], reward: 'The rock bench opens.' },
+  { title: 'Rock ID', clean: 1, steps: [{ f: 'rockid', t: 'Identify a rock with the scratch and acid tests.' }], reward: 'The chromatography bench opens.' },
+  { title: 'Chromatography', clean: 1, steps: [{ f: 'got_flower', t: 'Pick a flower with the Tweezers.' }, { f: 'chroma_leaf', t: 'Separate the pigments in a leaf.' }, { f: 'chroma_flower', t: 'Separate the pigments in a flower.' }], reward: 'The density bench opens.' },
+  { title: 'Density column', clean: 1, steps: [{ f: 'dens', t: 'Build a column of four or more layers and drop a rock in.' }], reward: 'The reaction bench opens.' },
+  { title: 'Reactions', clean: 1, steps: [{ f: 'react3', t: 'Record three different reactions.' }], reward: 'The flame test bench opens.' },
+  { title: 'Flame test', clean: 1, steps: [{ f: 'flame3', t: 'Flame test three known salts on a clean loop.' }, { f: 'flame_unknown', t: 'Name the unknown salt.' }], reward: 'Every job is done. The whole lab is yours.' }
+];
+const STATIONS = [
+  { id: 'micro', name: 'Microscope', kind: 'bench', x: -7, z: -33.2, unlock: 1, ppe: ['coat'], kit: ['slides', 'dropper'], open: exMicro, short: 'Stereo and compound scopes for every sample.', desc: 'Put any sample on a slide and bring it into focus. The scale bar shows how small things are.' },
+  { id: 'balance', name: 'Balance', kind: 'bench', x: -4.2, z: -33.2, unlock: 3, ppe: ['coat'], kit: ['beaker', 'cylinder'], open: exBalance, short: 'Weigh samples and measure volume.', desc: 'Weigh a sample on the balance and measure an exact volume in the graduated cylinder.' },
+  { id: 'ph', name: 'pH bench', kind: 'bench', x: -1.4, z: -33.2, unlock: 4, ppe: ['coat', 'goggles', 'gloves'], kit: ['strips', 'tubes', 'dropper'], open: exPH, short: 'Acid or base? Test water and soil.', desc: 'Dip pH paper into pond water or soil water and match the color to the chart. Three trials, then average.' },
+  { id: 'react', name: 'Reactions', kind: 'bench', x: 1.4, z: -33.2, unlock: 10, ppe: ['coat', 'goggles', 'gloves'], kit: ['beaker', 'flask'], open: exReact, short: 'Mix chemicals and watch what happens.', desc: 'Mix the chemicals you collected and watch for gas, foam, color change, a new solid, or a change in temperature.' },
+  { id: 'flame', name: 'Flame test', kind: 'bench', x: 4.2, z: -33.2, unlock: 11, ppe: ['coat', 'goggles'], kit: ['loop', 'salts', 'acid'], open: exFlame, short: 'Metal salts color the flame.', desc: 'Hold metal salts in a burner flame on a clean wire loop and identify them by color.' },
+  { id: 'rock', name: 'Rock ID', kind: 'bench', x: 7, z: -33.2, unlock: 7, ppe: ['coat', 'goggles', 'gloves'], kit: ['acid', 'dropper'], open: exRock, short: 'Scratch, streak and acid tests.', desc: 'Find out what your rock is with a hardness scratch test, an acid fizz test and a streak plate.' },
+  { id: 'chroma', name: 'Chromatography', kind: 'bench', x: -8.2, z: -30.6, unlock: 8, ppe: ['coat', 'goggles', 'gloves'], kit: ['beaker', 'alcohol'], open: exChroma, short: 'Separate leaf and flower pigments.', desc: 'Separate the hidden pigments in a leaf or flower on a paper strip.' },
+  { id: 'density', name: 'Density column', kind: 'bench', x: -8.2, z: -27.8, unlock: 9, ppe: ['coat', 'goggles'], kit: ['talljar', 'denskit', 'soap', 'alcohol'], open: exDensity, short: 'Layer liquids and drop things in.', desc: 'Stack liquids by density, then drop in rocks and other objects to see where they rest.' },
+  { id: 'water', name: 'Water quality', kind: 'bench', x: 8.2, z: -30.6, unlock: 5, ppe: ['coat', 'goggles', 'gloves'], kit: ['tubes', 'strips', 'cylinder'], open: exWater, short: 'Clarity, temperature and pH of pond water.', desc: 'Test a pond water sample three ways and rate how healthy the water is.' },
+  { id: 'soil', name: 'Soil test', kind: 'bench', x: 8.2, z: -27.8, unlock: 6, ppe: ['coat', 'gloves', 'respirator'], kit: ['talljar', 'slides'], open: exSoil, short: 'Texture and what lives in the soil.', desc: 'Settle soil in a jar to find its texture, then count what lives in it. Dry soil makes dust, so this job needs the respirator.' },
+  { id: 'ppe', name: 'PPE locker', x: -8.5, z: -19.4, unlock: 0, safety: 1, open: () => openPPE(), short: 'Switch your safety gear.', desc: '' },
+  { id: 'board', name: 'Mission board', x: -5, z: -18.22, unlock: 0, safety: 1, open: openJobs, short: 'Your list of jobs, easy to hard.', desc: '' },
+  { id: 'locker', name: 'Equipment locker', x: -2.6, z: -18.5, unlock: 0, safety: 1, open: openLocker, short: 'See all gear and what is unlocked.', desc: '' },
+  { id: 'sink', name: 'Sink', x: -1.3, z: -26, unlock: 0, safety: 1, open: openSink, short: 'Wash dirty glassware here.', desc: '' },
+  { id: 'waste', name: 'Waste station', x: 1.6, z: -26, unlock: 0, open: openWaste, short: 'Bin every kind of waste the right way.', desc: '' },
+  { id: 'eyewash', name: 'Eyewash', x: 3, z: -18.6, unlock: 0, safety: 1, open: openSafety, short: 'Flushes chemicals out of eyes.', desc: 'For any splash in or near the eyes.' },
+  { id: 'shower', name: 'Safety shower', x: 5.6, z: -18.5, unlock: 0, safety: 1, open: openSafety, short: 'Rinses a big spill off your body.', desc: 'For a large chemical spill on skin or clothes.' },
+  { id: 'blanket', name: 'Fire blanket', x: 8.8, z: -19.4, unlock: 0, safety: 1, open: openSafety, short: 'Smothers burning clothes.', desc: 'For clothing or hair that catches fire.' },
+  { id: 'spill', name: 'Spill kit', x: 3.4, z: -22.4, unlock: 0, safety: 1, open: openSafety, short: 'Pads that soak up floor spills.', desc: 'For chemical spills on the floor or bench.' }
+];
+const isClean = () => !Object.keys(S.dirty).length && !S.waste.length;
+function checkJobs() {
+  let m;
+  while ((m = MISSIONS[S.mission]) && m.steps.every(s => S.flags[s.f]) && (!m.clean || isClean())) { S.mission++; note('JOB DONE: ' + m.title + '. ' + m.reward); toast('Job done: ' + m.title + '. ' + m.reward, 'good'); buildBelt(); }
+  refreshHud();
+}
+
+/* ---------- 11. tour ---------- */
+const TOUR = { open: false, i: 0 };
+function tourSteps() {
+  const touch = document.body.classList.contains('touch');
+  return [
+    { t: 'Welcome to 3D Lab Works', b: 'You are standing outside the lab. Out here you collect samples. Inside, you test them like a real scientist. This tour shows the controls, then every piece of equipment.' + (touch ? ' Hold your phone sideways.' : '') },
+    { t: 'Walk', hl: 'stickL', b: touch ? 'Drag the left stick to walk.' : 'Use W A S D or the arrow keys to walk.' },
+    { t: 'Look', hl: 'stickR', b: touch ? 'Drag the right stick to look around. You can also drag anywhere on the picture.' : 'Hold the mouse button and drag to look around.' },
+    { t: 'Use', hl: 'useBtn', b: 'Aim the center dot at something. When a label pops up, press Use' + (touch ? '' : ' (E on the keyboard)') + ' to collect it or open it.' },
+    { t: 'Field tools', hl: 'belt', b: 'Pick the right tool for each sample. Hand for leaves and rocks, Tweezers for flowers, Jar for soil and pond water, Net for insects. The Magnifier looks closer and the Thermometer takes temperatures.' },
+    { t: 'PPE', hl: 'bPPE', b: 'Switch your safety gear here at any time. Every job lists the PPE it needs. The wrong gear means a failed run and a safety write-up.' },
+    { t: 'Jobs, Notes and Bag', hl: 'btns', b: 'Jobs is your mission list. Notes is a lab notebook that fills itself in, with charts. Bag holds your samples, each tagged with where and when you found it.' },
+    { t: 'Time and weather', hl: 'info', b: 'The day moves and the weather changes. Rain keeps butterflies away, clouds the pond, and wakes up the soil.' },
+    { t: 'All equipment at a glance', b: gallery() }
+  ];
+}
+function tourOpen() { TOUR.open = true; TOUR.i = 0; $('tour').style.display = 'flex'; tourShow(); }
+function tourShow() {
+  const steps = tourSteps(), s = steps[TOUR.i];
+  document.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse'));
+  $('tourT').textContent = s.t; $('tourB').innerHTML = s.b.charAt(0) === '<' ? s.b : '<p>' + s.b + '</p>'; $('tourBox').scrollTop = 0;
+  $('tourN').textContent = (TOUR.i + 1) + ' of ' + steps.length; $('tourBack').disabled = TOUR.i === 0; $('tourNext').textContent = TOUR.i === steps.length - 1 ? 'Start' : 'Next';
+  if (s.hl) $(s.hl).classList.add('pulse');
+}
+function tourClose() { TOUR.open = false; $('tour').style.display = 'none'; document.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse')); S.tour = true; save(); toast('Check the top of the screen for your current job.'); }
+$('tourBack').onclick = () => { if (TOUR.i > 0) { TOUR.i--; tourShow(); } };
+$('tourNext').onclick = () => { if (TOUR.i >= tourSteps().length - 1) tourClose(); else { TOUR.i++; tourShow(); } };
+$('tourSkip').onclick = tourClose;
+
+/* ---------- 12. start ---------- */
+function start(d) {
+  load(d);
+  if (S.pos) { PL.x = S.pos[0]; PL.z = S.pos[1]; PL.yaw = S.pos[2]; }
+  try { if (typeof THREE === 'undefined') throw new Error('3D library did not load'); fwd = new THREE.Vector3(); tmp = new THREE.Vector3(); buildWorld(); }
+  catch (e) { $('root').innerHTML = '<p style="padding:20px">3D Lab Works could not start 3D graphics on this device. ' + esc(e.message) + '</p>'; return; }
+  setupInput(); layout(); buildBelt(); applyLook(); checkJobs();
+  if (!S.tour) tourOpen();
+  let last = performance.now();
+  (function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    if (!paused()) movePlayer(dt);
+    tickWorld(dt, now); pickTarget(); if (PN.open && PN.tick) PN.tick(dt, now);
+    renderer.render(scene, camera); requestAnimationFrame(frame);
+  })(last);
+  setInterval(save, 15000);
+}
+const HOT = window.claude && window.claude.hot;
+if (HOT && HOT.snapshot) HOT.snapshot(() => S);
+if (HOT && HOT.ready) HOT.ready(start); else start((HOT && HOT.data) || {});
+</script>
+</body>
+</html>
