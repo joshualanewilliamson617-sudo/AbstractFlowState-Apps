@@ -108,3 +108,30 @@ Tested in Edge's no-window mode at phone shape (492 x 808), desktop shape (1256 
 - "◀ Back out" and tapping the cloud again both backed out, and the model was removed;
 - flying from one cloud to another removed the first model; "Back to Solar System" from a cloud removed all models and landed on the Sun.
 Checked by reading only: tapping a cloud's label (it uses the same code path as the black hole labels, which was tested in Part 1), and real finger touches.
+
+### Part 5. Intro walkthrough and section tutorials
+
+- The first time the app opens, a short intro walkthrough plays: 8 steps on the main topics (looking around, time, the Grand tour, the Milky Way, Bodies and info, the other tools, and where the tutorials are). It has a Skip button.
+- New button in the controls: "❓ Tutorials". It opens a small menu with "▶ Play the intro again" and four quick tutorials:
+  - The guided tour (6 steps);
+  - Solar system controls (8 steps);
+  - The galaxy (10 steps, with the giant black hole, Ride along, Everything moving and the gas clouds);
+  - The Andromeda collision (7 steps).
+- Each step puts a gold ring round the real button and a small card beside it that says what the button does. The card has Back, Next and Close. On the last step, Next becomes "Done".
+- The card is placed beside the button it points at (below, above, right or left, wherever there is room) and never on top of it. It follows the button if the screen turns or the card scrolls.
+- A tutorial takes you where its buttons are. The galaxy tutorial flies out to the galaxy. The collision tutorial starts the collision. The solar system tutorial brings you back to the planets.
+- The guided tour tutorial shows the tour's card as an example so it can point at its real buttons, without starting the tour. The card goes away again when the tutorial ends.
+- While a tutorial is open, taps go to the tutorial only, so nothing behind it gets pressed by mistake. Escape closes it; the arrow keys step back and forward.
+- A tutorial never starts on top of the Grand tour. If the tour is playing, the menu says "End the tour first". Starting the Grand tour closes any tutorial. The intro waits for a visit when the tour is not playing.
+- The intro remembers that it has played (saved on your device). If the browser blocks saved settings, it simply plays on each visit.
+- Fixed along the way: on a phone held sideways the controls card was taller than the screen and its bottom buttons could not be reached. The controls card now scrolls when the screen is short.
+
+Not changed, checked by diff: the zoom lock, the pentagon trail and the swipe-back edge.
+
+Tested in Edge's no-window mode at phone shape (492 x 808), phone-sideways shape (820 x 298) and desktop shape (1256 x 708), with 0 script errors:
+- the intro starting by itself on first open, with Skip; the Tutorials menu and its 5 buttons; "Play the intro again"; Back and Next;
+- every step of all 5 tutorials (39 steps) on all 3 screen shapes: each step that points at a button had its ring on that button, the card did not cover it, and the card was fully on screen;
+- the galaxy tutorial flying to the galaxy and the collision tutorial starting the collision by themselves;
+- picking a tutorial while the Grand tour plays: refused with the message; starting the Grand tour while a tutorial is open: the tutorial closed;
+- the whole zoom range once more with everything in: from Earth out to 3.7 million light-years (past Andromeda) and back in to the planets, with no black screen.
+Checked by reading only: real finger taps on the tutorial buttons, and the Escape and arrow keys.

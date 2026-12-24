@@ -292,6 +292,19 @@ kbd{font:500 10.5px var(--f-mono);border:1px solid var(--line);border-bottom-wid
 #gal .b[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:rgba(240,182,96,.12)}
 #pillRide,#pillAll{bottom:calc(56px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:6}
 body.col #pillRide,body.col #pillAll{display:none!important}
+/* Intro walkthrough and tutorials: a gold ring round the real button, and a small card beside it (never on top of it) */
+#console{max-height:calc(100% - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}   /* on a short screen (a phone held sideways) the controls scroll, so every button can be reached */
+#tutMenu{position:fixed;z-index:37;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));max-height:calc(100% - 40px);overflow-y:auto;padding:14px 16px;display:grid;gap:10px}
+#tutMenu h2,#tutTip h2{margin:0;font:600 22px/1.05 var(--f-display);letter-spacing:.04em;color:var(--gold)}
+.tutlist{display:grid;gap:6px}
+.tutlist .b{text-align:left}
+#tutShield{position:fixed;inset:0;z-index:38;background:transparent;touch-action:none}
+#tutRing{position:fixed;z-index:39;pointer-events:none;border:2px solid var(--gold);border-radius:10px;box-shadow:0 0 0 4px rgba(240,182,96,.25),0 0 18px rgba(240,182,96,.6)}
+#tutTip{position:fixed;z-index:40;box-sizing:border-box;left:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;padding:12px 14px;display:grid;gap:8px;border-color:rgba(240,182,96,.55)}
+#tutTip p{margin:0;font-size:13px;line-height:1.55}
+#tutTip #tutWait{font-size:11.5px;color:var(--level)}
+#tutTip .row{justify-content:space-between}
+#tutTip button:disabled{opacity:.4;cursor:default}
 button.b.gold{border-color:rgba(240,182,96,.55);color:var(--gold)}
 #galSite .note,#col .note{margin:0;font-size:12px;line-height:1.55;color:var(--dim)}
 #galSite .note b{color:var(--ink)}
@@ -490,6 +503,7 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
     <button class="b" id="galBtn2" title="Real pictures from spacecraft, in collections">🖼 Gallery</button>
     <button class="b" id="xpBtn" title="Which spacecraft collect which kinds of data">🔭 Explore by data</button>
     <button class="b" id="labBtn" aria-pressed="false" title="Hide every label and marker, to just look (tap something to see what it is)">🏷 Hide labels</button>
+    <button class="b" id="helpBtn" title="Play the intro again, or a quick tutorial for each part">❓ Tutorials</button>
   </div>
   <div class="freebar" id="freeHint" hidden>Free flight: drag to look, scroll or pinch to move, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly, <kbd>E</kbd>/<kbd>Q</kbd> up/down, <kbd>Z</kbd>/<kbd>C</kbd> roll. Trust the blue level. Lost? <b>Double-tap the compass</b> to fly back to the Sun and see the path you took. The blue <b>Return point</b> marks where you last left free flight; the blue compass needle points to it and <b>↩ Return point</b> flies you back.</div>
   <div class="row" role="group" aria-label="Zoom">
@@ -680,6 +694,26 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
 <button class="pill" id="pillGal" hidden>🌌 Galaxy</button>
 <button class="pill" id="pillRide" hidden>◀ Leave ride-along</button>
 <button class="pill" id="pillAll" hidden>◀ Leave this view</button>
+<section id="tutMenu" class="card" hidden aria-label="Tutorials">
+  <div class="cardhead"><h2>Tutorials</h2><button class="hidebtn" id="tutMenuClose" type="button">Close</button></div>
+  <p class="hint" id="tutMsg"></p>
+  <div class="tutlist">
+    <button class="b gold" type="button" data-tut="intro">▶ Play the intro again</button>
+    <button class="b" type="button" data-tut="tour">📖 The guided tour</button>
+    <button class="b" type="button" data-tut="solar">🪐 Solar system controls</button>
+    <button class="b" type="button" data-tut="galaxy">🌌 The galaxy</button>
+    <button class="b" type="button" data-tut="collide">💥 The Andromeda collision</button>
+  </div>
+</section>
+<div id="tutShield" hidden></div>
+<div id="tutRing" hidden aria-hidden="true"></div>
+<section id="tutTip" class="card" hidden role="dialog" aria-label="Tutorial">
+  <div class="cardhead"><span class="lab" id="tutCount"></span><button class="hidebtn" id="tutClose" type="button">Close</button></div>
+  <h2 id="tutTitle"></h2>
+  <p id="tutText" aria-live="polite"></p>
+  <p id="tutWait" hidden>One moment: getting there…</p>
+  <div class="row"><button class="b" id="tutBack" type="button">◀ Back</button><button class="b gold" id="tutNext" type="button">Next ▶</button></div>
+</section>
 <button class="pill" id="pillCol" hidden>💥 Collision</button>
 <button class="pill" id="pillConsole" hidden>☰ Controls</button>
 <button class="pill" id="pillPanel" hidden>☰ Bodies &amp; info</button>
@@ -3965,6 +3999,7 @@ function tourShow(i) {
 function setAuto(v) { tour.auto = v; tourPlay.textContent = v ? 'Pause' : 'Play'; tourPlay.setAttribute('aria-pressed', v); }
 function startTour() {
   if (tour.on) return;
+  if (tut.on) tutClose();   // a tutorial never sits on top of the Grand tour
   if (learnTab) closeLearn(); if (cardCraft) closeCraftCard(); try { discClose(); } catch (_) {}   // their cards would sit on top of the tour card
   tour.on = true;
   tour.saved = {panel: panel.hidden, compass: compassEl.hidden, ask: askOut.hidden};
@@ -6334,6 +6369,137 @@ function learnFrame(dt, now) {
   }
 }
 learnReady = true;
+
+// ---------- Intro walkthrough and section tutorials ----------
+// One step at a time, a gold ring goes round a real button and a small card beside it says what it does. The card has Back,
+// Next and Close (Skip in the intro). While a tutorial is open a see-through shield takes the taps, so nothing behind it can be
+// pressed by mistake. The card is placed beside its button, never on top of it, and follows it 4 times a second. A tutorial
+// cannot start while the Grand tour is playing, and starting the Grand tour closes it. The intro plays once, on the first visit.
+const tut = {on: false, id: null, name: '', steps: null, i: 0, timer: null, scrolled: false, prev: null};
+const tutId = id => document.getElementById(id);
+const tutMenu = tutId('tutMenu'), tutTip = tutId('tutTip'), tutRing = tutId('tutRing'), tutShield = tutId('tutShield');
+const tutRect = el => { if (!el) return null; const r = el.getBoundingClientRect();
+  return r.width > 2 && r.height > 2 && r.bottom > 2 && r.right > 2 && r.top < innerHeight - 2 && r.left < innerWidth - 2 ? r : null; };
+// getting the app to the right place for a step: each is safe to call again and again, and says true once it is there
+const tutConsole = () => { if (tutId('console').hidden) tutId('pillConsole').click(); return true; };
+const tutSolar = () => { tutConsole(); if (colMode) { colExit(); return false; } if (galMode) { if (!glide) tutId('gBack').click(); return false; } return !glide; };
+const tutGal = () => { if (colMode) { colExit(); return false; } if (!galMode) { if (!glide) { tutConsole(); galBtn.click(); } return false; }
+  if (galEl.hidden) pillGal.click(); if (galMain.hidden) showSitePage(null); return !glide; };
+const tutCol = () => { if (!colMode) { if (tutGal()) colStart(); return colMode; } if (colEl.hidden) pillCol.click(); return true; };
+const tutPanelEl = () => { const p = tutId('panel'); return p.hidden ? tutId('pillPanel') : innerWidth <= 760 ? tutId('sheetBtn') : p; };
+const tutCompassEl = () => tutRect(tutId('compassView')) ? tutId('compassView') : tutId('pillCompass');
+function tutPreview(on) { // the tour's own card, shown as an example so its real buttons can be pointed at without starting the tour
+  if (on && !tut.prev) { tut.prev = {hidden: tourEl.hidden, pill: pillTour.hidden, step: tourStep.textContent, title: tourTitle.textContent, text: tourText.textContent};
+    tourStep.textContent = 'Grand tour · example'; tourTitle.textContent = 'A stop on the tour'; tourText.textContent = 'The story of each stop appears here.'; tourEl.hidden = false; pillTour.hidden = true; }
+  else if (!on && tut.prev) { const p = tut.prev; tut.prev = null; if (!tour.on) { tourStep.textContent = p.step; tourTitle.textContent = p.title; tourText.textContent = p.text; tourEl.hidden = p.hidden; pillTour.hidden = p.pill; } }
+}
+const TUTS = {
+  intro: {name: 'Intro', steps: [
+    {t: 'Welcome to Soul System', x: 'A 3D model of the solar system and our galaxy, at real size. The planets are where they really are today. This short walkthrough shows the main things. It takes about a minute.'},
+    {t: 'Look around', x: 'Drag to turn. Pinch or scroll to zoom. Tap a planet to fly to it, tap one of its moons, and tap again to back out. The Sun too.', prep: tutConsole},
+    {t: 'Time', sel: '#speed', prep: tutConsole, x: 'The date you are looking at is shown above. Reverse, Pause, the speed and Now move time, and the planets move with it.'},
+    {t: 'Grand tour', sel: '#tourBtn', prep: tutConsole, x: 'A narrated trip through the solar system and out to the galaxy. A good place to start.'},
+    {t: 'Milky Way', sel: '#galBtn', prep: tutConsole, x: 'Zoom out to the galaxy: the Sun\'s path, the giant black hole at the center, gas clouds like the Pillars of Creation, Andromeda, and the collision to come.'},
+    {t: 'Bodies and info', sel: tutPanelEl, x: 'Pick any planet or moon from the list and read about it. Narration, Stand here, trips and light travel are in here too.'},
+    {t: 'More to explore', sel: '#galBtn2', prep: tutConsole, x: 'Along this row: the Mission planner, the Narrator, the Gallery of real spacecraft pictures, and Explore by data.'},
+    {t: 'Tutorials', sel: '#helpBtn', prep: tutConsole, x: 'Play this intro again any time from here. There is also a quick tutorial for each part: the guided tour, the solar system controls, the galaxy and the collision.'}]},
+  tour: {name: 'The guided tour', steps: [
+    {t: 'Start the tour', sel: '#tourBtn', prep: tutSolar, x: 'This starts the Grand tour. The camera flies you from stop to stop and a narrator tells each story. Press it again to end the tour.'},
+    {t: 'The story', sel: '#tourText', preview: true, x: 'This card is an example of what you see during the tour. The story of each stop appears here, with live numbers under it.'},
+    {t: 'Back, Pause, Next', sel: '#tourPlay', preview: true, x: 'Back and Next step through the stops. Pause holds the tour at this stop until you press Play.'},
+    {t: 'Hide', sel: '#tourHide', preview: true, x: 'Hide tucks the card away so you can just watch. The tour keeps going. A "Show tour" button brings the card back.'},
+    {t: 'Narrator', sel: '#tourVoice', preview: true, x: 'Turns the narrator\'s voice on or off. The words stay on the card either way.'},
+    {t: 'End tour', sel: '#tourEnd', preview: true, x: 'Stops the tour and hands the controls back to you.'}]},
+  solar: {name: 'Solar system controls', steps: [
+    {t: 'Move the view', prep: tutSolar, x: 'Turn: drag with one finger, or the left mouse button. Zoom: pinch or scroll. Slide: right-drag or Shift and drag. Tap a planet to fly to it, tap a moon, and tap again to back out.'},
+    {t: 'Time', sel: '#speed', prep: tutSolar, x: 'Pick how fast time runs. Reverse runs it backwards, Pause stops it, and Now jumps back to today.'},
+    {t: 'Zoom buttons', sel: '#zIn', prep: tutSolar, x: 'Plus and minus zoom in and out, 4 times a press. Hold one down to keep going. Keep zooming out and you reach the Milky Way.'},
+    {t: 'Planet and moon size', sel: '#scaleWrap', prep: tutSolar, x: 'Times 1 is true scale, so planets are tiny and you zoom in to see them. Slide right to draw them bigger. The distances between them always stay true. (On a small screen this slider is tucked away.)'},
+    {t: 'Free flight', sel: '#freeBtn', prep: tutSolar, x: 'Fly anywhere with no fixed up or center. Disorient, next to it, tumbles the camera. A Return point button appears to take you back to where you were.'},
+    {t: 'Sun compass', sel: tutCompassEl, prep: tutSolar, x: 'Shows which way the Sun is, and which way is level. In free flight, double-tap it to fly back to the Sun.'},
+    {t: 'Bodies and info', sel: tutPanelEl, prep: tutSolar, x: 'The list of planets and moons, the info card for what you picked, and the views from above.'},
+    {t: 'Hide labels', sel: '#labBtn', prep: tutSolar, x: 'Hides every label and marker so you can just look. Tap something to see what it is.'}]},
+  galaxy: {name: 'The galaxy', steps: [
+    {t: 'Out to the galaxy', sel: '#galBtn', prep: tutConsole, x: 'This button zooms out to the whole Milky Way, and back again. Next takes you there.'},
+    {t: 'The galaxy clock', sel: '#gPause', prep: tutGal, x: 'Reverse, Pause, the speed and Today. One lap of the Sun round the galaxy takes about 230 million years, so this clock runs in millions of years.'},
+    {t: 'Views', sel: '#gWhole', prep: tutGal, x: 'Whole galaxy, the Sun\'s neighbourhood, and Back to Solar System.'},
+    {t: 'The giant black hole', sel: '#gVisit [data-go=sgr]', prep: tutGal, x: 'The black hole at the center is drawn far bigger than real so you can see it. Tap it, or this button, to fly in: it shrinks smoothly to its true size.'},
+    {t: 'Ride along', sel: '#gRide', prep: tutGal, x: 'Ride with the solar system as it travels round the galaxy. The planets circle the Sun and the stars move past. Sun ahead, Sun beside, and Leave ride-along appear at the top of this card.'},
+    {t: 'Everything moving', sel: '#gAll', prep: tutGal, x: 'One shot of the Sun, the planets and the giant black hole. You see the Sun\'s path round the black hole and the planets\' paths winding along with it. Sizes are exaggerated, and the card says how.'},
+    {t: 'Gas clouds', sel: '#gVisit [data-go=eagle]', prep: tutGal, x: 'Fly to the Pillars of Creation and four more real gas clouds. Each has a 3D model, facts, its light-travel time, narration and its real photos.'},
+    {t: 'Black holes and planet systems', sel: '#gVisit [data-go=gaiabh1]', prep: tutGal, x: 'Six real black holes near us and seven planet systems round other stars. Tap a label in the sky to fly there, and tap it again to back out.'},
+    {t: 'The Sun\'s wave', sel: '#gBob', prep: tutGal, x: 'The Sun bobs up and down through the galaxy\'s disk as it goes. The wave is drawn exaggerated so you can see it. Pick true scale here.'},
+    {t: 'Andromeda', sel: '#gVisit [data-go=m31]', prep: tutGal, x: 'Fly to the Andromeda galaxy, 2.5 million light-years away. You can also just keep zooming out until it comes into view.'}]},
+  collide: {name: 'The Andromeda collision', steps: [
+    {t: 'Start the collision', sel: '#gVisit [data-go=collide]', prep: tutGal, x: 'The collision is started from the galaxy card. Next starts it for you.'},
+    {t: 'The collision clock', sel: '#colTime', prep: tutCol, x: 'How far into the future you are. Andromeda and the Milky Way are falling toward each other, and this clock runs billions of years ahead.'},
+    {t: 'Pace', sel: '#cSpeed', prep: tutCol, x: 'Pause, pick a slower or faster pace, or Skip ahead.'},
+    {t: 'New collision', sel: '#cNew', prep: tutCol, x: 'Runs it again from a slightly different start, so it plays out differently each time.'},
+    {t: 'Views', sel: '#cWhole', prep: tutCol, x: 'Watch both galaxies, follow the Sun through it all, or watch the two giant black holes.'},
+    {t: 'What is happening', sel: '#colNow', prep: tutCol, x: 'This line says what is happening right now. Under it: live numbers, what is being made, and a timeline of the big moments.'},
+    {t: 'Exit', sel: '#cExit', prep: tutCol, x: 'Exit takes you back to the galaxy view. Hide, next to it, tucks the card away while it keeps running.'}]}};
+function tutMenuOpen(msg) { tutId('tutMsg').textContent = msg || 'Each one points at the real buttons, one step at a time.'; tutMenu.hidden = false; tutId('tutMenuClose').focus(); }
+function tutStart(id) {
+  const T = TUTS[id]; if (!T) return;
+  if (tour.on) { tutMenuOpen('The Grand tour is playing. End the tour first, then pick a tutorial.'); return; }   // never on top of the Grand tour
+  if (tut.on) tutClose();
+  tutMenu.hidden = true;
+  tut.on = true; tut.id = id; tut.name = T.name; tut.steps = T.steps; tut.i = 0;
+  tutId('tutClose').textContent = id === 'intro' ? 'Skip' : 'Close';
+  tutShield.hidden = false; tutTip.hidden = false;
+  if (id === 'intro') { try { localStorage.setItem('ss-intro-v1', '1'); } catch (_) {} }
+  tutShow(); clearInterval(tut.timer); tut.timer = setInterval(tutPlace, 250); tutId('tutNext').focus();
+}
+function tutClose() {
+  if (!tut.on) return; tut.on = false; clearInterval(tut.timer); tut.timer = null;
+  tutShield.hidden = true; tutTip.hidden = true; tutRing.hidden = true; tutPreview(false);
+}
+function tutShow() {
+  const s = tut.steps[tut.i], n = tut.steps.length;
+  tutId('tutCount').textContent = `${tut.name} · ${tut.i + 1} of ${n}`; tutId('tutTitle').textContent = s.t; tutId('tutText').textContent = s.x;
+  tutId('tutBack').disabled = tut.i === 0; tutId('tutNext').textContent = tut.i === n - 1 ? 'Done ✓' : 'Next ▶';
+  tutPreview(!!s.preview); tut.scrolled = false; tutTip.scrollTop = 0; tutPlace();
+}
+function tutGo(d) { if (!tut.on) return; const k = tut.i + d; if (k < 0) return; if (k >= tut.steps.length) { tutClose(); return; } tut.i = k; tutShow(); }
+function tutPlace() { // puts the ring on the button and the card beside it
+  if (!tut.on) return;
+  if (tour.on) { tutClose(); return; }
+  const s = tut.steps[tut.i], ready = !s.prep || s.prep() !== false;
+  let el = ready && s.sel ? (typeof s.sel === 'function' ? s.sel() : document.querySelector(s.sel)) : null;
+  if (el && !tut.scrolled) { el.scrollIntoView({block: 'nearest', inline: 'nearest'}); tut.scrolled = true; }   // a button further down a card is scrolled into sight
+  const r = tutRect(el), W = innerWidth, H = innerHeight, m = 10;
+  tutId('tutWait').hidden = ready;
+  tutRing.hidden = !r;
+  if (r) { tutRing.style.left = r.left - 5 + 'px'; tutRing.style.top = r.top - 5 + 'px'; tutRing.style.width = r.width + 10 + 'px'; tutRing.style.height = r.height + 10 + 'px'; }
+  tutTip.style.maxHeight = ''; tutTip.style.width = '';
+  let tw = tutTip.offsetWidth, th = tutTip.offsetHeight, x, y; const fit = (v, size, max) => Math.max(m, Math.min(max - size - m, v));
+  if (!r) { x = (W - tw)/2; y = Math.max(m, (H - th)/2); }
+  else { // room on each side of the ringed button, with a gap
+    const below = H - (r.bottom + 5) - 2*m, above = r.top - 5 - 2*m, right = W - (r.right + 5) - 2*m, left = r.left - 5 - 2*m, cx = r.left + r.width/2, cy = r.top + r.height/2;
+    let side = below >= th ? 'below' : above >= th ? 'above' : right >= tw ? 'right' : left >= tw ? 'left' : null;
+    if (!side) { // no side has room for the whole card: squeeze it into the roomiest one (it scrolls inside), so it still never covers the button
+      const tall = Math.max(below, above), wide = Math.max(right, left);
+      if (tall >= 96 || tall*tw >= wide*Math.min(th, H - 2*m)) { side = below >= above ? 'below' : 'above'; tutTip.style.maxHeight = Math.max(60, tall) + 'px'; }
+      else { side = right >= left ? 'right' : 'left'; tutTip.style.width = Math.max(120, wide) + 'px'; tutTip.style.maxHeight = H - 2*m + 'px'; }
+      tw = tutTip.offsetWidth; th = tutTip.offsetHeight; }
+    if (side === 'below') { x = fit(cx - tw/2, tw, W); y = r.bottom + 5 + m; }
+    else if (side === 'above') { x = fit(cx - tw/2, tw, W); y = r.top - 5 - m - th; }
+    else if (side === 'right') { x = r.right + 5 + m; y = fit(cy - th/2, th, H); }
+    else { x = r.left - 5 - m - tw; y = fit(cy - th/2, th, H); } }
+  tutTip.style.left = Math.round(x) + 'px'; tutTip.style.top = Math.round(y) + 'px';
+}
+tutId('helpBtn').onclick = () => tutMenu.hidden ? tutMenuOpen() : (tutMenu.hidden = true);
+tutId('tutMenuClose').onclick = () => { tutMenu.hidden = true; };
+tutMenu.addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (b) tutStart(b.dataset.tut); });
+tutId('tutNext').onclick = () => tutGo(1); tutId('tutBack').onclick = () => tutGo(-1); tutId('tutClose').onclick = tutClose;
+addEventListener('resize', tutPlace);
+addEventListener('keydown', e => { if (!tut.on) return;   // while a tutorial is open its keys come first
+  if (e.key === 'Escape') { tutClose(); e.preventDefault(); } else if (e.key === 'ArrowRight') { tutGo(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { tutGo(-1); e.preventDefault(); }
+  else if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ' || e.key.length > 1 || e.ctrlKey || e.metaKey || e.altKey) return;   // the browser's own keys are left alone
+  e.stopImmediatePropagation(); }, true);
+// first visit: play the intro once, a moment after the page opens, unless the Grand tour or a picture is already up
+{ let seen = false; try { seen = localStorage.getItem('ss-intro-v1') === '1'; } catch (_) {}
+  if (!seen) setTimeout(() => { if (!tour.on && !tut.on && sv.el.hidden) tutStart('intro'); }, 1800); }
 
 focusOn(byName.Sun, 4200, elevDir(36));
 requestAnimationFrame(loop);
