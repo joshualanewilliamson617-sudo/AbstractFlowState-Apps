@@ -327,6 +327,9 @@ ul.facts{margin:0;padding-left:18px;display:grid;gap:5px;font-size:12px;line-hei
 .gtag.sstar{color:#bcd2ff;font-size:10.5px}
 .gtag.bhs{color:#ffc46b;font-size:10.5px}
 .gtag.bhn{color:#ffb070}
+.gtag.neb{color:#ffb3c7}
+#galSite .pics figcaption b{display:block;color:var(--ink)}
+#galSite .pics{margin:2px 0}
 body.col #gal,body.col #pillGal{display:none!important}
 #gal h2{margin:0;font:600 26px/1 var(--f-display);letter-spacing:.05em;color:var(--gold)}
 #gal dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12px}
@@ -629,6 +632,11 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
       <button class="b" type="button" data-go="m31">🌀 Andromeda</button>
       <button class="b gold" type="button" data-go="collide">💥 Andromeda collision</button>
     </div>
+    <span class="lab">Gas clouds</span>
+    <div class="row">
+      <button class="b" type="button" data-go="eagle">☁ Pillars of Creation</button><button class="b" type="button" data-go="cliffs">☁ Cosmic Cliffs</button>
+      <button class="b" type="button" data-go="ring">☁ Southern Ring Nebula</button><button class="b" type="button" data-go="crab">☁ Crab Nebula</button><button class="b" type="button" data-go="casa">☁ Cassiopeia A</button>
+    </div>
     <span class="lab">Black holes near us</span>
     <div class="row">
       <button class="b" type="button" data-go="gaiabh1">Gaia BH1</button><button class="b" type="button" data-go="gaiabh3">Gaia BH3</button><button class="b" type="button" data-go="a0620">A0620-00</button>
@@ -641,7 +649,7 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
       <button class="b" type="button" data-go="toi700">TOI-700</button><button class="b" type="button" data-go="k186">Kepler-186</button><button class="b" type="button" data-go="k452">Kepler-452</button>
     </div>
   </div>
-  <p class="hint">Pinch or scroll to zoom, drag to turn. Tap a label (a black hole, Andromeda, a planet system) to fly there; tap it again to back out. Zoom back in on the Sun to return to the planets; keep zooming out to bring Andromeda into view. Gold line: where the Sun has been. Blue line: where it's going. The posts and the white drop line show its height above the middle of the disk; the wave is <b>exaggerated</b> unless you pick true scale. The arms are a simplified map and are drawn fixed (the real spiral pattern turns too, more slowly). Galaxy time runs separately from the planets' date.</p>
+  <p class="hint">Pinch or scroll to zoom, drag to turn. Tap a label (a black hole, a gas cloud, Andromeda, a planet system) to fly there; tap it again to back out. Zoom back in on the Sun to return to the planets; keep zooming out to bring Andromeda into view. Gold line: where the Sun has been. Blue line: where it's going. The posts and the white drop line show its height above the middle of the disk; the wave is <b>exaggerated</b> unless you pick true scale. The arms are a simplified map and are drawn fixed (the real spiral pattern turns too, more slowly). Galaxy time runs separately from the planets' date.</p>
   </div>
   <div id="galSite" hidden>
     <div class="row"><button class="b" id="siteBack" type="button" data-act="back">◀ Back out</button><button class="b" type="button" data-act="main">Galaxy controls</button></div>
@@ -3341,6 +3349,7 @@ function setList(key) {
   if (k === 'col') return (COLL[a] || {items: []}).items;
   if (k === 'band') return sv.extra.band || [];
   if (k === 'one') return [a];
+  if (k === 'neb') { const s = NEB.find(q => q.id === a); return s ? s.pics.concat(s.pairs) : [a]; }
   if (k === 'xp') return sv.extra.xp || [];
   return [a];
 }
@@ -4165,7 +4174,7 @@ function buildMilkyWay() {
   gLabel('Orion Spur (our local arm)', 'spur', new THREE.Vector3(-26200*Math.cos(.25), -26200*Math.sin(.25), 0), gRoot, 1200, 90000);
   gPathLabel = gLabel('', 'path', gPathP, gSunFrame, 14000, 900000);
   setBob(bobX);
-  buildSgr(); buildM31(); for (const s of EXO) buildExo(s); for (const s of NBH) buildNBH(s);
+  buildSgr(); buildM31(); for (const s of EXO) buildExo(s); for (const s of NBH) buildNBH(s); for (const s of NEB) buildNeb(s);
 }
 let gCore = null;
 const gDot = (c1, c2, sc, ps = 1) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex(c1, c2), sizeAttenuation: false, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false}));
@@ -4559,7 +4568,7 @@ function galStep(dt) {
   for (const l of [gPast, gFuture, gMid, gDrop, gFence]) { l.material.opacity = l.userData.op*lineK*nearSun; l.visible = nearSun > .01; }
   if (gCore) gCore.material.opacity = 1 - ramp01(camera.position.distanceTo(gRoot.position), 3000, 300) ;
   rideStep(dt); allStep();
-  sgrUpdate(); exoUpdate(); nbhUpdate();
+  sgrUpdate(); exoUpdate(); nbhUpdate(); nebUpdate();
 }
 function enterGalaxy() {
   buildMilkyWay(); anim = null;
@@ -4580,6 +4589,7 @@ function leaveGalaxy(restoreFollow = true, clamp = false) {
   if (!galMode) return;
   if (ride.on) rideStop(true);
   if (all.on) allStop(true);
+  for (const s of NEB) nebFree(s);   // the gas clouds' 3D pieces go when you leave the galaxy
   if (colMode) colExit(true);
   const off = camera.position.clone().sub(controls.target).multiplyScalar(LY);
   if (clamp && off.length() > GAL_EXIT*.95) off.setLength(GAL_EXIT*.95);
@@ -4727,6 +4737,190 @@ galSite.addEventListener('click', e => {
   else if (a === 'wide' && site === SGR) glideTo(3200*AU_LY*LY, toScene(new THREE.Vector3(-.9, .2, .4)).normalize(), 3000);
   else if (a === 'year') setSimSpeed(31557600);   // also un-pauses and runs time forward, or nothing would move
 });
+
+// ---------- Gas clouds: real nebulae, at their real direction, distance and size ----------
+// Each one is a place you can fly to, like the black holes. From far away it is a small glow with a label. Close in, a 3D
+// model made of thousands of soft dots is built (dark dust, glowing gas, stars), so it has depth when you turn round it. The
+// model is freed again when you fly away. Distances, sizes and facts are from NASA, ESA and Chandra pages, listed in
+// Soul-System/soul-system-notes.md. The shapes are hand-made from the telescope pictures: nobody knows the exact layout in depth.
+const NEB = [
+  {id: 'eagle', name: 'Pillars of Creation', title: 'Pillars of Creation', kind: 'Star-forming cloud · inside the Eagle Nebula', con: 'Serpens',
+    ra: 274.7007, dec: -13.8072, dist: 6500, size: 70, view: 11, wide: 150,
+    pics: ['hst-pillars', 'hst-pillars-ir', 'jwst-pillars'], pairs: ['pr-pillars-hw', 'pr-pillars-vi'],
+    rows: [['Distance', 'about 6,500 light-years'], ['The pillars', 'roughly 4 to 5 light-years tall'], ['The whole Eagle Nebula', 'about 70 by 55 light-years'],
+      ['Also called', 'Messier 16 (M16)'], ['Found', '1745, by Jean-Philippe Loys de Chéseaux']],
+    facts: ['The pillars are columns of cool hydrogen gas and dust. New stars are forming inside them.',
+      'Ultraviolet light and winds from hot young stars nearby are slowly wearing the pillars away.',
+      'The tallest pillar is about 4 light-years long: nearly the distance from the Sun to the nearest star.',
+      'They are a small part of the Eagle Nebula, in its southern part.',
+      'Webb\'s infrared camera sees through much of the dust, so young stars appear that Hubble\'s visible-light picture hides.'],
+    note: 'NASA gives the distance as 6,500 light-years on some pages and 7,000 on others; 6,500 is used here.',
+    say: 'These are the Pillars of Creation: towers of cool gas and dust inside the Eagle Nebula, about six thousand five hundred light-years away. The tallest is about four light-years long, nearly the distance from the Sun to the nearest star. New stars are forming inside them. Light and winds from hot young stars nearby are slowly wearing the pillars away. The whole Eagle Nebula around them is about seventy light-years across.',
+    build(B) { const {R, G, n} = B;
+      const pillar = (bx, bz, tx, ty, tz, r0, r1, N) => { const by = -2.2, ph = R()*6;
+        for (let i = 0; i < n(N); i++) { const u = Math.pow(R(), .85), w = Math.sin(u*5 + ph)*.12*u, cx = bx + (tx - bx)*u + w, cy = by + (ty - by)*u, cz = bz + (tz - bz)*u;
+          const rad = (r0 + (r1 - r0)*u)*(1 + .28*Math.sin(u*11 + ph) + .15*Math.sin(u*23 + ph*2)), a = R()*6.2832, q = Math.sqrt(R())*rad, sh = .75 + .5*R();
+          B.dust(cx + Math.cos(a)*q, cy, cz + Math.sin(a)*q*.8, .3 + .26*R()*(1.2 - u), .13*sh, .08*sh, .06*sh, .62);
+          if (R() < .22) { const lit = .35 + .65*Math.max(0, Math.cos(a - 1.1));   // the skin of the column glows, most on the side that faces the hot stars
+            B.light(cx + Math.cos(a)*rad*1.05, cy, cz + Math.sin(a)*rad*.84, .2 + .16*R(), 1, .62 + .2*u, .3 + .28*u, (.035 + .1*u*u)*lit); } }
+        for (let i = 0; i < n(160); i++) { const a = R()*6.2832, e = Math.acos(R()), q = r1*(.75 + .25*R()); B.dust(tx + Math.cos(a)*Math.sin(e)*q, ty + Math.cos(e)*q*1.25, tz + Math.sin(a)*Math.sin(e)*q*.8, .2 + .12*R(), .14, .085, .06, .62); }   // the rounded head
+        for (let f = 0; f < 3; f++) { const fx = G()*r1*.5, fz = G()*r1*.4, fl = .1 + .12*R(), lean = G()*.1; for (let i = 0; i < n(36); i++) { const u = R(); B.dust(tx + fx + lean*u, ty + r1*.9 + fl*u, tz + fz, .2 - .08*u, .14, .085, .06, .62); } }   // fingers of gas at the top
+        for (let i = 0; i < n(70); i++) B.light(tx + G()*r1*.8, ty + r1*1.1 + Math.abs(G())*r1*.45, tz + G()*r1*.6, .22 + .18*R(), 1, .82, .55, .09);   // the tops glow where the starlight hits
+        for (let i = 0; i < 2; i++) { const u = .35 + .6*R(); B.light(bx + (tx - bx)*u + G()*r1*.4, by + (ty - by)*u, bz + (tz - bz)*u + G()*r1*.3, .08, 1, .4, .3, .7); } };   // young stars still inside
+      pillar(-1.5, 0, -1.9, 1.8, .3, .6, .26, 2600); pillar(-.1, .2, .15, .9, -.2, .5, .22, 2000); pillar(1.2, -.1, 1.5, .35, .25, .46, .2, 1700);   // the tallest is 4 light-years
+      for (let i = 0; i < n(2600); i++) { const x = (R()*2 - 1)*4.2, sh = .7 + .5*R(); B.dust(x, -2.2 - Math.abs(G())*.9 + .25*Math.sin(x*2.1), G()*1.3, .45 + .35*R(), .13*sh, .08*sh, .06*sh, .55); }   // the cloud they rise from
+      for (let i = 0; i < n(500); i++) B.glow(G()*3.2, -.5 + G()*2.6, -1.5 + G()*2, .9 + R()*1.2, .2, .55, .6, .05);
+      for (let i = 0; i < n(260); i++) B.glow(G()*3.5, -2.4 + G()*.8, G()*2, .8 + R(), 1, .55, .2, .05);
+      for (let i = 0; i < 10; i++) B.haze(G()*3, G()*2.5, -3 + G()*1.5, 7 + R()*5, 0x2a7f86, .1);
+      for (let i = 0; i < n(320); i++) B.light(G()*6, G()*6, G()*6, .05 + .05*R(), .8 + .2*R(), .85 + .15*R(), 1, .9);
+      // the rest of the Eagle Nebula round them, 70 by 55 light-years, and its cluster of hot young stars
+      for (let i = 0; i < 16; i++) B.haze(G()*14, 14 + G()*11, G()*11, 28 + R()*18, 0xb03a50, .2);
+      for (let i = 0; i < n(1100); i++) B.glow(G()*15, 14 + G()*12, G()*12, 2.5 + R()*4, .85, .25, .34, .09);
+      for (let i = 0; i < n(70); i++) B.light(1.5 + G()*3, 9 + G()*3, G()*3, .12 + .1*R(), .7, .82, 1, 1); }},
+  {id: 'cliffs', name: 'Cosmic Cliffs', title: 'The Cosmic Cliffs', kind: 'Star-forming cloud · in the Carina Nebula', con: 'Carina',
+    ra: 159.2458, dec: -58.6167, dist: 7600, size: 16, view: 24,
+    pics: ['jwst-cliffs'], pairs: [],
+    rows: [['Distance', 'about 7,600 light-years'], ['Tallest peaks', 'about 7 light-years high'], ['Where', 'the edge of a giant gas bubble in NGC 3324, at the north-west corner of the Carina Nebula'],
+      ['First catalogued', '1826, by James Dunlop'], ['Seen from', 'the southern half of the Earth']],
+    facts: ['What looks like mountains at night is the edge of a giant bubble in the gas.',
+      'The bubble was carved by ultraviolet light and winds from very massive, hot, young stars above the cliffs.',
+      'That light is slowly wearing the wall away.',
+      'Webb\'s infrared view shows areas of star birth that visible-light telescopes cannot see.'],
+    note: 'The stretch drawn here is about 16 light-years wide, like Webb\'s picture.',
+    say: 'These are the Cosmic Cliffs, about seven thousand six hundred light-years away in the Carina Nebula. They look like mountains at night, but they are the edge of a giant bubble in the gas. The tallest peaks are about seven light-years high. Very massive, hot young stars above the cliffs carved the bubble with their light and winds, and that light is slowly wearing the wall away. New stars are being born inside the cliffs.',
+    build(B) { const {R, G, n} = B, y0 = -3.5;
+      const h = (x, z) => 1.2 + 5.8*Math.exp(-((x + 2)**2)/3.2) + 2.9*Math.exp(-((x + 5.8)**2)/2.2) + 3.9*Math.exp(-((x - 1.8)**2)/2.6) + 2.3*Math.exp(-((x - 5.4)**2)/3) + .35*Math.sin(x*2.3 + z*1.1) + .25*Math.sin(x*5.1);   // the tallest peak is 7 light-years
+      for (let i = 0; i < n(7500); i++) { const x = (R()*2 - 1)*8, z = G()*1.8, top = h(x, z)*Math.max(.35, 1 - z*z/14), y = y0 - 1.5 + R()*(top + 1.5), t = Math.max(0, (y - y0)/top), fold = Math.sin(x*1.9 + y*1.1 + z*1.4), sh = (.45 + .4*fold*fold + .35*t*t)*(.85 + .3*R());   // darker folds, brighter toward the lit top
+        B.dust(x, y, z, .3 + .3*R(), .42*sh, .23*sh, .1*sh, .55); }
+      for (let i = 0; i < n(1800); i++) { const x = (R()*2 - 1)*8, z = G()*1.6, top = h(x, z)*Math.max(.35, 1 - z*z/14); B.light(x, y0 + top + G()*.12, z, .2 + .14*R(), 1, .78, .48, .1); }   // the lit edge of the wall
+      for (let i = 0; i < n(700); i++) { const x = (R()*2 - 1)*8, z = G()*2.5; B.glow(x, y0 + h(x, z) + R()*7, z, 1 + 1.2*R(), .25, .45, .95, .04); }   // hot thin gas in the bubble above
+      for (let i = 0; i < n(500); i++) { const x = (R()*2 - 1)*8, z = G()*1.5; B.light(x, y0 + h(x, z) + Math.abs(G())*1.1, z, .12 + .1*R(), .75, .85, 1, .08); }   // gas streaming off the wall
+      for (let i = 0; i < 10; i++) B.haze((R()*2 - 1)*8, 2 + R()*6, G()*2.5, 9 + R()*5, 0x2a55b0, .1);
+      for (let i = 0; i < 6; i++) B.haze((R()*2 - 1)*7, y0 - .5 + R()*2, G()*1.5, 6 + R()*3, 0x8a4a1c, .1);
+      for (let i = 0; i < n(380); i++) B.light((R()*2 - 1)*10, y0 - 2 + R()*14, G()*5, .05 + .05*R(), .85 + .15*R(), .88 + .12*R(), 1, .9);
+      for (let i = 0; i < 8; i++) B.light(G()*5, 9.5 + R()*3.5, G()*3, .22 + .1*R(), .7, .82, 1, 1); }},   // the hot young stars that carved the bubble
+  {id: 'ring', name: 'Southern Ring Nebula', title: 'Southern Ring Nebula', kind: 'Planetary nebula · a dying star\'s shells of gas', con: 'Vela',
+    ra: 151.7439, dec: -40.4333, dist: 2500, size: .5, view: 1.15,
+    pics: ['jwst-ring'], pairs: ['pr-ring'],
+    rows: [['Distance', 'about 2,500 light-years'], ['Size', 'nearly half a light-year across'], ['Gas speed', 'moving outward at 9 miles (about 14 km) every second'],
+      ['Also called', 'NGC 3132, the Eight-Burst Nebula'], ['Found', '1835, by John Herschel']],
+    facts: ['It is the gas thrown off by a dying star like the Sun. The name "planetary nebula" is old: it has nothing to do with planets.',
+      'Two stars sit at the center in a tight orbit. The fainter one made the nebula, and Webb showed it is wrapped in dust.',
+      'We see it almost face-on. From the side it would look like two bowls joined at the bottom, opening away from each other.',
+      'Later study of Webb\'s data suggests at least two more unseen stars helped to shape it.'],
+    note: 'NASA\'s Webb pages give the distance as about 2,500 light-years and its Hubble pages give 2,000; 2,500 is used here. The two stars are drawn bigger and further apart than real so you can see both.',
+    say: 'This is the Southern Ring Nebula, about two thousand five hundred light-years away. It is the gas thrown off by a dying star like the Sun, and it is nearly half a light-year across. Two stars sit at the center in a tight orbit. The fainter one made the nebula. We see it almost face-on. From the side it would look like two bowls joined at the bottom, opening away from each other.',
+    build(B) { const {R, G, n} = B;
+      for (let i = 0; i < n(5200); i++) { const z = (R()*2 - 1)*.2, e = Math.abs(z)/.2, r = (.07 + .17*Math.sqrt(e))*(1 + .05*G()), a = R()*6.2832;   // the two bowls: the rim is 0.48 light-years across
+        B.light(Math.cos(a)*r, Math.sin(a)*r*.92, z, .012 + .014*R(), 1, .5 + .15*(1 - e), .2 + .1*(1 - e), .05 + .07*e); }
+      for (let i = 0; i < n(2600); i++) { const a = R()*6.2832, r = Math.sqrt(R())*.15; B.glow(Math.cos(a)*r, Math.sin(a)*r*.92, G()*.07, .03 + .03*R(), .25, .62, 1, .018); }   // hot thin gas inside
+      for (let i = 0; i < n(1500); i++) { const u = 2*R() - 1, a = R()*6.2832, s = Math.sqrt(1 - u*u), r = .25 + .08*R(); B.glow(r*s*Math.cos(a), r*s*Math.sin(a), r*u, .03 + .02*R(), 1, .35, .2, .05); }   // older, fainter shells
+      B.haze(0, 0, 0, .42, 0x2f7fc0, .1); B.haze(0, 0, 0, .95, 0xa04a20, .1);
+      B.light(.006, 0, .01, .03, 1, 1, 1, 1); B.light(-.012, .005, .01, .018, 1, .55, .4, 1);   // the bright partner, and the faint dusty star that made the nebula
+      for (let i = 0; i < n(150); i++) B.light(G()*.5, G()*.5, G()*.5, .005 + .004*R(), .9, .92, 1, .9); }},
+  {id: 'crab', name: 'Crab Nebula', title: 'The Crab Nebula', kind: 'Supernova remnant · what is left of an exploded star', con: 'Taurus',
+    ra: 83.6331, dec: 22.0145, dist: 6500, size: 6, view: 10,
+    pics: ['hst-crab', 'jwst-crab', 'ch-crab'], pairs: [],
+    rows: [['Distance', 'about 6,500 light-years'], ['Size', 'about 6 light-years wide'], ['Seen exploding', 'in the year 1054, recorded by Chinese astronomers'],
+      ['At the center', 'a neutron star (pulsar) spinning 30 times a second'], ['Also called', 'Messier 1 (M1)']],
+    facts: ['In 1054 the new "guest star" was bright enough to see in the daytime for 23 days.',
+      'The shreds of gas are still flying outward at over 3 million miles (about 4.8 million km) an hour.',
+      'The neutron star is the crushed core of the star: about the mass of the Sun in a ball only a few miles across.',
+      'The blue glow inside comes from electrons whirling at nearly the speed of light round the neutron star\'s magnetic field.'],
+    note: 'The neutron star flashes 30 times a second, too fast to show, so it is drawn as a steady dot, far bigger than real.',
+    say: 'This is the Crab Nebula, about six thousand five hundred light-years away. It is what is left of a star that exploded. People on Earth saw the explosion in the year ten fifty-four. It was bright enough to see in the daytime for twenty-three days. The cloud is about six light-years wide and still flying outward. At its center is a neutron star, the crushed core of the star, spinning thirty times a second.',
+    build(B) { const {R, G, n} = B;
+      for (let f = 0; f < n(170); f++) { let th = Math.acos(2*R() - 1), ph = R()*6.2832; const dth = G()*.05, dph = G()*.05, rad = .5 + .5*Math.sqrt(R()), gr = R() < .25;   // threads of gas over an egg-shaped shell 6 light-years long
+        for (let i = 0; i < 44; i++) { th += dth + G()*.012; ph += dph + G()*.012; const w = rad*(1 + .04*G());
+          B.light(3*w*Math.sin(th)*Math.cos(ph), 2.15*w*Math.cos(th), 2.15*w*Math.sin(th)*Math.sin(ph), .09 + .07*R(), gr ? .55 : 1, gr ? .95 : .45 + .2*R(), gr ? .45 : .18, .3); } }
+      for (let i = 0; i < n(1700); i++) B.glow(G()*1.25, G()*.9, G()*.9, .25 + .35*R(), .4, .58, 1, .05);   // the blue glow round the neutron star
+      B.haze(0, 0, 0, 5.5, 0x3558c8, .28); B.haze(0, 0, 0, 9, 0x7a3a18, .1);
+      B.light(0, 0, 0, .09, 1, 1, 1, 1);   // the neutron star
+      for (let i = 0; i < n(260); i++) B.light(G()*5, G()*5, G()*5, .04 + .04*R(), .9, .92, 1, .9); }},
+  {id: 'casa', name: 'Cassiopeia A', title: 'Cassiopeia A', kind: 'Supernova remnant · what is left of an exploded star', con: 'Cassiopeia',
+    ra: 350.8613, dec: 58.8175, dist: 11000, size: 10, view: 17,
+    pics: ['ch-casa'], pairs: [],
+    rows: [['Distance', 'about 11,000 light-years'], ['Size', 'about 10 light-years across'], ['Its light reached Earth', 'about 340 years ago'],
+      ['At the center', 'a neutron star'], ['Heat', 'gas at about 50 million degrees']],
+    facts: ['The youngest known remnant of an exploded massive star in our galaxy.',
+      'The star is thought to have been about 25 times the mass of the Sun.',
+      'The explosion\'s light took about 11,000 years to cross to us, so the star really blew up about 11,000 years before anyone could have seen it.',
+      'In Chandra\'s X-ray picture the colours show energy: red is low, green is medium, blue is highest.'],
+    note: 'The colours of the model follow Chandra\'s X-ray picture. In ordinary light it is much fainter. The neutron star is drawn far bigger than real.',
+    say: 'This is Cassiopeia A, about eleven thousand light-years away. It is the youngest known remnant of an exploded massive star in our galaxy. The light of the explosion reached Earth about three hundred and forty years ago. The shell of hot gas is about ten light-years across, at about fifty million degrees. At its center is a neutron star, the crushed core of the star that blew up.',
+    build(B) { const {R, G, n} = B, dir = () => { const u = 2*R() - 1, a = R()*6.2832, s = Math.sqrt(1 - u*u); return [s*Math.cos(a), s*Math.sin(a), u]; };
+      for (let c = 0; c < n(420); c++) { const d = dir(), rad = 3.1 + 1.1*R(), p = R(), col = p < .45 ? [1, .32, .22] : p < .8 ? [.4, 1, .5] : [.75, .85, 1], m = 6 + (R()*12 | 0);   // clumps of wreckage on a broken shell
+        for (let i = 0; i < m; i++) B.light(d[0]*rad + G()*.22, d[1]*rad + G()*.22, d[2]*rad + G()*.22, .12 + .12*R(), col[0], col[1], col[2], .45); }
+      for (let i = 0; i < n(3000); i++) { const d = dir(), rad = 5*(1 + .012*G()); B.glow(d[0]*rad, d[1]*rad, d[2]*rad, .14 + .1*R(), .35, .55, 1, .28); }   // the blast wave, 10 light-years across
+      for (let i = 0; i < n(700); i++) { const d = dir(), rad = 3*Math.cbrt(R()); B.glow(d[0]*rad, d[1]*rad, d[2]*rad, .5 + .5*R(), .9, .4, .3, .05); }
+      B.haze(0, 0, 0, 11, 0x40308a, .3);
+      B.light(0, 0, 0, .07, .8, .95, 1, 1);   // the neutron star
+      for (let i = 0; i < n(260); i++) B.light(G()*8, G()*8, G()*8, .05 + .05*R(), .9, .92, 1, .9); }}];
+const nebNorth = new THREE.Vector3(0, 1, 0).applyQuaternion(G_Q.clone().invert()), nebQ = new THREE.Quaternion();   // "up" on your screen when you arrive
+let nebTexC = null; const nebTex = () => nebTexC || (nebTexC = glowTex('rgba(255,255,255,.55)', 'rgba(255,255,255,.3)'));
+// one soft dot per point: its size is in light-years, so it grows as you fly in. Dots smaller than a pixel fade, so a far cloud does not turn into a white blob.
+const nebMat = add => new THREE.ShaderMaterial({uniforms: {uScale: {value: 1}, uMax: {value: 64}}, transparent: true, depthTest: false, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+  vertexShader: 'attribute float size; attribute vec4 col; varying vec4 vC; uniform float uScale, uMax;\nvoid main(){ vC = col; vec4 mv = modelViewMatrix*vec4(position, 1.); gl_Position = projectionMatrix*mv; float s = size*uScale/max(-mv.z, 1e-20); vC.a *= clamp(s*s, 0., 1.); gl_PointSize = clamp(s, 1., uMax); }',
+  fragmentShader: 'varying vec4 vC;\nvoid main(){ vec2 p = gl_PointCoord - .5; float r2 = dot(p, p)*4.; if (r2 > 1.) discard; gl_FragColor = vec4(vC.rgb, vC.a*(exp(-r2*3.2) - .04)); }'});
+const nebMatAdd = nebMat(true), nebMatDust = nebMat(false);
+let nebMaxPt = 0;
+const nebLight = ly => { const bc = Math.round((ly - yearNow())/100)*100;
+  return `<p class="ltb">💡 Its light takes <b>${yrsL(ly)}</b> to reach us. The light arriving tonight left it about ${fmt(ly)} years ago, around ${bc} BC: we see it as it was then.</p>`; };
+for (const s of NEB) {
+  s.dir = radec(s.ra, s.dec); s.off = s.dir.clone().multiplyScalar(s.dist);
+  s.at = (t, o) => { const w = 2*Math.PI*t/G_P, c = Math.cos(w), sn = Math.sin(w), x = s.off.x, y = s.off.y;
+    return sunLocal(t, o).add(gTmpB.set(x*c + y*sn, -x*sn + y*c, s.off.z)); };
+  // the model's own frame: z points back at the Sun and y is up on screen, so you arrive seeing it from the side the telescopes see
+  s.zL = s.dir.clone().negate(); s.yL = nebNorth.clone().addScaledVector(s.zL, -nebNorth.dot(s.zL)).normalize(); s.xL = new THREE.Vector3().crossVectors(s.yL, s.zL);
+  const span = v => v*(innerWidth < innerHeight ? 1.7 : 1)*LY, from = () => toScene(s.zL.clone().addScaledVector(s.yL, .16)).normalize();
+  s.fly = () => glideTo(span(s.view), from(), 5600, s);
+  s.back = () => glideTo(Math.max(s.dist*3.2, 25)*LY, toScene(G_NORTH.clone().multiplyScalar(.45).addScaledVector(s.dir, -.9)).normalize(), 4400, SUN_SITE);
+  s.zoom = wide => glideTo(span(wide ? s.wide : s.view), wide ? from() : null, 2800);
+  s.card = () => `<span class="lab">${s.kind} · in ${s.con}</span><h2>${s.title}</h2>${nebLight(s.dist)}
+    ${s.wide ? '<div class="row"><button class="b" data-neb="close">Close on the Pillars</button><button class="b" data-neb="wide">The whole Eagle Nebula</button></div>' : ''}
+    <dl>${s.rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
+    <ul class="facts">${s.facts.map(f => `<li>${f}</li>`).join('')}</ul>
+    <span class="lab">Real pictures of it</span>
+    <div class="pics">${s.pics.map(id => thumbHTML(id, 'neb:' + s.id)).join('')}</div>
+    ${s.pairs.length ? `<div class="row">${s.pairs.map(id => SIG_PAIRS.find(p => p.id === id)).filter(Boolean).map(pairChip).join('')}</div>` : ''}
+    <p class="note">Tap a picture to open it in the picture viewer, with its credit line. The cloud is at its real direction and distance from the Sun and at its real size, and you arrive seeing it from the Sun's side, the way the telescopes do. The shapes are a hand-made 3D model based on those pictures: the true layout in depth is not known exactly. ${s.note}</p>`;
+  SITES[s.id] = s; S['site:' + s.id] = s.say;
+}
+galSite.addEventListener('click', e => { const b = e.target.closest('[data-neb]'); if (b && NEB.includes(site) && site.wide) site.zoom(b.dataset.neb === 'wide'); });
+function buildNeb(s) { // the light part, always there: a holder, a far-away glow and a label
+  s.hold = new THREE.Group(); s.hold.quaternion.copy(G_Q).multiply(nebQ.setFromRotationMatrix(new THREE.Matrix4().makeBasis(s.xL, s.yL, s.zL))); gScene.add(s.hold);
+  s.dot = gDot('rgba(255,235,240,1)', 'rgba(255,120,160,.55)', .02); s.hold.add(s.dot);
+  gLabel('☁ ' + s.name, 'neb', new THREE.Vector3(), s.hold, 0, s.dist*14, {pick: s, vis: D => D < s.dist*14 || site === s});
+}
+function nebModel(s) { // the heavy part: built when you come close
+  const R = mulberry(hash(s.id)*1e9 | 0), G = gaussOf(R), k = isTouch ? .6 : 1, L = {glow: [], dust: [], light: []}, hz = [];
+  s.build({R, G, n: v => Math.round(v*k), glow: (...a) => L.glow.push(a), dust: (...a) => L.dust.push(a), light: (...a) => L.light.push(a), haze: (...a) => hz.push(a)});   // each dot: x, y, z, size, red, green, blue, strength
+  const g = new THREE.Group(); s.parts = [];
+  for (const [x, y, z, size, col, op] of hz) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: nebTex(), color: col, opacity: op, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false}));
+    sp.position.set(x, y, z); sp.scale.setScalar(size); sp.renderOrder = 5; g.add(sp); s.parts.push(sp); }
+  [['glow', nebMatAdd, 6], ['dust', nebMatDust, 7], ['light', nebMatAdd, 8]].forEach(([key, mat, ord]) => { const a = L[key], N = a.length; if (!N) return;
+    const pos = new Float32Array(N*3), col = new Float32Array(N*4), siz = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = a[i]; pos[3*i] = p[0]; pos[3*i + 1] = p[1]; pos[3*i + 2] = p[2]; siz[i] = p[3]; col[4*i] = p[4]; col[4*i + 1] = p[5]; col[4*i + 2] = p[6]; col[4*i + 3] = p[7]; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('col', new THREE.BufferAttribute(col, 4)); geo.setAttribute('size', new THREE.BufferAttribute(siz, 1));
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = ord; g.add(pts); s.parts.push(pts); });
+  s.hold.add(g); s.model = g;
+}
+function nebFree(s) {
+  if (!s.model) return;
+  for (const o of s.parts) { if (o.isSprite) o.material.dispose(); else o.geometry.dispose(); }   // the two dot materials and the haze texture are shared and tiny, so they stay
+  s.hold.remove(s.model); s.model = null; s.parts = null;
+}
+function nebUpdate() {
+  const pr = renderer.getPixelRatio(), sc = canvas.clientHeight*pr/(2*Math.tan(camera.fov*D2R/2));
+  if (!nebMaxPt) { const gl = renderer.getContext(); nebMaxPt = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64; }
+  for (const m of [nebMatAdd, nebMatDust]) { m.uniforms.uScale.value = sc; m.uniforms.uMax.value = Math.min(nebMaxPt, 150*pr); }
+  for (const s of NEB) if (s.hold) {
+    s.at(galYears, gTmpB2).sub(gFocus).applyQuaternion(G_Q); s.hold.position.copy(gTmpB2);
+    const px = s.size/Math.max(camera.position.distanceTo(gTmpB2), 1e-9)*sc/pr;   // how many pixels wide the cloud is on screen
+    if (!s.model && (site === s || px > 40)) nebModel(s); else if (s.model && site !== s && px < 25) nebFree(s);   // built when you come close, freed when you fly away
+    s.dot.material.opacity = 1 - ramp01(px, 40, 90); s.dot.visible = px < 90;
+  }
+}
 
 // ---------- Ride along: the camera travels with the solar system round the galaxy ----------
 // You sit a little way from the Sun, turned to face the way it is heading, and stay locked on it. The galaxy clock moves the
