@@ -47,6 +47,17 @@ What it does:
 - A black hole can be tapped on its body: `galPick` checks `SGR.px` and each nearby hole's `px`.
 - The photon ring widens when the hole is small on screen (`autoRing`), so it stays at least about a pixel wide.
 
+### Part 2. Ride-along view (done)
+
+- Code: the block "Ride along" just above "The Andromeda–Milky Way collision". State is the `ride` object, declared next to `gSky`.
+- `rideStart()` saves where you were, builds the planet dots (`rideBuild`), glides to `rideDir(mode)` at `rideDist()` and sets the zoom limits. `rideStop(quiet)` restores limits and auto-turn, frees the dots (`rideFree`) and glides back unless `quiet`.
+- `rideStep(dt)` runs at the end of `galStep`. It turns the camera about galactic north by the change in the Sun's lap angle, and places the planet dots with `helio()` at `dayNow() + ride.days`.
+- The planets run at `RIDE_DAYS` = 61 days a second, in the clock's direction, paused when the clock is paused. "Today" sets them back to today.
+- While `ride.on`, `galSwitch` does nothing, so zooming close never drops into the solar scene. `glideTo` ends the ride for any trip that is not the ride's own (`ride.own`). `leaveGalaxy` and `colStart` end it too.
+- `ride.k` eases 0 to 1 and dims the sky photo by up to 75% and brightens the orbit lines.
+- The sky photo (`gSky`) now turns about galactic north by the Sun's lap angle, in every galaxy view.
+- Buttons: `gRide` (view row), `rideAhead`, `rideSide`, `rideOut` (in `#rideBox`), `pillRide` (shown only when riding with the card hidden).
+
 ## How to test on this laptop (4 GB of RAM)
 
 - Install nothing. One Edge no-window run at a time.
@@ -63,7 +74,6 @@ Sources for the gas clouds will be listed here in Part 4.
 
 ## What is left
 
-- Part 2: ride-along view.
 - Part 3: wide view of everything moving through the galaxy.
 - Part 4: gas clouds and the Pillars of Creation.
 - Part 5: intro walkthrough and section tutorials.

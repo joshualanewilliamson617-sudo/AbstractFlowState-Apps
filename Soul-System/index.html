@@ -285,6 +285,13 @@ kbd{font:500 10.5px var(--f-mono);border:1px solid var(--line);border-bottom-wid
 #gVisit .row{flex-wrap:wrap}
 #gal label.bob{justify-content:space-between}
 #gal select,#col select{max-width:100%}
+/* a view you are inside (ride-along, everything moving): its own box at the top of the galaxy card, with the way back out */
+.viewbox{display:grid;gap:8px;padding:9px 10px;border:1px solid rgba(240,182,96,.4);border-radius:10px;background:rgba(240,182,96,.07)}
+.viewbox .lab{color:var(--gold)}
+#gal .viewbox .note,#galMain>.note{margin:0;font-size:11.5px;line-height:1.5;color:var(--dim)}
+#gal .b[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:rgba(240,182,96,.12)}
+#pillRide{bottom:calc(56px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:6}
+body.col #pillRide{display:none!important}
 button.b.gold{border-color:rgba(240,182,96,.55);color:var(--gold)}
 #galSite .note,#col .note{margin:0;font-size:12px;line-height:1.55;color:var(--dim)}
 #galSite .note b{color:var(--ink)}
@@ -574,6 +581,15 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
 <section id="gal" class="card" hidden aria-label="Milky Way, galaxy scale">
   <div class="cardhead"><span class="lab">Galaxy scale</span><button class="hidebtn" id="hideGal" type="button">Hide</button></div>
   <div id="galMain">
+  <div id="rideBox" class="viewbox" hidden>
+    <span class="lab">Riding along with the Sun</span>
+    <div class="row" role="group" aria-label="Ride-along view">
+      <button class="b" id="rideAhead" type="button" aria-pressed="true">Sun ahead</button>
+      <button class="b" id="rideSide" type="button" aria-pressed="false">Sun beside</button>
+      <button class="b gold" id="rideOut" type="button">◀ Leave ride-along</button>
+    </div>
+    <p class="note" id="rideNote"></p>
+  </div>
   <h2>The Sun's orbit</h2>
   <div id="galNarr"></div>
   <div class="date" id="galTime">Today<span id="galSub"></span></div>
@@ -592,6 +608,7 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
   <div class="row">
     <button class="b" id="gWhole" type="button">Whole galaxy</button>
     <button class="b" id="gNear" type="button">Sun's neighbourhood</button>
+    <button class="b" id="gRide" type="button" aria-pressed="false">🚀 Ride along</button>
     <button class="b" id="gBack" type="button">☀ Back to Solar System</button>
   </div>
   <label class="bob">Sun's up-and-down wave
@@ -646,6 +663,7 @@ body.gal #disc,body.gal #pillDisc,body.gal #wit{display:none!important}
 </section>
 <div id="xtags" hidden></div>
 <button class="pill" id="pillGal" hidden>🌌 Galaxy</button>
+<button class="pill" id="pillRide" hidden>◀ Leave ride-along</button>
 <button class="pill" id="pillCol" hidden>💥 Collision</button>
 <button class="pill" id="pillConsole" hidden>☰ Controls</button>
 <button class="pill" id="pillPanel" hidden>☰ Bodies &amp; info</button>
@@ -4086,6 +4104,8 @@ const G_FN = 144, gFence = (() => { const g = new THREE.BufferGeometry(); g.setA
 const gPathP = new THREE.Vector3(); let gPathLabel = null;
 const gOverlay = [];   // the planets' orbits, drawn at true size inside the galaxy scene so the hand-off matches
 let gSky = null, gSunDot = null;
+const ride = {on: false, mode: 'ahead', w: 0, days: 0, k: 0, dots: [], saved: null, own: false};   // the ride-along view (code further down)
+const G_UPV = Z1.clone().applyQuaternion(G_Q), gSkyQ = new THREE.Quaternion();   // galactic north, as the scene sees it
 function buildMilkyWay() {
   if (galBuilt) return; galBuilt = true;
   const N = isTouch ? 60000 : 120000;
@@ -4516,14 +4536,19 @@ function galStep(dt) {
     gSky = new THREE.Mesh(skyMesh.geometry, new THREE.MeshBasicMaterial({map: skyMesh.material.map, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, color: skyMesh.material.color}));
     gSky.quaternion.copy(skyMesh.quaternion); gSky.renderOrder = -1; gSky.frustumCulled = false; gScene.add(gSky);
   }
-  if (gSky) { gSky.position.copy(camera.position); gSky.material.opacity = skyOp; gSky.visible = skyOp > .01; }
-  gMat.uniforms.uFade.value = .35 + .65*(1 - skyOp);
+  // riding along: the still sky photo is dimmed, so the stars streaming past are what you see
+  ride.k += ((ride.on ? 1 : 0) - ride.k)*Math.min(1, dt*2.5); const skyK = skyOp*(1 - .75*ride.k);
+  if (gSky) { gSky.position.copy(camera.position); gSky.material.opacity = skyK; gSky.visible = skyK > .01;
+    // the photo is the sky as seen from the Sun; as the Sun goes round the galaxy the center's direction swings round with it
+    gSky.quaternion.copy(skyMesh.quaternion).premultiply(gSkyQ.setFromAxisAngle(G_UPV, -2*Math.PI*galYears/G_P)); }
+  gMat.uniforms.uFade.value = .35 + .65*(1 - skyK);
   const ovOp = 1 - ramp01(lgS, Math.log10(.01), Math.log10(.5));
-  for (const l of gOverlay) { if (l.geometry !== l.userData.body.orbit.geometry) l.geometry = l.userData.body.orbit.geometry; l.position.copy(gSunFrame.position); l.material.opacity = .45*ovOp; l.visible = ovOp > .01; }
+  for (const l of gOverlay) { if (l.geometry !== l.userData.body.orbit.geometry) l.geometry = l.userData.body.orbit.geometry; l.position.copy(gSunFrame.position); l.material.opacity = (.45 + .3*ride.k)*ovOp; l.visible = ovOp > .01; }
   const lineK = (.35 + .65*ramp01(lg, Math.log10(.005), Math.log10(.5))) * (1 - .8*ramp01(lg, 5.4, 6.2));
   const nearSun = Math.max(ramp01(Math.log10(D), 2.5, 3.3), 1 - ramp01(Dsun/Math.max(D, 1e-12), 20, 60)); // hide the Sun's path when you're off visiting somewhere else
   for (const l of [gPast, gFuture, gMid, gDrop, gFence]) { l.material.opacity = l.userData.op*lineK*nearSun; l.visible = nearSun > .01; }
   if (gCore) gCore.material.opacity = 1 - ramp01(camera.position.distanceTo(gRoot.position), 3000, 300) ;
+  rideStep(dt);
   sgrUpdate(); exoUpdate(); nbhUpdate();
 }
 function enterGalaxy() {
@@ -4543,6 +4568,7 @@ function enterGalaxy() {
 }
 function leaveGalaxy(restoreFollow = true, clamp = false) {
   if (!galMode) return;
+  if (ride.on) rideStop(true);
   if (colMode) colExit(true);
   const off = camera.position.clone().sub(controls.target).multiplyScalar(LY);
   if (clamp && off.length() > GAL_EXIT*.95) off.setLength(GAL_EXIT*.95);
@@ -4559,7 +4585,7 @@ function leaveGalaxy(restoreFollow = true, clamp = false) {
 // Zooming in or out across the boundary swaps scenes (not while a fly-to, glide, tour, free flight or the collision is running).
 // Zooming far out past the Milky Way swings round to show Andromeda too; zooming back in from there returns to the Milky Way.
 function galSwitch() {
-  if (freeFlight || anim || glide || tour.on || colMode) return;
+  if (freeFlight || anim || glide || tour.on || colMode || ride.on) return;   // riding along stays in the galaxy scene however close you zoom
   const d = camera.position.distanceTo(controls.target);
   if (!galMode && d > GAL_IN) enterGalaxy();
   else if (galMode && site === SUN_SITE && d*LY < GAL_EXIT) leaveGalaxy();
@@ -4570,6 +4596,7 @@ function galSwitch() {
 function glideTo(u1, dir1, dur = 3200, toSite = null) {
   if (freeFlight) setFree(false);
   if (tour.on) endTour();
+  if (ride.on && !ride.own) rideStop(true);   // any other trip ends the ride
   anim = null;
   const d0 = camera.position.clone().sub(controls.target), u0 = Math.max(d0.length()*(galMode ? LY : 1), 1e-9);
   let H = 0, L0 = null;
@@ -4591,7 +4618,7 @@ function glideStep() {
   const u = Math.exp(Math.log(glide.u0) + (Math.log(glide.u1) - Math.log(glide.u0))*k + glide.H*Math.sin(Math.PI*k));
   if (glide.site) { const x = Math.min(1, Math.max(0, (k - .18)/.64)); glide.kT = x*x*(3 - 2*x); }
   if (!galMode && u > GAL_IN) enterGalaxy();
-  else if (galMode && u < GAL_EXIT && site === SUN_SITE && glide.kT >= 1) leaveGalaxy();
+  else if (galMode && u < GAL_EXIT && site === SUN_SITE && glide.kT >= 1 && !ride.on) leaveGalaxy();
   const dirv = glide.d1 ? glide.d0.clone().lerp(glide.d1, k).normalize() : camera.position.clone().sub(controls.target).normalize();
   camera.position.copy(controls.target).addScaledVector(dirv, galMode ? u/LY : u);
   camera.lookAt(controls.target);
@@ -4688,6 +4715,75 @@ galSite.addEventListener('click', e => {
   else if (a === 'wide' && site === SGR) glideTo(3200*AU_LY*LY, toScene(new THREE.Vector3(-.9, .2, .4)).normalize(), 3000);
   else if (a === 'year') setSimSpeed(31557600);   // also un-pauses and runs time forward, or nothing would move
 });
+
+// ---------- Ride along: the camera travels with the solar system round the galaxy ----------
+// You sit a little way from the Sun, turned to face the way it is heading, and stay locked on it. The galaxy clock moves the
+// Sun, so the stars and spiral arms stream past. The planets are drawn as dots on their true-size orbits. On the galaxy clock
+// they would lap the Sun thousands of times a second, so here they move at a pace you can watch (about 2 months a second).
+const RIDE_DAYS = 61;
+const rideBox = document.getElementById('rideBox'), pillRide = document.getElementById('pillRide'), gRideBtn = document.getElementById('gRide');
+function rideDir(mode) { // where the camera sits, relative to the way the Sun is heading right now
+  const w = 2*Math.PI*galYears/G_P, head = new THREE.Vector3(Math.sin(w), Math.cos(w), 0), outw = new THREE.Vector3(-Math.cos(w), Math.sin(w), 0);
+  const v = mode === 'side' ? outw.multiplyScalar(.95).addScaledVector(head, -.22) : head.multiplyScalar(-.94);   // beside: out from the center, looking in. ahead: behind the Sun
+  v.z = mode === 'side' ? .24 : .34;
+  return toScene(v).normalize();
+}
+const rideDist = () => (innerWidth < innerHeight ? 150 : 95)*U;   // far enough back to hold Neptune's orbit, on a phone too
+function rideBuild() {
+  for (const l of gOverlay) { const b = l.userData.body, dot = gDot('rgba(255,255,255,1)', 'rgba(255,255,255,.35)', .016); dot.material.color.set(b.col); gScene.add(dot);
+    ride.dots.push({b, dot, lab: gLabel(b.name, 'pl', new THREE.Vector3(), dot, 0, .05, {vis: D => ride.on && D < .05})}); }
+}
+function rideFree() { // the ride's own 3D pieces go when you leave
+  for (const q of ride.dots) { gScene.remove(q.dot); q.dot.material.map.dispose(); q.dot.material.dispose(); q.lab.el.remove(); const k = gLabels.indexOf(q.lab); if (k >= 0) gLabels.splice(k, 1); }
+  ride.dots = [];
+}
+function rideGo(mode) {
+  ride.mode = mode; ride.own = true; glideTo(rideDist(), rideDir(mode), ride.on ? 2200 : 3600, SUN_SITE); ride.own = false; glide.ride = true;
+}
+function rideStart() {
+  if (!galMode || colMode) return;
+  if (!ride.on) {
+    const u = camera.position.distanceTo(controls.target)*LY;
+    ride.saved = {u, dir: camera.position.clone().sub(controls.target).normalize(), home: site === SUN_SITE && u > GAL_EXIT*4};
+    ride.days = 0; rideBuild();
+  }
+  rideGo('ahead'); ride.w = 2*Math.PI*galYears/G_P;
+  if (!ride.on) { ride.auto = controls.autoRotate; controls.autoRotate = false; }   // the slow auto-turn waits, so "ahead" stays ahead
+  ride.on = true;
+  controls.minDistance = 2*AU_LY; controls.maxDistance = 2e5;
+  if (galHidden) { galHidden = false; galEl.hidden = false; pillGal.hidden = true; }
+  rideUI(); galEl.scrollTop = 0;
+}
+function rideStop(quiet) { // quiet: something else is taking the view over (another trip, the collision, the planets)
+  if (!ride.on) return; ride.on = false;
+  controls.autoRotate = ride.auto;
+  controls.minDistance = 1e-12; controls.maxDistance = 9e6;
+  rideFree(); rideUI();
+  if (!quiet) { const s = ride.saved; if (s && s.home) glideTo(s.u, s.dir, 3200, SUN_SITE); else glideTo(4000*LY, G_WHOLE_DIR(), 3200, SUN_SITE); }
+}
+function rideStep(dt) {
+  if (!ride.on) return;
+  const w = 2*Math.PI*galYears/G_P;
+  if (glide) { if (glide.ride) glide.d1 = rideDir(ride.mode); }   // still gliding in: aim for where the Sun is heading now
+  else if (w !== ride.w) { // the Sun's path curves: swing round with it, so "ahead" stays ahead. Your own turning and zooming carry on from there.
+    camera.position.sub(controls.target).applyAxisAngle(G_UPV, ride.w - w).add(controls.target); camera.lookAt(controls.target); }
+  ride.w = w;
+  if (!galPaused) ride.days += dt*RIDE_DAYS*galDir;
+  const T = (dayNow() + ride.days)/36525;
+  for (const q of ride.dots) { const h = helio(q.b.data, T); q.dot.position.copy(ecl(h[0]*U, h[1]*U, h[2]*U)).divideScalar(LY).add(gSunFrame.position); }
+}
+function rideUI() {
+  rideBox.hidden = !ride.on; gRideBtn.setAttribute('aria-pressed', ride.on);
+  pillRide.hidden = !(ride.on && galEl.hidden);
+  document.getElementById('rideAhead').setAttribute('aria-pressed', ride.mode === 'ahead'); document.getElementById('rideSide').setAttribute('aria-pressed', ride.mode === 'side');
+  if (ride.on) document.getElementById('rideNote').textContent = `You are travelling with the Sun at about ${fmt(2*Math.PI*G_R0*9.4607e12/(G_P*3.15576e7))} km/s. The bright dot is the Sun; the planets circle it on their true-size orbits. Drag to look around, pinch or scroll to zoom: you stay locked on. The planets are slowed down so you can watch them, about 2 months a second; on the galaxy clock they would be a blur. The stars are a sample, held still so you can see the motion: real nearby stars travel round the galaxy with the Sun, and it is the spiral arms that drift past.`;
+}
+gRideBtn.onclick = () => ride.on ? rideStop() : rideStart();
+document.getElementById('rideOut').onclick = pillRide.onclick = () => rideStop();
+document.getElementById('rideAhead').onclick = () => { rideGo('ahead'); rideUI(); };
+document.getElementById('rideSide').onclick = () => { rideGo('side'); rideUI(); };
+document.getElementById('hideGal').addEventListener('click', rideUI); pillGal.addEventListener('click', rideUI);
+document.getElementById('gNow').addEventListener('click', () => { ride.days = 0; });
 
 // ---------- The Andromeda–Milky Way collision ----------
 // A "restricted" simulation, the method Alar and Juri Toomre used in 1972 to explain tidal tails: each galaxy is a dark-matter
@@ -5246,6 +5342,7 @@ function colHud() {
 function colStart() {
   narrAuto('col');
   if (!galMode) return;
+  if (ride.on) rideStop(true);
   if (XC) colDispose();
   const seed = (Math.random()*1e9) | 0;
   XC = colBuild(seed);
