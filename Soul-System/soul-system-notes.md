@@ -81,6 +81,20 @@ What it does:
 - Photos: the card uses `thumbHTML(id, 'neb:<id>')`; `setList` knows the `neb:` key, so the viewer steps through that cloud's pictures and pairs.
 - The light-time line is `nebLight(ly)`. The older `lightBanner` is not used for clouds, because its "Ice Age" wording is wrong for 6,500 years.
 
+### Part 5. Intro walkthrough and tutorials (done)
+
+- Code: the block "Intro walkthrough and section tutorials" at the very end of the script. State is the `tut` object. The tutorials are the `TUTS` list: `intro`, `tour`, `solar`, `galaxy`, `collide`.
+- A step is `{t: title, x: text, sel: the button (a selector or a function), prep: a function that gets the app to the right place, preview: true to show the example tour card}`.
+- `prep` functions (`tutConsole`, `tutSolar`, `tutGal`, `tutCol`) are safe to call again and again. They return true once the app is there. Until then the card shows "One moment: getting there…".
+- `tutPlace()` runs 4 times a second while a tutorial is open. It runs the step's `prep`, scrolls the button into sight, puts `#tutRing` on it and places `#tutTip` on the side with room. If no side fits the whole card, the card is squeezed into the roomiest side and scrolls inside.
+- `#tutShield` is a see-through layer that takes the taps while a tutorial is open.
+- `tutStart(id)` refuses while `tour.on`; `startTour()` calls `tutClose()`; `tutPlace()` also closes if the tour is on.
+- `tutPreview(on)` shows and restores the tour card for the guided tour tutorial.
+- First visit: saved-setting key `ss-intro-v1` (read and written inside try/catch).
+- To add a step, add one line to the right list in `TUTS`. Point `sel` at the real button's id.
+- The controls card (`#console`) now has a max height and scrolls on short screens.
+- Testing tip: the intro opens by itself in a fresh browser profile, so tests call `tutClose()` first.
+
 ## How to test on this laptop (4 GB of RAM)
 
 - Install nothing. One Edge no-window run at a time.
@@ -131,5 +145,4 @@ Checked on 2026-12-23. Nothing here is guessed. Where NASA's own pages differ, b
 
 ## What is left
 
-- Part 5: intro walkthrough and section tutorials.
 - Part 6: CSS update, after Lane says what look he wants.
