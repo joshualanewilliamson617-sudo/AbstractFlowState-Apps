@@ -21,7 +21,14 @@ Not changed, checked by diff: the zoom lock (lines 984 to 1040), the pentagon tr
 
 Tested with the script checker only (1 of 1 script blocks parse clean, 0 tag problems, same as the original). The page was not opened in Edge's no-window mode: it is heavy for this laptop and the first check also used no browser. The fixes were worked out by reading.
 
+## 2026-12-23 (galaxy views build, started)
+
+Today's version, before this build, is saved in `before-galaxy-views/index.html`. The first original in `original` is untouched.
+The full plain-words log of this build is in `Soul-System/CHANGELOG.md`. The notes file is `Soul-System/soul-system-notes.md`.
+
+- **Part 1, giant black hole at the galaxy center.** The small dot at the center is now a giant black hole (the Sagittarius A* model), drawn far bigger than real from far away and sliding smoothly to true size as you fly in. The 6 nearby black holes are small black holes from far away, not glow dots. Tapping a black hole itself works. The cards say what is exaggerated. Tested in Edge's no-window mode, phone and desktop shape, 0 script errors.
+
 ## Left for Lane
 
-- Ask cannot answer on the GitHub page (it needs the Claude host). Lane's choice: hide the Ask bar when the host is missing, or leave the bar and its message. Not changed.
+- Ask cannot answer on the GitHub page (it needs the Claude host). Lane decided on 2026-12-23: the Ask bar stays exactly as it is, on the GitHub page too. Nothing to do.
 - Leftovers listed in the report (the hidden "Ask AI" button, `[data-pastgo]`, `colPausedMain`) were left alone: no effect for the person using the app.
