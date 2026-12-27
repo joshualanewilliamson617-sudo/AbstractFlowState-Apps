@@ -108,6 +108,16 @@ B2 = swap(B2, "else if(t.dataset.pre){seq=HBB;hist=[];pre[t.dataset.pre]();draw(
 # course bug 2: chromosome Y could never be opened (X and Y shared one click target)
 B2 = swap(B2, '<g>${ideo(pr[0],h,col)}</g><g transform="translate(19,0)">${ideo(pr[1],h,col)}</g>',
               '<g data-i="${CH.indexOf(pr[0])}">${ideo(pr[0],h,col)}</g><g data-i="${CH.indexOf(pr[1])}" transform="translate(19,0)">${ideo(pr[1],h,col)}</g>', 1, "course: chromosome Y")
+# course bug 3: a change after an early stop codon was called "Silent" (the ribosome never reads that far)
+B2 = swap(B2, "let type,why;\n    if(kind!='sub'){",
+              "let type,why;\n    if(pa==pb&&pa.includes('*')&&Math.floor(i/3)>=pa.length){type='After the stop codon: not read';why='This base comes after an early stop codon. The ribosome stops before it gets here, so this change is never read and the protein stays the same.'}\n    else if(kind!='sub'){", 1, "course: change after a stop codon")
+# the "How it looks" notes describe a picture to imagine, not a screen in the app: say so above each one
+B2 = swap(B2, '<div class="note">${l.look}</div>',
+              '<div class="note"><p><b>Picture this in your mind.</b> It is a description to imagine, not a screen in this app. Where this course has a drawing for it, the button is above.</p>${l.look}</div>', 1, "course: how it looks note")
+# Lane's wording rule, three course lines
+B2 = swap(B2, "(for example limb, brain, gut)", "(for example limb, nervous system, gut)", 1, "course wording 4.3")
+B2 = swap(B2, "prevents the brain damage the condition would otherwise cause", "prevents the damage to the developing nervous system that the condition would otherwise cause", 1, "course wording 7.4")
+B2 = swap(B2, '"Skin, bone, blood, brain"', '"Skin, bone, blood, nerves"', 1, "course wording 10.3 quiz")
 course_data = json.dumps(B2, ensure_ascii=False).replace("<", "\\u003c")
 assert "<" not in course_data
 assert json.loads(course_data) == B2
