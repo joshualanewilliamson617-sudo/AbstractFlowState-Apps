@@ -9,6 +9,8 @@ Since 26 December 2026 each ring can also keep time, stacks can be saved, and th
 
 ## Parts
 
+- **Layout:** on a desktop the controls are on the left and the canvas on the right. On a phone the canvas is first and stays pinned at the top (upright only), the controls scroll under it, and the readouts are last.
+- **FPS chip:** the measured number of pictures drawn in the last second.
 - **Canvas:** the rings, the anchor line, the SUM in the middle. A big stack is drawn smaller so it all fits ("view 40%" shows under the canvas).
 - **Fixed Anchor Angle:** one slider for every ring that shares the anchor. "All share this angle" puts every ring back on it. "Fan out" spreads the badges evenly.
 - **Own anchor, per ring:** the Anchor row on a ring's card (Shared / Own angle and a slider), or drag the ring's number on the canvas.
@@ -43,4 +45,3 @@ Since 26 December 2026 each ring can also keep time, stacks can be saved, and th
 - The beep needs the page to have been tapped once (browsers block sound before that). The flash always shows.
 - Pause holds the spinning rings only. Watches, stopwatches and timers keep real time.
 - A saved stack stores stopwatches and timers stopped at the time they showed.
-- Lane's choices still open from 23 December: on a phone the canvas is below the controls; the tab title says "React Artifact"; the "60 FPS" chip is plain text.

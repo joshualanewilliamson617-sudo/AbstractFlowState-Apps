@@ -153,8 +153,25 @@ var STYLE = [
 ".rs-tile b{display:block;font-family:\"JetBrains Mono\",monospace;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}",
 ".rs-saved{display:grid;gap:6px;max-height:190px;overflow-y:auto}",
 ".rs-saved>div{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06)}",
+/* on a phone or a narrow window the canvas comes first; on an upright phone it stays in view while the controls scroll under it */
+"@media (max-width:1023px){.rs-main,.rs-wrap{display:contents}.rs-stage{order:1;width:min(calc(100% - 24px),54vh);margin:10px auto 0;z-index:20}.rs-status{order:2;margin:10px 12px 0}.rs-aside{order:3}.rs-rest{order:4;padding:0 12px 16px}}",
+"@media (max-width:1023px) and (min-height:560px){.rs-stage{position:sticky;top:8px}html{scroll-padding-top:calc(min(100vw - 24px,54vh) + 20px)}}",
 "@media (prefers-reduced-motion:reduce){.rs-flash{animation:none}}"
 ].join("\n");
+
+/* ---------- the FPS chip: the real number of pictures drawn in the last second ---------- */
+function Fps(p){
+  var st = R.useState(null), last = R.useRef(performance.now());
+  R.useEffect(function(){
+    var id = setInterval(function(){
+      var now = performance.now(), secs = (now - last.current) / 1000, n = p.countRef.current;
+      p.countRef.current = 0; last.current = now;
+      if (!document.hidden && secs > 0) st[1](Math.round(n / secs));
+    }, 1000);
+    return function(){ clearInterval(id); };
+  }, []);
+  return h("div", { className: "mono text-[10px] px-2 py-1 rounded-full bg-white text-black font-semibold", style: { whiteSpace: "nowrap" }, title: "Pictures drawn in the last second, measured" }, (st[0] === null ? "--" : st[0]) + " FPS");
+}
 
 /* ---------- a big stack is shown a page at a time, so the page stays light ---------- */
 function Pager(p){
@@ -340,7 +357,7 @@ function RingStack(){
   var st8 = R.useState(""), saveName = st8[0], setSaveName = st8[1];
   var st9 = R.useState(""), note = st9[0], setNote = st9[1];
   var pageSt = R.useState(0);
-  var canvasRef = R.useRef(null), boxRef = R.useRef(null), rafRef = R.useRef(0), simRef = R.useRef(0), baseRef = R.useRef({});
+  var canvasRef = R.useRef(null), boxRef = R.useRef(null), rafRef = R.useRef(0), simRef = R.useRef(0), baseRef = R.useRef({}), fpsRef = R.useRef(0);
   var live = R.useRef({}); live.current = { rings: rings, anchor: anchor, showAnchor: showAnchor, showTicks: showTicks, paused: paused, palette: palName };
   var palette = PALETTES[palName];
 
@@ -418,7 +435,7 @@ function RingStack(){
     var loop = function(now){
       var dt = (now - last) / 1000; last = now;
       if (!live.current.paused) simRef.current += Math.min(dt, 0.25);
-      draw(simRef.current); rafRef.current = requestAnimationFrame(loop);
+      draw(simRef.current); fpsRef.current++; rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
     return function(){ cancelAnimationFrame(rafRef.current); };
@@ -465,13 +482,13 @@ function RingStack(){
 
   return h("div", { className: "min-h-screen w-full bg-[#0a0a0f] text-white selection:bg-white/20 flex flex-col lg:flex-row" },
     h("style", null, STYLE),
-    h("aside", { className: "w-full lg:w-[360px] shrink-0 p-3 lg:p-4 lg:h-screen lg:sticky lg:top-0 flex flex-col gap-3 overflow-hidden", style: { overflowY: "auto" } },
+    h("aside", { className: "rs-aside w-full lg:w-[360px] shrink-0 p-3 lg:p-4 lg:h-screen lg:sticky lg:top-0 flex flex-col gap-3 overflow-hidden", style: { overflowY: "auto" } },
       h("div", { className: "glass rounded-[20px] p-5" },
         h("div", { className: "flex items-start justify-between gap-3" },
           h("div", null,
             h("h1", { className: "text-[17px] font-semibold tracking-tight leading-none" }, "Ring Stack"),
             h("p", { className: "mono text-[11px] text-white/40 mt-1 tracking-widest uppercase" }, "Numerical Rotation Lab")),
-          h("div", { className: "mono text-[10px] px-2 py-1 rounded-full bg-white text-black font-semibold" }, "60 FPS")),
+          h(Fps, { countRef: fpsRef })),
         h("p", { className: "text-[13px] leading-[1.45] text-white/55 mt-4" }, "Rings rotate. Numbers stay ", h("span", { className: "text-white" }, "fixed"), " in space. The tick passes under the badge to prove the ring moves, not the label."),
         h("div", { className: "mt-5 space-y-4" },
           h("div", null,
@@ -537,19 +554,19 @@ function RingStack(){
           list.slice(listPage * LIST, listPage * LIST + LIST).map(function(r){ return h(RingCard, { key: r.id, ring: r, update: update, remove: remove, anchor: anchor, palette: palette, maxRadius: maxRadius }); }),
           list.length > LIST ? h(Pager, { page: listPage, size: LIST, total: list.length, what: "Rings", go: pageSt[1] }) : null))),
 
-    h("main", { className: "flex-1 min-w-0 p-3 lg:p-6 flex flex-col items-center lg:items-stretch" },
-      h("div", { className: "w-full max-w-[860px] mx-auto" },
-        h("div", { ref: boxRef, className: "relative w-full aspect-square rounded-[28px] lg:rounded-[36px] overflow-hidden border border-white/10 bg-[#111119] shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_80px_rgba(0,0,0,0.6)]" },
+    h("main", { className: "rs-main flex-1 min-w-0 p-3 lg:p-6 flex flex-col items-center lg:items-stretch" },
+      h("div", { className: "rs-wrap w-full max-w-[860px] mx-auto" },
+        h("div", { ref: boxRef, className: "rs-stage relative w-full aspect-square rounded-[28px] lg:rounded-[36px] overflow-hidden border border-white/10 bg-[#111119] shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_80px_rgba(0,0,0,0.6)]" },
           h("canvas", { ref: canvasRef, className: "absolute inset-0 w-full h-full", role: "img", "aria-label": "Ring stack: " + rings.length + " rings turning round a center" }),
           h("div", { className: "absolute inset-0 pointer-events-none" },
             h(Badges, { rings: rings, anchor: anchor, boxRef: boxRef, update: update }),
             h("div", { className: "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 mt-[52px] pointer-events-none" },
               h("div", { className: "mono text-[10px] tracking-widest text-white/25 text-center" }, "SUM ", h("span", { className: "text-white/70" }, +rings.reduce(function(s, r){ return s + (Number.isFinite(r.value) ? r.value : 0); }, 0).toFixed(3))))),
           h("div", { className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06),inset_0_0_120px_rgba(0,0,0,0.7)]" })),
-        h("div", { className: "mt-4 flex flex-wrap gap-2 items-center justify-between" },
+        h("div", { className: "rs-status mt-4 flex flex-wrap gap-2 items-center justify-between" },
           h("div", { className: "flex items-center gap-2 mono text-[11px] text-white/30" }, h("span", { className: "w-2 h-2 rounded-full bg-white/50" }), " Canvas 800×800 • RequestAnimationFrame • HTML badge overlay keeps labels fixed while canvas ticks rotate underneath"),
           h("div", { className: "mono text-[10px] px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-white/40" }, "anchor = top + ", Math.round(anchor), "° • ", paused ? "PAUSED" : "ROTATING", kNow < 1 ? " • view " + Math.round(kNow * 100) + "%" : "")),
-        h(Readouts, { rings: rings, anchor: anchor, simRef: simRef }),
+        h("div", { className: "rs-rest" }, h(Readouts, { rings: rings, anchor: anchor, simRef: simRef }),
         h("div", { className: "mt-6 grid lg:grid-cols-3 gap-3" },
           h("div", { className: "rounded-2xl border border-white/5 bg-white/[0.03] p-4" },
             h("div", { className: "mono text-[10px] text-white/30 tracking-widest mb-1" }, "01 • FIXED"),
@@ -559,6 +576,6 @@ function RingStack(){
             h("div", { className: "text-[13px] text-white/70 leading-snug" }, "Each ring has independent deg/sec. Bright 24° arc + 2 faint ticks show motion passing under badges. A ring set to a time mode is turned by the clock.")),
           h("div", { className: "rounded-2xl border border-white/5 bg-white/[0.03] p-4" },
             h("div", { className: "mono text-[10px] text-white/30 tracking-widest mb-1" }, "03 • STACK"),
-            h("div", { className: "text-[13px] text-white/70 leading-snug" }, "Sorted by radius. Auto-layout prevents overlap using thickness + gap. Thickness changes visual weight, not value. A big stack is drawn smaller so it all fits."))))));
+            h("div", { className: "text-[13px] text-white/70 leading-snug" }, "Sorted by radius. Auto-layout prevents overlap using thickness + gap. Thickness changes visual weight, not value. A big stack is drawn smaller so it all fits.")))))));
 }
 Zc.createRoot(document.getElementById("root")).render(h(Gc.default.StrictMode, null, h(RingStack, null)));

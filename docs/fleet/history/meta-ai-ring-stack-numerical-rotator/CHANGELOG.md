@@ -22,3 +22,10 @@ Nothing was taken out. Every control from before still works the same.
 - **How it was changed:** the app's own code now lives in `build/app.js` and `build/build.py` puts it into the page. The page as it was before today is kept as `before-2026-12-26.html`.
 - **Tested by running** (hidden Edge, at desktop, phone upright and phone sideways sizes): every old button, 106 rings, Auto-layout with no overlap, Random stack, own anchors and badge drag, all four time modes, colors, readouts, save, load, delete, and a reload with a running timer. All passed.
 - **Not tested:** a real phone; the beep sound itself.
+
+## 2026-12-26, later (the three choices that were waiting, Lane said do them all)
+
+- **Phone layout:** on a phone or a narrow window the canvas now comes first, then the controls, then the readouts. On an upright phone the canvas stays pinned at the top while the controls scroll under it, so the rings can be seen while a slider is moved. Sideways it comes first but is not pinned, because there is no height for it. Desktop is unchanged.
+- **Tab title:** "Ring Stack", not "React Artifact".
+- **FPS chip:** shows the real number of pictures drawn in the last second, not a fixed "60".
+- **Tested by running** at phone upright, phone sideways and desktop sizes: the three changes and the whole earlier test set. All passed. Not tried on a real phone.
