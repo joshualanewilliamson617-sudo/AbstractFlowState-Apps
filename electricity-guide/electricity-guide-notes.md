@@ -4,7 +4,7 @@
 - It started as Lane's Claude artifact "Electricity and electrodynamics guide". The artifact itself was not changed.
 - Untouched original: `docs/fleet/history/electricity-guide/original/index.html`.
 - Change log: `docs/fleet/history/electricity-guide/CHANGELOG.md`.
-- Branch: `electricity-guide-rounded-active`. Not merged, not pushed. Lane pushes it himself.
+- Branch: `triangle` (first called `electricity-guide-rounded-active`). Pushed to GitHub as its own branch on 2026-12-27 11:24 EST. Not merged into main.
 - Not on the home page yet. No link was added to `index.html`.
 
 ## Rules for this page (from Lane)

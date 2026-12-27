@@ -2,7 +2,7 @@
 
 ## 2026-12-27 11:17 EST: rounded, moving background, real-world examples
 
-Branch `electricity-guide-rounded-active`. Asked by Lane. Not merged, not pushed.
+Branch `electricity-guide-rounded-active`, later renamed `triangle`. Asked by Lane. Pushed to GitHub as branch `triangle` on 2026-12-27 11:24 EST. Not merged into main.
 
 Start: `original/index.html`, a copy of Lane's Claude artifact as it was on 2026-12-27 (411 lines).
 
