@@ -28,3 +28,4 @@ Leftovers, no effect: the first ring after Clear starts at radius 52 (the `|| 72
 - Problem 5 above (new rings pile up at radius 340, Auto-layout runs out of room) is gone: rings go on outward and the view shrinks to fit.
 - Problems 3, 4 and 6 still wait for Lane.
 - Checks: 0 tag problems, script blocks parse clean, 0 errors on opening; full run-through passed at 1366x768, 390x700 and 844x390.
+- Later the same day: problems 3, 4 and 6 fixed on Lane's word (canvas first and pinned on a phone, tab title "Ring Stack", measured FPS). Nothing is left waiting on this app except a real phone test.

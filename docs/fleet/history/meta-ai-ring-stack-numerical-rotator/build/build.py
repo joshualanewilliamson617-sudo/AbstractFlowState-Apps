@@ -20,6 +20,8 @@ out = src[:start] + "(function(R, Zc, Gc){\n" + app.strip() + "\n})(R, Zc, Gc);\
 hook = "</style>\n</head>"
 assert out.count(hook) == 1
 out = out.replace(hook, extra + "</style>\n</head>")
+assert out.count("<title>React Artifact</title>") == 1
+out = out.replace("<title>React Artifact</title>", "<title>Ring Stack</title>")
 out = out.replace("\n", "\r\n")  # this clone checks the page out with Windows line ends
 dst = os.path.join(ROOT, "meta-ai", "ring-stack-numerical-rotator.html")
 open(dst, "w", encoding="utf-8", newline="").write(out)
