@@ -87,5 +87,8 @@
 - Some small tap targets inside the course (base letters, A to Z buttons) need a layout choice.
 
 ### Info check
-- All lessons in both courses were read against current sources. 27 changes are proposed. None is applied yet. The list, with sources, is in `INFO-CHECK.md`.
+- All lessons in both courses were read against current sources. 27 changes were proposed. Lane said yes to all 27, and they are now in the app. The list, with sources, is in `INFO-CHECK.md`; the exact old and new text is in `build/facts.json`.
+- One more line in the course (the Zoom path) repeated the old "almost every cell has the same DNA" point, so it got the same fix.
+- These changes are only in the new app. The three old app files still have the old text.
+- Not changed, because no source could settle them: a python's vertebra count (lesson 8.4), the Z-Anatomy licence date (lesson 8.3 and its quiz), and the OpenStax licence year (Sources).
 - Every quiz and exam answer key that was checked is correct.

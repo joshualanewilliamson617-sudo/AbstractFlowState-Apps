@@ -10,6 +10,8 @@ Run from the repo's main folder:   python docs/fleet/history/biology-and-dna-2/b
   build/shell.css, build/shell.js      the opening-screen parts and the course frame
   build/theme.css                      the new palette and look for Biology and DNA
   build/course-theme.css               the new palette for the course, added to its frame when it opens
+  build/facts.json                     the approved fact updates (old sentence, new sentence, source)
+  build/innovation.json, innovation.js the Innovation and Breakthroughs page and its entries
 
 Every change to the originals' text is an exact find-and-replace that must match the stated
 number of times, so the build stops instead of guessing if a source ever differs.
@@ -47,6 +49,16 @@ assert "<" not in course_css
 news = json.loads(read(os.path.join(HERE, "innovation.json")))
 news_data = json.dumps(news, ensure_ascii=False).replace("<", "\\u003c")
 news_js = read(os.path.join(HERE, "innovation.js")).replace("\r\n", "\n").strip()
+# the info check of 26 December 2026: each approved change is an exact old sentence -> new sentence
+facts = json.loads(read(os.path.join(HERE, "facts.json")))
+def apply_facts(text, app):
+    for f in facts:
+        if f["app"] != app:
+            continue
+        old = f.get("raw_old") or json.dumps(f["old"], ensure_ascii=False)[1:-1]
+        new = f.get("raw_new") or json.dumps(f["new"], ensure_ascii=False)[1:-1]
+        text = swap(text, old, new, f.get("count", 1), "fact, lesson %s: %s" % (f["lesson"], f["old"][:50]))
+    return text
 MONTHS = "January February March April May June July August September October November December".split()
 news_stamp = MONTHS[int(news["updated"][5:7]) - 1] + " " + news["updated"][:4]
 
@@ -88,7 +100,7 @@ shell_js = swap(shell_js, "/*MODEL_CODE*/", m.rstrip("\n"), 1, "model code slot"
 shell_js = swap(shell_js, "'/*COURSE_CSS*/'", json.dumps(course_css), 1, "course palette slot")
 
 # ---------- B: the whole course as one JSON string; every "<" is written as \u003c ----------
-B2 = B
+B2 = apply_facts(B, "B")
 # course bug 1: "Change a base" went dead after the repair tab (its click handler was overwritten)
 B2 = swap(B2, "$('#mt').onclick=e=>{const t=e.target,b=t.closest('.bs[data-i]');if(b){sel=+b.dataset.i;draw();return}",
               "$('#mt').addEventListener('click',e=>{if(tab)return;const t=e.target,b=t.closest('.bs[data-i]');if(b){sel=+b.dataset.i;draw();return}", 1, "course: change a base")
@@ -101,7 +113,7 @@ assert "<" not in course_data
 assert json.loads(course_data) == B2
 
 # ---------- C: the base page ----------
-out = C
+out = apply_facts(C, "C")
 out = swap(out, "<title>Biology and DNA: From Jungles to Molecules</title>", "<title>Biology and DNA 2</title>", 1, "title")
 FONTS_C = '<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,650&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">\n'
 out = swap(out, FONTS_C, FONTS_C + '<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">\n', 1, "fonts")

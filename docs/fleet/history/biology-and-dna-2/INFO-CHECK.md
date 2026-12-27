@@ -1,10 +1,12 @@
 # Biology and DNA 2: info check, 26 December 2026
 
 Every lesson in both courses was read against current sources (67 Biology and DNA lessons, 46 Human Genetics Course lessons, the 50-question exam and the glossary).
-Nothing below has been changed in the app yet. Each item waits for Lane's yes or no.
+Lane said yes to all 27 on 26 December 2026. All are now in the app (build/facts.json holds the exact old and new text).
+One more place said the same thing as item 1 of the course list (the Zoom path line "Almost every one carries the same DNA"), so it got the same fix.
+The three unverified items at the end of the fourth list were not changed.
 QUOTE is the text now. FIX is the proposed new text. SRC is the source. CONF is how sure the check is.
 
-# Fact check C-1 (lessons 0 to 2.7) - all 16 lessons read; 4 items, all web-verified. NOT applied yet; Lane must approve.
+# Fact check C-1 (lessons 0 to 2.7) - all 16 lessons read; 4 items, all web-verified. Applied 26 December 2026.
 1. Lesson 2.3 [prose] QUOTE: "Under the 2017 American guideline, normal is below 120/80"
    FIX: "Under the current American guideline (2025, which kept the 2017 categories), normal is below 120/80"
    SRC: https://www.acc.org/About-ACC/Press-Releases/2025/08/13/20/03/New-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk ; https://pubmed.ncbi.nlm.nih.gov/40815242/  CONF high
@@ -21,7 +23,7 @@ QUOTE is the text now. FIX is the proposed new text. SRC is the source. CONF is 
    (next sentence "about 15 years to reach 9 billion" unverified, left alone)
 NOTE: my text export dropped some quiz options and table cells (2.1a, 2.2, 2.6, 2.7 quizzes; some tables) - export artifact, those quiz answers were not checked.
 
-# Fact check C-2 (lessons 2.8 to 4.3) - all 17 read; 7 items. NOT applied yet; Lane must approve.
+# Fact check C-2 (lessons 2.8 to 4.3) - all 17 read; 7 items. Applied 26 December 2026.
 1. Lesson 2.8 [mnemonic] QUOTE: "Antibody classes by abundance in blood: **GAMED** (IgG, IgA, IgM, IgE, IgD)."
    FIX: "Antibody classes by abundance in blood: **GAMDE** (IgG, IgA, IgM, IgD, IgE). IgE is the rarest."
    SRC: https://www.mayocliniclabs.com/test-catalog/overview/800088  CONF high
@@ -45,7 +47,7 @@ NOTE: my text export dropped some quiz options and table cells (2.1a, 2.2, 2.6, 
    SRC: https://pmc.ncbi.nlm.nih.gov/articles/PMC3064341  CONF low (optional)
 Quiz keys not checked (export dropped short options): 2.8 "Which antibody class is the first made"; 2.10 "An adult's entire left leg and the front of the trunk"; 3.8 "Which hormone makes the mother more insulin-resistant" (index 1 right only if a dropped option like hCG is index 0).
 
-# Fact check C-3 (lessons 4.4 to 6.9) - all 17 read; 4 items. NOT applied yet; Lane must approve.
+# Fact check C-3 (lessons 4.4 to 6.9) - all 17 read; 4 items. Applied 26 December 2026.
 1. Lesson 4.7 [prose] QUOTE: "Today iPSCs are used mainly to model diseases and test drugs, with cell therapies in clinical trials."
    FIX: "Today iPSCs are used mainly to model diseases and test drugs. In March 2026 Japan gave the first conditional approvals for iPSC-made treatments, for Parkinson's disease and heart failure; most others are still in clinical trials."
    SRC: https://www.amed.go.jp/en/news/topics/20260220.html ; https://www.cira.kyoto-u.ac.jp/e/pressrelease/other/260304-100000.html  CONF high
@@ -61,7 +63,7 @@ Quiz keys not checked (export dropped short options): 2.8 "Which antibody class 
 Left alone: 6.6 Alzheimer's drugs (donanemab status unverified).
 Quiz keys NOT checked because my export dropped short options (strings of 3 chars or fewer): 4.4 q4; 4.5 q1; 4.6 q3; 5.3 q1; 6.1 q1,q2; 6.4 q3; 6.8 q3,q4,q6. Also C-1: quizzes in 2.1a, 2.2, 2.6, 2.7. TODO: check these keys myself from the real data.
 
-# Fact check C-4 (lessons 6.10 to Sources) - all 17 read. NOT applied yet; Lane must approve.
+# Fact check C-4 (lessons 6.10 to Sources) - all 17 read. Applied 26 December 2026.
 1. Lesson 7.3 [realWorld] QUOTE: "The recommended intake for healthy adults is 0.8 grams of protein per kilogram of body weight per day, about 56 g for a 70 kg person, with more often advised for older adults and people doing heavy training."
    FIX: "The long-standing minimum (the RDA) for healthy adults is 0.8 grams of protein per kilogram of body weight per day, about 56 g for a 70 kg person. The 2025–2030 US Dietary Guidelines, released in January 2026, advise more: 1.2 to 1.6 g per kilogram, about 84 to 112 g for a 70 kg person, a range some nutrition scientists dispute."
    SRC: https://www.aafp.org/pubs/afp/issues/2026/0700/practice-guidelines-dietary-guidelines.html ; https://nutritionsource.hsph.harvard.edu/2026/01/09/dietary-guidelines-for-americans-2025-2030/  CONF high
@@ -78,7 +80,7 @@ Possible cross-reference clash: 8.5 [inYourWork] "see the physics lessons in mod
 Confirmed current: Casgevy ages 2+ (FDA 2026-07-01), BodyParts3D, Allen atlas, AlphaFold DB licences, glowing fungi 132 species.
 MY OWN CHECK of the 22 quiz questions with short options the helpers could not see: all marked answers correct (8.3 q2 Z-Anatomy licence is the only one I could not verify).
 
-# Fact check B (Human Genetics Course) - all 46 lessons, exam, glossary read; all 138 quiz + 50 exam keys checked correct from the app file. 7 items. NOT applied yet; Lane must approve.
+# Fact check B (Human Genetics Course) - all 46 lessons, exam, glossary read; all 138 quiz + 50 exam keys checked correct from the app file. 7 items. Applied 26 December 2026.
 1. Lesson 0.1 (also the "why" of 0.1 quiz q3) QUOTE: "Almost every one of them holds a nucleus, and inside each nucleus is the same set of DNA: about 2 meters of it, cut into 46 pieces called chromosomes."
    FIX: "Most of them by count are red blood cells, which have no nucleus. Nearly every other cell holds one, and inside each nucleus is the same set of DNA: about 2 meters of it, cut into 46 pieces called chromosomes."
    also myth answer QUOTE: "Nearly all your cells carry the same DNA." FIX: "Nearly all your cells that have a nucleus carry the same DNA."
