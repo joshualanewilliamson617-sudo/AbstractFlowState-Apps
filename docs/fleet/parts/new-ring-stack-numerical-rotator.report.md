@@ -21,3 +21,10 @@ Leftovers, no effect: the first ring after Clear starts at radius 52 (the `|| 72
 
 - `<script>` opens 3, closes 2: one "open" is text inside packed React.
 - Headless Edge will not go narrower than about 490 px, so the "390" run is really 490 wide; no sideways overflow there (477 of 492).
+
+### 2026-12-26: new features build
+
+- Lane asked for saved stacks, a random layout, each ring's own anchor, time on each ring, many more rings, more colors and a readout grid. All built; see the change log.
+- Problem 5 above (new rings pile up at radius 340, Auto-layout runs out of room) is gone: rings go on outward and the view shrinks to fit.
+- Problems 3, 4 and 6 still wait for Lane.
+- Checks: 0 tag problems, script blocks parse clean, 0 errors on opening; full run-through passed at 1366x768, 390x700 and 844x390.

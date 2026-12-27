@@ -11,7 +11,8 @@
   - Three text cards explain FIXED, ROTATION and STACK.
 - **On a phone:** the controls and ring list come first, the canvas is below them (a long scroll down). Sliders and buttons work by touch.
 - **On a desktop:** controls in a left column that stays in place (and scrolls if the window is short), canvas on the right.
-- **What it saves:** nothing.
+- **Added 2026-12-26:** saved stacks; Random stack; each ring's own anchor angle (slider or drag the badge), All share this angle, Fan out; per ring time mode (Watch, Stopwatch with laps, Timer, Countdown); up to 300 rings with + Add 10, the picture shrinks to fit; nine color sets, swatches, typed color code, Apply to rings, Color by value; a Readouts grid under the canvas. Lists show 12 ring cards and 24 readout cells at a time.
+- **What it saves:** `ringStack.current.v1` (the working stack) and `ringStack.saved.v1` (saved stacks), in this browser only.
 - **Needs from the internet:** Google Fonts (JetBrains Mono, Inter); without a connection plain fonts are used. React and the styles are inside the file. No price, payment, login or AI/API call.
-- **Notes file:** none.
+- **Notes file:** `meta-ai/ring-stack-numerical-rotator-notes.md`.
 - **Tour:** no.
