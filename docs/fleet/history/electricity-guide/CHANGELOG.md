@@ -19,3 +19,15 @@ Small layout changes that came with the work:
 - Side padding on nav pills went from 11px to 13px.
 
 Checked in the browser at 1366 wide and 390 wide, light and dark: no sideways scroll, KaTeX has no errors, no console errors from the page.
+
+## 2026-12-27, later: three phone fixes (Lane: "yes all fixes")
+
+Found by loading the page in a true 390 px wide frame. Edge's no-window mode will not go narrower than about 500 px, so the earlier "390 wide" check was really about 500.
+
+1. **The page no longer scrolls sideways on a phone.** KaTeX keeps a hidden copy of each equation for screen readers. That copy escaped the scrolling boxes and made the whole page 539 px wide on a 390 px screen. Lane's original artifact did the same (549 px). One style line fixes it: `.katex{position:relative}`. Long equations still scroll inside their own box, as before.
+2. **The old "idea" drawings can be read on a phone.** Under 700 px wide each one keeps a width of 600 px and scrolls sideways inside its own box. The "The idea" chip stays in view. Labels went from about 7 px tall to about 17 px. The drawings themselves were not changed.
+3. **The moving background draws 30 times a second, not 60.** It moves slowly, so it looks the same and uses about half the power.
+
+Not changed: every equation, all wording, section order and ids, nav links, the color key, the KaTeX setup, all color tokens, every drawing's shapes and labels.
+
+Tested in a 390 px frame: page width 375 (no sideways scroll), 174 pieces of math with 0 errors, background running. At 1366 wide: 0 script errors. Not tried on a real phone.
