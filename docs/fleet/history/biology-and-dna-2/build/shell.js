@@ -83,11 +83,16 @@ api.resize = function(){
   var w = stage.clientWidth, h = canvas.clientHeight || Math.round(stage.clientHeight);
   if (!w || !h || (w === sizedW && h === sizedH)) return;
   sizedW = w; sizedH = h;
+  var pr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+  pr = Math.max(1, Math.min(pr, Math.sqrt(1800000 / (w * h))));
+  renderer.setPixelRatio(pr);
   resize();
   if (allowed()){ applyCamera(); renderer.render(scene, camera); }
 };
 
 window.addEventListener('resize', api.resize);
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); });
+canvas.addEventListener('webglcontextrestored', function(){ kick(); });
 setMode('dna');
 api.resize();
 kick();
@@ -99,6 +104,13 @@ return api;
 function startModel(){
   if (model) return;
   model = makeModel();
+  if (!canvas.isConnected){
+    stage.style.height = 'auto';
+    var note = stage.firstElementChild;
+    if (note) note.textContent = window.THREE
+      ? 'This browser would not start 3D drawing (WebGL), so the model cannot be shown. Close the browser fully and open it again, or turn on "Use graphics acceleration" in its settings. Everything else on the page still works.'
+      : 'The 3D model could not load its drawing code from the internet. Check the connection and reload the page. Everything else on the page still works.';
+  }
   layout(true);
   model.sync();
 }
@@ -137,8 +149,10 @@ function home(show){
 }
 
 /* ---------------- Part 2: the Human Genetics Course ---------------- */
-var courseFrame = null, held = null, heldRaf = null;
+var courseFrame = null, held = null, nativeRaf = null;
+var COURSE_CSS = '/*COURSE_CSS*/';
 function isCourseState(s){ return !!(s && s.bd2course); }
+var behind = [document.querySelector('header.top'), document.querySelector('.wrap')];
 
 /* The browser keeps a hidden frame's animations running. While the course is closed, its
    animation calls are held here from the outside (the course's own code is not changed)
@@ -147,15 +161,18 @@ function pauseCourse(){
   var w = courseFrame && courseFrame.contentWindow;
   if (!w || held) return;
   held = [];
-  heldRaf = w.requestAnimationFrame;
-  w.requestAnimationFrame = function(f){ held.push(f); return 0; };
+  if (!w.__bd2Hold){
+    /* put in once per course window: holds calls while closed, passes them straight on while open */
+    nativeRaf = w.requestAnimationFrame;
+    w.__bd2Hold = function(f){ if (held){ held.push(f); return 0; } return nativeRaf.call(w, f); };
+    w.requestAnimationFrame = w.__bd2Hold;
+  }
 }
 function resumeCourse(){
   var w = courseFrame && courseFrame.contentWindow;
   if (!w || !held) return;
   var q = held; held = null;
-  w.requestAnimationFrame = heldRaf;
-  q.forEach(function(f){ w.requestAnimationFrame(f); });
+  if (w.__bd2Hold) q.forEach(function(f){ nativeRaf.call(w, f); });
 }
 
 function showCourse(){
@@ -165,12 +182,17 @@ function showCourse(){
     /* built on the first press only: the whole course, unchanged, from the data block in this file */
     courseFrame = document.createElement('iframe');
     courseFrame.title = 'Human Genetics Course';
-    courseFrame.srcdoc = JSON.parse(document.getElementById('bd2CourseData').textContent);
+    /* the course text is used as it is; only a small style block (the new palette) is added to its head */
+    var courseHtml = JSON.parse(document.getElementById('bd2CourseData').textContent);
+    var headEnd = courseHtml.indexOf('</head>');
+    if (headEnd > 0) courseHtml = courseHtml.slice(0, headEnd) + '<style id="bd2CourseTheme">' + COURSE_CSS + '</style>' + courseHtml.slice(headEnd);
+    courseFrame.srcdoc = courseHtml;
     /* if it finishes loading after it was closed again, it starts out paused */
-    courseFrame.addEventListener('load', function(){ if (!courseOpen){ held = null; pauseCourse(); } });
+    courseFrame.addEventListener('load', function(){ if (!courseOpen && !courseFrame.contentWindow.__bd2Hold){ held = null; pauseCourse(); } });
     frameBox.appendChild(courseFrame);
   }
   courseBox.hidden = false;
+  behind.forEach(function(el){ if (el) el.inert = true; });
   resumeCourse();
   document.documentElement.classList.add('bd2-lock');
   sync();
@@ -181,6 +203,7 @@ function hideCourse(){
   courseOpen = false;
   pauseCourse();
   courseBox.hidden = true;
+  behind.forEach(function(el){ if (el) el.inert = false; });
   document.documentElement.classList.remove('bd2-lock');
   sync();
   courseBtn.focus({ preventScroll:true });
@@ -195,6 +218,7 @@ courseBtn.addEventListener('click', function(){
 backBtn.addEventListener('click', function(){
   if (isCourseState(history.state)) history.back(); else hideCourse();
 });
+courseBox.addEventListener('keydown', function(e){ if (e.key === 'Escape') backBtn.click(); });
 window.addEventListener('popstate', function(e){
   if (isCourseState(e.state)) showCourse(); else hideCourse();
 });
@@ -204,5 +228,16 @@ window.addEventListener('hashchange', function(){
 /* a reload while the course was open starts on the opening screen */
 if (isCourseState(history.state)) history.replaceState(null, '');
 
-return { home:home };
+/* Back (and Forward) return to where you were on that page; a fresh link starts at the top. */
+var placeOf = {}, cameBack = false;
+function pageKey(){ var h = location.hash; return (!h || h === '#home') ? 'home' : h; }
+window.addEventListener('scroll', function(){ if (!courseOpen) placeOf[pageKey()] = window.scrollY; }, { passive:true });
+window.addEventListener('popstate', function(){ cameBack = true; setTimeout(function(){ cameBack = false; }, 120); });
+function backY(){
+  if (!cameBack) return 0;
+  cameBack = false;
+  return placeOf[pageKey()] || 0;
+}
+
+return { home:home, backY:backY };
 })();

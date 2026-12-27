@@ -49,3 +49,43 @@
 ### Still to do after Lane's OK
 
 - Link on `index.html`, the notes file, the inventory row, merge and push.
+
+## 2026-12-26, second round (asked for by Lane after the first look; still on the branch, not pushed)
+
+### New look
+- **New color palette for all three parts.** Deep indigo-black with the dye colors labs use to light up cells and read DNA: blue, green, magenta and amber. There is a light version and a dark version. Biology and DNA follows the device; the course keeps its own light and dark switch.
+- **Diagram colors keep their color families** (blue, red, green, yellow, violet, grey), so a caption that names a color is still right.
+- **Titles use the model's own typeface** (Space Grotesk), so the whole app reads as one instrument. Body text is unchanged.
+- **Sharper visuals.** Finer lines, a faint measuring grid behind the model, the hero and the diagrams, squarer corners. The 3D model is drawn at 2 to 3 times the screen's own dots, with a cap so a small laptop stays smooth.
+- **The course gets the same palette** through a small style block added to its frame when it opens. Its base colors were chosen so the white letters on them can be read.
+- Files: `build/theme.css`, `build/course-theme.css`, `build/model.html`.
+
+### New section: Innovation and Breakthroughs
+- A new page (`#innovation`) with dated entries, newest first. Each has three parts: what happened, why it matters, still not known. Each links to its source and to the lesson it goes with.
+- Reached from a new button under "Human Genetics Course" on the opening screen and from the side menu.
+- First edition: 5 entries (October 2025 to October 2026), each checked against its source.
+- **To add a month:** add entries at the top of `build/innovation.json`, change "updated", run `build.py`.
+
+### Bugs fixed (found in a sweep of all the code)
+- **Model:** the words "major groove" and "minor groove" were cut off (also in the old model). Fixed and sharper.
+- **Model:** if 3D cannot start, the message now says which thing is missing (no internet for the drawing code, or the browser refused 3D) and no longer leaves a tall empty box.
+- **Model:** at full zoom in or out, the mouse wheel now scrolls the page instead of doing nothing.
+- **Model:** buttons are at least 40px tall. The picture comes back if the browser drops and restores 3D.
+- **Biology and DNA:** "Go to quiz" jumped to the home screen. It now scrolls to the quiz.
+- **Biology and DNA:** Back now returns to the place you were on the page, not the top.
+- **Biology and DNA:** in search results, a link to the page you were already on did nothing. Fixed.
+- **Biology and DNA:** search marks could break an "&" in the text. Fixed. Typing then tapping a link fast no longer puts old results back.
+- **Biology and DNA:** the closed side menu is out of the keyboard order on a phone. Side menu buttons and links are at least 40px tall. A filter button keeps keyboard focus.
+- **Biology and DNA:** a console error when leaving a lesson right after typing a note. Fixed (the note was always saved).
+- **Course (fixed in the copy inside this file; the course's own file is untouched):** in the Mutation lab, "Change a base" went dead after visiting the repair tab. Fixed.
+- **Course:** chromosome Y could never be opened on the chromosome map. Fixed.
+- **Course frame:** while the course is open, the page behind it cannot be reached with the keyboard, and Escape closes it. The pause of the closed course is safer in other browsers.
+
+### Not fixed, on purpose
+- Course known problem 3 (the label for a change after the stop codon) is small and needs more care; left for a later pass.
+- Course known problems 4 and 5 are wording choices for Lane.
+- Some small tap targets inside the course (base letters, A to Z buttons) need a layout choice.
+
+### Info check
+- All lessons in both courses were read against current sources. 27 changes are proposed. None is applied yet. The list, with sources, is in `INFO-CHECK.md`.
+- Every quiz and exam answer key that was checked is correct.
