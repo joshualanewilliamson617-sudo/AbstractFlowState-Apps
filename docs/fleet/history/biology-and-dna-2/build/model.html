@@ -1,0 +1,137 @@
+<template id="bd2ModelTpl">
+<style>
+/* The DNA and RNA model, from dna-rna-explorer.html. These styles live inside a shadow root,
+   so they cannot change the rest of the page and the rest of the page cannot change them. */
+:host{
+  all:initial;
+  display:block;
+  --ink:#05070f;
+  --ink2:#0b1022;
+  --panel:#131b38;
+  --line:#24306a;
+  --paper:#eaf0ff;
+  --muted:#8f9bc4;
+  --A:#3ddc84;
+  --C:#4da3ff;
+  --G:#f5b642;
+  --T:#ff5c63;
+  --U:#b98cff;
+  background:var(--ink);
+  color:var(--paper);
+  font-family:"Space Grotesk",system-ui,sans-serif;
+  font-size:17px;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+*{box-sizing:border-box}
+:focus-visible{outline:2px solid var(--A);outline-offset:3px;border-radius:3px}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+section{padding:26px 0 24px;border-bottom:1px solid var(--line)}
+
+/* ---------- 3D stage ---------- */
+#stage{
+  position:relative;
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:hidden;
+  background:
+    linear-gradient(rgba(110,150,255,.07) 1px,transparent 1px) 0 0/100% 32px,
+    linear-gradient(90deg,rgba(110,150,255,.07) 1px,transparent 1px) 0 0/32px 100%,
+    radial-gradient(120% 90% at 50% 0%,#141f5c 0%,#070b22 62%,#04060e 100%);
+  box-shadow:0 0 0 1px rgba(98,210,255,.10),0 24px 60px -30px rgba(40,80,255,.55);
+  height:min(72vh,620px);
+  cursor:grab;
+}
+#stage.dragging{cursor:grabbing}
+/* only the 3D picture takes the finger; everything around it scrolls the page */
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.stage-hint{
+  position:absolute;left:14px;top:12px;
+  font-family:"Space Grotesk",sans-serif;font-size:12.5px;color:var(--muted);
+  background:rgba(5,8,20,.72);border:1px solid var(--line);
+  padding:6px 11px;border-radius:8px;pointer-events:none;
+  max-width:calc(100% - 290px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  backdrop-filter:blur(4px);
+}
+.controls{
+  position:absolute;left:0;right:0;bottom:0;
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:12px 14px;
+  background:linear-gradient(180deg,rgba(5,8,20,0),rgba(5,8,20,.88) 45%);
+}
+.chip{
+  font-family:"Space Grotesk",sans-serif;font-size:13px;
+  color:var(--paper);background:rgba(255,255,255,.05);
+  border:1px solid var(--line);border-radius:8px;
+  padding:7px 13px;cursor:pointer;
+}
+.chip:hover{border-color:#4a5c85;background:rgba(255,255,255,.09)}
+.chip[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:500}
+.readout{
+  position:absolute;right:14px;top:12px;width:236px;
+  background:rgba(5,8,20,.82);border:1px solid var(--line);
+  border-radius:10px;padding:13px 14px;
+  font-family:"Space Grotesk",sans-serif;font-size:13.5px;
+  backdrop-filter:blur(6px);
+}
+.readout .rt{color:var(--muted);font-size:12px;margin-bottom:7px}
+.readout .rb{font-size:22px;font-weight:700;margin-bottom:5px}
+.readout .rd{color:var(--muted);line-height:1.45;font-size:12.5px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-family:"Space Grotesk",sans-serif;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+/* narrow layout: the script adds "narrow" when the model's own box is 760px wide or less
+   (the same switch dna-rna-explorer.html makes with a media query). The base box, buttons and
+   legend are packed a little tighter here than in that app, so the course button fits under them. */
+.narrow{padding:12px 0}
+.narrow .readout{position:static;width:auto;margin:10px 10px 0;padding:10px 12px}
+.narrow .readout .rt{margin-bottom:3px}
+.narrow .readout .rb{font-size:19px;margin-bottom:3px}
+.narrow .stage-hint{display:none}
+.narrow .controls{position:static;background:var(--ink2);border-top:1px solid var(--line);gap:6px;padding:10px;margin-top:10px}
+.narrow .chip{padding:6px 10px}
+.chip{min-height:40px}
+.narrow .legend{gap:5px 12px;margin-top:10px;font-size:12px}
+.narrow #stage{height:auto;cursor:auto}
+.narrow #stage canvas{height:var(--ch,58vh);cursor:grab}
+.narrow #stage.dragging canvas{cursor:grabbing}
+/* touch screens in the wide layout: wider side gaps, so there is room to scroll beside the model */
+@media (pointer:coarse){section:not(.narrow) .wrap{padding:0 48px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<section id="model" aria-label="DNA and RNA, a working model">
+  <div class="wrap">
+    <div id="stage">
+      <canvas id="c" role="img" aria-label="3D model of DNA and RNA. Drag to turn, scroll or pinch to zoom, click a base to read about it."></canvas>
+      <div class="stage-hint" id="hint">Hold and drag to turn · scroll or pinch to zoom · shift-drag to slide · click any base</div>
+      <div class="readout" id="readout" aria-live="polite">
+        <div class="rt" id="r-title">Nothing selected</div>
+        <div class="rb" id="r-base">—</div>
+        <div class="rd" id="r-desc">Click any colored rung to read what that base is and what it pairs with.</div>
+      </div>
+      <div class="controls">
+        <button class="chip" id="btn-dna" aria-pressed="true">DNA</button>
+        <button class="chip" id="btn-rna" aria-pressed="false">RNA</button>
+        <button class="chip" id="btn-detail" aria-pressed="true">Atomic detail</button>
+        <button class="chip" id="btn-transcribe" aria-pressed="false">Transcribe</button>
+        <button class="chip" id="btn-labels" aria-pressed="true">Labels</button>
+        <button class="chip" id="btn-spin" aria-pressed="true">Auto-spin</button>
+        <button class="chip" id="btn-reset">Reset view</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--A)"></i> A — adenine, purine</span>
+      <span><i class="dot" style="background:var(--G)"></i> G — guanine, purine</span>
+      <span><i class="dot" style="background:var(--T)"></i> T — thymine, pyrimidine</span>
+      <span><i class="dot" style="background:var(--C)"></i> C — cytosine, pyrimidine</span>
+      <span><i class="dot" style="background:var(--U)"></i> U — uracil, RNA only</span>
+      <span><i class="dot" style="background:#ffb454"></i> phosphate</span>
+      <span><i class="dot" style="background:#7f93bd"></i> sugar ring</span>
+      <span><i class="dot" style="background:#cfe0ff"></i> hydrogen bonds</span>
+      <span><i class="dot" style="background:#ff6b6b"></i> 2′-OH — RNA's extra oxygen</span>
+    </div>
+  </div>
+</section>
+</template>
