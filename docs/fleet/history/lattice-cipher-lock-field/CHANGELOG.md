@@ -1,0 +1,33 @@
+# Lattice Cipher Lock Field: change log
+
+## 2026-12-27, first build
+
+Asked for by Lane: merge Lattice Cipher Field Lite and Lattice Cipher Field + Bit Tape, two fields side by side, each in its own lock field, a domino effect that unlocks with the keyword, sideways on a phone, a walk through the two difference calculators and a field turned into a grid, the floating pixels measured, then a laser lock with red lines that turn green, layered rings, a liquid lock, and an endless pump with a path to choose.
+
+What was made:
+
+- New file `Lattice-Cipher-Lock-Field.html`. The two source apps are copied whole into it and run in two frames. Nothing was removed from either one. The source files themselves are not changed.
+- Stage 1, keyword locks with the domino chain.
+- Stage 2, field walk: grid of the chosen field, two difference calculators, measured floating pixels.
+- Stage 3, laser ring lock with fluid.
+- Stage 4, pump path lock, then the next level.
+- Phone: opens sideways on an upright phone. "Whole screen" for one field.
+
+Choices made while building (Lane can change any of them):
+
+- The first keyword you type for a lock becomes its keyword.
+- On unlock the field's own sample message is sealed with the keyword, so there is a thread to walk.
+- Two connections at once unlock a laser layer. Red lines per side: 3 at level 1, one more each level, 8 at most (more than 8 cannot be made with only one right position).
+- A reset link for a forgotten keyword.
+
+Found and fixed while testing:
+
+- Grid squares were 12 px on a phone. Now 26 px, and the grid scrolls inside its own box.
+- The walk used to scroll the whole middle column and hide the buttons. Now only the grid box scrolls.
+- The pump puzzle was too easy (wrong joints ended at once). Wrong paths now run on before they end.
+
+Left for Lane:
+
+- Try it on a real phone.
+- Say whether the walk, laser lock and pump lock are what you pictured.
+- Pick the final name.

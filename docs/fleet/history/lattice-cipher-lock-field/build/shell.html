@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lattice Cipher Lock Field</title>
+<style>
+:root{
+  --void:#06060c;--deep:#0a0b14;--panel:#10121f;--line:rgba(150,170,220,.16);
+  --ink:#e8ecf8;--ink-2:rgba(232,236,248,.68);--ink-3:rgba(232,236,248,.42);
+  --sealed:#3fd2d8;--revealed:#ffc95c;--key:#a98bfa;--reject:#ff5f7e;
+  --laser:#ff3b4e;--joined:#3dff8a;--fluid:#27b6ff;
+  --mono:ui-monospace,"SFMono-Regular","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--void);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;
+  overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+#root{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;background:var(--void)}
+body.sideways #root{transform-origin:top left;transform:rotate(90deg)}
+
+/* ---------- top bar ---------- */
+#bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);
+  background:var(--deep);overflow-x:auto}
+#bar h1{font-size:14px;font-weight:600;white-space:nowrap;margin-right:4px}
+#bar h1 em{font-style:normal;color:var(--sealed)}
+.tab{flex:0 0 auto;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;
+  font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--void);background:var(--sealed);border-color:var(--sealed);font-weight:600}
+.grow{flex:1}
+.pill{flex:0 0 auto;font-family:var(--mono);font-size:11.5px;color:var(--revealed);border:1px solid rgba(255,201,92,.4);
+  border-radius:999px;padding:4px 10px;white-space:nowrap}
+
+#stages{flex:1;min-height:0;position:relative}
+.stage{position:absolute;inset:0;display:none}
+.stage.on{display:flex}
+.stage.keep{display:flex;visibility:hidden;pointer-events:none}
+
+/* ---------- stage 1: the two lock fields ---------- */
+#st1{gap:6px;padding:6px}
+.lf{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;
+  overflow:hidden;background:var(--deep)}
+.lfhead{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line)}
+.lfhead b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lfhead .st{font-family:var(--mono);font-size:11px;color:var(--reject);white-space:nowrap}
+.lfhead .st.open{color:var(--joined)}
+.lfhead .mini{margin-left:auto;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+  font-size:11.5px;color:var(--ink-2);white-space:nowrap}
+.lfbody{position:relative;flex:1;min-height:0}
+.lfbody iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--void)}
+.lock{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:12px;text-align:center;overflow:auto;
+  background:radial-gradient(120% 90% at 50% 20%,#141a33 0%,#090a14 62%,#05050a 100%);
+  transition:transform .7s cubic-bezier(.6,0,.3,1),opacity .7s}
+.lock.gone{transform:translateY(-104%);opacity:0;pointer-events:none}
+.lock h2{font-size:15px;font-weight:600}
+.lock p{font-size:12.5px;color:var(--ink-2);max-width:44ch}
+.lock .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.lock input{width:min(240px,62vw);min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);
+  background:#080911;color:var(--ink);font-family:var(--mono);font-size:15px}
+.lock input:focus{outline:2px solid var(--key);outline-offset:1px}
+.go{min-height:42px;padding:8px 16px;border-radius:10px;background:var(--key);color:#0b0718;font-weight:600}
+.msg{min-height:1.4em;font-size:12.5px;color:var(--ink-2)}
+.msg.bad{color:var(--reject)}
+.msg.ok{color:var(--joined)}
+.link{font-size:11.5px;color:var(--ink-3);text-decoration:underline;min-height:32px;padding:4px 8px}
+
+/* the domino chain */
+.chain{display:flex;align-items:flex-end;justify-content:center;height:52px;padding:0 6px}
+.dom{flex:0 0 auto;width:13px;height:38px;margin:0 6px;border-radius:3px;background:#f3f3f1;position:relative;
+  transform-origin:100% 100%;transition:transform .2s cubic-bezier(.5,0,.9,.6);
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.5)}
+.dom::before{content:"";position:absolute;left:2px;right:2px;top:50%;height:1px;background:#0b0718}
+.dom::after{content:"";position:absolute;left:50%;top:9px;width:4px;height:4px;margin-left:-2px;border-radius:50%;
+  background:#0b0718;box-shadow:0 18px 0 #0b0718}
+.dom.fall{transform:rotate(66deg)}
+.dom.last.fall{transform:rotate(90deg)}
+.dom.wob{animation:wob .5s}
+@keyframes wob{30%{transform:rotate(14deg)}60%{transform:rotate(-4deg)}100%{transform:rotate(0)}}
+.latch{flex:0 0 auto;width:34px;height:38px;margin-left:10px;border-radius:8px;border:2px solid var(--reject);
+  display:grid;place-items:center;font-size:17px;color:var(--reject);transition:border-color .3s,color .3s,transform .3s}
+.latch.open{border-color:var(--joined);color:var(--joined);transform:translateX(10px)}
+
+/* one field on the whole screen */
+body.full #bar{display:none}
+body.full #st1{padding:0;gap:0}
+body.full .lf{display:none;border:0;border-radius:0}
+body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
+
+/* ---------- stage 2: the field walk ---------- */
+#st2{gap:6px;padding:6px}
+.col{flex:1 1 0;min-width:0;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px}
+.col.mid{flex:1.5 1 0;display:flex;flex-direction:column;gap:8px}
+@media (min-height:560px){#gridwrap{flex:1 1 0;height:auto}}
+.col h3{font-size:12.5px;font-weight:600;margin-bottom:6px}
+.col h3 span{color:var(--ink-3);font-weight:400}
+.kv{margin-bottom:7px}
+.kv dt{font-size:10.5px;color:var(--ink-3)}
+.kv dd{font-family:var(--mono);font-size:11.5px;word-break:break-all;color:var(--ink)}
+.kv dd.big{font-size:20px;font-weight:700;color:var(--revealed)}
+.kv dd.diff{color:var(--sealed)}
+.quiet{font-size:12px;color:var(--ink-3)}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:40px;min-width:40px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;color:var(--ink)}
+.btn[aria-pressed="true"]{background:rgba(63,210,216,.18);border-color:var(--sealed);color:var(--sealed)}
+.btn.pri{background:var(--sealed);border-color:var(--sealed);color:var(--void);font-weight:600}
+#gridwrap{position:relative;flex:1 0 auto;height:190px;min-height:190px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#080911;padding:4px}
+#grid{display:grid;gap:2px}
+.gc{aspect-ratio:1;min-width:26px;min-height:26px;border-radius:5px;border:1px solid rgba(150,170,220,.1);font-family:var(--mono);
+  font-size:12px;line-height:1;color:var(--ink-3);display:grid;place-items:center;padding:0}
+.gc.th{color:var(--sealed);border-color:rgba(63,210,216,.4);background:rgba(63,210,216,.08)}
+.gc.rv{color:var(--revealed);border-color:rgba(255,201,92,.45);background:rgba(255,201,92,.1)}
+.gc.cur{outline:2px solid var(--key);outline-offset:0;background:rgba(169,139,250,.3);color:#fff}
+#dust table{width:100%;border-collapse:collapse;font-size:11.5px}
+#dust th{font-weight:500;color:var(--ink-3);text-align:left;padding:3px 4px;font-size:10.5px}
+#dust td{font-family:var(--mono);padding:3px 4px;border-top:1px solid var(--line)}
+
+/* ---------- stages 3 and 4: laser lock and pump lock ---------- */
+#st3,#st4{gap:6px;padding:6px}
+.board{flex:1.6 1 0;min-width:0;position:relative;border:1px solid var(--line);border-radius:14px;background:#05060b;overflow:hidden}
+.board canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.side{flex:1 1 0;min-width:0;max-width:340px;overflow:auto;border:1px solid var(--line);border-radius:14px;
+  background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:8px}
+.side h3{font-size:13.5px;font-weight:600}
+.side p{font-size:12.5px;color:var(--ink-2)}
+.stat{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.stat b{color:var(--revealed)}
+.key3 i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+
+@media (max-height:430px){
+  #bar{padding:3px 8px}
+  .tab{min-height:36px;padding:4px 10px}
+  .lock{gap:6px;padding:8px;justify-content:flex-start}
+  .lock p{font-size:11.5px}
+  .chain{height:44px}
+  .col,.side{padding:8px}
+}
+@media (prefers-reduced-motion:reduce){.dom,.lock,.latch{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="bar">
+    <h1>Lattice <em>Cipher</em> Lock Field</h1>
+    <button class="tab" id="tab1" data-go="1" aria-selected="true">1 Keyword locks</button>
+    <button class="tab" id="tab2" data-go="2" aria-selected="false" disabled>2 Field walk</button>
+    <button class="tab" id="tab3" data-go="3" aria-selected="false" disabled>3 Laser lock</button>
+    <button class="tab" id="tab4" data-go="4" aria-selected="false" disabled>4 Pump lock</button>
+    <span class="grow"></span>
+    <span class="pill" id="lvl">Level 1</span>
+  </div>
+
+  <div id="stages">
+  <!-- stage 1 -->
+  <section class="stage on" id="st1">
+    <div class="lf" id="lfL">
+      <div class="lfhead"><b>Left lock field · Lattice Cipher Field Lite</b><span class="st" id="stL">locked</span>
+        <button class="mini" data-full="L">Whole screen</button></div>
+      <div class="lfbody"><iframe id="frL" title="Lattice Cipher Field Lite"></iframe>
+        <div class="lock" id="lockL"></div></div>
+    </div>
+    <div class="lf" id="lfR">
+      <div class="lfhead"><b>Right lock field · Lattice Cipher Field + Bit Tape</b><span class="st" id="stR">locked</span>
+        <button class="mini" data-full="R">Whole screen</button></div>
+      <div class="lfbody"><iframe id="frR" title="Lattice Cipher Field + Bit Tape"></iframe>
+        <div class="lock" id="lockR"></div></div>
+    </div>
+  </section>
+
+  <!-- stage 2 -->
+  <section class="stage" id="st2">
+    <div class="col" id="calcL"></div>
+    <div class="col mid">
+      <div class="ctl">
+        <span class="quiet">Grid shows</span>
+        <button class="btn" id="gsL" aria-pressed="true">Left field</button>
+        <button class="btn" id="gsR" aria-pressed="false">Right field</button>
+      </div>
+      <div class="ctl">
+        <button class="btn pri" id="wPlay">Walk the thread</button>
+        <button class="btn" id="wBack" aria-pressed="false" aria-label="Walk backward">◀ Back</button>
+        <button class="btn" id="wFwd" aria-pressed="true" aria-label="Walk forward">Forward ▶</button>
+        <span class="grow"></span>
+        <button class="btn" data-step="-1" aria-label="Step left">←</button>
+        <button class="btn" data-step="up" aria-label="Step up">↑</button>
+        <button class="btn" data-step="down" aria-label="Step down">↓</button>
+        <button class="btn" data-step="1" aria-label="Step right">→</button>
+      </div>
+      <div class="quiet" id="wNote"></div>
+      <div id="gridwrap"><div id="grid"></div></div>
+      <div id="dust"></div>
+    </div>
+    <div class="col" id="calcR"></div>
+  </section>
+
+  <!-- stage 3 -->
+  <section class="stage" id="st3">
+    <div class="board"><canvas id="cvRing" aria-label="Laser ring lock"></canvas></div>
+    <div class="side">
+      <h3>Laser lock</h3>
+      <div class="stat" id="rStat"></div>
+      <p id="rHelp">Turn the ring until two red lines meet two others, end to end. Lines that meet turn green. Two green connections unlock the layer, and the fluid moves on to the next layer.</p>
+      <div class="ctl">
+        <button class="btn" id="rLeft" aria-label="Turn left">◀ Turn</button>
+        <button class="btn" id="rRight" aria-label="Turn right">Turn ▶</button>
+      </div>
+      <p class="key3"><i style="background:var(--laser)"></i>red line: not joined<br><i style="background:var(--joined)"></i>green line: joined<br><i style="background:var(--fluid)"></i>fluid</p>
+      <div class="msg" id="rMsg"></div>
+      <span class="grow"></span>
+      <button class="link" id="rReset">Start again from level 1</button>
+    </div>
+  </section>
+
+  <!-- stage 4 -->
+  <section class="stage" id="st4">
+    <div class="board"><canvas id="cvPump" aria-label="Pump path lock"></canvas></div>
+    <div class="side">
+      <h3>Pump lock</h3>
+      <div class="stat" id="pStat"></div>
+      <p>The pump moves the fluid round and round without end. Choose a path from the pump to the lock. Tap a joint to send the fluid there. A capped pipe is a dead end, and the fluid goes back to the pump.</p>
+      <div class="ctl">
+        <button class="btn" id="pClear">Clear my path</button>
+        <button class="btn pri" id="pNext" hidden>Next level</button>
+      </div>
+      <div class="msg" id="pMsg"></div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<script id="srcLite" type="application/json">__SRC_LITE__</script>
+<script id="srcTape" type="application/json">__SRC_TAPE__</script>
+<script>
+'use strict';
+(function () {
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KEY = 'latticeCipherLockField.v1';
+const TAU = Math.PI * 2;
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ------------------------------ saved state ------------------------------ */
+let ST = {};
+try { ST = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { ST = {}; }
+if (!(ST.level >= 1)) ST.level = 1;
+if (!ST.kw || typeof ST.kw !== 'object') ST.kw = {};
+function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} }
+
+/* ------------------------- phone: open sideways -------------------------- */
+function fit() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const side = h > w && w <= 700 && !document.body.classList.contains('full');
+  document.body.classList.toggle('sideways', side);
+  const root = $('root');
+  if (side) { root.style.width = h + 'px'; root.style.height = w + 'px'; root.style.left = w + 'px'; }
+  else { root.style.width = ''; root.style.height = ''; root.style.left = ''; }
+  sizeCanvases();
+}
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', () => setTimeout(fit, 200));
+
+/* ------------------------------ the two fields --------------------------- */
+const F = {
+  L: { frame: $('frL'), src: 'srcLite', open: false, name: 'left field' },
+  R: { frame: $('frR'), src: 'srcTape', open: false, name: 'right field' }
+};
+const api = s => { try { return F[s].frame.contentWindow.__LCF || null; } catch (e) { return null; } };
+function loadFrame(s, then) {
+  const f = F[s], tag = $(f.src);
+  let html = '';
+  try { html = JSON.parse(tag.textContent); } catch (e) { html = '<p style="color:#fff;font-family:sans-serif;padding:16px">This field could not be loaded.</p>'; }
+  tag.textContent = '';
+  f.frame.addEventListener('load', () => { f.loaded = true; if (then) then(); }, { once: true });
+  f.frame.srcdoc = html;
+}
+
+/* ------------------------------ keyword locks ---------------------------- */
+const DOMS = 9;
+function buildLock(s) {
+  const has = !!ST.kw[s];
+  const el = $('lock' + s);
+  el.innerHTML =
+    '<h2>' + (s === 'L' ? 'Left' : 'Right') + ' lock field</h2>' +
+    '<div class="chain" id="chain' + s + '">' +
+      Array.from({ length: DOMS }, (_, i) => '<span class="dom' + (i === DOMS - 1 ? ' last' : '') + '"></span>').join('') +
+      '<span class="latch" id="latch' + s + '" aria-hidden="true">■</span></div>' +
+    '<p id="lp' + s + '">' + (has
+      ? 'Type the keyword for this lock. The right keyword tips the first domino, and the rest fall in turn.'
+      : 'Choose a keyword for this lock. You will need the same keyword next time.') + '</p>' +
+    '<div class="row"><input id="kw' + s + '" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+      'aria-label="Keyword for the ' + F[s].name + '" placeholder="Keyword">' +
+      '<button class="go" id="go' + s + '">' + (has ? 'Unlock' : 'Set keyword and unlock') + '</button></div>' +
+    '<div class="msg" id="lm' + s + '" role="status"></div>' +
+    (has ? '<button class="link" id="rs' + s + '">Forgot it? Reset this lock</button>' : '');
+  $('go' + s).addEventListener('click', () => tryUnlock(s));
+  $('kw' + s).addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(s); });
+  if (has) $('rs' + s).addEventListener('click', () => {
+    if ($('rs' + s).dataset.sure !== '1') {
+      $('rs' + s).dataset.sure = '1'; $('rs' + s).textContent = 'Tap again to clear the keyword for this lock'; return;
+    }
+    delete ST.kw[s]; save(); buildLock(s);
+  });
+}
+async function digest(text) {
+  try {
+    if (window.crypto && crypto.subtle) {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) {}
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'f' + (h >>> 0).toString(16);
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function lockMsg(s, text, kind) { const m = $('lm' + s); m.textContent = text; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+async function dominoFall(s) {
+  const doms = Array.from($('chain' + s).querySelectorAll('.dom'));
+  const gap = REDUCE ? 10 : 120;
+  for (const d of doms) { d.classList.add('fall'); await wait(gap); }
+  await wait(REDUCE ? 10 : 160);
+  const latch = $('latch' + s); latch.classList.add('open'); latch.textContent = '□';
+  await wait(REDUCE ? 10 : 380);
+}
+async function tryUnlock(s) {
+  const f = F[s];
+  if (f.busy || f.open) return;
+  const kw = $('kw' + s).value;
+  if (!kw) { lockMsg(s, 'Type a keyword first.', 'bad'); return; }
+  f.busy = true; $('go' + s).disabled = true;
+  try {
+    const rec = ST.kw[s];
+    if (rec) {
+      const h = await digest(rec.salt + '|' + kw);
+      if (h !== rec.hash) {
+        const first = $('chain' + s).querySelector('.dom');
+        first.classList.remove('wob'); void first.offsetWidth; first.classList.add('wob');
+        lockMsg(s, 'That keyword does not open this lock. The domino stood back up.', 'bad');
+        return;
+      }
+    } else {
+      const salt = Array.from({ length: 12 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+      ST.kw[s] = { salt, hash: await digest(salt + '|' + kw) }; save();
+    }
+    lockMsg(s, 'Keyword accepted. Loading the key into the field…', 'ok');
+    const a = api(s);
+    let res = null;
+    const work = a ? a.unlock(kw).then(r => { res = r; }).catch(() => {}) : Promise.resolve();
+    await Promise.all([work, dominoFall(s)]);
+    f.open = true;
+    $('lock' + s).classList.add('gone');
+    $('st' + s).textContent = 'unlocked'; $('st' + s).classList.add('open');
+    if (!a) f.note = 'This field did not load, so there is nothing to walk.';
+    else if (res && res.error) f.note = 'The key is loaded, but the sample message could not be sealed here (' + res.error + ').';
+    refreshTabs();
+    if (F.L.open && F.R.open) { await wait(900); if (cur === 1) { go(2); startWalk(); } }
+  } finally { f.busy = false; const g = $('go' + s); if (g) g.disabled = false; }
+}
+
+/* ------------------------------ stage switching -------------------------- */
+let cur = 1;
+function refreshTabs() {
+  const both = F.L.open && F.R.open;
+  $('tab2').disabled = !both; $('tab3').disabled = !both;
+  $('tab4').disabled = !(both && G.ringsDone);
+  $('lvl').textContent = 'Level ' + ST.level;
+}
+function go(n) {
+  if (n !== 2) stopWalk();
+  cur = n;
+  for (let i = 1; i <= 4; i++) {
+    $('tab' + i).setAttribute('aria-selected', String(i === n));
+    const st = $('st' + i);
+    st.classList.toggle('on', i === n);
+    if (i === 1) st.classList.toggle('keep', n === 2);   /* the fields stay live under the walk */
+  }
+  if (n === 2) openWalk();
+  if (n === 3 || n === 4) { sizeCanvases(); loop(); }
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { if (!b.disabled) go(+b.dataset.go); }));
+document.querySelectorAll('[data-full]').forEach(b => b.addEventListener('click', () => {
+  const s = b.dataset.full, on = !document.body.classList.contains('full');
+  document.body.classList.toggle('full', on);
+  document.body.classList.toggle('full-' + s, on);
+  if (!on) document.body.classList.remove('full-L', 'full-R');
+  document.querySelectorAll('[data-full]').forEach(x => { x.textContent = on ? 'Back to both fields' : 'Whole screen'; });
+  fit();
+}));
+
+/* ------------------------------ stage 2: field walk ---------------------- */
+const W = { side: 'L', cells: [], index: new Map(), path: [], cols: 1, i: -1, k: 0, dir: 1, auto: false, timer: 0, dustTimer: 0 };
+function openWalk() {
+  buildGrid();
+  clearInterval(W.dustTimer);
+  W.dustTimer = setInterval(() => { if (cur === 2) paintDust(); }, 700);
+}
+function buildGrid() {
+  const a = api(W.side);
+  const grid = $('grid');
+  $('gsL').setAttribute('aria-pressed', String(W.side === 'L'));
+  $('gsR').setAttribute('aria-pressed', String(W.side === 'R'));
+  if (!a) { grid.innerHTML = ''; $('wNote').textContent = F[W.side].note || 'This field is not ready.'; return; }
+  const st = a.state();
+  W.cells = st.cells; W.path = st.path; W.index = new Map();
+  st.cells.forEach((c, i) => W.index.set(c[0], i));
+  W.cols = Math.max(1, Math.ceil(Math.sqrt(st.cells.length)));
+  grid.style.gridTemplateColumns = 'repeat(' + W.cols + ',minmax(26px,1fr))';
+  grid.innerHTML = st.cells.map((c, i) =>
+    '<button class="gc' + (c[2] >= 0 ? ' th' : '') + (c[4] ? ' rv' : '') + '" data-i="' + i + '" aria-label="Node ' + c[0] + '">' +
+    esc(c[4] || c[3]) + '</button>').join('');
+  $('wNote').textContent = F[W.side].note || (st.path.length
+    ? st.cells.length + ' nodes in ' + st.freq + ' shells, laid flat as a grid. The ' + st.path.length + ' lit squares are the thread.'
+    : st.cells.length + ' nodes laid flat as a grid. This field has no sealed message, so there is no thread to walk.');
+  let start = W.index.get(st.selected);
+  if (start === undefined && st.path.length) start = W.index.get(st.path[0]);
+  if (start === undefined) start = 0;
+  W.k = Math.max(0, st.path.indexOf(st.cells[start] ? st.cells[start][0] : -1));
+  moveTo(start, true);
+}
+function moveTo(i, quiet) {
+  if (!W.cells.length) return;
+  i = Math.max(0, Math.min(W.cells.length - 1, i));
+  const grid = $('grid');
+  const old = grid.querySelector('.gc.cur'); if (old) old.classList.remove('cur');
+  const el = grid.children[i];
+  if (el) {
+    el.classList.add('cur');
+    /* keep the walker in view by scrolling the grid box only, never the whole column */
+    const gw = $('gridwrap'), t = el.offsetTop, l = el.offsetLeft;
+    if (t < gw.scrollTop) gw.scrollTop = t - 4;
+    else if (t + el.offsetHeight > gw.scrollTop + gw.clientHeight) gw.scrollTop = t + el.offsetHeight - gw.clientHeight + 4;
+    if (l < gw.scrollLeft) gw.scrollLeft = l - 4;
+    else if (l + el.offsetWidth > gw.scrollLeft + gw.clientWidth) gw.scrollLeft = l + el.offsetWidth - gw.clientWidth + 4;
+  }
+  W.i = i;
+  const id = W.cells[i][0];
+  const k = W.path.indexOf(id); if (k >= 0) W.k = k;
+  for (const s of ['L', 'R']) { const a = api(s); if (a) a.select(id); }
+  paintCalc('L', id); paintCalc('R', id); paintDust();
+}
+function paintCalc(s, id) {
+  const box = $('calc' + s), a = api(s);
+  const head = '<h3>Difference calculator <span>· ' + F[s].name + '</span></h3>';
+  if (!a) { box.innerHTML = head + '<p class="quiet">' + esc(F[s].note || 'This field is not ready.') + '</p>'; return; }
+  const r = a.addr(id);
+  if (r.none) { box.innerHTML = head + '<p class="quiet">This node is not in the ' + F[s].name + '.</p>'; return; }
+  const where = '<div class="kv"><dt>Node</dt><dd>#' + r.id + ' · shell ' + r.shell + ' · (' + r.x + ', ' + r.y + ', ' + r.z + ')</dd></div>';
+  if (r.nokey) { box.innerHTML = head + where + '<p class="quiet">No key is loaded in this field.</p>'; return; }
+  if (r.off) { box.innerHTML = head + where + '<p class="quiet">This node is not on the thread, so it has no place and no address. Step onto a lit square.</p>'; return; }
+  box.innerHTML = head + where +
+    '<div class="kv"><dt>Place on the thread</dt><dd>' + (r.order + 1) + '</dd></div>' +
+    '<div class="kv"><dt>Set A = position folded × shell weight</dt><dd>' + esc(r.a1) + ' × ' + esc(r.a2) + ' = ' + esc(r.A) + '</dd></div>' +
+    '<div class="kv"><dt>Set B = key scalar ÷ place weight</dt><dd>' + esc(r.b1) + ' ÷ ' + esc(r.b2) + ' = ' + esc(r.B) + '</dd></div>' +
+    '<div class="kv"><dt>Absolute difference</dt><dd class="diff">' + esc(r.diff) + '</dd></div>' +
+    '<div class="kv"><dt>Offset (12th digit after the point, mod 64)</dt><dd class="big">' + r.k + '</dd></div>';
+}
+function paintDust() {
+  const id = W.i >= 0 && W.cells[W.i] ? W.cells[W.i][0] : -1;
+  let rows = '';
+  for (const s of ['L', 'R']) {
+    const a = api(s); const d = a ? a.dust(id) : null;
+    if (!d) { rows += '<tr><td>' + (s === 'L' ? 'Left' : 'Right') + '</td><td colspan="4">no floating pixels to measure</td></tr>'; continue; }
+    rows += '<tr><td>' + (s === 'L' ? 'Left' : 'Right') + '</td><td>' + d.count + '</td><td>' +
+      (d.nearest === undefined ? '—' : d.nearest.toFixed(2)) + '</td><td>' + (d.within === undefined ? '—' : d.within) + '</td><td>' +
+      d.minR.toFixed(1) + ' to ' + d.maxR.toFixed(1) + ' (avg ' + d.meanR.toFixed(1) + ')</td></tr>';
+  }
+  $('dust').innerHTML = '<h3>Floating pixels, measured <span>· in field units, one lattice step is 3.05</span></h3>' +
+    '<table><thead><tr><th>Field</th><th>Pixels</th><th>Nearest to this node</th><th>Within 60 units</th><th>Distance from centre</th></tr></thead><tbody>' +
+    rows + '</tbody></table>';
+}
+function stepWalk() {
+  if (!W.path.length) { stopWalk(); return; }
+  W.k = (W.k + W.dir + W.path.length) % W.path.length;
+  const i = W.index.get(W.path[W.k]);
+  if (i !== undefined) moveTo(i);
+}
+function startWalk() {
+  if (!W.path.length) return;
+  W.auto = true; $('wPlay').textContent = 'Pause the walk';
+  clearInterval(W.timer); W.timer = setInterval(stepWalk, 1100);
+}
+function stopWalk() { W.auto = false; clearInterval(W.timer); $('wPlay').textContent = 'Walk the thread'; }
+function setDir(d) { W.dir = d; $('wFwd').setAttribute('aria-pressed', String(d === 1)); $('wBack').setAttribute('aria-pressed', String(d === -1)); }
+$('wPlay').addEventListener('click', () => { if (W.auto) stopWalk(); else startWalk(); });
+$('wFwd').addEventListener('click', () => setDir(1));
+$('wBack').addEventListener('click', () => setDir(-1));
+$('gsL').addEventListener('click', () => { W.side = 'L'; buildGrid(); });
+$('gsR').addEventListener('click', () => { W.side = 'R'; buildGrid(); });
+function manual(step) {
+  stopWalk();
+  const d = step === 'up' ? -W.cols : step === 'down' ? W.cols : +step;
+  const j = W.i + d;
+  if (j >= 0 && j < W.cells.length) moveTo(j);
+}
+document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => manual(b.dataset.step)));
+$('grid').addEventListener('click', e => {
+  const c = e.target.closest('.gc'); if (!c) return;
+  stopWalk(); moveTo(+c.dataset.i);
+});
+
+/* ------------------------------ stage 3: laser ring lock ----------------- */
+const M = 120;                                   /* turning steps in a full circle, 3 degrees each */
+const G = { rings: [], active: 0, ringsDone: false, fluid: 0, fluidGoal: 0, hold: 0, drag: null, pump: null, t: 0 };
+const rnd = n => Math.floor(Math.random() * n);
+function linesFor(level) { return Math.min(2 + level, 8); }
+function layersFor(level) { return Math.min(2 + Math.floor((level - 1) / 2), 5); }
+function genRing(N) {
+  for (let n = N; n >= 3; n--) {
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const A = [];
+      while (A.length < n) { const a = rnd(M); if (A.every(x => Math.abs(x - a) > 2 && Math.abs(x - a) < M - 2)) A.push(a); }
+      const sol = 1 + rnd(M - 1);
+      const used = new Set(), B = [];
+      const add = (b, pair) => {
+        if (B.includes(b)) return false;
+        const ds = A.map(a => (a - b + M) % M);
+        for (let i = 0; i < ds.length; i++) {
+          if (ds[i] === sol) { if (i !== pair) return false; }
+          else if (used.has(ds[i])) return false;
+        }
+        ds.forEach(d => { if (d !== sol) used.add(d); });
+        B.push(b); return true;
+      };
+      const p1 = rnd(n); let p2 = rnd(n - 1); if (p2 >= p1) p2++;
+      if (!add((A[p1] - sol + M) % M, p1)) continue;
+      if (!add((A[p2] - sol + M) % M, p2)) continue;
+      let guard = 0;
+      while (B.length < n && guard++ < 600) add(rnd(M), -1);
+      if (B.length < n) continue;
+      let rot = rnd(M), g2 = 0;
+      while (countJoins({ A, B, rot }) > 0 && g2++ < 300) rot = rnd(M);
+      return { A, B, sol, rot, open: false };
+    }
+  }
+  return { A: [0, 40, 80], B: [10, 50, 100], sol: 110, rot: 5, open: false };
+}
+function joins(r) {
+  const out = [];
+  for (let j = 0; j < r.B.length; j++) {
+    const at = (r.B[j] + r.rot) % M, i = r.A.indexOf(at);
+    if (i >= 0) out.push([i, j]);
+  }
+  return out;
+}
+function countJoins(r) { return joins(r).length; }
+function newLevel() {
+  const n = linesFor(ST.level), layers = layersFor(ST.level);
+  G.rings = Array.from({ length: layers }, () => genRing(n));
+  G.active = 0; G.ringsDone = false; G.fluid = 0; G.fluidGoal = 0; G.hold = 0;
+  G.pump = genPump(ST.level);
+  $('pNext').hidden = true; $('pMsg').textContent = ''; $('rMsg').textContent = '';
+  refreshTabs(); paintRingStat();
+}
+function paintRingStat() {
+  const r = G.rings[G.active];
+  if (G.ringsDone) {
+    $('rStat').innerHTML = 'Level <b>' + ST.level + '</b> · all ' + G.rings.length + ' layers unlocked';
+  } else if (r) {
+    $('rStat').innerHTML = 'Level <b>' + ST.level + '</b> · layer <b>' + (G.active + 1) + '</b> of ' + G.rings.length +
+      ' · <b>' + r.B.length + '</b> red lines on each side<br>Connections: <b>' + Math.min(2, countJoins(r)) + '</b> of 2';
+  }
+}
+function turn(d) {
+  const r = G.rings[G.active];
+  if (!r || G.ringsDone) return;
+  r.rot = ((r.rot + d) % M + M) % M; G.hold = 0; paintRingStat();
+}
+function geom(cv) {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  const R = Math.max(40, Math.min(w, h) / 2 - 12), r0 = R * 0.15, n = G.rings.length || 1;
+  return { w, h, cx: w / 2, cy: h / 2, R, r0, rad: i => r0 + (R - r0) * i / n };
+}
+function drawRings(dt) {
+  const cv = $('cvRing'), g = cv.getContext('2d'), q = geom(cv), dpr = cv.width / Math.max(1, q.w);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, q.w, q.h);
+  /* the lock steps on once two connections have held for a moment */
+  const r = G.rings[G.active];
+  if (r && !G.ringsDone) {
+    if (countJoins(r) === 2 && !G.drag) {
+      G.hold += dt;
+      if (G.hold > 0.55) {
+        r.open = true; G.active++; G.hold = 0; G.fluidGoal = G.active;
+        if (G.active >= G.rings.length) {
+          G.ringsDone = true; refreshTabs();
+          $('rMsg').className = 'msg ok';
+          $('rMsg').textContent = 'Every layer is unlocked. The fluid runs out to the pump. Open "4 Pump lock".';
+        } else {
+          $('rMsg').className = 'msg ok'; $('rMsg').textContent = 'Layer ' + G.active + ' unlocked. The fluid moves to the next layer.';
+        }
+        paintRingStat();
+      }
+    } else G.hold = 0;
+  }
+  if (G.fluid < G.fluidGoal) G.fluid = Math.min(G.fluidGoal, G.fluid + dt * 1.4);
+  /* fluid: fills the hub, then each unlocked layer */
+  const n = G.rings.length, fr = q.r0 + (q.R - q.r0) * G.fluid / n;
+  g.beginPath();
+  for (let a = 0; a <= 72; a++) {
+    const th = a / 72 * TAU, wob = G.fluid < n ? Math.sin(th * 7 + G.t * 2.2) * 2.2 + Math.sin(th * 3 - G.t * 1.6) * 1.6 : 0;
+    const rr = fr - 3 + wob, x = q.cx + Math.cos(th) * rr, y = q.cy + Math.sin(th) * rr;
+    if (a) g.lineTo(x, y); else g.moveTo(x, y);
+  }
+  g.closePath();
+  const grd = g.createRadialGradient(q.cx, q.cy, 2, q.cx, q.cy, Math.max(4, fr));
+  grd.addColorStop(0, 'rgba(120,220,255,.95)'); grd.addColorStop(1, 'rgba(22,110,230,.8)');
+  g.fillStyle = grd; g.fill();
+  /* layer walls */
+  for (let i = 0; i <= n; i++) {
+    g.beginPath(); g.arc(q.cx, q.cy, q.rad(i), 0, TAU);
+    const open = i === 0 || (G.rings[i - 1] && G.rings[i - 1].open);
+    g.lineWidth = i === G.active + 1 && !G.ringsDone ? 3 : 1.5;
+    g.strokeStyle = open ? 'rgba(61,255,138,.55)' : i === G.active + 1 ? 'rgba(232,236,248,.75)' : 'rgba(150,170,220,.3)';
+    g.stroke();
+  }
+  /* laser lines */
+  const step = TAU / M;
+  for (let i = 0; i < n; i++) {
+    const ring = G.rings[i], inner = q.rad(i), outer = q.rad(i + 1), mid = (inner + outer) / 2;
+    const js = joins(ring), ja = new Set(js.map(p => p[0])), jb = new Set(js.map(p => p[1]));
+    const live = i === G.active && !G.ringsDone, dim = i > G.active ? 0.35 : 1;
+    g.lineCap = 'round';
+    const beam = (ang, a, b, on) => {
+      const c = Math.cos(ang), s = Math.sin(ang);
+      g.globalAlpha = dim;
+      g.strokeStyle = on ? '#3dff8a' : '#ff3b4e';
+      g.shadowColor = on ? '#3dff8a' : '#ff3b4e'; g.shadowBlur = live ? 9 : 3;
+      g.lineWidth = on ? 3 : 2;
+      g.beginPath(); g.moveTo(q.cx + c * a, q.cy + s * a); g.lineTo(q.cx + c * b, q.cy + s * b); g.stroke();
+      g.shadowBlur = 0;
+      g.fillStyle = on ? '#3dff8a' : '#ff8a96';
+      g.beginPath(); g.arc(q.cx + c * b, q.cy + s * b, on ? 3.6 : 2.8, 0, TAU); g.fill();
+      g.globalAlpha = 1;
+    };
+    ring.A.forEach((a, k) => beam(a * step, inner + 2, mid - 1.5, ring.open || ja.has(k)));
+    ring.B.forEach((b, k) => beam(((b + ring.rot) % M) * step, outer - 2, mid + 1.5, ring.open || jb.has(k)));
+  }
+  /* hub */
+  g.beginPath(); g.arc(q.cx, q.cy, q.r0 * 0.45, 0, TAU); g.fillStyle = '#e8f8ff'; g.fill();
+}
+(function wireRing() {
+  const cv = $('cvRing');
+  const ang = e => { const q = geom(cv); return Math.atan2(e.offsetY - q.cy, e.offsetX - q.cx); };
+  cv.addEventListener('pointerdown', e => {
+    const r = G.rings[G.active]; if (!r || G.ringsDone) return;
+    G.drag = { a0: ang(e), rot0: r.rot, sum: 0, last: ang(e) };
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  cv.addEventListener('pointermove', e => {
+    const d = G.drag, r = G.rings[G.active]; if (!d || !r) return;
+    const a = ang(e); let da = a - d.last;
+    if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
+    d.sum += da; d.last = a;
+    const rot = ((d.rot0 + Math.round(d.sum / (TAU / M))) % M + M) % M;
+    if (rot !== r.rot) { r.rot = rot; paintRingStat(); }
+  });
+  const end = () => { G.drag = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  let rep = 0;
+  const holdBtn = (id, d) => {
+    const b = $(id);
+    const stop = () => { clearInterval(rep); clearTimeout(rep); };
+    b.addEventListener('pointerdown', () => { turn(d); stop(); rep = setTimeout(() => { rep = setInterval(() => turn(d), 70); }, 350); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(d); } });
+  };
+  holdBtn('rLeft', -1); holdBtn('rRight', 1);
+  $('rReset').addEventListener('click', () => {
+    if ($('rReset').dataset.sure !== '1') { $('rReset').dataset.sure = '1'; $('rReset').textContent = 'Tap again to go back to level 1'; return; }
+    $('rReset').dataset.sure = ''; $('rReset').textContent = 'Start again from level 1';
+    ST.level = 1; save(); newLevel();
+  });
+})();
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (cur === 3) { if (e.key === 'ArrowLeft') { turn(-1); e.preventDefault(); } if (e.key === 'ArrowRight') { turn(1); e.preventDefault(); } }
+  if (cur === 2) {
+    const m = { ArrowLeft: '-1', ArrowRight: '1', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+    if (m) { manual(m); e.preventDefault(); }
+  }
+});
+
+/* ------------------------------ stage 4: pump path lock ------------------ */
+function genPump(level) {
+  const K = Math.min(2 + Math.floor(level / 2), 6), rows = level >= 5 ? 4 : 3;
+  const right = Array.from({ length: K }, () => rnd(rows));
+  const edges = [];                               /* edges[c][r] = rows in column c+1 */
+  for (let c = 0; c < K - 1; c++) {
+    edges.push(Array.from({ length: rows }, (_, r) => {
+      const out = new Set();
+      if (r === right[c]) { out.add(right[c + 1]); if (Math.random() < 0.7) out.add(rnd(rows)); }
+      else if (Math.random() > 0.22) {
+        /* a wrong joint usually runs on for a while before it ends in a cap */
+        const k = 1 + rnd(2);
+        for (let i = 0; i < k; i++) { const t = rnd(rows); if (t !== right[c + 1] || Math.random() < 0.15) out.add(t); }
+      }
+      return Array.from(out).sort();
+    }));
+  }
+  const first = new Set([right[0]]);
+  while (first.size < Math.min(rows, 3)) first.add(rnd(rows));
+  return { K, rows, right, edges, first: Array.from(first).sort(), path: [], flow: 0, dead: 0, won: false, gate: 0 };
+}
+function pumpGeom(cv) {
+  const w = cv.clientWidth, h = cv.clientHeight, P = G.pump;
+  const loopW = Math.min(w * 0.2, 130), x0 = 16 + loopW, lockX = w - 34;
+  const dx = (lockX - x0) / (P.K + 1);
+  const node = (c, r) => ({ x: x0 + dx * (c + 1), y: h * (r + 1) / (P.rows + 1) });
+  return { w, h, loop: { x: 14, y: h * 0.2, w: loopW - 8, h: h * 0.6 }, start: { x: x0, y: h / 2 }, lock: { x: lockX, y: h / 2 }, node };
+}
+function nextRows(P) {
+  if (P.won) return [];
+  const c = P.path.length;
+  if (c === 0) return P.first;
+  if (c >= P.K) return [];
+  return P.edges[c - 1][P.path[c - 1]] || [];
+}
+function isDead(P, c, r) { return c === P.K - 1 ? r !== P.right[c] : (P.edges[c][r] || []).length === 0; }
+function pumpStat() {
+  const P = G.pump;
+  $('pStat').innerHTML = 'Level <b>' + ST.level + '</b> · <b>' + P.K + '</b> joints to pass · path chosen: <b>' + P.path.length + '</b> of ' + P.K;
+}
+function pumpTap(c, r) {
+  const P = G.pump;
+  if (P.won || P.dead) return;
+  if (c < P.path.length) { P.path.length = P.path[c] === r ? c + 1 : c; P.flow = Math.min(P.flow, P.path.length); }
+  if (c === P.path.length && nextRows(P).includes(r)) {
+    P.path.push(r);
+    if (isDead(P, c, r)) {
+      P.dead = 1.3;
+      $('pMsg').className = 'msg bad'; $('pMsg').textContent = 'Dead end. The fluid goes back round the pump. Choose another path.';
+    } else if (c === P.K - 1) {
+      P.won = true;
+      $('pMsg').className = 'msg ok'; $('pMsg').textContent = 'The fluid reached the lock. Level ' + ST.level + ' is open.';
+      $('pNext').hidden = false;
+    } else { $('pMsg').className = 'msg'; $('pMsg').textContent = ''; }
+  }
+  pumpStat();
+}
+function drawPump(dt) {
+  const cv = $('cvPump'), g = cv.getContext('2d'), P = G.pump, q = pumpGeom(cv), dpr = cv.width / Math.max(1, q.w);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, q.w, q.h);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  /* the fluid creeps along the chosen path; at a dead end it drains back */
+  const goal = P.path.length + (P.won ? 1 : 0);
+  if (P.dead) {
+    P.dead -= dt;
+    if (P.dead < 0.7) P.flow = Math.max(0, P.flow - dt * 6);
+    else P.flow = Math.min(goal, P.flow + dt * 3);
+    if (P.dead <= 0) { P.dead = 0; P.path = []; P.flow = 0; pumpStat(); }
+  } else P.flow = Math.min(goal, P.flow + dt * 3);
+  if (P.won && P.flow >= goal) P.gate = Math.min(1, P.gate + dt * 1.5);
+  const pipe = (a, b, colour, width, dash) => {
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
+    g.strokeStyle = colour; g.lineWidth = width;
+    if (dash) { g.setLineDash([8, 8]); g.lineDashOffset = -G.t * 40; } else g.setLineDash([]);
+    g.stroke(); g.setLineDash([]);
+  };
+  /* every pipe */
+  P.first.forEach(r => pipe(q.start, q.node(0, r), 'rgba(150,170,220,.32)', 7));
+  for (let c = 0; c < P.K - 1; c++) for (let r = 0; r < P.rows; r++)
+    (P.edges[c][r] || []).forEach(t => pipe(q.node(c, r), q.node(c + 1, t), 'rgba(150,170,220,.32)', 7));
+  pipe(q.node(P.K - 1, P.right[P.K - 1]), q.lock, 'rgba(150,170,220,.32)', 7);
+  /* the endless pump loop */
+  const L = q.loop, rr = Math.min(L.w, L.h) / 2.2;
+  const loopPath = () => {
+    g.beginPath();
+    g.moveTo(L.x + rr, L.y); g.lineTo(L.x + L.w - rr, L.y); g.arcTo(L.x + L.w, L.y, L.x + L.w, L.y + rr, rr);
+    g.lineTo(L.x + L.w, L.y + L.h - rr); g.arcTo(L.x + L.w, L.y + L.h, L.x + L.w - rr, L.y + L.h, rr);
+    g.lineTo(L.x + rr, L.y + L.h); g.arcTo(L.x, L.y + L.h, L.x, L.y + L.h - rr, rr);
+    g.lineTo(L.x, L.y + rr); g.arcTo(L.x, L.y, L.x + rr, L.y, rr); g.closePath();
+  };
+  loopPath(); g.strokeStyle = 'rgba(39,182,255,.35)'; g.lineWidth = 9; g.stroke();
+  loopPath(); g.strokeStyle = '#7fd8ff'; g.lineWidth = 3; g.setLineDash([10, 12]); g.lineDashOffset = -G.t * 60; g.stroke(); g.setLineDash([]);
+  pipe({ x: L.x + L.w, y: q.h / 2 }, q.start, 'rgba(39,182,255,.6)', 7);
+  pipe({ x: L.x + L.w, y: q.h / 2 }, q.start, '#bfeaff', 2.5, true);
+  /* pump wheel */
+  const px = L.x + L.w / 2, py = q.h / 2, pr = Math.max(10, Math.min(L.w, L.h) * 0.2);
+  g.beginPath(); g.arc(px, py, pr, 0, TAU); g.fillStyle = '#0d1a2e'; g.fill(); g.strokeStyle = '#7fd8ff'; g.lineWidth = 2; g.stroke();
+  for (let k = 0; k < 3; k++) {
+    const a = G.t * 3 + k * TAU / 3;
+    g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a) * pr * 0.85, py + Math.sin(a) * pr * 0.85); g.stroke();
+  }
+  /* the chosen path, filled as far as the fluid has run */
+  const pts = [q.start].concat(P.path.map((r, c) => q.node(c, r)));
+  if (P.won) pts.push(q.lock);
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const f = Math.max(0, Math.min(1, P.flow - i)); if (f <= 0) break;
+    const b = { x: pts[i].x + (pts[i + 1].x - pts[i].x) * f, y: pts[i].y + (pts[i + 1].y - pts[i].y) * f };
+    pipe(pts[i], b, P.dead ? 'rgba(255,95,126,.75)' : 'rgba(39,182,255,.9)', 7);
+    pipe(pts[i], b, '#e3f6ff', 2.2, true);
+  }
+  /* joints */
+  const open = nextRows(P), col = P.path.length;
+  for (let c = 0; c < P.K; c++) for (let r = 0; r < P.rows; r++) {
+    const p = q.node(c, r), on = P.path[c] === r, can = !P.dead && c === col && open.includes(r);
+    const dead = isDead(P, c, r);
+    g.beginPath(); g.arc(p.x, p.y, 11, 0, TAU);
+    g.fillStyle = on ? (P.dead ? '#ff5f7e' : '#27b6ff') : '#0d1020'; g.fill();
+    g.lineWidth = can ? 3 : 1.5;
+    g.strokeStyle = can ? '#ffc95c' : on ? '#e3f6ff' : 'rgba(150,170,220,.5)'; g.stroke();
+    if (dead && !on) {                             /* capped pipe */
+      g.strokeStyle = 'rgba(255,95,126,.8)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(p.x - 4, p.y - 4); g.lineTo(p.x + 4, p.y + 4); g.moveTo(p.x + 4, p.y - 4); g.lineTo(p.x - 4, p.y + 4); g.stroke();
+    }
+    if (can) { g.beginPath(); g.arc(p.x, p.y, 15 + Math.sin(G.t * 5) * 2, 0, TAU); g.strokeStyle = 'rgba(255,201,92,.45)'; g.lineWidth = 1.5; g.stroke(); }
+  }
+  /* the lock at the end */
+  const k = q.lock, gs = 15;
+  g.fillStyle = P.gate >= 1 ? '#3dff8a' : '#ff3b4e';
+  g.strokeStyle = g.fillStyle; g.lineWidth = 3;
+  g.beginPath(); g.arc(k.x, k.y - gs * 0.6 - P.gate * 6, gs * 0.55, Math.PI, P.gate >= 1 ? -0.4 : 0); g.stroke();
+  g.beginPath(); g.rect(k.x - gs * 0.8, k.y - gs * 0.6, gs * 1.6, gs * 1.3); g.fill();
+}
+(function wirePump() {
+  const cv = $('cvPump');
+  cv.addEventListener('pointerdown', e => {
+    const P = G.pump; if (!P) return;
+    const q = pumpGeom(cv); let best = null, bd = 30;
+    for (let c = 0; c < P.K; c++) for (let r = 0; r < P.rows; r++) {
+      const p = q.node(c, r), d = Math.hypot(p.x - e.offsetX, p.y - e.offsetY);
+      if (d < bd) { bd = d; best = [c, r]; }
+    }
+    if (best) pumpTap(best[0], best[1]);
+  });
+  $('pClear').addEventListener('click', () => {
+    const P = G.pump; if (P.won) return;
+    P.path = []; P.flow = 0; P.dead = 0; $('pMsg').textContent = ''; pumpStat();
+  });
+  $('pNext').addEventListener('click', () => {
+    ST.level++; save(); newLevel(); pumpStat(); go(3);
+  });
+})();
+
+/* ------------------------------ drawing loop ----------------------------- */
+function sizeCanvases() {
+  for (const id of ['cvRing', 'cvPump']) {
+    const cv = $(id); if (!cv || !cv.clientWidth) continue;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  }
+}
+let raf = 0, prev = 0;
+function loop() {
+  cancelAnimationFrame(raf);
+  prev = performance.now();
+  const frame = now => {
+    if (cur !== 3 && cur !== 4) return;
+    const dt = Math.min(0.05, (now - prev) / 1000); prev = now; G.t += dt;
+    G.frames = (G.frames || 0) + 1;
+    try { if (cur === 3) drawRings(dt); else drawPump(dt); } catch (e) { G.err = String((e && e.stack) || e); }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+}
+
+/* ------------------------------ start ------------------------------------ */
+buildLock('L'); buildLock('R');
+newLevel(); pumpStat();
+fit();
+loadFrame('L', () => loadFrame('R'));
+
+/* a small hook so the page can be checked without tapping (used by the test script only) */
+window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, tryUnlock, nextRows, isDead };
+})();
+</script>
+</body>
+</html>
