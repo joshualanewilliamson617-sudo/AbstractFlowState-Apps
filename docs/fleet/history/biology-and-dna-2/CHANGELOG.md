@@ -92,3 +92,20 @@
 - These changes are only in the new app. The three old app files still have the old text.
 - Not changed, because no source could settle them: a python's vertebra count (lesson 8.4), the Z-Anatomy licence date (lesson 8.3 and its quiz), and the OpenStax licence year (Sources).
 - Every quiz and exam answer key that was checked is correct.
+
+## 2026-12-27, third round (Lane: "correct all suggestions"; pushed under the standing push rule)
+
+All four are in the copy of the course inside this file. The course's own file and the saved originals are untouched. Each is one exact find-and-replace in `build/build.py`, or a style line in `build/course-theme.css`.
+
+- **Mutation lab label fixed.** After an early stop codon, a change further along was called "Silent (synonymous)". It now says "After the stop codon: not read" and explains that the ribosome stops before it gets there. This covers a swapped base, an added base and a removed base.
+- **"How it looks" notes.** Every one of the 46 notes describes a picture to imagine, and most of those pictures are not screens in the app. Each note now starts with: "Picture this in your mind. It is a description to imagine, not a screen in this app. Where this course has a drawing for it, the button is above." The 46 descriptions themselves were not rewritten.
+- **The word "brain", three course lines.** Lesson 4.3 note: "limb, nervous system, gut". Lesson 7.4: "prevents the damage to the developing nervous system that the condition would otherwise cause". Lesson 10.3 quiz, a wrong answer choice: "Skin, bone, blood, nerves" (the right answer did not change).
+  - Not changed: Biology and DNA's own lessons use the word about 70 times, always for the organ itself (brainstem, blood-brain barrier, "Allen Brain Map"). There it is the correct anatomy word, so it stays.
+- **Bigger tap targets in the course.** Base letters in the mutation lab: 32 by 40 px (were 22 by 30). The A to Z row in the glossary: 44 by 44 px (were 34 by 38).
+
+### Tested (Edge, no-window mode, phone width)
+- Nonsense example, then a base changed after the stop: "After the stop codon: not read". A base added after the stop: the same.
+- Silent, Frameshift, Sickle cell and a plain missense still give their own labels.
+- Base letters measure 32 by 40, A to Z buttons 44 by 44, and the page does not scroll sideways.
+- The whole app opens with 0 script errors; both script blocks parse clean.
+- Not tried on a real phone.

@@ -44,11 +44,14 @@ Three of Lane's apps joined in one file. The three old files are not changed.
 
 ## Known problems (not fixed, on purpose)
 
-1. **Course, mutation lab:** after an early stop codon, a change further along is labelled "Silent (synonymous)" even when the codon changed. Small; left for a later pass.
-2. **Course, "How it looks" text:** many lessons describe pictures the app does not have. A wording choice for Lane.
-3. **Course, the word "brain":** lesson 4.3 "How it looks", lesson 7.4 "Real example", and one wrong answer in the lesson 10.3 quiz. Biology and DNA's lesson text also uses it in places. Lesson text was left as written; Lane to say how he wants it.
-4. **Course, small tap targets:** base letters and the A to Z buttons are small on a phone. Needs a layout choice.
-5. **Not settled by any source:** a python's vertebra count (lesson 8.4), the Z-Anatomy licence date (lesson 8.3 and its quiz), the OpenStax licence year (Sources).
+1. **Course, "How it looks" notes:** each note is now marked as a picture to imagine. The 46 descriptions were not rewritten to match the drawings the app really has.
+2. **The word "brain" in Biology and DNA's lessons:** kept, because there it names the organ. The three course lines were reworded on 2026-12-27.
+3. **Not settled by any source:** a python's vertebra count (lesson 8.4), the Z-Anatomy licence date (lesson 8.3 and its quiz), the OpenStax licence year (Sources).
+
+## Fixed on 2026-12-27
+
+- Mutation lab: a change after an early stop codon now says "After the stop codon: not read".
+- Course tap targets: base letters 32 by 40 px, A to Z buttons 44 by 44 px.
 
 ## Not yet done
 
