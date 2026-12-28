@@ -31,6 +31,17 @@ body.sideways #root{transform-origin:top left;transform:rotate(90deg)}
   font-size:12.5px;color:var(--ink-2);white-space:nowrap}
 .tab[aria-selected="true"]{color:var(--void);background:var(--sealed);border-color:var(--sealed);font-weight:600}
 .grow{flex:1}
+[hidden]{display:none!important}
+.runbox{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding-left:8px;border-left:1px solid var(--line)}
+.runb{flex:0 0 auto;min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--ink);white-space:nowrap}
+#runGo{border-color:rgba(61,255,138,.55);color:var(--joined)}
+#runStop{border-color:rgba(255,95,126,.55);color:var(--reject)}
+#scrLock[aria-pressed="true"]{border-color:var(--revealed);color:var(--revealed)}
+@media (max-width:1150px){#bar h1{display:none}#bar{gap:5px;padding-left:6px;padding-right:6px}.tab{padding-left:10px;padding-right:10px}}
+/* the screen lock: a clear cover over a field, so touches cannot scroll or move it while you watch */
+.shield{position:absolute;inset:0;z-index:2;touch-action:none;background:transparent;cursor:not-allowed}
+.shield span{position:absolute;right:8px;top:8px;font-family:var(--mono);font-size:10.5px;color:var(--revealed);
+  background:rgba(6,6,12,.78);border:1px solid rgba(255,201,92,.45);border-radius:999px;padding:2px 9px}
 .lvbox{flex:0 0 auto;display:flex;align-items:center;gap:4px}
 .lv{flex:0 0 auto;width:38px;min-height:36px;border:1px solid var(--line);border-radius:999px;font-size:18px;line-height:1;color:var(--ink)}
 .pill{flex:0 0 auto;font-family:var(--mono);font-size:11.5px;color:var(--revealed);border:1px solid rgba(255,201,92,.4);
@@ -156,6 +167,11 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
     <button class="tab" id="tab2" data-go="2" aria-selected="false">2 Field walk</button>
     <button class="tab" id="tab3" data-go="3" aria-selected="false">3 Laser lock</button>
     <button class="tab" id="tab4" data-go="4" aria-selected="false">4 Pump lock</button>
+    <span class="runbox" id="runbox" role="group" aria-label="Auto run of both rotors">
+      <button class="runb" id="runGo" aria-label="Start the auto run of both rotors">▶ Start</button>
+      <button class="runb" id="runStop" aria-label="Stop the auto run" disabled>■ Stop</button>
+      <button class="runb" id="scrLock" aria-pressed="false" aria-label="Lock both screens so they cannot scroll or move">Lock: off</button>
+    </span>
     <span class="grow"></span>
     <span class="lvbox" role="group" aria-label="Choose the level">
       <button class="lv" id="lvDn" aria-label="Level down">−</button>
@@ -171,12 +187,14 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
       <div class="lfhead"><b>Left lock field · Lattice Cipher Field Lite</b><span class="st" id="stL">locked</span>
         <button class="mini" data-full="L">Whole screen</button></div>
       <div class="lfbody"><iframe id="frL" title="Lattice Cipher Field Lite"></iframe>
+        <div class="shield" id="shL" hidden><span>screen locked</span></div>
         <div class="lock" id="lockL"></div></div>
     </div>
     <div class="lf" id="lfR">
       <div class="lfhead"><b>Right lock field · Lattice Cipher Field + Bit Tape</b><span class="st" id="stR">locked</span>
         <button class="mini" data-full="R">Whole screen</button></div>
       <div class="lfbody"><iframe id="frR" title="Lattice Cipher Field + Bit Tape"></iframe>
+        <div class="shield" id="shR" hidden><span>screen locked</span></div>
         <div class="lock" id="lockR"></div></div>
     </div>
   </section>
@@ -416,6 +434,55 @@ async function openField(s) {
   if (F.L.open && F.R.open) { await wait(900); if (cur === 1) { go(2); startWalk(); } }
 }
 
+/* ------------------------------ auto run of both rotors ------------------ */
+/* Start: in each open field the rotor goes to the first locked character, tries the shells one setting
+   after another until they line up, unlocks the character, and moves on, without stopping, to the end.
+   The camera follows the rotor. Stop halts both. The two screens are locked while it runs. */
+const RUN = { on: false, poll: 0, lock: false };
+function setLock(on) {
+  RUN.lock = !!on;
+  ['L', 'R'].forEach(s => { $('sh' + s).hidden = !on; });
+  const b = $('scrLock'); b.setAttribute('aria-pressed', String(!!on)); b.textContent = 'Lock: ' + (on ? 'on' : 'off');
+}
+function runStatus() {
+  let any = false;
+  ['L', 'R'].forEach(s => {
+    const a = api(s); if (!a || !a.auto || !F[s].open) return;
+    const st = a.auto.status();
+    if (st.total) $('st' + s).textContent = st.done ? 'all ' + st.total + ' characters unlocked' : st.read + ' of ' + st.total + ' characters';
+    if (st.on) any = true;
+  });
+  if (RUN.on && !any) endRun();
+}
+function endRun() {
+  RUN.on = false; clearInterval(RUN.poll);
+  $('runGo').disabled = false; $('runStop').disabled = true;
+  ['L', 'R'].forEach(s => { const a = api(s); if (a && a.auto) a.auto.watch(false); });   /* the whole app comes back */
+  setLock(false);
+}
+function startRun() {
+  if (RUN.on) return;
+  let started = 0;
+  ['L', 'R'].forEach(s => {
+    const a = api(s);
+    if (!a || !a.auto || !F[s].open) { if (!F[s].open) lockMsg(s, 'Open this tunnel lock first. Then the auto run can start in this field.', 'bad'); return; }
+    const r = a.auto.start(); if (r && r.ok) { started++; a.auto.watch(true); }
+  });
+  if (!started) return;
+  RUN.on = true; $('runGo').disabled = true; $('runStop').disabled = false;
+  setLock(true);
+  clearInterval(RUN.poll); RUN.poll = setInterval(runStatus, 400); runStatus();
+}
+function stopRun() {
+  ['L', 'R'].forEach(s => { const a = api(s); if (a && a.auto) a.auto.stop(); });
+  endRun(); runStatus();
+}
+$('runGo').addEventListener('click', startRun);
+$('runStop').addEventListener('click', stopRun);
+$('scrLock').addEventListener('click', () => setLock(!RUN.lock));
+['L', 'R'].forEach(s => ['wheel', 'touchmove'].forEach(ev =>
+  $('sh' + s).addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }, { passive: false })));
+
 /* ------------------------------ choosing the level ----------------------- */
 /* Levels are chosen, not earned: the − and + buttons in the top bar pick any level from 1 to MAXLV. */
 const MAXLV = 20;
@@ -437,6 +504,8 @@ function refreshTabs() {
 }
 function go(n) {
   if (n !== 2) stopWalk();
+  if (n !== 1 && RUN.on) stopRun();          /* the auto run is watched on tab 1 */
+  $('runbox').hidden = n !== 1;
   cur = n;
   for (let i = 1; i <= 4; i++) {
     $('tab' + i).setAttribute('aria-selected', String(i === n));
@@ -950,7 +1019,7 @@ fit();
 loadFrame('L', () => loadFrame('R'));
 
 /* a small hook so the page can be checked without tapping (used by the test script only) */
-window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, nextRows, isDead };
+window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, nextRows, isDead };
 })();
 </script>
 </body>
