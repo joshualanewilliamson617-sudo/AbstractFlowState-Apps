@@ -65,3 +65,4 @@ Not done: it has not been tried on a real phone, and not in a visible browser wi
 - Whether the walk, the laser lock and the pump lock match what Lane pictured. They were built from one spoken description.
 
 - Whether the tunnel lock now matches what Lane pictured, and whether the number of failures (rings minus 1) is right. It is one line in shell.html: `failsFor`.
+- 2026-12-28: all four stage tabs can be opened at any time (Lane found tabs 2 to 4 locked and asked for them to be selectable). The field walk shows a plain grid with no thread until that field's tunnel lock is opened.

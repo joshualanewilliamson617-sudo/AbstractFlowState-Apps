@@ -49,3 +49,9 @@ Lane said the intro was wrong and described what he wants. He confirmed: it goes
 - The key each field is sealed with is now made from the lines that opened its tunnel (there is no typed keyword any more).
 - Stage 1 tab renamed "1 Tunnel locks". Stages 2, 3 and 4 are not changed.
 - Still not tried on a real phone.
+
+## 2026-12-28: stage tabs unlocked
+
+- Lane could not open the other game modes from the top bar. Tabs 2, 3 and 4 were greyed out until the stage before was finished.
+- Now every tab opens at any time. Nothing else changed.
+- If a field is still locked, the field walk shows its grid with a note to open the tunnel lock on tab 1.
