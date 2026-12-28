@@ -55,3 +55,12 @@ Lane said the intro was wrong and described what he wants. He confirmed: it goes
 - Lane could not open the other game modes from the top bar. Tabs 2, 3 and 4 were greyed out until the stage before was finished.
 - Now every tab opens at any time. Nothing else changed.
 - If a field is still locked, the field walk shows its grid with a note to open the tunnel lock on tab 1.
+
+## 2026-12-28: laser lock made reachable
+
+Lane said the laser lock has levels that cannot be completed. No level without a solution was found: 1,800 generated rings each had exactly one spot with two connections, and levels 1 to 20 were played to the end in the test. The trouble was landing on that spot: 1 position in 120 (3 degrees each), and the layer only opened after the finger was lifted exactly there.
+
+- A layer now opens when two connections hold for half a second, even with a finger still on the ring.
+- Aim help: if the ring is left one step to either side of the right spot, it settles onto it.
+- Holding a Turn button sweeps the ring round (a little slower than before) and stops by itself when two lines connect.
+- One help line added under the laser lock. Nothing removed.
