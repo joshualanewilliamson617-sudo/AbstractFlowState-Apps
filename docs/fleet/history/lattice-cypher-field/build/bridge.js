@@ -1,5 +1,5 @@
 
-/* ---- Lattice Cipher Lock Field bridge (added by build.py; the app code above is unchanged) ---- */
+/* ---- Lattice Cypher Field bridge (added by build.py; the app code above is unchanged) ---- */
 ;(function () {
   var SAMPLE = 'The lattice remembers what the rings forget.';
   var base = null;

@@ -1,4 +1,4 @@
-# Lattice Cipher Lock Field: notes
+# Lattice Cypher Field: notes
 
 Read this first. Update it after every session.
 
@@ -9,7 +9,7 @@ One page that holds two of Lane's cipher apps side by side, each behind its own 
 - Left lock field: Lattice Cipher Field Lite (whole app, nothing removed).
 - Right lock field: Lattice Cipher Field + Bit Tape (whole app, nothing removed).
 
-File: `Lattice-Cipher-Lock-Field.html` (about 1.25 MB, one file, no internet needed).
+File: `Lattice-Cypher-Field.html` (about 1.25 MB, one file, no internet needed).
 Made on 2026-12-27 from Lane's description. The two source apps are not changed.
 
 ## The four stages
@@ -28,12 +28,12 @@ Levels go on without end. Level 1 has 3 red lines per side and 2 layers. Each le
 
 ## How to change it
 
-Never edit `Lattice-Cipher-Lock-Field.html` by hand. It is built.
+Never edit `Lattice-Cypher-Field.html` by hand. It is built.
 
-- Shell page (locks, walk, laser lock, pump lock): `docs/fleet/history/lattice-cipher-lock-field/build/shell.html`
-- Link into each cipher app: `docs/fleet/history/lattice-cipher-lock-field/build/bridge.js`
-- Build: `python docs/fleet/history/lattice-cipher-lock-field/build/build.py`
-- Untouched originals: `docs/fleet/history/lattice-cipher-lock-field/original/`
+- Shell page (locks, walk, laser lock, pump lock): `docs/fleet/history/lattice-cypher-field/build/shell.html`
+- Link into each cipher app: `docs/fleet/history/lattice-cypher-field/build/bridge.js`
+- Build: `python docs/fleet/history/lattice-cypher-field/build/build.py`
+- Untouched originals: `docs/fleet/history/lattice-cypher-field/original/`
 
 The build copies each original whole, adds the bridge at the end of its script, and stores both inside the shell. Each runs in its own frame.
 
@@ -61,5 +61,5 @@ Not done: it has not been tried on a real phone, and not in a visible browser wi
 
 ## Lane's choices still open
 
-- The name. "Lattice Cipher Lock Field" is a working name.
+- The name is settled: Lane named it "Lattice Cypher Field" on 2026-12-27 (it was built under the working name "Lattice Cipher Lock Field"). Note the spelling: Cypher with a y. The older app "Lattice Cipher Field" (with an i) is a different app.
 - Whether the walk, the laser lock and the pump lock match what Lane pictured. They were built from one spoken description.
