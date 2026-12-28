@@ -38,3 +38,14 @@ Left for Lane:
 - Renamed: the app file (now `Lattice-Cypher-Field.html`), the notes file, this history folder, the tab title, the home page button and the inventory row.
 - Nothing inside the app changed except the tab title. Saved keywords and level are kept (the saved-data key was left as it was).
 - The old link `Lattice-Cipher-Lock-Field.html` no longer opens.
+
+## 2026-12-27: tunnel locks in place of the domino keyword locks; levels can be chosen
+
+Lane said the intro was wrong and described what he wants. He confirmed: it goes in place of the domino keyword locks, a wrong switch just stays red, there are a number of failures to use, and it is pure trial.
+
+- Removed (at Lane's request): the keyword box, the nine dominoes, the saved keyword check, and "Forgot it? Reset this lock".
+- Added: a tunnel lock on each lock field. Rings stacked in a tunnel; 3 on/off switches on each side of the front ring; each switch sends a red line across the circle to its partner; the two right lines turn green; two green lines open the ring and the view moves forward; a wrong line stays red and uses one failure; no failures left restarts the tunnel with new lines.
+- Added (Lane, same day): levels are selectable, not unlockable. − and + buttons in the top bar choose any level from 1 to 20. "Start again from level 1" and "Next level" use the same chooser.
+- The key each field is sealed with is now made from the lines that opened its tunnel (there is no typed keyword any more).
+- Stage 1 tab renamed "1 Tunnel locks". Stages 2, 3 and 4 are not changed.
+- Still not tried on a real phone.
