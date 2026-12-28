@@ -1,18 +1,18 @@
-"""Builds Lattice-Cipher-Lock-Field.html.
+"""Builds Lattice-Cypher-Field.html.
 
 The two source apps are read from ../original and are never edited by hand.
 Each one gets the small bridge (bridge.js) added at the end of its own script,
 then both are stored whole inside the shell page (shell.html) and shown side
 by side in two frames.
 
-Run from anywhere:  python docs/fleet/history/lattice-cipher-lock-field/build/build.py
+Run from anywhere:  python docs/fleet/history/lattice-cypher-field/build/build.py
 """
 import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
 ORIG = os.path.join(HERE, '..', 'original')
-OUT = os.path.join(ROOT, 'Lattice-Cipher-Lock-Field.html')
+OUT = os.path.join(ROOT, 'Lattice-Cypher-Field.html')
 
 NEEDED = ['makeKeyScalar', 'aadOf', 'sealMessage', 'writeField', 'syncField', 'paintTape', 'paintStage',
           'renderInspector', 'selectNode', 'ALPHABET', 'UNIT', 'address', 'safeBoot']

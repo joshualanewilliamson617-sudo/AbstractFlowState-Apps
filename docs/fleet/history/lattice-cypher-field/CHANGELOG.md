@@ -1,4 +1,4 @@
-# Lattice Cipher Lock Field: change log
+# Lattice Cypher Field: change log
 
 ## 2026-12-27, first build
 
@@ -6,7 +6,7 @@ Asked for by Lane: merge Lattice Cipher Field Lite and Lattice Cipher Field + Bi
 
 What was made:
 
-- New file `Lattice-Cipher-Lock-Field.html`. The two source apps are copied whole into it and run in two frames. Nothing was removed from either one. The source files themselves are not changed.
+- New file `Lattice-Cypher-Field.html`. The two source apps are copied whole into it and run in two frames. Nothing was removed from either one. The source files themselves are not changed.
 - Stage 1, keyword locks with the domino chain.
 - Stage 2, field walk: grid of the chosen field, two difference calculators, measured floating pixels.
 - Stage 3, laser ring lock with fluid.
@@ -31,3 +31,10 @@ Left for Lane:
 - Try it on a real phone.
 - Say whether the walk, laser lock and pump lock are what you pictured.
 - Pick the final name.
+
+## 2026-12-27: renamed
+
+- Lane asked for the name "Lattice Cypher Field". The working name was "Lattice Cipher Lock Field".
+- Renamed: the app file (now `Lattice-Cypher-Field.html`), the notes file, this history folder, the tab title, the home page button and the inventory row.
+- Nothing inside the app changed except the tab title. Saved keywords and level are kept (the saved-data key was left as it was).
+- The old link `Lattice-Cipher-Lock-Field.html` no longer opens.
