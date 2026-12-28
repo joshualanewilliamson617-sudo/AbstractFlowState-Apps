@@ -213,7 +213,7 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
     <div class="side">
       <h3>Laser lock</h3>
       <div class="stat" id="rStat"></div>
-      <p id="rHelp">Turn the ring until two red lines meet two others, end to end. Lines that meet turn green. Two green connections unlock the layer, and the fluid moves on to the next layer.</p>
+      <p id="rHelp">Turn the ring until two red lines meet two others, end to end. Lines that meet turn green. Two green connections unlock the layer, and the fluid moves on to the next layer. Hold a Turn button and the ring sweeps round and stops by itself when two lines connect.</p>
       <div class="ctl">
         <button class="btn" id="rLeft" aria-label="Turn left">◀ Turn</button>
         <button class="btn" id="rRight" aria-label="Turn right">Turn ▶</button>
@@ -630,6 +630,13 @@ function paintRingStat() {
       ' · <b>' + r.B.length + '</b> red lines on each side<br>Connections: <b>' + Math.min(2, countJoins(r)) + '</b> of 2';
   }
 }
+/* Aim help: there is one right spot in 120. If the ring is left one step to either side of it, it settles onto it. */
+function settle() {
+  const r = G.rings[G.active];
+  if (!r || G.ringsDone || countJoins(r) === 2) return;
+  const d = ((r.sol - r.rot) % M + M) % M;
+  if (d === 1 || d === M - 1) { r.rot = r.sol; G.hold = 0; paintRingStat(); }
+}
 function turn(d) {
   const r = G.rings[G.active];
   if (!r || G.ringsDone) return;
@@ -647,7 +654,7 @@ function drawRings(dt) {
   /* the lock steps on once two connections have held for a moment */
   const r = G.rings[G.active];
   if (r && !G.ringsDone) {
-    if (countJoins(r) === 2 && !G.drag) {
+    if (countJoins(r) === 2) {          /* opens even while a finger is still on the ring */
       G.hold += dt;
       if (G.hold > 0.55) {
         r.open = true; G.active++; G.hold = 0; G.fluidGoal = G.active;
@@ -724,13 +731,18 @@ function drawRings(dt) {
     const rot = ((d.rot0 + Math.round(d.sum / (TAU / M))) % M + M) % M;
     if (rot !== r.rot) { r.rot = rot; paintRingStat(); }
   });
-  const end = () => { G.drag = null; };
+  const end = () => { if (G.drag) settle(); G.drag = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   let rep = 0;
   const holdBtn = (id, d) => {
     const b = $(id);
     const stop = () => { clearInterval(rep); clearTimeout(rep); };
-    b.addEventListener('pointerdown', () => { turn(d); stop(); rep = setTimeout(() => { rep = setInterval(() => turn(d), 70); }, 350); });
+    /* holding a Turn button sweeps the ring round and stops by itself on the spot with two connections */
+    const two = () => { const r = G.rings[G.active]; return !!r && !G.ringsDone && countJoins(r) === 2; };
+    b.addEventListener('pointerdown', () => {
+      turn(d); stop(); if (two()) return;
+      rep = setTimeout(() => { rep = setInterval(() => { turn(d); if (two()) stop(); }, 90); }, 350);
+    });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
     b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(d); } });
   };
@@ -938,7 +950,7 @@ fit();
 loadFrame('L', () => loadFrame('R'));
 
 /* a small hook so the page can be checked without tapping (used by the test script only) */
-window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, nextRows, isDead };
+window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, nextRows, isDead };
 })();
 </script>
 </body>
