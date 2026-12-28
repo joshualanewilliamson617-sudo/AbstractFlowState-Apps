@@ -11,8 +11,93 @@
     if (V.dustRot) return V.dustRot;
     try { return { x: V.dust.rotation.x, y: V.dust.rotation.y }; } catch (e) { return { x: 0, y: 0 }; }
   }
+  /* ---- auto run: the rotor sifts each character open by trial and error, one node after another ---- */
+  var TRY_MS = 30;      /* time for one trial of the shells */
+  var DWELL_MS = 260;   /* pause on a character once it is unlocked */
+  var FLY_MS = 420;     /* time for the camera to reach the next node */
+  var AR = { on: false, timer: 0, order: -1, k: 0, truth: -1, tries: 0 };
+  function unread() { for (var i = 0; i < S.path.length; i++) if (!(S.revealed[i] >= 0)) return i; return -1; }
+  function readCount() { var n = 0; for (var i = 0; i < S.path.length; i++) if (S.revealed[i] >= 0) n++; return n; }
+  function upd() { try { updateRotor(); } catch (e) {} }
+  function arStep() {
+    if (!AR.on) return;
+    try {
+      if (AR.order < 0 || S.revealed[AR.order] >= 0) {
+        var i = unread();
+        if (i < 0) { AR.on = false; AR.order = -1; try { say('Auto run complete. Every character is unlocked.'); } catch (e) {} return; }
+        AR.order = i; AR.k = 0;
+        if (S.mode !== 'rotor') setMode('rotor');
+        selectNode(S.path[i]);                     /* in rotor mode this also flies the camera to the node */
+        S.rotor.r = [0, 0, 0];
+        AR.truth = offsetFor(S.cells.get(S.path[i]).node, i);
+        placeRotor(); upd(); tapeTo(i);
+        AR.timer = setTimeout(arStep, FLY_MS); return;
+      }
+      if (S.selected !== S.path[AR.order]) selectNode(S.path[AR.order]);
+      S.rotor.r = shellsFor(AR.k); AR.tries++;
+      if (AR.k === AR.truth) {                     /* the shells are aligned: this character is unlocked */
+        revealNode(AR.order);
+        syncField(); placeRotor(); upd(); paintTape(); paintStage(); tapeTo(AR.order);
+        AR.timer = setTimeout(arStep, DWELL_MS); return;
+      }
+      placeRotor(); upd();
+      AR.k = (AR.k + 1) % 64;
+      AR.timer = setTimeout(arStep, TRY_MS);
+    } catch (e) { AR.on = false; AR.err = (e && e.message) || String(e); }
+  }
+  /* watch view: while the run is on, the field fills the frame and the tape sits in one row under it.
+     It is a class on <body> and one added style block; turning it off puts the whole app back. */
+  var WATCH_CSS = 'body.lcf-watch #app{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr) 50px!important;grid-template-areas:"stage" "tape"!important}' +
+    'body.lcf-watch #rail,body.lcf-watch #inspect,body.lcf-watch #stagetools,body.lcf-watch #hud-br,body.lcf-watch #deck,body.lcf-watch #tapebar .tapehead{display:none!important}' +
+    'body.lcf-watch #stage{min-height:0!important}' +
+    'body.lcf-watch #tape{padding:6px 10px!important;flex:1 1 auto!important}' +
+    'body.lcf-watch #nodecard{left:8px!important;bottom:8px!important;padding:6px 9px!important;min-width:0!important}';
+  function watch(on) {
+    try {
+      if (on && !document.getElementById('lcf-watch-css')) {
+        var st = document.createElement('style'); st.id = 'lcf-watch-css'; st.textContent = WATCH_CSS; document.head.appendChild(st);
+      }
+      document.body.classList.toggle('lcf-watch', !!on);
+      window.dispatchEvent(new Event('resize'));
+    } catch (e) {}
+  }
+  function tapeTo(i) {
+    try {
+      var t = document.getElementById('tape'), c = t && t.children[i];
+      if (c) t.scrollLeft = Math.max(0, c.offsetLeft - t.clientWidth / 2);
+    } catch (e) {}
+  }
+  var auto = {
+    watch: watch,
+    start: function () {
+      if (!S.ks || !S.path.length) return { ok: false, why: 'locked' };
+      var again = false;
+      if (unread() < 0) {                          /* all read already: hide them again and run from the start */
+        S.guess = S.guess.map(function () { return -1; });
+        S.revealed = S.revealed.map(function () { return -1; });
+        syncField(); paintTape(); paintStage(); again = true;
+      }
+      clearTimeout(AR.timer);
+      AR.on = true; AR.order = -1; AR.err = '';
+      arStep();
+      return { ok: true, again: again, total: S.path.length };
+    },
+    stop: function () { AR.on = false; clearTimeout(AR.timer); },
+    status: function () {
+      var follow = null;
+      try {
+        var c = S.selected !== null ? S.cells.get(S.selected) : null;
+        if (c && V.target) follow = Math.hypot(V.target.x - c.node.x * UNIT, V.target.y - c.node.y * UNIT, V.target.z - c.node.z * UNIT);
+      } catch (e) {}
+      return { on: AR.on, read: readCount(), total: S.path.length, done: S.path.length > 0 && unread() < 0,
+        order: AR.order, k: AR.k, tries: AR.tries, mode: S.mode, shells: S.rotor.r.slice(), follow: follow,
+        camR: V.sph ? V.sph.r : null, watch: document.body.classList.contains('lcf-watch'),
+        stage: (function () { var e = document.getElementById('stage'); return e ? [e.clientWidth, e.clientHeight] : null; })(), err: AR.err || '' };
+    }
+  };
   window.__LCF = {
     ready: true,
+    auto: auto,
     unlock: async function (pw) {
       S.password = pw;
       var aad = aadOf();

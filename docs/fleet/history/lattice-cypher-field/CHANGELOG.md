@@ -64,3 +64,16 @@ Lane said the laser lock has levels that cannot be completed. No level without a
 - Aim help: if the ring is left one step to either side of the right spot, it settles onto it.
 - Holding a Turn button sweeps the ring round (a little slower than before) and stops by itself when two lines connect.
 - One help line added under the laser lock. Nothing removed.
+
+## 2026-12-28: auto run of both rotors, screen lock, camera follow
+
+Lane asked for: an auto run on both rotors that unlocks each character by sifting through the shell with trial and error until complete, in one continuous run, with a start and a stop button; a lock on the two screens so the scroll does not engage while watching the field; and the camera following the rotor through the field.
+
+- Top bar on tab 1: ▶ Start, ■ Stop, and Lock: on/off. The app title in the bar is hidden on narrow screens to make room.
+- bridge.js: an auto run inside each cipher app. It uses the app's own rotor (three shells, 64 settings), tries each setting in turn, and when the shells line up it reads the character with the app's own revealNode. The app code itself is still unchanged.
+- Camera: the run puts the app in its own Rotor mode, where selecting a node flies the camera to it, so the camera follows the rotor.
+- Watch view: while the run is on, the field fills the frame and the tape is one row under it. Found by screenshot: without this the field was a thin strip on a phone and could not be watched. Stop puts the full app back.
+- Screen lock: a clear cover over each field while the run is on (or when Lock is switched on by hand). Touch, drag and wheel do nothing under it.
+- Status beside each field name counts the characters, for example "37 of 118 characters".
+- Home page line for this app corrected (it still said keyword locks).
+- Nothing removed.
