@@ -145,3 +145,11 @@ Step 5 of Lane's plan. Lane's words: "a layering system that unlocks the shell t
 - Two green lines unlock the layer. Layers ahead show smaller behind.
 - 4, 6 or 8 dots by level. Failure budget grows with layers and dots.
 - Replaces the 3 switches on each side with fixed lines across the circle. The tunnel, moving forward, failures, restart, and the field opening at the end all still work.
+
+## 2026-12-31: per-game levels, Cipher drop-down, letter sifting
+
+- Levels: one level for each game (tunnel locks, laser lock, pump lock) in place of one for the whole app. "Next level" stays in its game. New "Next level" button on the laser lock. Old saved level is carried over to all three.
+- Cipher drop-down on each field: six thread patterns, random phrases, "Lay it again". New bridge functions `cipher` and `cipherNow`; the app's `seededPath` is wrapped so the shaped patterns can lay the thread. Fresh seed on every reseal.
+- Field walk: letters sift through the 64 characters at an adjustable rate. On by default.
+- Small fixes: the failure count on the tunnel locks no longer has spread-out letters at high levels.
+- Nothing removed.

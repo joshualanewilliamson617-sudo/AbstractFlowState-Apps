@@ -177,8 +177,49 @@
         stage: (function () { var e = document.getElementById('stage'); return e ? [e.clientWidth, e.clientHeight] : null; })(), err: AR.err || '' };
     }
   };
+  /* Thread patterns. The app lays the message thread by a seeded shuffle ("scatter"). The other patterns
+     lay it in a shape. Every reseal uses a fresh seed and a fresh random start, so the thread is
+     different every time, whatever the pattern. */
+  var PAT = 'scatter', PAT_USED = 'scatter', PHRASE = SAMPLE;
+  var PATS = ['scatter', 'spiral', 'shells', 'sweep', 'zigzag'];
+  var scatterPath = seededPath;
+  function shapedPath(count) {
+    var kind = PAT === 'surprise' ? PATS[Math.floor(Math.random() * PATS.length)] : PAT;
+    PAT_USED = kind;
+    if (kind === 'scatter') return scatterPath(count);
+    var usable = S.nodes.filter(function (n) { return n.freq <= S.freq; });
+    var ux = Math.random() - 0.5, uy = Math.random() - 0.5, uz = Math.random() - 0.5;
+    var dot = function (n) { return n.x * ux + n.y * uy + n.z * uz; };
+    var ord;
+    if (kind === 'spiral') ord = usable.slice();                                   /* shell by shell, round and round, from the centre out */
+    else if (kind === 'shells') ord = usable.slice().sort(function (a, b) { return b.freq - a.freq || dot(a) - dot(b); });   /* outer shell first */
+    else ord = usable.slice().sort(function (a, b) { return dot(a) - dot(b); });   /* a flat sheet sweeping through the field */
+    if (kind === 'zigzag') { var z = [], lo = 0, hi = ord.length - 1; while (lo <= hi) { z.push(ord[lo++]); if (lo <= hi) z.push(ord[hi--]); } ord = z; }
+    var room = Math.max(0, ord.length - count), start = Math.floor(Math.random() * (room + 1));
+    var out = ord.slice(start, start + count);
+    if (Math.random() < 0.5) out.reverse();
+    return out.map(function (n) { return n.id; });
+  }
+  seededPath = shapedPath;
+  async function recipher(o) {
+    o = o || {};
+    if (!S.password) return { error: 'locked' };
+    try { auto.stop(); } catch (e) {}
+    if (o.pattern) PAT = o.pattern;
+    if (o.phrase) PHRASE = String(o.phrase);
+    S.seed = 'AF-' + Math.floor(Math.random() * 1e9).toString(36).toUpperCase();
+    var aad = aadOf();
+    S.ks = makeKeyScalar(S.password, aad);
+    try { var t = await sealMessage(PHRASE, S.password, aad); if (!writeField(t)) return { error: 'The phrase is too long for this field.' }; }
+    catch (e) { return { error: (e && e.message) || String(e) }; }
+    syncField(); paintTape(); paintStage(); renderInspector();
+    try { say('New thread laid: ' + PAT_USED + '.'); } catch (e) {}
+    return { thread: S.path.length, pattern: PAT, used: PAT_USED, phrase: PHRASE, seed: S.seed, path: S.path.slice() };
+  }
   window.__LCF = {
     ready: true,
+    cipher: recipher,
+    cipherNow: function () { return { pattern: PAT, used: PAT_USED, phrase: PHRASE, thread: S.path.length, seed: S.seed }; },
     auto: auto,
     unlock: async function (pw) {
       S.password = pw;
