@@ -68,3 +68,16 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - The number is still written in the middle of the tile, as before.
 - Tested in headless Edge at 1300x900: the three settings, the inward movement, saving, tap to pick, 0 script errors, one picture. Draw time with endless boxes: 8 cubed 46 ms, 10 cubed 72 ms, 14 cubed 125 ms a frame.
 - Not checked: the movement itself (pictures are still frames), phone size, a real phone.
+
+## The door and the room (2026-12-31)
+
+- Lane asked: keep everything, and add a door to another room that has an endless expression in all directions.
+- Every number has a door. Pick a number, then tap "Door" on the cube, or "Open the door to its room" in the number's menu.
+- The room has no walls. Endless boxes stand in every direction, and each has its own run of boxes going in to its centre.
+- The white box marked DOOR carries the number. Each step away from the door adds the number once more, so the room holds its multiples without end (my choice of what the boxes say; Lane did not say).
+- Drag to look round. Pinch, the wheel, or + and - travel forward and back. With "Turn: on" you drift forward by yourself. "Reset view" takes you back to the door.
+- "Back through the door" returns to the cube, with everything as it was. Changing the cube size also leaves the room.
+- The room is not saved; the app opens on the cube.
+- Built as code: ROOM state, openDoor, closeDoor, roomMove, drawRoom, tickRoom. The room is a 7 x 7 x 7 block of boxes that wraps round as you move, with boxes fading out with distance, so it never runs out.
+- Tested in headless Edge at 1300x900: door with no number picked, menu door, 400 moves (394 steps away, boxes still all round), all six directions, drag, wheel, +, drift, reset, back, size change, 0 script errors, two pictures. About 72 ms a frame in the test browser.
+- Not checked: movement (still pictures), phone size, a real phone.
