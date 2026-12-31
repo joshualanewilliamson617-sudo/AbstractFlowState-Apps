@@ -168,3 +168,9 @@ Step 5 of Lane's plan. Lane's words: "a layering system that unlocks the shell t
 - Less time at each higher level: 45 seconds at level 1 down to 16.5 at level 20 (was 26 up to 61).
 - After time runs out the clock restarts by itself.
 - Nothing removed.
+
+## 2026-12-31: Multi sift
+
+- New field walk mode: 5 sifting tools at once, first come first served down the thread.
+- Green outline on the squares being worked on; a line per tool under the grid.
+- Nothing removed.
