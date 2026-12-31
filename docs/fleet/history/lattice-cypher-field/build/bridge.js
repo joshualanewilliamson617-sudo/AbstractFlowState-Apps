@@ -60,10 +60,41 @@
   }
   /* ---- camera views: follow the rotor, free (you move it), or circle round the whole lattice ---- */
   var CAM = 'follow', camTimer = 0;
+  var FOLLOW_R = 17, ORBIT_R = 0;                 /* camera distance in follow and circle views; pinch zoom changes them */
+  var ZMIN = 9, ZMAX = 15000;                     /* 9 is right on a node; at 15000 the whole field is about one pixel */
+  function farFix(r) {
+    try {
+      if (V.mode2d || !V.camera) return;
+      /* the 3D drawing hides things in fog and stops drawing past 900; let both reach as far as the camera is */
+      var far = Math.max(900, r * 3);
+      if (V.camera.far !== far) { V.camera.far = far; V.camera.updateProjectionMatrix(); }
+      if (V.scene && V.scene.fog) V.scene.fog.density = 0.0075 * Math.min(1, 74 / Math.max(74, r));
+    } catch (e) {}
+  }
+  function zoomBy(f) {
+    try {
+      if (!V.sph || !(f > 0)) return null;
+      var base = (V.goal && V.goal.r) || V.sph.r;
+      var r = Math.min(ZMAX, Math.max(ZMIN, base * f));
+      V.sph.r = r; if (V.goal) V.goal.r = r;
+      if (CAM === 'follow') FOLLOW_R = r;
+      if (CAM === 'orbit') ORBIT_R = r;
+      farFix(r);
+      return r;
+    } catch (e) { return null; }
+  }
+  function orbitBy(dx, dy) {
+    try {
+      if (!V.sph) return;
+      V.goal = null;
+      V.sph.theta -= dx * 0.005;
+      V.sph.phi = Math.min(Math.PI - 0.05, Math.max(0.05, V.sph.phi - dy * 0.005));
+    } catch (e) {}
+  }
   function camApply() {
     try {
       if (CAM === 'follow') {
-        if (S.mode === 'rotor' && S.selected !== null && S.cells.has(S.selected)) flyTo(worldOf(S.cells.get(S.selected).node), 17);
+        if (S.mode === 'rotor' && S.selected !== null && S.cells.has(S.selected)) flyTo(worldOf(S.cells.get(S.selected).node), FOLLOW_R);
         return;
       }
       V.goal = null;                               /* free and circle: the rotor does not pull the camera */
@@ -72,7 +103,7 @@
   function camTick() {
     if (CAM !== 'orbit' || !V.sph || !V.target) return;
     try {
-      var far = Math.max(48, 15 * S.freq);
+      var far = ORBIT_R || Math.max(48, 15 * S.freq);
       V.goal = null;
       V.sph.theta += 0.009;                        /* one full circle in about 23 seconds */
       V.sph.r += (far - V.sph.r) * 0.06;
@@ -104,6 +135,8 @@
   var auto = {
     watch: watch,
     view: setView,
+    zoom: zoomBy,
+    orbitBy: orbitBy,
     start: function () {
       if (!S.ks || !S.path.length) return { ok: false, why: 'locked' };
       var again = false;
@@ -126,7 +159,8 @@
       } catch (e) {}
       return { on: AR.on, read: readCount(), total: S.path.length, done: S.path.length > 0 && unread() < 0,
         order: AR.order, k: AR.k, tries: AR.tries, mode: S.mode, shells: S.rotor.r.slice(), follow: follow,
-        camR: V.sph ? V.sph.r : null, view: CAM, theta: V.sph ? V.sph.theta : null, goal: !!V.goal, watch: document.body.classList.contains('lcf-watch'),
+        camR: V.sph ? V.sph.r : null, view: CAM, theta: V.sph ? V.sph.theta : null, goal: !!V.goal, followR: FOLLOW_R, phi: V.sph ? V.sph.phi : null,
+        far: (V.camera && !V.mode2d) ? V.camera.far : null, fog: (V.scene && V.scene.fog && !V.mode2d) ? V.scene.fog.density : null, watch: document.body.classList.contains('lcf-watch'),
         stage: (function () { var e = document.getElementById('stage'); return e ? [e.clientWidth, e.clientHeight] : null; })(), err: AR.err || '' };
     }
   };

@@ -39,8 +39,7 @@ body.sideways #root{transform-origin:top left;transform:rotate(90deg)}
 #scrLock[aria-pressed="true"]{border-color:var(--revealed);color:var(--revealed)}
 @media (max-width:1150px){#bar h1{display:none}#bar{gap:5px;padding-left:6px;padding-right:6px}.tab{padding-left:7px;padding-right:7px}.runb{padding-left:7px;padding-right:7px}.runbox{gap:4px;padding-left:5px}}
 /* the screen lock: a clear cover over a field, so touches cannot scroll or move it while you watch */
-.shield{position:absolute;inset:0;z-index:2;touch-action:none;background:transparent;cursor:not-allowed}
-.shield.thru{pointer-events:none;cursor:auto}
+.shield{position:absolute;inset:0;z-index:2;touch-action:none;background:transparent;cursor:zoom-in}
 .shield span{position:absolute;right:8px;top:8px;font-family:var(--mono);font-size:10.5px;color:var(--revealed);
   background:rgba(6,6,12,.78);border:1px solid rgba(255,201,92,.45);border-radius:999px;padding:2px 9px}
 .lvbox{flex:0 0 auto;display:flex;align-items:center;gap:4px}
@@ -497,8 +496,7 @@ function setView(v) {
   ST.view = v; save();
   ['L', 'R'].forEach(s => {
     const a = api(s); if (a && a.auto && a.auto.view) a.auto.view(v);
-    const sh = $('sh' + s); sh.classList.toggle('thru', v === 'free');
-    sh.firstElementChild.textContent = v === 'free' ? 'free view: drag to look' : 'screen locked';
+    $('sh' + s).firstElementChild.textContent = v === 'free' ? 'locked · drag to look · pinch to zoom' : 'locked · pinch to zoom';
   });
   const b = $('camView'); b.textContent = 'View: ' + VIEW_NAME[v];
   b.setAttribute('aria-label', 'Camera view: ' + VIEW_SAY[v] + '. Tap to change.');
@@ -516,8 +514,31 @@ function dress(s) { const a = api(s); if (!a) return; if (a.tint) F[s].tint = a.
 $('runGo').addEventListener('click', startRun);
 $('runStop').addEventListener('click', stopRun);
 $('scrLock').addEventListener('click', () => setLock(!RUN.lock));
-['L', 'R'].forEach(s => ['wheel', 'touchmove'].forEach(ev =>
-  $('sh' + s).addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }, { passive: false })));
+/* The locked screen still lets you zoom that window: pinch with two fingers, or use the wheel.
+   Zoom in close to watch a character being solved, or out until the whole field is a pixel in the distance.
+   In free view one finger also turns the camera. Nothing else under the cover reacts, so nothing scrolls. */
+['L', 'R'].forEach(s => {
+  const sh = $('sh' + s), pts = new Map();
+  let last = 0;
+  const gap = () => { const a = Array.from(pts.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+  const cam = () => { const a = api(s); return a && a.auto && a.auto.zoom ? a.auto : null; };
+  sh.addEventListener('touchmove', e => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+  sh.addEventListener('wheel', e => { e.preventDefault(); e.stopPropagation(); const c = cam(); if (c) c.zoom(Math.pow(1.0016, e.deltaY)); }, { passive: false });
+  sh.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { sh.setPointerCapture(e.pointerId); } catch (x) {}
+    last = pts.size === 2 ? gap() : 0;
+  });
+  sh.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    const c = cam(); if (!c) return;
+    if (pts.size >= 2) { const g = gap(); if (last > 0 && g > 0) c.zoom(last / g); last = g; return; }
+    if (ST.view === 'free') { const side = document.body.classList.contains('sideways'); c.orbitBy(side ? dy : dx, side ? -dx : dy); }
+  });
+  const up = e => { pts.delete(e.pointerId); last = 0; };
+  sh.addEventListener('pointerup', up); sh.addEventListener('pointercancel', up);
+});
 
 /* ------------------------------ choosing the level ----------------------- */
 /* Levels are chosen, not earned: the − and + buttons in the top bar pick any level from 1 to MAXLV. */
