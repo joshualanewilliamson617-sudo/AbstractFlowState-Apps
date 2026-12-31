@@ -37,9 +37,10 @@ body.sideways #root{transform-origin:top left;transform:rotate(90deg)}
 #runGo{border-color:rgba(61,255,138,.55);color:var(--joined)}
 #runStop{border-color:rgba(255,95,126,.55);color:var(--reject)}
 #scrLock[aria-pressed="true"]{border-color:var(--revealed);color:var(--revealed)}
-@media (max-width:1150px){#bar h1{display:none}#bar{gap:5px;padding-left:6px;padding-right:6px}.tab{padding-left:10px;padding-right:10px}}
+@media (max-width:1150px){#bar h1{display:none}#bar{gap:5px;padding-left:6px;padding-right:6px}.tab{padding-left:7px;padding-right:7px}.runb{padding-left:7px;padding-right:7px}.runbox{gap:4px;padding-left:5px}}
 /* the screen lock: a clear cover over a field, so touches cannot scroll or move it while you watch */
 .shield{position:absolute;inset:0;z-index:2;touch-action:none;background:transparent;cursor:not-allowed}
+.shield.thru{pointer-events:none;cursor:auto}
 .shield span{position:absolute;right:8px;top:8px;font-family:var(--mono);font-size:10.5px;color:var(--revealed);
   background:rgba(6,6,12,.78);border:1px solid rgba(255,201,92,.45);border-radius:999px;padding:2px 9px}
 .lvbox{flex:0 0 auto;display:flex;align-items:center;gap:4px}
@@ -170,6 +171,7 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
     <span class="runbox" id="runbox" role="group" aria-label="Auto run of both rotors">
       <button class="runb" id="runGo" aria-label="Start the auto run of both rotors">▶ Start</button>
       <button class="runb" id="runStop" aria-label="Stop the auto run" disabled>■ Stop</button>
+      <button class="runb" id="camView" aria-label="Camera view: follow the rotor. Tap to change.">View: follow</button>
       <button class="runb" id="scrLock" aria-pressed="false" aria-label="Lock both screens so they cannot scroll or move">Lock: off</button>
     </span>
     <span class="grow"></span>
@@ -426,6 +428,7 @@ async function openField(s) {
   if (a) { try { res = await a.unlock(key); } catch (e) {} }
   await wait(REDUCE ? 10 : 300);
   f.open = true;
+  dress(s);
   $('lock' + s).classList.add('gone');
   $('st' + s).textContent = 'unlocked'; $('st' + s).classList.add('open');
   if (!a) f.note = 'This field did not load, so there is nothing to walk.';
@@ -466,6 +469,7 @@ function startRun() {
   ['L', 'R'].forEach(s => {
     const a = api(s);
     if (!a || !a.auto || !F[s].open) { if (!F[s].open) lockMsg(s, 'Open this tunnel lock first. Then the auto run can start in this field.', 'bad'); return; }
+    dress(s);
     const r = a.auto.start(); if (r && r.ok) { started++; a.auto.watch(true); }
   });
   if (!started) return;
@@ -477,6 +481,23 @@ function stopRun() {
   ['L', 'R'].forEach(s => { const a = api(s); if (a && a.auto) a.auto.stop(); });
   endRun(); runStatus();
 }
+/* camera views: follow the rotor, free (drag to look, the rotor does not pull the camera), circle round the lattice */
+const VIEWS = ['follow', 'free', 'orbit'], VIEW_NAME = { follow: 'follow', free: 'free', orbit: 'circle' };
+const VIEW_SAY = { follow: 'follow the rotor', free: 'free, drag to look around', orbit: 'circle round the lattice' };
+function setView(v) {
+  if (VIEWS.indexOf(v) < 0) v = 'follow';
+  ST.view = v; save();
+  ['L', 'R'].forEach(s => {
+    const a = api(s); if (a && a.auto && a.auto.view) a.auto.view(v);
+    const sh = $('sh' + s); sh.classList.toggle('thru', v === 'free');
+    sh.firstElementChild.textContent = v === 'free' ? 'free view: drag to look' : 'screen locked';
+  });
+  const b = $('camView'); b.textContent = 'View: ' + VIEW_NAME[v];
+  b.setAttribute('aria-label', 'Camera view: ' + VIEW_SAY[v] + '. Tap to change.');
+}
+$('camView').addEventListener('click', () => setView(VIEWS[(VIEWS.indexOf(ST.view || 'follow') + 1) % VIEWS.length]));
+const ORANGE = '#ff7a1a';                       /* the right field's thread lines (they were yellow) */
+function dress(s) { const a = api(s); if (!a) return; if (s === 'R' && a.tint) F.R.tint = a.tint(ORANGE); if (a.auto && a.auto.view) a.auto.view(ST.view || 'follow'); }
 $('runGo').addEventListener('click', startRun);
 $('runStop').addEventListener('click', stopRun);
 $('scrLock').addEventListener('click', () => setLock(!RUN.lock));
@@ -1016,10 +1037,11 @@ $('lvDn').disabled = ST.level <= 1; $('lvUp').disabled = ST.level >= MAXLV;
 buildLock('L'); buildLock('R');
 newLevel(); pumpStat();
 fit();
-loadFrame('L', () => loadFrame('R'));
+loadFrame('L', () => { dress('L'); loadFrame('R', () => dress('R')); });
+setView(ST.view || 'follow');
 
 /* a small hook so the page can be checked without tapping (used by the test script only) */
-window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, nextRows, isDead };
+window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, setView, dress, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, nextRows, isDead };
 })();
 </script>
 </body>

@@ -77,3 +77,12 @@ Lane asked for: an auto run on both rotors that unlocks each character by siftin
 - Status beside each field name counts the characters, for example "37 of 118 characters".
 - Home page line for this app corrected (it still said keyword locks).
 - Nothing removed.
+
+## 2026-12-31: camera views; orange thread in the right field
+
+- Lane asked for camera views besides following the rotor: a free view, and a pan in a circle round the lattice. Added a View button (follow, free, circle) in the top bar on tab 1. It works on both fields, during a run or not, and the choice is saved.
+- Free view: the screen cover lets touches through so the field can be dragged, and the field canvas is told not to scroll the page.
+- Circle view: camera target eases to the centre, distance eases out to show the whole lattice, and the angle turns steadily.
+- Lane asked for the lines in the right field to be orange instead of yellow. The message thread there is now #ff7a1a at 0.9 strength (it was #ffc95c at 0.5). Set through the bridge; the app code is unchanged.
+- Not done yet: "transition lines to make everything pop". Asked Lane what he means.
+- Nothing removed.

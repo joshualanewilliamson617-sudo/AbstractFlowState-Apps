@@ -30,10 +30,10 @@
         selectNode(S.path[i]);                     /* in rotor mode this also flies the camera to the node */
         S.rotor.r = [0, 0, 0];
         AR.truth = offsetFor(S.cells.get(S.path[i]).node, i);
-        placeRotor(); upd(); tapeTo(i);
+        camApply(); placeRotor(); upd(); tapeTo(i);
         AR.timer = setTimeout(arStep, FLY_MS); return;
       }
-      if (S.selected !== S.path[AR.order]) selectNode(S.path[AR.order]);
+      if (S.selected !== S.path[AR.order]) { selectNode(S.path[AR.order]); camApply(); }
       S.rotor.r = shellsFor(AR.k); AR.tries++;
       if (AR.k === AR.truth) {                     /* the shells are aligned: this character is unlocked */
         revealNode(AR.order);
@@ -52,11 +52,45 @@
     'body.lcf-watch #stage{min-height:0!important}' +
     'body.lcf-watch #tape{padding:6px 10px!important;flex:1 1 auto!important}' +
     'body.lcf-watch #nodecard{left:8px!important;bottom:8px!important;padding:6px 9px!important;min-width:0!important}';
+  function ensureCss() {
+    if (document.getElementById('lcf-watch-css')) return;
+    var st = document.createElement('style'); st.id = 'lcf-watch-css';
+    st.textContent = WATCH_CSS + 'body.lcf-free #gl{touch-action:none}';
+    document.head.appendChild(st);
+  }
+  /* ---- camera views: follow the rotor, free (you move it), or circle round the whole lattice ---- */
+  var CAM = 'follow', camTimer = 0;
+  function camApply() {
+    try {
+      if (CAM === 'follow') {
+        if (S.mode === 'rotor' && S.selected !== null && S.cells.has(S.selected)) flyTo(worldOf(S.cells.get(S.selected).node), 17);
+        return;
+      }
+      V.goal = null;                               /* free and circle: the rotor does not pull the camera */
+    } catch (e) {}
+  }
+  function camTick() {
+    if (CAM !== 'orbit' || !V.sph || !V.target) return;
+    try {
+      var far = Math.max(48, 15 * S.freq);
+      V.goal = null;
+      V.sph.theta += 0.009;                        /* one full circle in about 23 seconds */
+      V.sph.r += (far - V.sph.r) * 0.06;
+      V.sph.phi += (1.12 - V.sph.phi) * 0.05;
+      V.target.x *= 0.9; V.target.y *= 0.9; V.target.z *= 0.9;
+    } catch (e) {}
+  }
+  function setView(v) {
+    CAM = (v === 'free' || v === 'orbit') ? v : 'follow';
+    clearInterval(camTimer);
+    if (CAM === 'orbit') camTimer = setInterval(camTick, 33);
+    try { ensureCss(); document.body.classList.toggle('lcf-free', CAM === 'free'); } catch (e) {}
+    camApply();
+    return CAM;
+  }
   function watch(on) {
     try {
-      if (on && !document.getElementById('lcf-watch-css')) {
-        var st = document.createElement('style'); st.id = 'lcf-watch-css'; st.textContent = WATCH_CSS; document.head.appendChild(st);
-      }
+      if (on) ensureCss();
       document.body.classList.toggle('lcf-watch', !!on);
       window.dispatchEvent(new Event('resize'));
     } catch (e) {}
@@ -69,6 +103,7 @@
   }
   var auto = {
     watch: watch,
+    view: setView,
     start: function () {
       if (!S.ks || !S.path.length) return { ok: false, why: 'locked' };
       var again = false;
@@ -91,7 +126,7 @@
       } catch (e) {}
       return { on: AR.on, read: readCount(), total: S.path.length, done: S.path.length > 0 && unread() < 0,
         order: AR.order, k: AR.k, tries: AR.tries, mode: S.mode, shells: S.rotor.r.slice(), follow: follow,
-        camR: V.sph ? V.sph.r : null, watch: document.body.classList.contains('lcf-watch'),
+        camR: V.sph ? V.sph.r : null, view: CAM, theta: V.sph ? V.sph.theta : null, goal: !!V.goal, watch: document.body.classList.contains('lcf-watch'),
         stage: (function () { var e = document.getElementById('stage'); return e ? [e.clientWidth, e.clientHeight] : null; })(), err: AR.err || '' };
     }
   };
@@ -167,6 +202,16 @@
       out.nearest = best; out.within = within;
       return out;
     },
-    select: function (id) { try { selectNode(id); } catch (e) {} }
+    select: function (id) { try { selectNode(id); } catch (e) {} },
+    /* colour of the message thread lines (3D drawing only) */
+    tint: function (hex) {
+      try {
+        if (V.thread && V.thread.material && V.thread.material.color) {
+          V.thread.material.color.set(hex); V.thread.material.opacity = 0.9; V.thread.material.needsUpdate = true;
+          return '#' + V.thread.material.color.getHexString();
+        }
+      } catch (e) {}
+      return '';
+    }
   };
 })();

@@ -16,7 +16,7 @@ OUT = os.path.join(ROOT, 'Lattice-Cypher-Field.html')
 
 NEEDED = ['makeKeyScalar', 'aadOf', 'sealMessage', 'writeField', 'syncField', 'paintTape', 'paintStage',
           'renderInspector', 'selectNode', 'ALPHABET', 'UNIT', 'address', 'safeBoot',
-          'setMode', 'shellsFor', 'offsetFor', 'revealNode', 'placeRotor', 'updateRotor']
+          'setMode', 'shellsFor', 'offsetFor', 'revealNode', 'placeRotor', 'updateRotor', 'flyTo', 'worldOf']
 
 def read(path):
     with open(path, encoding='utf-8', newline='') as f:
