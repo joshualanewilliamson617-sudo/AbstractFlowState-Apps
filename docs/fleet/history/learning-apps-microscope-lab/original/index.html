@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microscope Lab</title>
+<meta name="claude:search" content="Microscope Lab is an interactive science app with eight kinds of microscope, from stereo and compound light microscopes to electron and scanning probe instruments. You pick a microscope, load real photographed specimens such as frog skin, snake scales, leaves, pollen, blood cells, viruses and atoms, then focus, zoom and measure them. It includes a guide to measuring very small things, zoom ladders and experiments, with a dark lab bench look. Also called a virtual microscope or digital science lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a dark lab bench. Instrument rail on the left, the eyepiece in the middle, notes on the right; stacks to one column on a phone. Single dark theme on purpose: micrographs are judged against a dark surround. */
+:root{--bench:#0f151b;--panel:#17212a;--panel2:#1f2c38;--line:#2d3d4b;--ink:#e8eef3;--mute:#93a5b4;--lamp:#f2b84b;--probe:#6fd3e0;--no:#e5786d;--yes:#7fd18b;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bench);color:var(--ink);font:400 16px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+img{max-width:100%}a{color:var(--probe)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#intro{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#intro canvas{width:min(92vw,78vh);height:min(92vw,78vh);border-radius:50%;box-shadow:0 0 0 10px #05070a,0 0 0 12px #2a2f36,0 0 60px #000 inset}
+#intro p{margin:0;color:var(--mute);font-size:13px;text-align:center}
+#enter{background:var(--lamp);color:#1b1405;border:0;border-radius:999px;padding:10px 22px;font-weight:600}
+#intro.gone{display:none}
+</style>
+<div id="intro" aria-label="Intro: looking into a microscope">
+  <canvas id="introCanvas" width="900" height="900" role="img" aria-label="Live cells drifting under a microscope gather to spell SCIENCE LAB"></canvas>
+  <button id="enter" type="button">Skip intro</button>
+  <p>Intro animation of live cells in phase contrast. Every specimen photo inside the lab is a real micrograph.</p>
+</div>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:14px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:24px}header h1 span{color:var(--lamp)}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{padding:7px 13px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+nav a.on{background:var(--lamp);border-color:var(--lamp);color:#1b1405;font-weight:600}
+#replay{margin-left:auto;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px}
+main{padding:16px;max-width:1320px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.lede{color:var(--mute);max-width:65ch;margin:6px 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+</style>
+<header>
+  <h1>Microscope <span>Lab</span></h1>
+  <nav aria-label="Sections">
+    <a href="#bench" data-v="bench">Microscopes</a>
+    <a href="#scale" data-v="scale">Measuring the very small</a>
+    <a href="#ladder" data-v="ladder">Zoom ladder</a>
+    <a href="#experiments" data-v="experiments">Experiments</a>
+    <a href="#limits" data-v="limits">What each can see</a>
+  </nav>
+  <button id="replay" type="button">Replay intro</button>
+</header>
+<main>
+
+<!-- ============ BENCH ============ -->
+<style>
+.bench{display:grid;grid-template-columns:250px minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media (max-width:1050px){.bench{grid-template-columns:220px minmax(0,1fr)}.bench .notes{grid-column:1/-1}}
+@media (max-width:680px){.bench{grid-template-columns:minmax(0,1fr)}}
+.rail{display:flex;flex-direction:column;gap:6px}
+@media (max-width:680px){.rail{flex-direction:row;overflow-x:auto;padding-bottom:4px}.rail button{min-width:170px}}
+.rail button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.rail button b{display:block;font-family:var(--display);font-size:15px}
+.rail button small{color:var(--mute);font-family:var(--mono);font-size:11.5px}
+.rail button.on{border-color:var(--lamp);background:var(--panel2);box-shadow:inset 3px 0 0 var(--lamp)}
+.stagewrap{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stage{position:relative;background:#000;overflow:hidden;margin:0 auto;width:100%;max-width:620px;aspect-ratio:1;touch-action:none;cursor:grab}
+.stage.round{border-radius:50%;box-shadow:0 0 0 8px #05070a,0 0 0 10px #2a2f36}
+.stage.screen{border-radius:6px;aspect-ratio:4/3;max-width:720px;box-shadow:0 0 0 8px #1a1f25,0 0 0 10px #39424c}
+.stage img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.stage .tag{position:absolute;left:10px;bottom:8px;font:500 11px var(--mono);color:#cfe;background:#000a;padding:2px 6px;border-radius:4px}
+.stage.round .tag{left:50%;transform:translateX(-50%);bottom:7%}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 16px}
+.controls label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}
+.controls output{color:var(--ink);font-family:var(--mono);font-size:12.5px}
+input[type=range]{accent-color:var(--lamp);width:100%}
+.picker{display:flex;flex-wrap:wrap;gap:6px}
+.picker button{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13.5px}
+.picker button.on{background:var(--probe);border-color:var(--probe);color:#04232a;font-weight:600}
+.notes h2{font-size:19px}.notes h3{font-size:13px;color:var(--lamp);font-family:var(--mono);font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin:14px 0 3px}
+.notes p{margin:0 0 6px;font-size:14.5px}
+.notes dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:13.5px}
+.notes dt{color:var(--mute)}.notes dd{margin:0;font-family:var(--mono);font-size:12.5px}
+.credit{font-size:12px;color:var(--mute);border-top:1px solid var(--line);margin-top:12px;padding-top:8px;overflow-wrap:anywhere}
+</style>
+<section class="view on" id="v-bench">
+  <h2>Pick a microscope, then a specimen</h2>
+  <p class="lede">Each photo was taken on the kind of microscope it sits under. A specimen only appears where that instrument could really image it.</p>
+  <div class="bench">
+    <div class="rail" id="rail" role="tablist" aria-label="Microscopes"></div>
+    <div class="stagewrap">
+      <div class="picker" id="picker" aria-label="Specimens"></div>
+      <div class="stage round" id="stage"><img id="shot" alt=""><span class="tag" id="tag"></span></div>
+      <div class="controls card">
+        <label for="focus">Focus knob <output id="focusOut">in focus</output><input id="focus" type="range" min="-50" max="50" value="0"></label>
+        <label for="zoom">Zoom into the photo <output id="zoomOut">1.0×</output><input id="zoom" type="range" min="100" max="800" value="100"></label>
+        <label for="light" id="lightLab">Lamp brightness <output id="lightOut">100%</output><input id="light" type="range" min="40" max="170" value="100"></label>
+      </div>
+      <p class="lede" style="margin:0;font-size:13px">Drag the view to move the slide. The zoom slider enlarges this one photograph. It does not add detail the microscope did not record.</p>
+    </div>
+    <aside class="notes card" id="notes"></aside>
+  </div>
+</section>
+
+<!-- ============ SCALE ============ -->
+<style>
+.units{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.units .card b{font-family:var(--display);font-size:20px;display:block}
+.units .card span{font-family:var(--mono);font-size:13px;color:var(--lamp)}
+.units .card p{margin:4px 0 0;font-size:13.5px;color:var(--mute)}
+.ruler{position:relative;margin:8px 0 0}
+.row{display:grid;grid-template-columns:minmax(120px,210px) 1fr 92px;gap:10px;align-items:center;padding:5px 8px;border-radius:8px;background:none;border:0;width:100%;text-align:left}
+.row:hover,.row.on{background:var(--panel2)}
+.row .bar{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--lamp),#f2b84b55)}
+.row.lim .bar{background:repeating-linear-gradient(90deg,var(--probe) 0 6px,transparent 6px 10px)}
+.row.lim span:first-child{color:var(--probe)}
+.row .mono{font-size:12.5px;text-align:right}
+.axis{display:grid;grid-template-columns:minmax(120px,210px) 1fr 92px;gap:10px;font:11px var(--mono);color:var(--mute);padding:0 8px}
+.axis div{display:flex;justify-content:space-between}
+.hair{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.hair .big{font:700 34px var(--display);color:var(--lamp)}
+.hairstrip{height:26px;border-radius:4px;background:#3a2d1c;position:relative;overflow:hidden;margin-top:8px}
+.hairstrip i{position:absolute;top:0;bottom:0;background:var(--probe);opacity:.85}
+</style>
+<section class="view" id="v-scale">
+  <h2>Measuring the very small</h2>
+  <p class="lede">Everything under a microscope is measured in the metric system. Each unit below is one thousand times smaller than the one before it.</p>
+  <div class="units">
+    <div class="card"><b>Millimeter</b><span>1 mm = 0.001 m</span><p>The smallest marks on a ruler. A grain of table salt is about a third of one.</p></div>
+    <div class="card"><b>Micrometer</b><span>1 µm = 0.001 mm</span><p>Also called a micron. Cells and bacteria are measured in these.</p></div>
+    <div class="card"><b>Nanometer</b><span>1 nm = 0.001 µm</span><p>Viruses, DNA and the parts inside a cell.</p></div>
+    <div class="card"><b>Picometer</b><span>1 pm = 0.001 nm</span><p>Atoms and the gaps between them. 100 pm is also called 1 ångström (Å).</p></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:17px">The size ruler</h3>
+    <p class="lede" style="margin-bottom:8px">Each step to the left on this ruler is ten times smaller. Bars show typical sizes. Dashed bars are the finest detail each instrument can separate. Tap any row.</p>
+    <div class="axis"><span></span><div id="axis"></div><span></span></div>
+    <div class="ruler" id="ruler"></div>
+  </div>
+  <div class="hair">
+    <div class="card"><h3 style="font-size:17px">How many fit across a hair?</h3>
+      <p style="margin:6px 0 0;color:var(--mute);font-size:14px">A human hair is about 75 µm wide (hairs range from roughly 17 to 180 µm).</p>
+      <div class="big mono" id="hairN">10</div><div id="hairWhat" style="font-size:14.5px"></div>
+      <div class="hairstrip" id="hairStrip" aria-hidden="true"></div></div>
+    <div class="card"><h3 style="font-size:17px">Unit converter</h3>
+      <div class="controls" style="margin-top:8px">
+        <label for="cvVal">Length<input id="cvVal" type="number" value="7.5" step="any" style="background:var(--bench);border:1px solid var(--line);border-radius:6px;padding:6px"></label>
+        <label for="cvUnit">Unit<select id="cvUnit" style="background:var(--bench);border:1px solid var(--line);border-radius:6px;padding:6px"><option value="1e-3">mm</option><option value="1e-6" selected>µm</option><option value="1e-9">nm</option><option value="1e-10">Å</option><option value="1e-12">pm</option></select></label>
+      </div>
+      <dl class="notes" id="cvOut" style="display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0"></dl></div>
+  </div>
+</section>
+
+<!-- ============ LADDER ============ -->
+<style>
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.steps button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;text-align:left}
+.steps button.on{border-color:var(--lamp);box-shadow:inset 0 -3px 0 var(--lamp)}
+.steps button small{display:block;color:var(--mute);font-family:var(--mono);font-size:11px}
+.ladder{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
+@media (max-width:780px){.ladder{grid-template-columns:minmax(0,1fr)}}
+.frame{background:#000;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:240px}
+.frame img{display:block;max-height:68vh}
+</style>
+<section class="view" id="v-ladder">
+  <h2>Zoom ladder</h2>
+  <p class="lede">One subject, climbed step by step through bigger and bigger microscopes. The photos at each step come from different real samples of the same kind of thing.</p>
+  <div class="picker" id="ladPick"></div>
+  <div class="steps" id="ladSteps"></div>
+  <div class="ladder"><div class="frame"><img id="ladImg" alt=""></div><aside class="notes card" id="ladNotes"></aside></div>
+</section>
+
+<!-- ============ EXPERIMENTS ============ -->
+<style>
+.exp{display:grid;gap:16px}
+.exp>.card>h3{font-size:19px;margin-bottom:4px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-top:10px}
+@media (max-width:780px){.two{grid-template-columns:minmax(0,1fr)}}
+.measure{position:relative;background:#000;border-radius:8px;overflow:hidden;touch-action:none;cursor:crosshair;line-height:0}
+.measure img{width:100%;display:block;pointer-events:none}
+.measure svg{position:absolute;inset:0;width:100%;height:100%}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:14px}
+.btn.on{background:var(--lamp);border-color:var(--lamp);color:#1b1405;font-weight:600}
+.read{font:500 22px var(--mono);color:var(--probe)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--mute);font-weight:500;font-size:12.5px}
+.field{padding:6px;background:var(--bench);border:1px solid var(--line);border-radius:6px;width:100%}
+</style>
+<section class="view" id="v-experiments">
+  <h2>Experiments</h2>
+  <p class="lede">Hands-on tasks that work the way they do at a real bench.</p>
+  <div class="exp">
+    <div class="card" id="expLight">
+      <h3>1. Same sample, three kinds of light</h3>
+      <p class="lede" style="margin:0">This is one slide of diatomaceous earth (fossil shells of diatoms), photographed on one light microscope three ways. Nothing on the slide changes. Only the path of the light does.</p>
+      <div class="two"><div class="frame"><img id="lightImg" alt=""></div>
+        <div><div class="picker" id="lightPick"></div><div class="notes" id="lightNotes" style="margin-top:10px"></div></div></div>
+    </div>
+    <div class="card">
+      <h3>2. Measure a specimen</h3>
+      <p class="lede" style="margin:0">Real microscopes are calibrated against something of known size. Step 1: drag along the scale bar printed in the photo and enter its length. Step 2: drag across anything to measure it.</p>
+      <div class="two"><div class="measure" id="mBox"><img id="mImg" alt=""><svg id="mSvg"></svg></div>
+        <div>
+          <label for="mSpec" style="font-size:13px;color:var(--mute)">Photo</label><select id="mSpec" class="field"></select>
+          <div style="display:flex;gap:6px;margin:10px 0"><button class="btn on" id="mCal" type="button">Step 1: calibrate</button><button class="btn" id="mMea" type="button">Step 2: measure</button></div>
+          <div class="controls"><label for="mLen">Scale bar length<input id="mLen" class="field" type="number" step="any" value="2"></label>
+          <label for="mUnit">Unit<select id="mUnit" class="field"><option>mm</option><option selected>µm</option><option>nm</option></select></label></div>
+          <p id="mHint" style="font-size:13.5px;color:var(--mute);margin:10px 0 4px"></p>
+          <div class="read" id="mRead">Not calibrated yet</div>
+        </div></div>
+    </div>
+    <div class="card">
+      <h3>3. Total magnification and field of view</h3>
+      <p class="lede" style="margin:0">On a compound microscope, total magnification is eyepiece × objective. The width you can see shrinks as power goes up: field of view = eyepiece field number ÷ objective power.</p>
+      <div class="controls" style="margin:10px 0">
+        <label for="ep">Eyepiece<select id="ep" class="field"><option value="10" selected>10×</option><option value="15">15×</option></select></label>
+        <label for="ob">Objective<select id="ob" class="field"><option value="4">4× scanning</option><option value="10">10× low power</option><option value="40" selected>40× high dry</option><option value="100">100× oil immersion</option></select></label>
+        <label for="fn">Field number (printed on the eyepiece)<select id="fn" class="field"><option value="18" selected>18 mm</option><option value="20">20 mm</option><option value="22">22 mm</option></select></label>
+      </div>
+      <div class="read" id="magRead"></div><p id="magNote" style="font-size:14px;margin:6px 0 0"></p>
+    </div>
+    <div class="card">
+      <h3>4. Focus challenge</h3>
+      <p class="lede" style="margin:0">The slide starts out of focus. Bring it roughly sharp with the coarse knob, then finish with the fine knob, as you would on a real stand.</p>
+      <div class="two"><div class="frame"><img id="fImg" alt=""></div>
+        <div><div class="controls" style="grid-template-columns:1fr">
+          <label for="fCoarse">Coarse focus<input id="fCoarse" type="range" min="0" max="100" value="50"></label>
+          <label for="fFine">Fine focus<input id="fFine" type="range" min="0" max="100" value="50"></label></div>
+          <div class="read" id="fRead" style="margin-top:10px"></div>
+          <button class="btn" id="fNew" type="button" style="margin-top:10px">New slide</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIMITS ============ -->
+<style>
+.lim{overflow-x:auto}
+.lim table{min-width:820px}
+.lim td button{width:100%;border:1px solid transparent;border-radius:6px;padding:5px 4px;font:500 12px var(--mono);background:var(--panel2)}
+.lim .y{color:var(--yes)}.lim .p{color:var(--lamp)}.lim .n{color:var(--no)}
+.lim td button.on{border-color:var(--ink)}
+#limWhy{margin-top:12px;min-height:60px}
+</style>
+<section class="view" id="v-limits">
+  <h2>What each microscope can and cannot see</h2>
+  <p class="lede">No microscope does everything. Tap a square to see why.</p>
+  <div class="card lim"><table id="limTable"></table></div>
+  <div class="card" id="limWhy"></div>
+</section>
+
+<p class="credit" style="max-width:none;margin-top:26px">All specimen photographs are real micrographs and macro photographs from Wikimedia Commons, used under the licence shown beside each one, with the author credited there. Typical sizes are textbook ranges for that kind of specimen, not measurements of the exact object in the photo.</p>
+</main>
+
+<script>
+const META={"snake_macro": {"file": "snake_macro.jpg", "title": "File:Speckled Kingsnake (Lampropeltis holbrooki) - Flickr - 2ndPeter.jpg", "lic": "CC BY 4.0", "artist": "Peter Paplanus from St. Louis, Missouri"}, "fern_sori": {"file": "fern_sori.jpg", "title": "File:Polypodium appalachianum sori macro photo.jpg", "lic": "CC BY 4.0", "artist": "Alex Abair"}, "fly_macro": {"file": "fly_macro.jpg", "title": "File:Big eyed fly 2020-08-28-10.45.55 ZS PMax UDR (50287567652).jpg", "lic": "Public domain", "artist": "USGS Bee Inventory and Monitoring Lab from Beltsville, Maryland, USA"}, "bfly_macro": {"file": "bfly_macro.jpg", "title": "File:2021-08-16 - Peacock butterfly (Aglais io) - eyespot on forewing - colourful scales - DSG3404-1 (magnif. ratio 2.2x, HiRes focus stack).jpg", "lic": "CC BY-SA 4.0", "artist": "Franz van Duns"}, "salt_macro": {"file": "salt_macro.jpg", "title": "File:Salt Crystals.JPG", "lic": "CC BY-SA 3.0", "artist": "Mark Schellhase"}, "snowflake": {"file": "snowflake.jpg", "title": "File:Snowflake macro photography 1.jpg", "lic": "CC BY-SA 4.0", "artist": "Alexey Kljatov"}, "frog_hist": {"file": "frog_hist.png", "title": "File:FrogSkin.png", "lic": "CC BY-SA 3.0", "artist": "Jon Houseman"}, "gecko_foot": {"file": "gecko_foot.jpg", "title": "File:Gecko foot on glass.JPG", "lic": "CC BY-SA 3.0", "artist": "Bjørn Christian Tørrissen"}, "stem": {"file": "stem.jpg", "title": "File:Chicory Stem (40x).jpg", "lic": "CC0", "artist": "JHern OW"}, "mitosis": {"file": "mitosis.jpg", "title": "File:Mitosis in Onion Root - various stages.jpg", "lic": "CC BY-SA 4.0", "artist": "Natalierussell77"}, "bpae": {"file": "bpae.jpg", "title": "File:Bovine Pulmonary Artery Endothelial Cells Fluorescent Image.jpg", "lic": "CC BY 4.0", "artist": "Erin Rod"}, "gold_stm": {"file": "gold_stm.jpg", "title": "File:Atomic resolution Au100.JPG", "lic": "Public domain", "artist": "Erwinrossen"}, "blood_sem": {"file": "blood_sem.jpg", "title": "File:SEM blood cells.jpg", "lic": "Public domain", "artist": "Bruce Wetzel (photographer). Harry Schaefer (photographer)"}, "stoma_sem": {"file": "stoma_sem.jpg", "title": "File:Tomato leaf stomate 1-color.jpg", "lic": "Public domain", "artist": "Photohound"}, "phage": {"file": "phage.jpg", "title": "File:Enterobacteria phage T2 transmission electron micrograph.jpg", "lic": "CC BY-SA 4.0", "artist": "SnaxMikn"}, "graphene": {"file": "graphene.jpg", "title": "File:Graphene-TEM.jpg", "lic": "CC BY 3.0", "artist": "M. H. Gass"}, "neurons": {"file": "neurons.png", "title": "File:GFP Neurons.png", "lic": "CC BY-SA 4.0", "artist": "ManuelSchottdorf"}, "scale_sem": {"file": "scale_sem.jpg", "title": "File:Escama de ala de mariposa SEM.jpg", "lic": "CC BY-SA 4.0", "artist": "Brandon Antonio Segura Torres &amp; Priscilla Vieto Bonilla"}, "scale_sem2": {"file": "scale_sem2.jpg", "title": "File:Detalle a estructuras más pequeñas de las escamas del ala de una mariposa SEM.jpg", "lic": "CC BY-SA 4.0", "artist": "Brandon Antonio Segura Torres &amp; Priscilla Vieto Bonilla"}, "frog_100x": {"file": "frog_100x.jpg", "title": "File:Adult frog rana skin 100x mag.jpg", "lic": "CC BY 4.0", "artist": "Tgru001"}, "onion": {"file": "onion.jpg", "title": "File:Onion Epidermis Cells W.M. 40x - 276.jpg", "lic": "CC BY 2.0", "artist": "loganrickert"}, "diatom_df": {"file": "diatom_df.jpg", "title": "File:Diatomaceous Earth DarkField.jpg", "lic": "CC BY-SA 3.0", "artist": "Zephyris"}, "pollen": {"file": "pollen.jpg", "title": "File:Misc pollen.jpg", "lic": "Public domain", "artist": "Dartmouth College Electron Microscope Facility"}, "chloro": {"file": "chloro.png", "title": "File:Chloroplast in leaf of Anemone sp TEM 12000x.png", "lic": "CC BY-SA 3.0", "artist": "and3k and caper437"}, "tmv": {"file": "tmv.png", "title": "File:TMV under TEM.png", "lic": "CC BY-SA 4.0", "artist": "The International Committee on Taxonomy of Viruses"}, "flyeye_sem": {"file": "flyeye_sem.jpg", "title": "File:Drosophilidae compound eye edit1.jpg", "lic": "Public domain", "artist": ""}, "mito": {"file": "mito.jpg", "title": "File:Mitochondria, mammalian lung - TEM.jpg", "lic": "Public domain", "artist": "Louisa Howard"}, "gram": {"file": "gram.jpg", "title": "File:Staphylococcus aureus Gram.jpg", "lic": "CC BY-SA 3.0", "artist": "Y Tambe"}, "tardigrade": {"file": "tardigrade.png", "title": "File:SEM image of Milnesium tardigradum in active state - journal.pone.0045682.g001-2.png", "lic": "CC BY 2.5", "artist": "Schokraie E, Warnken U, Hotz-Wagenblatt A, Grohme MA, Hengherr S, et al. (2012)"}, "borrelia_df": {"file": "borrelia_df.jpg", "title": "File:Borrelia burgdorferi (CDC-PHIL -6631) lores.jpg", "lic": "Public domain", "artist": "Photo Credit:\nContent Providers(s): CDC"}, "arab": {"file": "arab.jpg", "title": "File:Cortical microtubules in pavement and stomatal cells of Arabidopsis thaliana (GFP-MBD) cotyledons. Live cell imaging confocal microscopy.tif", "lic": "CC BY-SA 4.0", "artist": "Yuliya Krasylenko"}, "leaf_xs2": {"file": "leaf_xs2.jpg", "title": "File:Hydrophytic Leaf Cross Section Stained Microscope Slide.jpg", "lic": "CC BY-SA 3.0", "artist": "Iceclanl"}, "graphite_stm": {"file": "graphite_stm.jpg", "title": "File:Graphite ambient STM.jpg", "lic": "Public domain", "artist": "Frank Trixler, Ludwig-Maximilians-Universität München (LMU); adapted from LMU/CeNS: Organic Semiconductor Group"}, "diatom_ph": {"file": "diatom_ph.jpg", "title": "File:Diatomaceous Earth PhaseContrast.jpg", "lic": "CC BY-SA 3.0", "artist": "Zephyris"}, "diatom_bf": {"file": "diatom_bf.jpg", "title": "File:Diatomaceous Earth BrightField.jpg", "lic": "CC BY-SA 3.0", "artist": "Zephyris"}, "sars": {"file": "sars.jpg", "title": "File:Novel Coronavirus SARS-CoV-2.jpg", "lic": "CC BY 2.0", "artist": "NIAID-RML (https://www.niaid.nih.gov/ &amp; https://www.niaid.nih.gov/about/rocky-mountain-laboratories)"}, "glass_afm": {"file": "glass_afm.jpg", "title": "File:AFMimageRoughGlass20x20.JPG", "lic": "Public domain", "artist": "AFMimageRoughGlass20x20.png: Chych\nderivative work: Materialscientist (talk)"}, "poly_afm": {"file": "poly_afm.jpg", "title": "File:Single-Molecule-Under-Water-AFM-Tapping-Mode.jpg", "lic": "CC BY-SA 3.0", "artist": "Yurko"}, "amoeba_ph": {"file": "amoeba_ph.jpg", "title": "File:Korotnevella hortobotanici.tif", "lic": "CC BY 4.0", "artist": "AmoeboidProtist"}, "snake_sem": {"file": "snake_sem.jpg", "title": "File:Pelle di serpente (Serpentes o Ophidia) - 2.jpg", "lic": "CC BY 4.0", "artist": "Maria Teresa Buscaglia, Giovanna Canu"}, "stomata_lm": {"file": "stomata_lm.jpg", "title": "File:Dicot Leaf Epidermis Observed Under Compound Microscope.jpg", "lic": "CC BY-SA 4.0", "artist": "Knowledge genome"}, "hela_ph": {"file": "hela_ph.jpg", "title": "File:HeLa Cells Culture Phase Contrast 1 v1.jpg", "lic": "CC BY-SA 4.0", "artist": "Catfaster"}, "cd_afm": {"file": "cd_afm.jpg", "title": "File:Afm cd-rom.jpg", "lic": "CC BY 3.0", "artist": "freiermensch"}, "volvox_df": {"file": "volvox_df.jpg", "title": "File:Volvox Aureus 400x.jpg", "lic": "CC BY 4.0", "artist": "Massimo brizzi"}, "diatom_sem": {"file": "diatom_sem.jpg", "title": "File:Diatom algae Amphora sp.jpg", "lic": "CC BY-SA 4.0", "artist": "Berezovska"}, "amoeba": {"file": "amoeba.jpg", "title": "File:Amoeba proteus.jpg", "lic": "CC BY-SA 3.0", "artist": "Cymothoa exigua"}, "moth_sem": {"file": "moth_sem.jpg", "title": "File:Butterfly tongue.jpg", "lic": "Public domain", "artist": "Public domainPublic domainfalsefalse\n\n\n\n\n\nThis work has been released into the public domain by its author, http://remf."}, "ecoli": {"file": "ecoli.jpg", "title": "File:Escherichia coli (SEM).jpg", "lic": "Public domain", "artist": "CDC/Evangeline Sowers, Janice Carr"}, "blood": {"file": "blood.jpg", "title": "File:Blood smear.jpg", "lic": "CC BY 4.0", "artist": "Nbnidhi"}};
+const $=s=>document.querySelector(s), el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- instruments ---------- */
+const SCOPES=[
+{id:"stereo",name:"Stereo microscope",range:"10×–50×",limit:"about 5–10 µm",view:"round",
+ how:"Two separate light paths, one for each eye, give a true 3D view of a whole object. Light bounces off the surface, so the sample can be thick and solid.",
+ sample:"Whole, uncut things: insects, skin, leaves, crystals. Living animals are fine.",cant:"Single cells and bacteria are too small for it."},
+{id:"bright",name:"Compound (brightfield)",range:"40×–1,000×",limit:"about 0.2 µm (200 nm)",view:"round",
+ how:"Light shines up through a thin sample, an objective lens magnifies it and the eyepiece magnifies it again. The specimen looks dark on a bright background.",
+ sample:"Thin, see-through samples on a glass slide. Stains add colour and contrast.",cant:"Unstained living cells are nearly invisible, and anything smaller than about 200 nm blurs together because of the wavelength of light."},
+{id:"dark",name:"Darkfield",range:"40×–1,000×",limit:"about 0.2 µm",view:"round",
+ how:"A stop in the condenser blocks the direct beam. Only light scattered by the specimen reaches the lens, so it glows on a black background.",
+ sample:"Unstained, living or very thin things: pond life, diatoms, thin spiral bacteria.",cant:"Thick samples scatter too much light and wash out."},
+{id:"phase",name:"Phase contrast",range:"100×–1,000×",limit:"about 0.2 µm",view:"round",
+ how:"Light slows down slightly as it passes through a cell. A ring in the objective turns those tiny delays into light and dark, so clear cells show detail with no stain.",
+ sample:"Living, unstained cells in a dish or on a slide.",cant:"Thick samples give bright halos and blur."},
+{id:"fluor",name:"Fluorescence",range:"100×–1,000×",limit:"about 0.2 µm",view:"round",
+ how:"The sample is tagged with dyes or proteins that glow. One colour of light excites them and they give off another colour, which is all the camera collects. Confocal models scan with a laser to cut out blur.",
+ sample:"Cells and tissues labelled with fluorescent dyes or proteins such as GFP. Living cells work.",cant:"Anything not labelled stays dark. Colours show which label is where. They are not the natural colours of the cell."},
+{id:"sem",name:"Scanning electron (SEM)",range:"10×–200,000×",limit:"about 0.5–1 nm",view:"screen",
+ how:"A fine beam of electrons sweeps across the surface in a vacuum. Detectors count the electrons knocked back, building a picture with huge depth that looks 3D. The image is grey: electrons carry no colour, so any colour is added afterwards.",
+ sample:"Dry, solid surfaces, usually coated with a thin layer of metal.",cant:"Ordinary SEM needs a vacuum, so nothing alive survives. It shows surfaces only, never insides."},
+{id:"tem",name:"Transmission electron (TEM)",range:"1,000×–1,000,000×+",limit:"below 0.05 nm (50 pm) on the best instruments",view:"screen",
+ how:"Electrons are fired straight through an extremely thin slice. Dense parts block more electrons and look darker. It reaches the highest resolution of any microscope here.",
+ sample:"Slices thinner than about 150 nm, or tiny particles such as viruses dried on a film.",cant:"Nothing alive and nothing thick. Samples sit in a vacuum and need long preparation."},
+{id:"probe",name:"Scanning probe (AFM and STM)",range:"up to 10,000,000×+",limit:"single atoms on flat surfaces",view:"screen",
+ how:"No lenses. A needle with a tip a few atoms wide is dragged over the surface line by line. An atomic force microscope (AFM) feels the tiny force on the tip. A scanning tunnelling microscope (STM) measures a tiny electric current. A computer turns the heights into a picture.",
+ sample:"Very flat surfaces: crystals, DNA or single molecules laid on mica or silicon.",cant:"Rough or tall samples, and fast-moving things. A scan takes time. The colours are a height map chosen by the computer."}
+];
+
+/* ---------- specimens (only those whose photo was packed are shown) ---------- */
+const S={
+snake_macro:{s:"stereo",n:"Snake scales",w:"A speckled kingsnake (Lampropeltis holbrooki). Zoom in to see how the skin is made of overlapping scales, each with its own yellow spot. Snake scales are folds of the outer skin, made of keratin like your fingernails.",z:"Body scales: a few millimeters each"},
+gecko_foot:{s:"stereo",n:"Gecko foot",w:"The underside of a gecko's toes pressed on glass. The stripes are flaps called lamellae. Each flap carries thousands of microscopic hairs (setae) that grip by weak attraction between molecules.",z:"Toe pads: a few mm wide. Setae: about 0.1 mm long"},
+fern_sori:{s:"stereo",n:"Fern spore cases",w:"The underside of an Appalachian rockcap fern frond. Each round cluster is a sorus, a group of spore cases (sporangia) that fling spores into the air.",z:"Each sorus: about 1–3 mm across"},
+fly_macro:{s:"stereo",n:"Fly head and eyes",w:"A fly whose head is nearly all eye. Each compound eye is built from hundreds to thousands of separate lenses called ommatidia.",z:"Head: a few mm wide"},
+bfly_macro:{s:"stereo",n:"Butterfly wing eyespot",w:"The eyespot on a peacock butterfly's forewing. The colour comes from thousands of tiny overlapping scales, laid like roof tiles.",z:"Single scales: roughly 0.05–0.1 mm wide"},
+salt_macro:{s:"stereo",n:"Salt crystals",w:"Crystals of salt (sodium chloride). Salt grows as cubes because its sodium and chlorine atoms stack in a square grid.",z:"Table salt grains: about 0.3 mm"},
+snowflake:{s:"stereo",n:"Snowflake",w:"A natural snow crystal. Water molecules lock together at 60° and 120° angles, which is why snowflakes have six arms.",z:"Source states this crystal is 4–5 mm across"},
+
+frog_hist:{s:"bright",n:"Frog skin, sliced and stained",w:"A thin slice through frog skin, stained pink and purple. The labels on the photo mark, in the author's words: A mucus gland, B pigment cell (chromophore), C granular poison gland, D connective tissue, E stratum corneum (the dead outer layer), F transition zone, G epidermis, H dermis. The mucus glands keep the skin wet. The granular glands make the frog's defensive toxins.",z:"Glands: roughly 0.05–0.3 mm across"},
+frog_100x:{s:"bright",n:"Frog skin, long section",w:"A long strip of adult Rana frog skin, cut thin, stained blue and photographed at 100×. Many photos were stitched side by side to show the whole strip. Zoom in and drag along it.",z:"Source states the real length of the strip is 6.1 mm"},
+leaf_xs:{s:"bright",n:"Leaf cross-section (dry-climate plant)",w:"A stained slice across the leaf of a xerophyte, a plant built for dry places. Look for the thick outer skin (cuticle and epidermis) that holds water in.",z:"Leaf thickness: usually 0.2–1 mm"},
+leaf_xs2:{s:"bright",n:"Leaf cross-section (water plant)",w:"A stained slice across the leaf of a hydrophyte, a plant that lives in water. The big empty spaces are air chambers that help the leaf float and move gases.",z:"Leaf thickness: usually 0.2–1 mm"},
+onion:{s:"bright",n:"Onion skin cells",w:"The thin skin between onion layers, one cell thick. Each brick shape is a single plant cell inside its cell wall. This is a classic first slide in school.",z:"Each cell: about 0.25–0.4 mm long"},
+stomata_lm:{s:"bright",n:"Leaf pores (stomata)",w:"The surface layer peeled from a leaf. The jigsaw shapes are skin cells. The paired bean-shaped guard cells form stomata, pores that open and close to let gases in and water vapour out.",z:"Each pore with its guard cells: about 20–50 µm long"},
+stem:{s:"bright",n:"Plant stem cross-section",w:"A slice across a chicory stem. The centre is hollow. The ring of tissue around it holds the vascular bundles: xylem carries water up, phloem carries sugar around the plant.",z:"Individual cells: about 10–100 µm"},
+mitosis:{s:"bright",n:"Dividing cells (onion root tip)",w:"The growing tip of an onion root, where cells divide constantly. Stain makes the chromosomes dark. Look for cells where they line up across the middle or pull apart to opposite ends.",z:"Each cell: about 15–30 µm"},
+paramecium:{s:"bright",n:"Paramecium",w:"Paramecium caudatum, a single-celled pond animal that swims with thousands of beating hairs called cilia.",z:"About 0.2–0.3 mm long"},
+amoeba:{s:"bright",n:"Amoeba",w:"Amoeba proteus, one large cell that crawls by pushing out arms of itself (pseudopods). The source notes the round contractile vacuole, which pumps out water, and the nucleus.",z:"About 0.25–0.75 mm across"},
+daphnia:{s:"bright",n:"Water flea (Daphnia)",w:"A female Daphnia, a tiny freshwater crustacean, at 40×. Its shell is clear, so you can see inside the living animal.",z:"About 1–5 mm long"},
+gram:{s:"bright",n:"Bacteria, Gram stained",w:"Staphylococcus aureus after a Gram stain, at 1,000× with an oil lens. The cells stay purple, which marks them as Gram-positive. They are round and grow in bunches like grapes.",z:"Each cell: about 1 µm"},
+blood:{s:"bright",n:"Blood smear",w:"A drop of blood spread thin on a slide, photographed through the eyepiece at low power. Each tiny pink dot is a single red blood cell.",z:"Red blood cell: about 7–8 µm"},
+diatom_bf:{s:"bright",n:"Diatom shells",w:"Diatomaceous earth: fossil glass shells of diatoms, single-celled algae. In plain brightfield the clear shells are faint. Compare the same slide under Darkfield and Phase contrast.",z:"Diatoms: about 2–200 µm"},
+
+diatom_df:{s:"dark",n:"Diatom shells",w:"The same diatomaceous earth slide in darkfield. Only light scattered by the glass shells reaches the lens, so every edge glows.",z:"Diatoms: about 2–200 µm"},
+volvox_df:{s:"dark",n:"Volvox colony",w:"Volvox aureus at 400× in darkfield. It is a hollow ball of hundreds to thousands of green algae cells. The bright spheres inside are daughter colonies.",z:"Colony: about 0.2–0.5 mm"},
+borrelia_df:{s:"dark",n:"Spiral bacteria",w:"Borrelia burgdorferi, the corkscrew-shaped bacterium that causes Lyme disease, at 400× (CDC photo). These cells are too thin to see in brightfield. Darkfield is the standard way to spot them.",z:"About 10–30 µm long, only 0.2–0.3 µm thick"},
+
+diatom_ph:{s:"phase",n:"Diatom shells",w:"The same diatomaceous earth slide in phase contrast. Differences in thickness of the glass become light and dark, with a bright halo round each shell.",z:"Diatoms: about 2–200 µm"},
+hela_ph:{s:"phase",n:"Living human cells (HeLa)",w:"HeLa cells growing in a culture flask, alive and unstained. HeLa is a human cell line grown in labs since 1951, from cells taken from Henrietta Lacks.",z:"Each cell: about 20–40 µm"},
+amoeba_ph:{s:"phase",n:"Crawling amoeba",w:"Korotnevella hortobotanici, a naked amoeba, in its moving form.",z:"Tens of micrometers"},
+
+bpae:{s:"fluor",n:"Artery lining cells",w:"Cow lung-artery lining cells with three glowing labels. Nuclei are blue, actin fibres (the cell's skeleton) are green and mitochondria are red.",z:"Nucleus: about 10–15 µm"},
+neurons:{s:"fluor",n:"Neurons",w:"Rat cortex neurons grown in a dish and made to produce green fluorescent protein (GFP), which lights up every branch. The glow is shown here in blue-green.",z:"Cell body: about 10–25 µm"},
+arab:{s:"fluor",n:"Leaf skin skeleton",w:"Skin cells and stomata of a 4-day-old Arabidopsis seedling under a confocal microscope. The glowing threads are microtubules, part of the scaffolding inside each cell.",z:"Microtubule: 25 nm thick, seen here as a glowing line"},
+
+pollen:{s:"sem",n:"Pollen grains",w:"Pollen from several common plants, including sunflower, morning glory, hollyhock, lily, primrose and castor bean (Dartmouth Electron Microscope Facility). Each species has its own shape and surface.",z:"Pollen grains: about 10–100 µm"},
+snake_sem:{s:"sem",n:"Snake skin surface",w:"The shed outer layer of a snake's skin (the exuvia), which comes off in one continuous sheet when the snake moults. The raised lines are the borders between scales.",z:"Each scale: about a millimeter or more across"},
+flyeye_sem:{s:"sem",n:"Fruit fly eye",w:"The compound eye of a fruit fly. Every bump is one lens (ommatidium), packed in a honeycomb. Bristles stand between them.",z:"About 700–800 lenses, each about 16 µm wide"},
+blood_sem:{s:"sem",n:"Blood cells",w:"Normal human blood. The dimpled discs are red blood cells. The knobbly spheres are white blood cells, and the small fragments are platelets.",z:"Red blood cell: about 7–8 µm"},
+stoma_sem:{s:"sem",n:"Leaf pore (stoma)",w:"One stoma on a tomato leaf. The two guard cells form the lips of the pore. Colour was added afterwards.",z:"Pore with guard cells: about 20–50 µm long"},
+diatom_sem:{s:"sem",n:"Diatom shell",w:"The glass shell of the diatom Amphora. It is made of silica and comes in two halves that fit like a box and lid.",z:"Diatoms: about 2–200 µm"},
+tardigrade:{s:"sem",n:"Water bear (tardigrade)",w:"Milnesium tardigradum in its active state. Tardigrades are eight-legged animals famous for surviving drying, freezing and vacuum.",z:"About 0.1–1 mm long"},
+ecoli:{s:"sem",n:"E. coli bacterium",w:"Escherichia coli resting on a filter, at 12,800×. The round holes are pores in the filter.",z:"About 1–2 µm long, 0.5 µm wide"},
+scale_sem:{s:"sem",n:"Butterfly wing scale",w:"A single scale from a butterfly wing. The long parallel ridges are what scatter light into colour.",z:"Scale: roughly 50–100 µm wide"},
+scale_sem2:{s:"sem",n:"Butterfly scale, closer",w:"The fine structure of a butterfly wing scale: ridges joined by cross-ribs with open windows between.",z:"Ridges: about 1–2 µm apart"},
+moth_sem:{s:"sem",n:"Moth head",w:"The side of a pyralid moth's head, showing the compound eye and the coiled feeding tube (proboscis).",z:"Head: about 1–2 mm"},
+
+chloro:{s:"tem",n:"Chloroplast",w:"A chloroplast inside a leaf cell of an Anemone plant at 12,000×. The dark stacks (grana) are where sunlight is captured.",z:"Chloroplast: about 5–10 µm long"},
+chloro2:{s:"tem",n:"Chloroplast, closer",w:"Part of the same kind of chloroplast at 85,000×. The stacked membranes are thylakoids.",z:"Each membrane: a few nanometers thick"},
+mito:{s:"tem",n:"Mitochondria",w:"A thin slice of mammalian lung tissue. Mitochondria, the cell's power stations, show their folded inner membranes (cristae).",z:"About 0.5–1 µm wide"},
+nucleus:{s:"tem",n:"Cell nucleus",w:"The nucleus of a chloride cell from a fish gill at 13,950×, wrapped in its double membrane.",z:"Nucleus: about 5–10 µm"},
+phage:{s:"tem",n:"Virus that attacks bacteria (T2 phage)",w:"T2 bacteriophage, negatively stained. Each has a head that holds its DNA and a tail it uses to inject that DNA into E. coli.",z:"About 200 nm long. Head about 90 nm wide"},
+tmv:{s:"tem",n:"Tobacco mosaic virus",w:"Rod-shaped particles of tobacco mosaic virus, the first virus ever discovered. The scale bar in the photo is 100 nm.",z:"Each rod: 300 nm long, 18 nm wide"},
+sars:{s:"tem",n:"SARS-CoV-2 virus",w:"Particles of the virus that causes COVID-19, from a patient sample (NIAID). The crown of spikes gives coronaviruses their name. Colour was added afterwards.",z:"About 100 nm across"},
+graphene:{s:"tem",n:"Atoms in graphene",w:"A single layer of carbon atoms (graphene) at atomic resolution, in two imaging modes (panels a and b). The fine repeating pattern is the real arrangement of the atoms. The scale bars are 1 nm.",z:"Carbon atoms sit 0.142 nm apart"},
+
+cd_afm:{s:"probe",n:"Surface of a CD (AFM)",w:"The data layer of a CD-ROM scanned with an atomic force microscope. The marks in rows are the pits that store the ones and zeros. The axes are in micrometers.",z:"Tracks are 1.6 µm apart. Pits are about 0.5 µm wide"},
+glass_afm:{s:"probe",n:"Glass surface (AFM)",w:"An AFM height map of a glass surface that looks perfectly smooth to the eye. At this scale it is hills and valleys.",z:"Scan area: 20 µm × 20 µm (from the file name)"},
+dna_afm:{s:"probe",n:"DNA folded into triangles",w:"DNA origami: strands of DNA designed to fold themselves into triangles, laid on silicon and scanned by a probe microscope.",z:"Each triangle: roughly 120 nm on a side"},
+poly_afm:{s:"probe",n:"Single molecules (AFM)",w:"Single chain molecules of the polymer poly(2-vinylpyridine), scanned under water with an AFM in tapping mode. Colour shows height.",z:"Chain thickness: about 0.4 nm"},
+bact_afm:{s:"probe",n:"Bacteria (AFM)",w:"Rod-shaped bacteria on a fragment of bacterial film, drawn as a 3D height map by an AFM.",z:"Bacteria: about 1–3 µm long"},
+gold_stm:{s:"probe",n:"Gold atoms (STM)",w:"A clean gold surface imaged with a scanning tunnelling microscope. The fine dots are single gold atoms. The broad stripes are rows where the top layer of atoms buckles (a surface reconstruction).",z:"Gold atoms sit about 0.29 nm apart"},
+graphite_stm:{s:"probe",n:"Graphite atoms (STM)",w:"The surface of graphite (pencil lead) imaged with a scanning tunnelling microscope in ordinary air. The scale bar is 0.5 nm.",z:"Repeat of the pattern: 0.246 nm"}
+};
+const have=id=>META[id]&&S[id];
+const src=id=>"img/"+META[id].file;
+function credit(id){const m=META[id];const a=m.artist?esc(m.artist):"see source page";
+ return `Photo: ${a}. Licence: ${esc(m.lic||"see source page")}. <a href="https://commons.wikimedia.org/wiki/${encodeURIComponent(m.title.replace(/ /g,"_"))}" target="_blank" rel="noopener">Source on Wikimedia Commons</a>`}
+
+/* ---------- routing ---------- */
+const views=["bench","scale","ladder","experiments","limits"];
+function route(){let h=location.hash.slice(1);if(!views.includes(h))h="bench";
+ views.forEach(v=>{$("#v-"+v).classList.toggle("on",v===h)});
+ document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===h))}
+addEventListener("hashchange",route);route();
+
+/* ---------- bench ---------- */
+let cur={scope:"stereo",spec:null,x:0,y:0};
+const stage=$("#stage"),shot=$("#shot");
+function specsOf(sc){return Object.keys(S).filter(id=>S[id].s===sc&&have(id))}
+function buildRail(){const r=$("#rail");r.innerHTML="";SCOPES.forEach(sc=>{const n=specsOf(sc.id).length;
+ const b=el("button",sc.id===cur.scope?"on":"",`<b>${sc.name}</b><small>${sc.range} · ${n} specimen${n===1?"":"s"}</small>`);
+ b.type="button";b.setAttribute("role","tab");b.onclick=()=>{cur.scope=sc.id;cur.spec=specsOf(sc.id)[0]||null;resetView();buildRail();buildPicker();show()};r.append(b)})}
+function buildPicker(){const p=$("#picker");p.innerHTML="";specsOf(cur.scope).forEach(id=>{const b=el("button",id===cur.spec?"on":"",esc(S[id].n));b.type="button";
+ b.onclick=()=>{cur.spec=id;resetView();buildPicker();show()};p.append(b)})}
+function resetView(){cur.x=cur.y=0;$("#zoom").value=100;$("#focus").value=0;$("#light").value=100}
+function fit(){if(!shot.naturalWidth)return;const r=stage.getBoundingClientRect();const cover=Math.max(r.width/shot.naturalWidth,r.height/shot.naturalHeight);
+ const z=$("#zoom").value/100,f=Math.abs($("#focus").value),l=$("#light").value;
+ const w=shot.naturalWidth*cover*z,h=shot.naturalHeight*cover*z;const mx=Math.max(0,(w-r.width)/2),my=Math.max(0,(h-r.height)/2);
+ cur.x=Math.max(-mx,Math.min(mx,cur.x));cur.y=Math.max(-my,Math.min(my,cur.y));
+ shot.style.width=w+"px";shot.style.height=h+"px";shot.style.transform=`translate(calc(-50% + ${cur.x}px),calc(-50% + ${cur.y}px))`;
+ shot.style.filter=`blur(${(f*f/2500*14).toFixed(2)}px) brightness(${l/100})`;
+ $("#zoomOut").textContent=z.toFixed(1)+"×";$("#focusOut").textContent=f<2?"in focus":f<12?"slightly soft":"out of focus";$("#lightOut").textContent=l+"%"}
+function show(){const sc=SCOPES.find(s=>s.id===cur.scope);stage.className="stage "+sc.view;
+ $("#lightLab").firstChild.textContent=sc.view==="round"?"Lamp brightness ":"Screen brightness ";
+ const n=$("#notes");let h=`<h2>${sc.name}</h2><h3>How it works</h3><p>${sc.how}</p><dl><dt>Magnification</dt><dd>${sc.range}</dd><dt>Finest detail</dt><dd>${sc.limit}</dd></dl><h3>Samples it takes</h3><p>${sc.sample}</p><h3>Limits</h3><p>${sc.cant}</p>`;
+ if(cur.spec){const sp=S[cur.spec];shot.onload=fit;shot.src=src(cur.spec);shot.alt=sp.n+", "+sc.name;$("#tag").textContent=sp.n;
+  h=`<h2>${esc(sp.n)}</h2><h3>What you are looking at</h3><p>${sp.w}</p><h3>Typical size</h3><p class="mono" style="font-size:13.5px">${sp.z}</p>`+h+`<div class="credit">${credit(cur.spec)}</div>`}
+ else{shot.removeAttribute("src");$("#tag").textContent="No photo packed for this microscope yet"}
+ n.innerHTML=h;fit()}
+["zoom","focus","light"].forEach(i=>$("#"+i).addEventListener("input",fit));addEventListener("resize",fit);
+let drag=null;stage.addEventListener("pointerdown",e=>{drag={x:e.clientX-cur.x,y:e.clientY-cur.y};stage.setPointerCapture(e.pointerId);stage.style.cursor="grabbing"});
+stage.addEventListener("pointermove",e=>{if(!drag)return;cur.x=e.clientX-drag.x;cur.y=e.clientY-drag.y;fit()});
+["pointerup","pointercancel"].forEach(t=>stage.addEventListener(t,()=>{drag=null;stage.style.cursor="grab"}));
+stage.addEventListener("wheel",e=>{e.preventDefault();const z=$("#zoom");z.value=Math.max(100,Math.min(800,+z.value-e.deltaY*0.6));fit()},{passive:false});
+const first=SCOPES.find(s=>specsOf(s.id).length);if(first){cur.scope=first.id;cur.spec=specsOf(first.id)[0]}
+buildRail();buildPicker();show();
+
+/* ---------- scale ---------- */
+const RUL=[ // meters
+{n:"Finest detail the eye can separate",m:2e-4,lim:1},{n:"Grain of table salt",m:3e-4},{n:"Paramecium",m:2.5e-4},{n:"Width of a human hair",m:7.5e-5},
+{n:"Pollen grain",m:3e-5},{n:"Red blood cell",m:7.5e-6},{n:"E. coli bacterium (length)",m:2e-6},{n:"Mitochondrion (width)",m:7e-7},
+{n:"Light microscope limit",m:2e-7,lim:1},{n:"SARS-CoV-2 virus",m:1e-7},{n:"Tobacco mosaic virus (width)",m:1.8e-8},{n:"DNA double helix (width)",m:2e-9},
+{n:"SEM limit",m:5e-10,lim:1},{n:"Gap between gold atoms",m:2.9e-10},{n:"Carbon atoms in graphene",m:1.42e-10},{n:"Best TEM limit",m:5e-11,lim:1}];
+function fmt(m){const u=[[1e-3,"mm"],[1e-6,"µm"],[1e-9,"nm"],[1e-12,"pm"]];for(const [k,s] of u){if(m>=k*0.999)return +(m/k).toPrecision(3)+" "+s}return +(m/1e-12).toPrecision(3)+" pm"}
+const LO=-11,HI=-3; // log10 meters, axis 10 pm .. 1 mm
+(function(){const ax=$("#axis");["10 pm","1 nm","100 nm","10 µm","1 mm"].forEach(t=>ax.append(el("span","",t)));
+ const R=$("#ruler");RUL.sort((a,b)=>b.m-a.m).forEach((o,i)=>{const pct=Math.max(1.5,(Math.log10(o.m)-LO)/(HI-LO)*100);
+  const b=el("button","row"+(o.lim?" lim":""),`<span>${o.n}</span><span><span class="bar" style="display:block;width:${pct.toFixed(1)}%"></span></span><span class="mono">${fmt(o.m)}</span>`);
+  b.type="button";b.onclick=()=>{R.querySelectorAll(".row").forEach(x=>x.classList.remove("on"));b.classList.add("on");hair(o)};R.append(b);if(o.n==="Red blood cell")setTimeout(()=>b.click())})})();
+function hair(o){const H=7.5e-5,n=H/o.m;$("#hairN").textContent=n>=1?Math.round(n).toLocaleString():"less than 1";
+ $("#hairWhat").textContent=n>=1?`"${o.n}" (${fmt(o.m)}) lined up side by side would span one hair.`:`"${o.n}" (${fmt(o.m)}) is wider than a hair. About ${(1/n).toFixed(1)} hairs fit across it.`;
+ const st=$("#hairStrip");st.innerHTML="";const k=Math.min(Math.round(n),60);if(n>=1){for(let i=0;i<k;i++){const d=el("i");d.style.left=(i/k*100)+"%";d.style.width=Math.max(0.4,100/k-0.6)+"%";st.append(d)}}
+ else{const d=el("i");d.style.left="0";d.style.width="100%";st.append(d)}}
+function conv(){const m=parseFloat($("#cvVal").value)*parseFloat($("#cvUnit").value);const o=$("#cvOut");if(!isFinite(m)||m<=0){o.innerHTML="<dt>Enter a length above zero</dt>";return}
+ o.innerHTML=[["mm",1e-3],["µm",1e-6],["nm",1e-9],["Å",1e-10],["pm",1e-12]].map(([u,k])=>`<dt>${u}</dt><dd>${(+(m/k).toPrecision(6)).toLocaleString(undefined,{maximumSignificantDigits:6})}</dd>`).join("")}
+$("#cvVal").addEventListener("input",conv);$("#cvUnit").addEventListener("change",conv);conv();
+
+/* ---------- ladder ---------- */
+const LAD=[
+{n:"A leaf",steps:[["fern_sori","Hand lens and stereo","10×–50×","Start with what the eye and a stereo microscope can see: the surface of a whole frond."],["leaf_xs2","Compound microscope","40×–100×","Slice a leaf thin and stain it. Now the layers of cells and air spaces appear."],["stomata_lm","Compound microscope","400×","Peel the skin of the leaf to find its breathing pores."],["stoma_sem","SEM","thousands of times","An electron beam shows one pore's surface in sharp relief."],["chloro","TEM","12,000×","Inside one leaf cell: a chloroplast, where light becomes sugar."],["chloro2","TEM","85,000×","The stacked membranes inside the chloroplast."]]},
+{n:"A butterfly wing",steps:[["bfly_macro","Stereo","10×–50×","Colour patches on the wing turn out to be made of scales."],["scale_sem","SEM","hundreds of times","One scale, covered in long ridges."],["scale_sem2","SEM","tens of thousands of times","Ridges and cross-ribs smaller than a wavelength of light. This structure creates much of the wing's colour."]]},
+{n:"Blood",steps:[["blood","Compound microscope","100×","A smear at low power: thousands of red cells, each a tiny dot."],["blood_sem","SEM","several thousand ×","The same kinds of cells in 3D. The dimple in each red cell is now obvious."]]},
+{n:"A diatom",steps:[["diatom_bf","Brightfield","100×–400×","Glass shells, faint against the bright background."],["diatom_df","Darkfield","100×–400×","The same slide lit from the side. The shells glow."],["diatom_sem","SEM","several thousand ×","One shell's surface, with pores the light microscope could not separate."]]},
+{n:"Snake and frog skin",steps:[["snake_macro","Eye and stereo","1×–50×","Skin as we see it: overlapping scales."],["snake_sem","SEM","tens to hundreds of times","The shed outer layer of the skin, with the outline of each scale."],["frog_100x","Compound microscope","100×","Frog skin for comparison: no scales. A thin stained strip, 6.1 mm long."],["frog_hist","Compound microscope","100×–400×","Sliced and stained, the frog's mucus and poison glands show clearly."]]}
+].map(l=>({n:l.n,steps:l.steps.filter(s=>have(s[0]))})).filter(l=>l.steps.length>1);
+let li=0,ls=0;
+function ladder(){const P=$("#ladPick");P.innerHTML="";LAD.forEach((l,i)=>{const b=el("button",i===li?"on":"",l.n);b.type="button";b.onclick=()=>{li=i;ls=0;ladder()};P.append(b)});
+ const L=LAD[li];if(!L)return;const St=$("#ladSteps");St.innerHTML="";L.steps.forEach((s,i)=>{const b=el("button",i===ls?"on":"",`Step ${i+1}: ${s[1]}<small>${s[2]}</small>`);b.type="button";b.onclick=()=>{ls=i;ladder()};St.append(b)});
+ const s=L.steps[ls],sp=S[s[0]];$("#ladImg").src=src(s[0]);$("#ladImg").alt=sp.n;
+ $("#ladNotes").innerHTML=`<h2>${esc(sp.n)}</h2><h3>${s[1]} · ${s[2]}</h3><p>${s[3]}</p><p>${sp.w}</p><h3>Typical size</h3><p class="mono" style="font-size:13.5px">${sp.z}</p><div class="credit">${credit(s[0])}</div>`}
+ladder();
+
+/* ---------- experiment 1: light modes ---------- */
+const LM=[["diatom_bf","Brightfield","Light passes straight through. Clear glass shells barely change it, so they are hard to see. This is why clear specimens usually get stained."],
+["diatom_df","Darkfield","The direct beam is blocked. Only light bent or scattered by the shells reaches your eye, so they shine on black."],
+["diatom_ph","Phase contrast","Light that passes through glass falls slightly behind light that misses it. The microscope converts that delay into brightness, so thickness shows as shading."]].filter(m=>have(m[0]));
+function lightMode(i){const P=$("#lightPick");P.innerHTML="";LM.forEach((m,k)=>{const b=el("button",k===i?"on":"",m[1]);b.type="button";b.onclick=()=>lightMode(k);P.append(b)});
+ if(!LM[i]){$("#expLight").style.display="none";return}$("#lightImg").src=src(LM[i][0]);$("#lightImg").alt="Diatomaceous earth, "+LM[i][1];
+ $("#lightNotes").innerHTML=`<p>${LM[i][2]}</p><div class="credit">${credit(LM[i][0])}</div>`}
+lightMode(0);
+
+/* ---------- experiment 2: measure ---------- */
+const MS=[["ecoli","E. coli (SEM). Scale bar at the bottom reads 2 µm",2,"µm"],["gram","Staph bacteria (brightfield). Scale bar is 10 µm",10,"µm"],["tmv","Tobacco mosaic virus (TEM). White scale bar is 100 nm",100,"nm"],["phage","T2 virus (TEM). Scale bar is 100 nm",100,"nm"],["cd_afm","CD surface (AFM). Axis marks are 2 µm apart",2,"µm"],["diatom_sem","Diatom (SEM). Scale bar at the bottom reads 2 µm",2,"µm"],["graphite_stm","Graphite atoms (STM). Scale bar is 0.5 nm",0.5,"nm"],["frog_100x","Frog skin strip. The strip is 6.1 mm long",6.1,"mm"]].filter(m=>have(m[0]));
+let mMode="cal",mPx=null,mLine=null,mStart=null;const mBox=$("#mBox"),mSvg=$("#mSvg");
+MS.forEach((m,i)=>{const o=el("option","",esc(m[1]));o.value=i;$("#mSpec").append(o)});
+function mLoad(){const m=MS[$("#mSpec").value];if(!m)return;$("#mImg").src=src(m[0]);$("#mImg").alt=S[m[0]].n;$("#mLen").value=m[2];$("#mUnit").value=m[3];mPx=null;mLine=null;mSet("cal");mDraw()}
+function mSet(k){mMode=k;$("#mCal").classList.toggle("on",k==="cal");$("#mMea").classList.toggle("on",k==="mea");
+ $("#mHint").textContent=k==="cal"?"Drag from one end of the scale bar to the other (or between two axis marks, or along the whole frog skin strip).":"Drag across the thing you want to measure.";mRead()}
+function mRead(){const r=$("#mRead");if(!mPx){r.textContent="Not calibrated yet";return}
+ if(mMode==="mea"&&mLine){const len=Math.hypot(mLine[2]-mLine[0],mLine[3]-mLine[1]);r.textContent=(+(len/mPx).toPrecision(3))+" "+$("#mUnit").value}
+ else r.textContent="Calibrated. Now choose Step 2"}
+function mDraw(){mSvg.innerHTML=mLine?`<line x1="${mLine[0]*100}%" y1="${mLine[1]*100}%" x2="${mLine[2]*100}%" y2="${mLine[3]*100}%" stroke="${mMode==="cal"?"#f2b84b":"#6fd3e0"}" stroke-width="3" stroke-linecap="round"/>`:""}
+function mPt(e){const r=mBox.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
+function mLenPx(){const r=mBox.getBoundingClientRect();return Math.hypot((mLine[2]-mLine[0])*r.width,(mLine[3]-mLine[1])*r.height)/r.width}
+mBox.addEventListener("pointerdown",e=>{mStart=mPt(e);mLine=[...mStart,...mStart];mBox.setPointerCapture(e.pointerId);mDraw()});
+mBox.addEventListener("pointermove",e=>{if(!mStart)return;const p=mPt(e);mLine=[mStart[0],mStart[1],p[0],p[1]];mDraw()});
+mBox.addEventListener("pointerup",()=>{if(!mStart)return;mStart=null;const L=mLenPx();const v=parseFloat($("#mLen").value);
+ if(mMode==="cal"){if(L>0.01&&v>0){mPx=L/v;mRead()}}else if(mPx){$("#mRead").textContent=(+(L/mPx).toPrecision(3))+" "+$("#mUnit").value}});
+$("#mCal").onclick=()=>{mLine=null;mDraw();mSet("cal")};$("#mMea").onclick=()=>{mLine=null;mDraw();mSet("mea")};$("#mSpec").addEventListener("change",mLoad);mLoad();
+
+/* ---------- experiment 3: magnification ---------- */
+function mag(){const e=+$("#ep").value,o=+$("#ob").value,f=+$("#fn").value,fov=f/o;$("#magRead").textContent=`${e} × ${o} = ${e*o}× total`;
+ const um=fov*1000;$("#magNote").textContent=`Field of view: ${f} mm ÷ ${o} = ${+fov.toPrecision(3)} mm (${Math.round(um).toLocaleString()} µm) across. About ${Math.round(um/7.5).toLocaleString()} red blood cells would fit across that circle.`+(o==100?" The 100× lens needs a drop of immersion oil between lens and slide.":"")}
+["ep","ob","fn"].forEach(i=>$("#"+i).addEventListener("change",mag));mag();
+
+/* ---------- experiment 4: focus ---------- */
+const FS=["onion","mitosis","stomata_lm","blood","paramecium","stem","hela_ph","volvox_df"].filter(have);let fT=0,fK=0;
+function fNew(){if(!FS.length)return;fK=(fK+1)%FS.length;$("#fImg").src=src(FS[fK]);$("#fImg").alt=S[FS[fK]].n;fT=20+Math.random()*60;$("#fCoarse").value=fT>50?8:92;$("#fFine").value=50;fUpd()}
+function fUpd(){const pos=+$("#fCoarse").value+(+$("#fFine").value-50)/10,d=Math.abs(pos-fT);$("#fImg").style.filter=`blur(${Math.min(22,d*0.9).toFixed(2)}px)`;
+ $("#fRead").textContent=d<0.35?"Sharp. That is "+S[FS[fK]].n.toLowerCase()+".":d<2?"Close. Use the fine knob.":"Out of focus"}
+$("#fCoarse").addEventListener("input",fUpd);$("#fFine").addEventListener("input",fUpd);$("#fNew").onclick=fNew;fNew();
+
+/* ---------- limits ---------- */
+const LR=["Living pond life in water","Thin stained tissue slice","Whole insect","Bacteria","Virus","Atoms on a crystal"];
+const LT={stereo:["p|You see whole living animals such as water fleas moving. Single cells are too small at 50×.","p|It works, but at 50× you cannot pick out single cells in the slice.","y|This is what it is built for: a solid, uncut object lit from above and seen in 3D.","n|Bacteria are about 1 µm. A stereo microscope cannot separate details that small.","n|Far too small. Viruses are about a thousand times below its limit.","n|Atoms are about a hundred thousand times too small."],
+bright:["p|It can, but living cells are almost clear, so they show very little contrast without stain.","y|The standard use. Stains give colour and contrast to a slice thin enough for light to pass through.","n|Light cannot pass through a thick, opaque body. You would see a black shape.","y|Yes, once stained, at 1,000× with an oil-immersion lens.","n|Most viruses are smaller than about 200 nm, the smallest detail visible light can separate.","n|Atoms are about a thousand times smaller than the wavelength of light."],
+dark:["y|Clear living things glow brightly against black.","p|It works, but stain is not needed here. Darkfield is meant for unstained samples.","n|Too thick. It scatters light everywhere and washes out the view.","y|Yes. Very thin bacteria such as spirochetes are easier to find this way than in brightfield.","n|Still limited by the wavelength of light.","n|Still limited by the wavelength of light."],
+phase:["y|The best light method for clear living cells. No stain, so the cells stay alive.","p|It works, but phase contrast is made for unstained samples. Stained ones do better in brightfield.","n|Too thick. Phase contrast needs thin samples.","y|Yes. Living bacteria show clearly without stain.","n|Still limited by the wavelength of light.","n|Still limited by the wavelength of light."],
+fluor:["y|Yes, if the cells carry a fluorescent dye or protein such as GFP.","y|Yes, with fluorescent stains. Each stain lights up one kind of structure.","p|Thick samples blur. A confocal microscope, which scans with a laser, handles them better.","y|Yes, once labelled.","p|A single labelled virus can show as a dot of light, but its shape cannot be seen.","n|Still limited by the wavelength of light."],
+sem:["n|An ordinary SEM works in a vacuum, and samples are dried and coated in metal. Special environmental SEMs can take wet samples.","p|It shows only the cut surface, not the stained colours or the inside.","y|Dried and coated, an insect gives a sharp picture with great depth.","y|Yes. Their shape and surface show clearly.","y|Yes, as small bumps on a surface. Fine internal detail needs a TEM.","n|An SEM separates details down to about 0.5–1 nm. Atoms sit closer together than that."],
+tem:["n|Samples sit in a vacuum and must be thinner than about 150 nm.","y|Yes, if the slice is ultra-thin and stained with heavy metals instead of coloured dyes.","n|Far too thick for electrons to pass through. It would have to be cut into ultra-thin slices.","y|Yes, as thin slices or dried whole on a film.","y|The classic tool for seeing viruses and their shapes.","y|High-resolution TEM shows columns of atoms in thin crystals."],
+probe:["p|An AFM can scan living cells under liquid, but slowly, so fast swimmers are out.","p|It can map the height of the slice surface. It does not see colour.","n|Far too tall and rough. The tip only travels a few micrometers up and down.","y|Yes, fixed to a flat surface.","y|Yes. Single virus particles can be measured.","y|On a clean flat surface, each atom shows as a bump."]};
+(function(){const T=$("#limTable");let h="<tr><th>Microscope</th>"+LR.map(r=>`<th>${r}</th>`).join("")+"</tr>";
+ SCOPES.forEach(sc=>{h+=`<tr><td>${sc.name}</td>`+LT[sc.id].map((c,i)=>{const k=c[0];return `<td><button type="button" class="${k}" data-s="${sc.id}" data-i="${i}">${k==="y"?"Yes":k==="p"?"Limited":"No"}</button></td>`}).join("")+"</tr>"});T.innerHTML=h;
+ const why=b=>{T.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");const sc=SCOPES.find(s=>s.id===b.dataset.s),c=LT[sc.id][b.dataset.i];
+  $("#limWhy").innerHTML=`<h3 style="font-size:17px">${LR[b.dataset.i]} under a ${sc.name.toLowerCase()}</h3><p style="margin:6px 0 0">${c.slice(2)}</p>`};
+ T.addEventListener("click",e=>{const b=e.target.closest("button");if(b)why(b)});why(T.querySelector('button[data-s="sem"][data-i="0"]'))})();
+
+/* ---------- intro ---------- */
+(function(){const wrap=$("#intro"),cv=$("#introCanvas"),g=cv.getContext("2d"),W=900,C=W/2,R=W/2-6;let cells=[],t0=0,raf=0,done=false;
+ const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ function targets(){const o=document.createElement("canvas");o.width=o.height=W;const c=o.getContext("2d");c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";
+  c.font="900 150px 'Arial Black','Bricolage Grotesque',Impact,sans-serif";c.fillText("SCIENCE",C,C-90,720);c.fillText("LAB",C,C+90);
+  const d=c.getImageData(0,0,W,W).data,pts=[];const st=11;for(let y=0;y<W;y+=st)for(let x=(y/st%2)*st/2;x<W;x+=st){if(d[((y|0)*W+(x|0))*4+3]>128)pts.push([x,y])}return pts}
+ function init(){const pts=targets();cells=pts.map(p=>{const a=Math.random()*6.283,r=Math.sqrt(Math.random())*(R-30);return{x:C+Math.cos(a)*r,y:C+Math.sin(a)*r,tx:p[0],ty:p[1],r:4.2+Math.random()*1.8,ph:Math.random()*6.283,sp:.6+Math.random()*.9,d:Math.random()*1.6,el:.75+Math.random()*.5}});
+  for(let i=0;i<70;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*(R-20);cells.push({x:C+Math.cos(a)*r,y:C+Math.sin(a)*r,free:1,r:4+Math.random()*5,ph:Math.random()*6.283,sp:.5+Math.random(),vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*14,el:.7+Math.random()*.6})}}
+ function draw(t){g.clearRect(0,0,W,W);g.save();g.beginPath();g.arc(C,C,R,0,6.283);g.clip();
+  const bg=g.createRadialGradient(C,C,60,C,C,R);bg.addColorStop(0,"#7f8f8a");bg.addColorStop(.8,"#62716d");bg.addColorStop(1,"#2c3432");g.fillStyle=bg;g.fillRect(0,0,W,W);
+  for(const c of cells){let x,y;const wob=Math.sin(t*c.sp+c.ph);
+   if(c.free){x=c.x+c.vx*t+Math.sin(t*.7+c.ph)*18;y=c.y+c.vy*t+Math.cos(t*.5+c.ph)*18;x=((x-C+R)%(2*R)+2*R)%(2*R)+C-R;y=((y-C+R)%(2*R)+2*R)%(2*R)+C-R}
+   else{const k=Math.max(0,Math.min(1,(t-2.6-c.d)/3.2)),e=k*k*(3-2*k);const dx=c.x+Math.sin(t*.9+c.ph)*26*(1-e),dy=c.y+Math.cos(t*.8+c.ph)*26*(1-e);x=dx+(c.tx-dx)*e+wob*1.2*e;y=dy+(c.ty-dy)*e+Math.cos(t*c.sp+c.ph)*1.2*e}
+   const rx=c.r*(1+wob*.08),ry=c.r*c.el*(1-wob*.08);
+   g.beginPath();g.ellipse(x,y,rx+2.4,ry+2.4,c.ph,0,6.283);g.fillStyle="rgba(232,244,236,.55)";g.fill();
+   g.beginPath();g.ellipse(x,y,rx,ry,c.ph,0,6.283);g.fillStyle="rgba(38,52,48,.82)";g.fill();
+   g.beginPath();g.arc(x+Math.cos(c.ph)*rx*.25,y+Math.sin(c.ph)*ry*.25,c.r*.32,0,6.283);g.fillStyle="rgba(12,20,18,.9)";g.fill()}
+  g.restore()}
+ function frame(now){if(!t0)t0=now;const t=(now-t0)/1000;cv.style.filter=`blur(${Math.max(0,9-t*5).toFixed(1)}px)`;draw(t);
+  if(t>7.2&&!done){done=true;$("#enter").textContent="Enter the lab"}raf=requestAnimationFrame(frame)}
+ function start(){wrap.classList.remove("gone");t0=0;done=false;$("#enter").textContent="Skip intro";init();cancelAnimationFrame(raf);
+  if(still){cv.style.filter="none";draw(20);$("#enter").textContent="Enter the lab"}else raf=requestAnimationFrame(frame)}
+ $("#enter").onclick=()=>{cancelAnimationFrame(raf);wrap.classList.add("gone");fit()};$("#replay").onclick=start;start()})();
+</script>
+</body>
+</html>
