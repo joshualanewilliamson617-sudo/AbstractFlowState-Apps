@@ -153,3 +153,11 @@ Step 5 of Lane's plan. Lane's words: "a layering system that unlocks the shell t
 - Field walk: letters sift through the 64 characters at an adjustable rate. On by default.
 - Small fixes: the failure count on the tunnel locks no longer has spread-out letters at high levels.
 - Nothing removed.
+
+## 2026-12-31: field walk mode menu
+
+- Drop menu beside the Right field button: Walk, Sift, Race, Reverse, Jump, Manual sift, Read out.
+- Walk is the first field walk, unchanged, and is the default again.
+- The Sift on/off button is replaced by the menu. The rate slider stays, for the sifting modes.
+- New line under the grid for the race score and the read-out text.
+- Nothing removed.

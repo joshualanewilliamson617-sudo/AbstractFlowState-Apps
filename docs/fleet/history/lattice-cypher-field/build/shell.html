@@ -80,6 +80,11 @@ body.sideways #root{transform-origin:top left;transform:rotate(90deg)}
 .cpanel select{min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:#0d1020;color:var(--ink);font-size:13px}
 .cpanel .cnote{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
 .cpanel .cnote b{color:var(--revealed);font-weight:600}
+.wmode{min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:#0d1020;color:var(--ink);font-size:12.5px}
+#wSiftRow[hidden]{display:none}
+#wOut{font-family:var(--mono);font-size:12px;color:var(--revealed);overflow-wrap:anywhere;max-height:4.6em;overflow:auto}
+#wOut:empty{display:none}
+#wOut b{color:var(--joined)}
 #wRate{flex:1 1 90px;min-width:80px;max-width:220px;height:32px;accent-color:var(--sealed)}
 @media (max-width:1150px){.lfhead{gap:5px;padding:5px 6px}.lfhead .mini{padding:4px 7px}.lfhead .tc{width:30px}.gb{width:28px}}
 .lfbody iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--void)}
@@ -253,6 +258,7 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
         <span class="quiet">Grid shows</span>
         <button class="btn" id="gsL" aria-pressed="true">Left field</button>
         <button class="btn" id="gsR" aria-pressed="false">Right field</button>
+        <select id="wMode" class="wmode" aria-label="Field walk mode"><option value="walk">Walk</option><option value="sift">Sift</option><option value="race">Race</option><option value="reverse">Reverse</option><option value="jump">Jump</option><option value="manual">Manual sift</option><option value="readout">Read out</option></select>
       </div>
       <div class="ctl">
         <button class="btn pri" id="wPlay">Walk the thread</button>
@@ -264,13 +270,13 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
         <button class="btn" data-step="down" aria-label="Step down">↓</button>
         <button class="btn" data-step="1" aria-label="Step right">→</button>
       </div>
-      <div class="ctl">
-        <button class="btn" id="wSift" aria-pressed="true">Sift letters: on</button>
-        <label class="quiet" for="wRate">Rate</label>
+      <div class="ctl" id="wSiftRow">
+        <label class="quiet" for="wRate">Sift rate</label>
         <input type="range" id="wRate" min="1" max="60" step="1" value="12" aria-label="Letters tried each second">
         <span class="quiet" id="wRateV"></span>
       </div>
       <div class="quiet" id="wSiftNote" role="status"></div>
+      <div id="wOut" aria-live="off"></div>
       <div class="quiet" id="wNote"></div>
       <div id="gridwrap"><div id="grid"></div></div>
       <div id="dust"></div>
@@ -334,7 +340,8 @@ if (!(ST.level >= 1)) ST.level = 1;
 if (!ST.lv) ST.lv = { 1: ST.level, 3: ST.level, 4: ST.level };
 const LV = g => Math.max(1, Math.min(20, Math.round(ST.lv[g]) || 1));
 const gameOf = () => (cur === 3 || cur === 4) ? cur : 1;
-if (!ST.sift) ST.sift = { on: true, rate: 12 };
+if (!ST.sift) ST.sift = { on: false, rate: 12 };
+if (!ST.modeAsked) { ST.sift.on = false; ST.modeAsked = 1; }   /* Walk, the first way, is the mode the field walk opens in until you pick Sift */
 if (!ST.pat) ST.pat = { L: 'scatter', R: 'scatter' };
 if (ST.kw) delete ST.kw;   /* keyword locks were replaced by the tunnel locks */
 function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} }
@@ -757,6 +764,7 @@ function buildGrid() {
   if (start === undefined && st.path.length) start = W.index.get(st.path[0]);
   if (start === undefined) start = 0;
   W.k = Math.max(0, st.path.indexOf(st.cells[start] ? st.cells[start][0] : -1));
+  W.fresh = true; W.race = null; W.mk = -1; $('wOut').textContent = '';
   moveTo(start, true);
 }
 function moveTo(i, quiet) {
@@ -816,53 +824,174 @@ function stepWalk() {
   const i = W.index.get(W.path[W.k]);
   if (i !== undefined) moveTo(i);
 }
-/* Sifting: while the walk runs, the letter on the walker's square turns through the 64 characters, one
-   after another, at the rate you set. When it reaches the right one it stops there, the square is marked
-   as read, and the walker steps on. It goes round the thread without end. With sifting off, the walker
-   just steps along once a second. */
+/* The field walk has seven modes, picked from the drop menu beside the Right field button.
+   Walk     the walker steps along the thread, one square a second. This is the first way.
+   Sift     the letter on the walker's square turns through the 64 characters until it reaches the right one.
+   Race     both fields sift the same place on their threads at the same time. Fewer tries wins the place.
+   Reverse  Sift, but from the last square back to the first.
+   Jump     Sift, but hopping to a random unread square each time, until every square is read.
+   Manual   the letter turns one try for each tap. It counts your tries.
+   Read out no sifting. The walker steps along and the found letters build up in a line under the grid. */
+const MODES = ['walk', 'sift', 'race', 'reverse', 'jump', 'manual', 'readout'];
+if (!MODES.includes(ST.mode)) ST.mode = ST.sift.on ? 'sift' : 'walk';
+const usesRate = m => m === 'sift' || m === 'race' || m === 'reverse' || m === 'jump';
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const sayWalk = t => { $('wSiftNote').textContent = t; };
+function trueK(side, id) { const a = api(side), r = a ? a.addr(id) : null; return r && typeof r.k === 'number' ? r.k : -1; }
 function siftBegin() {
-  W.sj = 0; W.sk = -1; W.dwell = 0;
+  W.sj = 0; W.sk = -1; W.dwell = 0; W.mk = W.i;
   const c = W.cells[W.i]; if (!c || c[2] < 0) return;
-  const a = api(W.side), r = a ? a.addr(c[0]) : null;
-  if (r && typeof r.k === 'number') W.sk = r.k;
+  W.sk = trueK(W.side, c[0]);
+}
+function markRead(i, ch) { const el = $('grid').children[i], c = W.cells[i]; if (el) { el.textContent = ch; el.classList.add('rv'); } if (c) c[4] = ch; W.read = (W.read || 0) + 1; }
+/* where the walker goes after a square is done */
+function nextSquare() {
+  if (ST.mode === 'jump') {
+    if (!W.seen) W.seen = new Set();
+    W.seen.add(W.k);
+    const left = [];
+    for (let k = 0; k < W.path.length; k++) if (!W.seen.has(k) && W.index.get(W.path[k]) !== undefined) left.push(k);
+    if (!left.length) { W.fresh = true; stopWalk(); sayWalk('Every square is read. Start again for a new order.'); return false; }
+    moveTo(W.index.get(W.path[left[Math.floor(Math.random() * left.length)]]));
+    return true;
+  }
+  stepWalk(); return true;
 }
 function siftTick() {
   if (!W.auto) return;
   const c = W.cells[W.i], el = $('grid').children[W.i];
-  if (!c || !el || W.sk < 0) { stepWalk(); siftBegin(); return; }
-  if (W.dwell > 0) { if (--W.dwell === 0) { stepWalk(); siftBegin(); } return; }
+  if (!c || !el || W.sk < 0) { if (nextSquare()) siftBegin(); return; }
+  if (W.dwell > 0) { if (--W.dwell === 0) { if (nextSquare()) siftBegin(); } return; }
   const ch = B64[(B64.indexOf(c[3]) - W.sj + 64) % 64];
   el.textContent = ch;
   if (W.sj === W.sk) {
-    el.classList.add('rv'); c[4] = ch; W.read = (W.read || 0) + 1;
+    markRead(W.i, ch);
     W.dwell = Math.max(2, Math.round(ST.sift.rate * 0.3));
-    $('wSiftNote').textContent = 'Square ' + (W.k + 1) + ' of ' + W.path.length + ': found "' + ch + '" on try ' + (W.sj + 1) + ' of 64.';
+    sayWalk('Square ' + (W.k + 1) + ' of ' + W.path.length + ': found "' + ch + '" on try ' + (W.sj + 1) + ' of 64.');
   } else {
-    $('wSiftNote').textContent = 'Square ' + (W.k + 1) + ' of ' + W.path.length + ': try ' + (W.sj + 1) + ' of 64, letter "' + ch + '".';
+    sayWalk('Square ' + (W.k + 1) + ' of ' + W.path.length + ': try ' + (W.sj + 1) + ' of 64, letter "' + ch + '".');
     W.sj++;
   }
 }
-function paintSift() {
-  $('wSift').setAttribute('aria-pressed', String(!!ST.sift.on));
-  $('wSift').textContent = 'Sift letters: ' + (ST.sift.on ? 'on' : 'off');
-  $('wRate').value = ST.sift.rate; $('wRateV').textContent = ST.sift.rate + ' a second';
+/* Manual sift: one try for each tap */
+function manualTry() {
+  if (!W.path.length) return;
+  let c = W.cells[W.i];
+  if (!c || c[2] < 0) { stepWalk(); siftBegin(); sayWalk('The walker is on the thread. Tap again to try a letter.'); return; }
+  if (W.mk !== W.i || W.sk < 0) siftBegin();
+  if (W.sk < 0) return;
+  const ch = B64[(B64.indexOf(c[3]) - W.sj + 64) % 64], el = $('grid').children[W.i];
+  if (el) el.textContent = ch;
+  W.tries = (W.tries || 0) + 1;
+  if (W.sj === W.sk) {
+    markRead(W.i, ch); W.found = (W.found || 0) + 1;
+    sayWalk('Found "' + ch + '" on try ' + (W.sj + 1) + '. Your tries so far: ' + W.tries + ' for ' + W.found + ' letter' + (W.found === 1 ? '' : 's') + '.');
+    stepWalk(); siftBegin();
+  } else {
+    sayWalk('Try ' + (W.sj + 1) + ' of 64: letter "' + ch + '". Your tries so far: ' + W.tries + '.');
+    W.sj++;
+  }
 }
+/* Read out: no sifting, the found letters build up in a line */
+function readTick() {
+  if (!W.auto) return;
+  const c = W.cells[W.i];
+  if (c && c[2] >= 0) {
+    const k = trueK(W.side, c[0]);
+    if (k >= 0) { const ch = B64[(B64.indexOf(c[3]) - k + 64) % 64]; markRead(W.i, ch); W.out = (W.out || '') + ch; $('wOut').textContent = W.out; }
+    sayWalk('Read ' + (W.k + 1) + ' of ' + W.path.length + ' letters of the sealed text.');
+    if (W.k >= W.path.length - 1) { W.fresh = true; stopWalk(); sayWalk('The whole sealed text is read: ' + W.path.length + ' letters. This is the sealed form, not the plain phrase.'); return; }
+  }
+  stepWalk();
+}
+/* Race: both fields sift the same place on their own threads */
+function raceSetup() {
+  const mk = s => {
+    const a = api(s); if (!a || !F[s].open) return null;
+    const st = a.state(), stored = new Map();
+    st.cells.forEach(c => stored.set(c[0], c[3]));
+    return { path: st.path, stored };
+  };
+  W.race = { L: mk('L'), R: mk('R'), k: 0, j: 0, dwell: 0, score: { L: 0, R: 0, T: 0 } };
+  const R = W.race;
+  if (!R.L || !R.R || !R.L.path.length || !R.R.path.length) { W.race = null; return false; }
+  R.n = Math.min(R.L.path.length, R.R.path.length);
+  raceBegin(); return true;
+}
+function raceBegin() {
+  const R = W.race; R.j = 0; R.dwell = 0;
+  ['L', 'R'].forEach(s => { const x = R[s]; x.id = x.path[R.k]; x.kk = trueK(s, x.id); x.at = -1; x.ch = ''; });
+  const i = W.index.get(R[W.side].id); if (i !== undefined) moveTo(i);
+}
+function racePaint() {
+  const R = W.race; if (!R) return;
+  const lane = (s, name) => name + ': ' + (R[s].at >= 0 ? '<b>"' + esc(R[s].ch) + '" on try ' + R[s].at + '</b>' : 'try ' + (R.j + 1) + ', "' + esc(R[s].ch) + '"');
+  $('wOut').innerHTML = 'Place ' + (R.k + 1) + ' of ' + R.n + ' · ' + lane('L', 'Left') + ' · ' + lane('R', 'Right') +
+    '<br>Score: Left ' + R.score.L + ' · Right ' + R.score.R + ' · ties ' + R.score.T;
+}
+function raceTick() {
+  if (!W.auto || !W.race) return;
+  const R = W.race;
+  if (R.dwell > 0) { if (--R.dwell === 0) { R.k = (R.k + 1) % R.n; raceBegin(); } return; }
+  ['L', 'R'].forEach(s => {
+    const x = R[s]; if (x.at >= 0) return;
+    x.ch = B64[(B64.indexOf(x.stored.get(x.id)) - R.j + 64) % 64];
+    if (x.kk < 0 || R.j === x.kk || R.j >= 63) x.at = R.j + 1;
+  });
+  const mine = R[W.side], el = $('grid').children[W.i];
+  if (el && W.cells[W.i] && W.cells[W.i][0] === mine.id) { if (mine.at >= 0) { if (!el.classList.contains('rv') || el.textContent !== mine.ch) markRead(W.i, mine.ch); } else el.textContent = mine.ch; }
+  if (R.L.at >= 0 && R.R.at >= 0) {
+    if (R.L.at < R.R.at) R.score.L++; else if (R.R.at < R.L.at) R.score.R++; else R.score.T++;
+    R.dwell = Math.max(3, Math.round(ST.sift.rate * 0.5));
+    sayWalk(R.L.at === R.R.at ? 'A tie at place ' + (R.k + 1) + '.' : (R.L.at < R.R.at ? 'Left' : 'Right') + ' wins place ' + (R.k + 1) + '.');
+  } else R.j++;
+  racePaint();
+}
+function paintSift() {
+  $('wMode').value = ST.mode;
+  $('wSiftRow').hidden = !usesRate(ST.mode);            /* the rate slider belongs to the sifting modes */
+  $('wRate').value = ST.sift.rate; $('wRateV').textContent = ST.sift.rate + ' a second';
+  if (!W.auto) $('wPlay').textContent = playLabel();
+}
+const playLabel = () => ST.mode === 'manual' ? 'Try a letter' : ST.mode === 'race' ? 'Start the race' : ST.mode === 'readout' ? 'Read it out' : 'Walk the thread';
 function startWalk() {
   if (!W.path.length) return;
-  W.auto = true; $('wPlay').textContent = 'Pause the walk';
+  const m = ST.mode;
+  if (m === 'manual') { manualTry(); return; }
+  if (W.fresh) {
+    W.fresh = false;
+    if (m === 'reverse') { const i = W.index.get(W.path[W.path.length - 1]); if (i !== undefined) moveTo(i); }
+    if (m === 'readout') { W.out = ''; $('wOut').textContent = ''; const i = W.index.get(W.path[0]); if (i !== undefined) moveTo(i); }
+    if (m === 'jump') W.seen = new Set();
+    if (m === 'race' && !raceSetup()) { W.fresh = true; sayWalk('The race needs both fields open. Open both tunnel locks on tab 1.'); return; }
+  }
+  if (m === 'race' && !W.race) { if (!raceSetup()) { sayWalk('The race needs both fields open. Open both tunnel locks on tab 1.'); return; } }
+  W.auto = true; $('wPlay').textContent = m === 'race' ? 'Pause the race' : 'Pause the walk';
   clearInterval(W.timer);
-  if (ST.sift.on) { siftBegin(); W.timer = setInterval(siftTick, Math.max(16, Math.round(1000 / ST.sift.rate))); }
-  else { $('wSiftNote').textContent = ''; W.timer = setInterval(stepWalk, 1100); }
+  const ms = Math.max(16, Math.round(1000 / ST.sift.rate));
+  if (m === 'walk') { sayWalk(''); W.timer = setInterval(stepWalk, 1100); }
+  else if (m === 'readout') W.timer = setInterval(readTick, 450);
+  else if (m === 'race') W.timer = setInterval(raceTick, ms);
+  else { siftBegin(); W.timer = setInterval(siftTick, ms); }
 }
-function stopWalk() { W.auto = false; clearInterval(W.timer); $('wPlay').textContent = 'Walk the thread'; }
-$('wSift').addEventListener('click', () => { ST.sift.on = !ST.sift.on; save(); paintSift(); if (W.auto) startWalk(); });
+function stopWalk() { W.auto = false; clearInterval(W.timer); $('wPlay').textContent = playLabel(); }
+$('wMode').addEventListener('change', () => {
+  const was = W.auto; stopWalk();
+  ST.mode = MODES.includes($('wMode').value) ? $('wMode').value : 'walk';
+  ST.sift.on = ST.mode === 'sift'; save();
+  W.fresh = true; W.race = null; W.tries = 0; W.found = 0; W.mk = -1;
+  setDir(ST.mode === 'reverse' ? -1 : 1);
+  sayWalk(''); $('wOut').textContent = '';
+  paintSift();
+  if (was && ST.mode !== 'manual') startWalk();
+});
 $('wRate').addEventListener('input', () => { ST.sift.rate = Math.max(1, Math.min(60, +$('wRate').value || 12)); save(); paintSift(); if (W.auto) startWalk(); });
-paintSift();
 function setDir(d) { W.dir = d; $('wFwd').setAttribute('aria-pressed', String(d === 1)); $('wBack').setAttribute('aria-pressed', String(d === -1)); }
 $('wPlay').addEventListener('click', () => { if (W.auto) stopWalk(); else startWalk(); });
 $('wFwd').addEventListener('click', () => setDir(1));
 $('wBack').addEventListener('click', () => setDir(-1));
+if (ST.mode === 'reverse') setDir(-1);
+paintSift();
 $('gsL').addEventListener('click', () => { W.side = 'L'; buildGrid(); });
 $('gsR').addEventListener('click', () => { W.side = 'R'; buildGrid(); });
 function manual(step) {
@@ -1429,7 +1558,7 @@ loadFrame('L', () => { dress('L'); loadFrame('R', () => dress('R')); });
 setView(ST.view || 'follow');
 
 /* a small hook so the page can be checked without tapping (used by the test script only) */
-window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, siftTick, B64, randomPhrase, cipherSet, LV, gameOf, newRings, newPump, layersFor, linesFor, isLinked, driftStep, pumpClear, clockText, drawClock, setView, dress, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, dotsFor, nextRows, isDead };
+window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, siftTick, manualTry, readTick, raceTick, MODES, B64, randomPhrase, cipherSet, LV, gameOf, newRings, newPump, layersFor, linesFor, isLinked, driftStep, pumpClear, clockText, drawClock, setView, dress, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, dotsFor, nextRows, isDead };
 })();
 </script>
 </body>
