@@ -103,3 +103,14 @@ Lane asked for: an auto run on both rotors that unlocks each character by siftin
 - Follow and circle views remember the chosen distance. Free view with the lock on: one finger turns, two fingers zoom (the cover no longer lets touches fall through to the app).
 - Tag in the corner now says "locked · pinch to zoom".
 - Nothing removed.
+
+## 2026-12-31: hydroelectric pump lock and red alarm clock
+
+Lane approved the plan. Steps 1 and 2.
+
+- Pump lock (tab 4) redrawn: reservoir, dam, downhill pipes, turbine, tailrace, and a pump that lifts the water back to the reservoir without end. Lots of moving water on the pipes you open; unopened pipes are dry and dark.
+- End action: when the water reaches the turbine, the turbine and the pump spin up fast, spray comes off the turbine, a power line lights to the lock and the lock opens.
+- Clean-up: fewer marks on the board. Joints are small unless in use. Capped pipes are no longer shown in advance (before, every cap was marked, which gave the answer away); a cap shows once you have hit it.
+- More intricate: up to 7 columns (was 6) and 5 rows (was 4) at high levels.
+- Clock: red seven-segment countdown with milliseconds, in the side bar by "Clear my path". Starts on the first pipe, stops on the win, drains the path at zero.
+- The old pump loop drawing is replaced by the plant. The buttons, the dead-end rule, "Next level" and the level steps all still work.
