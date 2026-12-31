@@ -57,3 +57,14 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - **Play on top:** a shape played over the grid, one step at a time at the flash speed: whole cube, checkerboard, layer by layer, row by row, column by column, diagonal wave, shells from the centre, sparkle. It has its own rhythm and colour. With number patterns on, a pattern tile shows only when the shape passes over it. With none on, it lights tiles in its own colour.
 - **Rhythms:** steady; on, off; heartbeat; gallop; one in three; long on, long off; dot, dash; building up. Each number pattern can use one too, or "my sequence".
 - **Nodes:** "Line: wraps round / straight" picks the curved line or one straight line between two nodes. A colour picker sets the node and line colour. It starts white with a dark blue glow. The line is one unbroken stroke that fades out and in near each node (my reading of "fading out and in where the nodes meet").
+
+## Endless box (2026-12-31)
+
+- Lane said the box in a box was meant to be a box with an endless run of boxes in its centre, in all directions.
+- Each tile is now an outer 3D box with smaller and smaller boxes inside it, running in to the centre. Each box is 0.74 the size of the one outside it.
+- The boxes move slowly inward, one taking the place of the next, so the run never ends. On cubes above 1000 tiles they stand still, to keep it quick.
+- The "Boxes" button now has three settings: endless (the start setting), box in box (the two-box look from before), off (flat tiles).
+- A saved "on" from before opens as endless. A saved "off" stays off.
+- The number is still written in the middle of the tile, as before.
+- Tested in headless Edge at 1300x900: the three settings, the inward movement, saving, tap to pick, 0 script errors, one picture. Draw time with endless boxes: 8 cubed 46 ms, 10 cubed 72 ms, 14 cubed 125 ms a frame.
+- Not checked: the movement itself (pictures are still frames), phone size, a real phone.
