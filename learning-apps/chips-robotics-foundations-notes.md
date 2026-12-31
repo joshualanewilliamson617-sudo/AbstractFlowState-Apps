@@ -40,6 +40,7 @@ No price, payment step, login or outside AI/API call anywhere in the code.
 ## Check of the 2026-12-31 version (before the push)
 
 - Byte for byte the page Lane has in Claude chat (SHA-256 d13912f68e88a45f0222b9952918741632407da269f3e06e98a76c8b4bb2e6e9). Nothing inside the app was changed.
+- **Blank first page where 3D can't start (found 2026-12-31, not fixed):** opened in a cloud browser that has no WebGL, the tab bar showed but no page under it until a tab was tapped, and the page 47 drill had no question. Cause: `initSolderingWidgets()` (line 3940) builds the 3D scenes with no try/catch, so when three.js loads but WebGL can't start, the start-up code stops before `newDrill10()` and `goTo('s1')` (end of the file). On a phone or computer where 3D works this should not happen; it was not tried on one. **Smallest fix:** wrap the two 3D set-ups in try/catch and show the same "3D view could not load" message. Lane decides.
 - Page 32 (shuttle programs) still names Efabless-hosted shuttles. Efabless is said to have closed, so that line may be out of date. Left as it is; Lane decides.
 - Still seen in the new file: the tab title still reads `Chips &amp;amp; Robotics Study: Foundations` (problem 1 below), the saved progress is still read with `JSON.parse` and no try/catch (problem 4, now line 2256), and the drill headings still say "no repeats until you've seen them all" (problem 5).
 - The other problems below were found in the 2026-12-22 version and were not checked again line by line. Their line numbers point at the old file.
