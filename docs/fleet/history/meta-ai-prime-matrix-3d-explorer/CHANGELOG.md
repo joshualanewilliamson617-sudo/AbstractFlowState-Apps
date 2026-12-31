@@ -37,3 +37,8 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 - "Play on top": 8 shapes and 8 rhythms over the grid; number patterns can use the rhythms too.
 - Node lines can be straight or wrapped, have a colour picker, start white with a dark blue glow, and fade out and in near the nodes.
 - Nothing removed.
+
+## 2026-12-31: endless box
+
+- Tiles: the box now holds an endless run of smaller boxes going in to the centre from every side, moving slowly inward.
+- The "Boxes" button steps through endless, box in box, and off. Nothing was removed.
