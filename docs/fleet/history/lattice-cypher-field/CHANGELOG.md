@@ -135,3 +135,13 @@ Step 4 of Lane's plan. Lane approved the list.
 - Levels 16 to 20: a drifting ring, faster at each level. It stops while held.
 - Every change of a ring's place now goes through one function (setRot), so drag, buttons, keys and the settle step all move the linked ring the same way.
 - Levels 1 to 6 are unchanged. Nothing removed.
+
+## 2026-12-31: tunnel locks are dots joined in pairs
+
+Step 5 of Lane's plan. Lane's words: "a layering system that unlocks the shell the nodes are scattered on the rings connecting the right pairs unlocks the layer it was red dots and green lines once its the correct choice and i guess a red line in there too".
+
+- Red dots with no numbers, scattered on two or three rings of each layer, new every time.
+- Tap two dots to join them. Right pair: green line. Wrong pair: red line that stays, and one failure used.
+- Two green lines unlock the layer. Layers ahead show smaller behind.
+- 4, 6 or 8 dots by level. Failure budget grows with layers and dots.
+- Replaces the 3 switches on each side with fixed lines across the circle. The tunnel, moving forward, failures, restart, and the field opening at the end all still work.
