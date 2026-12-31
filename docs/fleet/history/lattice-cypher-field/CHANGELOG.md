@@ -94,3 +94,12 @@ Lane asked for: an auto run on both rotors that unlocks each character by siftin
 - build.py stores the Bit Tape app once and no longer reads the Lite file. The Lite original stays in original/ as the record.
 - Left field label is now "Lattice Cipher Field Lite + Bit tape".
 - Nothing removed.
+
+## 2026-12-31: pinch zoom on the locked screens
+
+- Lane: in the lock position he wants access to both windows to pinch zoom, watching a solve of the field up close or off in the distance at a pixel.
+- The clear cover over each field now reads two-finger pinches and the wheel and zooms that field's camera. Each window zooms on its own.
+- Zoom range widened to 9 to 15000 (it was 9 to 420). bridge.js stretches the 3D fog and far limit to match.
+- Follow and circle views remember the chosen distance. Free view with the lock on: one finger turns, two fingers zoom (the cover no longer lets touches fall through to the app).
+- Tag in the corner now says "locked · pinch to zoom".
+- Nothing removed.
