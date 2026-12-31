@@ -174,3 +174,9 @@ Step 5 of Lane's plan. Lane's words: "a layering system that unlocks the shell t
 - New field walk mode: 5 sifting tools at once, first come first served down the thread.
 - Green outline on the squares being worked on; a line per tool under the grid.
 - Nothing removed.
+
+## 2026-12-31: four more locks
+
+- New tabs 5 Pin lock, 6 Wire lock, 7 Dial lock, 8 Echo lock, each with its own saved level.
+- Home page description updated.
+- Nothing removed.
