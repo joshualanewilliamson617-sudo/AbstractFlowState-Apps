@@ -71,3 +71,8 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 
 - Number grid: the Z sweep glides (no rounding, eased), cell facts are kept between frames, and the read-outs refresh four times a second while it runs.
 - Added the "Z speed" menu. Nothing was removed.
+
+## 2026-12-31: number grid, second round
+
+- Grid window twice as tall. Z sweeps ten times as far, with a sampled far view.
+- Added 13 layouts, a grid pattern menu (15 kinds), "Your own axes" with its own Z section, and the "Cube patterns: used / left out" button. Nothing was removed.

@@ -145,3 +145,17 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
   - New "Z speed" menu: very slow (20 s), slow (12 s, the start setting), medium (7 s), fast (4 s). It is saved.
 - After: smallest size about 28 ms a frame (was 101); other sizes 6 to 10 ms (were 12 to 19). Biggest step at 60 frames a second: 0.65 percent on slow, 1.97 percent on fast.
 - Not checked: how it feels on screen (the test browser does not show motion), a real phone.
+
+## Number grid: bigger window, longer Z, more layouts, grid patterns, own axes with Z (2026-12-31)
+
+- Lane's answers: make the grid window twice as tall, make the Z button sweep 10 times as far, and keep what Z does on the left-and-down grid.
+- Window: twice as tall (up to 1120 px). On a phone it stops at 92 percent of the screen height, so there is still room to scroll the page with the lock on (my choice).
+- Z sweep: goes down to cells 0.9 px wide (it was 9 px). Below 8 px the grid is painted as small blocks, each showing the cell under it (gridFar). So the far view is a sample of the grid, about 36,000 blocks, not every cell. The analytics say "Cells sampled (far view)" then.
+- On every layout but "Your own axes", Z does what it did before: every lit cell goes green during the sweep.
+- 13 more layouts (23 in all): your own axes, snake rows, corner shells, biggest shared factor, smallest shared multiple, clock times table, Pascal's triangle, powers, square numbers in rows, triangle numbers in rows, Fibonacci in rows, even numbers in rows, odd numbers in rows.
+- "Your own axes": choose what x counts and what y counts (counting, odd, even, primes, squares, triangle, Fibonacci, powers of 2, multiples of the slider number) and how they join (times, plus, difference, a squared plus b squared, biggest shared factor, smallest shared multiple, bigger, smaller, remainder).
+- Z section (only in "Your own axes"): z is a third number for each cell (x + y, difference, bigger of x and y, shared factor, digit sum, count of prime factors, last digit, number of digits), with its own pattern (multiple of k, equals k, more than k, less than k, prime, even, odd). "Z layer" shows it in green all the time; the Z button sweeps with it lit.
+- Grid pattern (for the grid alone, with its own colour), 15 kinds: primes, twin primes, two primes multiplied, even, odd, squares, cubes, triangle numbers, Fibonacci, powers of 2, reads the same backwards, multiples of the slider number, ends in 0 or 5, digit sum a multiple of 3, digit sum 9.
+- "Cube patterns: used / left out": used, the grid is part of the cube and takes its number patterns; left out, the grid is on its own. A line under the grid names any cube pattern that is on but cannot run on a grid.
+- Tested in headless Edge at 1300x900: every new layout's numbers, own axes, Z section, grid patterns, cube switch, the sweep reaching 0.9 px and returning, earlier grid checks, 0 script errors, one far-view picture. Far view measured 35 to 72 ms a frame with three patterns on (the laptop was busy; it varied).
+- Not checked: phone size, pinch, how the sweep feels on screen, a real phone.
