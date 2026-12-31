@@ -272,6 +272,24 @@ Named in STATUS.md but not counted, because they look like saved web pages or do
 | Resources Globe | Learning app (Claude chat) | learning-apps/resources-globe.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/resources-globe.html | Single file | 492 KB | 2026-12-22 | yes, learning-apps/resources-globe-notes.md | no | everything else | minor problems |
 | Science lab | Learning app (Claude chat) | learning-apps/science-lab.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/science-lab.html | Single file | 58 KB | 2026-12-22 | yes, learning-apps/science-lab-notes.md | no | everything else | minor problems |
 
+## h) Nine apps from Claude chat (added 2026-12-31)
+
+- Lane asked for these on 2026-12-31 ("just push from here"). Each is byte for byte his page in Claude chat. Nothing was fixed.
+- Home page sections are the ones Lane picked: Cube center lines and Ladder count in Tools, the four phones in Games. The two Microscope Labs and Business, Marketing and Sales 101 went in Learning apps (Lane did not name a section for them).
+- The four phone apps chat with Claude only inside Claude; on GitHub that chat says Claude can't be reached. Everything else in them works.
+
+| Name | Category | Path | Live link | Single file or folder | File size | Last change | Notes file |
+|---|---|---|---|---|---|---|---|
+| Ladder count | Tools (Claude chat) | ladder-count.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/ladder-count.html | Single file | 11 KB | 2026-12-31 | yes, ladder-count-notes.md |
+| Cube center lines | Tools (Claude chat) | cube-center-lines.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/cube-center-lines.html | Single file | 58 KB | 2026-12-31 | yes, cube-center-lines-notes.md |
+| Samsung SGH-800 | Games (Claude chat) | samsung-sgh-800.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/samsung-sgh-800.html | Single file | 117 KB | 2026-12-31 | yes, samsung-sgh-800-notes.md |
+| Nokia 6111 | Games (Claude chat) | nokia-6111.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/nokia-6111.html | Single file | 117 KB | 2026-12-31 | yes, nokia-6111-notes.md |
+| iPhone 5S | Games (Claude chat) | iphone-5s.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/iphone-5s.html | Single file | 116 KB | 2026-12-31 | yes, iphone-5s-notes.md |
+| Old School Phone Layouts | Games (Claude chat) | old-school-phones.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/old-school-phones.html | Single file | 117 KB | 2026-12-31 | yes, old-school-phones-notes.md |
+| Business, Marketing and Sales 101 | Learning apps (Claude chat) | learning-apps/business-marketing-sales-101.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/business-marketing-sales-101.html | Single file | 163 KB | 2026-12-31 | yes, learning-apps/business-marketing-sales-101-notes.md |
+| Microscope Lab | Learning apps (Claude chat) | learning-apps/microscope-lab/ | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/microscope-lab/ | Folder | 10745 KB | 2026-12-31 | yes, learning-apps/microscope-lab-notes.md |
+| Microscope Lab 2 | Learning apps (Claude chat) | learning-apps/microscope-lab-2/ | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/microscope-lab-2/ | Folder | 18810 KB | 2026-12-31 | yes, learning-apps/microscope-lab-2-notes.md |
+
 ## Not sure about, for Lane
 
 - **Ask Lane, paid tool or not (12):** Gift Box Unblocker, Vextrix Nexus, Canvas Drop, Lapse 369, Paint Lapse, Photo Bench, Analyzer, CP3, Deal Time, Exact Ledger, File Organizer, Print Prep.
