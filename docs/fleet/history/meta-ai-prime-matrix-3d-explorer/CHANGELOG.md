@@ -51,3 +51,8 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 ## 2026-12-31: layer matrix as a stack
 
 - The layer matrix now shows every layer as stacked rounded tiles, a little off set, with the layer you are on in front. Nothing was removed.
+
+## 2026-12-31: more patterns
+
+- Added 8 kinds of number pattern, 12 "Play on top" shapes and 6 rhythms.
+- Added a kind-of-pattern chooser beside "Add pattern" under "Enter any numbers", listing every kind. Nothing was removed.
