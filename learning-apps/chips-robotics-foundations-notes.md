@@ -1,44 +1,51 @@
 # Chips & Robotics Study: Foundations: notes
 
-- **File:** `learning-apps/chips-robotics-foundations.html` (41335 bytes, 1082 lines)
+- **File:** `learning-apps/chips-robotics-foundations.html` (191042 bytes, 4024 lines)
 - **Original:** `docs/fleet/history/learning-apps-chips-robotics-foundations/original/` (untouched), change log beside it.
-- **Built:** in Claude chat, last updated 2026-12-22. Filed in the repo 2026-12-24.
+- **Built:** in Claude chat. First filed in the repo 2026-12-24 (the 2026-12-22 version). Replaced 2026-12-31 with Lane's newest version from Claude chat, which now runs from binary all the way to soldering a chip.
 - **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/chips-robotics-foundations.html
 
 ## What it is
 
-A two-stage self-study lesson on binary, hexadecimal, logic gates and Boolean algebra, with small click-to-try widgets, quick-check questions and two random drill rounds.
-The page heading is "Binary, Hex & Logic Gates". The footer calls it "Foundations, part 2 of 2".
+A ten-stage self-study course from bits to a real chip and a robot, with small click-to-try widgets, quick-check questions, a vocabulary drill at the end of each stage and two 3D scenes.
+The page heading is "From Bits to a Chip", under the label "Chips & Robotics Study".
 
 ## Sections
 
-Eleven pages, one shown at a time, with a tab bar on top and Back / Next buttons under each page. Any tab can be opened at any time; nothing is locked. A tab gets a tick when its questions are all answered right.
+47 numbered pages plus a "Stage complete" page after each stage, one shown at a time, with a tab bar on top and Back / Next buttons. Any tab can be opened at any time. A tab gets a tick when its questions are all answered right. A score pill (top right) counts right answers out of Check presses.
 
-- **Score pill (top right):** right answers / Check presses, across the whole app.
-- **1. Binary:** why chips use 0 and 1, place values, an 8-bit playground (click bits, see the decimal value), 1 question.
-- **2. Hex:** hex digits, one hex digit = 4 bits, hex to decimal, 2 questions.
-- **3. Convert:** binary to hex and back in groups of four, 2 questions.
-- **4. Drill:** random problems of four kinds (binary to decimal, hex to decimal, binary to hex, hex to binary). Check, Skip, Enter key. 8 right in a row turns on "Finish Stage 1".
-- **Stage 1 complete:** a finish page with a "Reset this stage" link.
-- **5. Gates I:** AND, OR, NOT with truth tables and click-to-try gate boxes, 3 questions.
-- **6. Gates II:** NAND, NOR, XOR, XNOR gate boxes, 3 questions.
-- **7. Boolean:** the main laws in a table, 4 questions.
-- **8. Circuits:** a half adder you can click (Sum and Carry), 4 questions.
-- **9. Drill:** random gate problems, 8 right in a row turns on "Finish Stage 2".
-- **Stage 2 complete:** a finish page with "Reset this stage" and "Back to Start". It says "Next up: computer architecture"; there is no such page or link in this file.
+- **Stage 1, binary and hex (pages 1 to 4):** why chips only know two things, hex, converting binary and hex, drill.
+- **Stage 2, logic (pages 5 to 9):** AND, OR, NOT; NAND, NOR, XOR; Boolean algebra; a half adder; drill.
+- **Stage 3, computer architecture (pages 10 to 14):** how a CPU is put together; registers and memory; buses and a tiny instruction set; pipelines, SIMD and PCIe; drill.
+- **Stage 4, hardware design (pages 15 to 18):** intro to Verilog; simulation and testbenches; FPGA basics; drill.
+- **Stage 5, electronics (pages 19 to 23):** Ohm's law; transistors; reading a datasheet and the two tools you'll use constantly; electrical and battery safety; drill.
+- **Stage 6, microcontrollers (pages 24 to 28):** what a microcontroller is; digital I/O and setup/loop; reading sensors; driving a motor with PWM and motor drivers; drill.
+- **Stage 7, making a chip (pages 29 to 33):** how a chip is fabricated; standard cells; the open-source RTL-to-GDSII flow; shuttle programs; drill.
+- **Stage 8, robotics (pages 34 to 38):** PID control loops; kinematics; ROS 2; simple vision and safety; drill.
+- **Stage 9, programming (pages 39 to 43):** Python; C; compilers versus interpreters; from source code to machine code; drill. Its finish page says "full roadmap covered".
+- **Stage 10, soldering and assembly (pages 44 to 47):** tools and safety on the bench; soldering a joint in 3D; placing a chip in its socket in 3D; drill.
 
 No price, payment step, login or outside AI/API call anywhere in the code.
 
 ## What it loads from the internet
 
-- Nothing. It runs with no connection. Fonts are the device's own (Segoe UI, Consolas or their fallbacks).
+- `https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js` (line 241), used only by the two 3D scenes (pages 45 and 46). With no connection those two scenes show a message instead of the 3D view (lines 3690 and 3818); every other page works offline.
+- Fonts are the device's own (Segoe UI, Consolas or their fallbacks).
 
 ## What it saves
 
-- localStorage key `hexbin_progress` (read line 708, written line 713, removed line 879): the score (`correct`, `total`) and a `done` list of question ids and page ids that are finished.
+- localStorage key `hexbin_progress` (read line 2256, written line 2261): the score (`correct`, `total`) and a `done` list of question ids and page ids that are finished.
 - The drill streaks are not saved; they start at 0 on each visit.
 
-## Code check (2026-12-24, read only, nothing fixed)
+## Check of the 2026-12-31 version (before the push)
+
+- Byte for byte the page Lane has in Claude chat (SHA-256 d13912f68e88a45f0222b9952918741632407da269f3e06e98a76c8b4bb2e6e9). Nothing inside the app was changed.
+- **Blank first page where 3D can't start (found 2026-12-31, not fixed):** opened in a cloud browser that has no WebGL, the tab bar showed but no page under it until a tab was tapped, and the page 47 drill had no question. Cause: `initSolderingWidgets()` (line 3940) builds the 3D scenes with no try/catch, so when three.js loads but WebGL can't start, the start-up code stops before `newDrill10()` and `goTo('s1')` (end of the file). On a phone or computer where 3D works this should not happen; it was not tried on one. **Smallest fix:** wrap the two 3D set-ups in try/catch and show the same "3D view could not load" message. Lane decides.
+- Page 32 (shuttle programs) still names Efabless-hosted shuttles. Efabless is said to have closed, so that line may be out of date. Left as it is; Lane decides.
+- Still seen in the new file: the tab title still reads `Chips &amp;amp; Robotics Study: Foundations` (problem 1 below), the saved progress is still read with `JSON.parse` and no try/catch (problem 4, now line 2256), and the drill headings still say "no repeats until you've seen them all" (problem 5).
+- The other problems below were found in the 2026-12-22 version and were not checked again line by line. Their line numbers point at the old file.
+
+## Code check (2026-12-24, of the 2026-12-22 version, read only, nothing fixed)
 
 - **Status:** minor problems
 - **Read:** all 1082 lines. Nothing stepped over. No line is over 1500 characters.

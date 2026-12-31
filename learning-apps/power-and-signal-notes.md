@@ -1,18 +1,18 @@
 # Power and Signal: notes
 
-- **File:** `learning-apps/power-and-signal.html` (112935 bytes, 1140 lines)
+- **File:** `learning-apps/power-and-signal.html` (197975 bytes, 1811 lines)
 - **Original:** `docs/fleet/history/learning-apps-power-and-signal/original/` (untouched), change log beside it.
-- **Built:** in Claude chat, last updated 2026-12-22. Filed in the repo 2026-12-24.
+- **Built:** in Claude chat. First filed in the repo 2026-12-24 (the 2026-12-22 version). Replaced 2026-12-31 with Lane's newest version from Claude chat, which has all six lessons.
 - **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/power-and-signal.html
 
 ## What it is
 
-A visual lesson app about how electricity is made and how the US grid carries it, shown as moving line drawings you can tap, drag and step through.
-Two of its six planned lessons are built (18 scenes). It has no quizzes, price, payment step, login or outside AI call.
+A visual lesson app about how America's electricity and cell phone systems work, shown as moving line drawings you can tap, drag and step through.
+All six lessons are built (32 scenes). It has no quizzes, price, payment step, login or outside AI call.
 
 ## Sections
 
-- **Home ("the learning curve"):** a rising curve with six stops, a list of six lessons, a progress bar, and "Start over" with a confirm step. Lessons 1 and 2 open. Lessons 3 to 6 are greyed out and say "Not built yet".
+- **Home ("the learning curve"):** heading "How America's electricity and cell phone systems work", a rising curve with six stops, a list of six lessons with their scene counts, a progress bar, and "Start over" with a confirm step. All six lessons open.
 - **Lesson 1, Making electricity (12 scenes):**
   1. The generator: spin a magnet by dragging or with a slider. Three zoom levels (generator, magnet and coil, electrons in the wire).
   2. Coal or natural gas steam plant: fuel choice and fire slider.
@@ -33,6 +33,10 @@ Two of its six planned lessons are built (18 scenes). It has no quizzes, price, 
   4. How grid operators manage a day: time of day slider and three weather choices.
   5. A blackout cascade in 10 frames, with a card on rolling blackouts.
   6. How the grid grew, 1882 to today: five eras, with year sliders for farm power (1930 to 1955) and for towns linking up (1900 to 1970).
+- **Lesson 3, How cell phones and cell towers work (4 scenes):** how one call or text travels; the honeycomb of cells and the handoff; how the towers, the core and the internet connect; from the first call to 5G.
+- **Lesson 4, How satellites fit in (4 scenes):** a satellite is a very tall tower in the sky; low Earth orbit versus geostationary orbit; how GPS satellites tell a phone where it is; satellites alongside towers.
+- **Lesson 5, How networks and databases sit behind everything (4 scenes):** how data travels in packets; inside a data center; what a database holds; no grid, no towers, no data centers.
+- **Lesson 6, The history of both systems, up to today (2 scenes):** two systems, one timeline; today, both systems running at once.
 - **In every scene:** tap any part of the picture for a card that names and explains it; "Simplified" and "Uncertain" notes that open; Pause/Play, Speed (normal, fast, slow), Replay; Back, Next and numbered scene dots.
 
 ## What it loads from the internet
@@ -44,11 +48,18 @@ Two of its six planned lessons are built (18 scenes). It has no quizzes, price, 
 
 ## What it saves
 
-- localStorage key `power-signal-progress-v1` (line 1043): a JSON list of the ids of scenes you have opened. It drives the progress bar, the curve fill, the "n of 12 scenes seen" text and the dot rings. "Start over" clears it.
-- It is read inside try/catch (line 1045), so a missing or damaged value just starts empty.
+- localStorage key `power-signal-progress-v1` (line 1714): a JSON list of the ids of scenes you have opened. It drives the progress bar, the curve fill, the "scenes seen" text and the dot rings. "Start over" clears it.
+- It is read inside try/catch (line 1716), so a missing or damaged value just starts empty.
 - Nothing else is saved. Slider positions are not kept.
 
-## Code check (2026-12-24, read only, nothing fixed)
+## Check of the 2026-12-31 version (before the push)
+
+- Byte for byte the page Lane has in Claude chat (SHA-256 0304c47093df45626c47185f6d83975ae398ea18c2865b80405f0d329e987bbd). Nothing inside the app was changed.
+- Still loads only the Google Fonts stylesheet from the internet, with the same fallbacks. Still saves only `power-signal-progress-v1`. No `window.claude`, `window.storage`, `postMessage` or fetch.
+- The "four lessons not built" problem below is gone: lessons 3 to 6 are built.
+- The other problems below were found in the 2026-12-22 version and were not checked again line by line. Their line numbers point at the old file.
+
+## Code check (2026-12-24, of the 2026-12-22 version, read only, nothing fixed)
 
 - **Status:** minor problems
 - **Read:** all 1140 lines. Nothing stepped over. No line is over 3000 characters. The map outline, plant positions and element symbols (lines 596 to 607, 682, 823, 954 to 956) are data and were read.
