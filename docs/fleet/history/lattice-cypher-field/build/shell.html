@@ -60,7 +60,13 @@ body.sideways #root{transform-origin:top left;transform:rotate(90deg)}
 .lfhead b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lfhead .st{font-family:var(--mono);font-size:11px;color:var(--reject);white-space:nowrap}
 .lfhead .st.open{color:var(--joined)}
-.lfhead .tc{flex:0 0 auto;margin-left:auto;width:36px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.lfhead b .sh{display:none}
+@media (max-width:1150px){.lfhead b .lo{display:none}.lfhead b .sh{display:inline}}
+.grw{flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:2px}
+.gb{width:32px;min-height:32px;border:1px solid var(--line);border-radius:8px;font-size:16px;line-height:1;color:var(--ink)}
+.gn{min-width:30px;text-align:center;font-family:var(--mono);font-size:11.5px;color:var(--revealed)}
+.lfhead .tc{flex:0 0 auto;width:36px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.lfhead .tc{margin-left:0}
 .lfhead .tc + .mini{margin-left:0}
 .lfhead .mini{margin-left:auto;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
   font-size:11.5px;color:var(--ink-2);white-space:nowrap}
@@ -188,7 +194,8 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
   <!-- stage 1 -->
   <section class="stage on" id="st1">
     <div class="lf" id="lfL">
-      <div class="lfhead"><b>Left lock field · Lattice Cipher Field Lite + Bit tape</b><span class="st" id="stL">locked</span>
+      <div class="lfhead"><b><span class="lo">Left lock field · Lattice Cipher Field Lite + Bit tape</span><span class="sh">Left</span></b><span class="st" id="stL">locked</span>
+        <span class="grw" role="group" aria-label="Field size, in shells"><button class="gb" data-grow="L" data-d="-1" aria-label="Smaller field">−</button><span class="gn" id="gnL" title="Shells shown">4</span><button class="gb" data-grow="L" data-d="1" aria-label="Larger field">+</button></span>
         <input type="color" class="tc" id="tcL" value="#ffc95c" aria-label="Thread colour for the left field" title="Thread colour">
         <button class="mini" data-full="L">Whole screen</button></div>
       <div class="lfbody"><iframe id="frL" title="Lattice Cipher Field Lite + Bit tape"></iframe>
@@ -196,7 +203,8 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
         <div class="lock" id="lockL"></div></div>
     </div>
     <div class="lf" id="lfR">
-      <div class="lfhead"><b>Right lock field · Lattice Cipher Field + Bit Tape</b><span class="st" id="stR">locked</span>
+      <div class="lfhead"><b><span class="lo">Right lock field · Lattice Cipher Field + Bit Tape</span><span class="sh">Right</span></b><span class="st" id="stR">locked</span>
+        <span class="grw" role="group" aria-label="Field size, in shells"><button class="gb" data-grow="R" data-d="-1" aria-label="Smaller field">−</button><span class="gn" id="gnR" title="Shells shown">4</span><button class="gb" data-grow="R" data-d="1" aria-label="Larger field">+</button></span>
         <input type="color" class="tc" id="tcR" value="#ff7a1a" aria-label="Thread colour for the right field" title="Thread colour">
         <button class="mini" data-full="R">Whole screen</button></div>
       <div class="lfbody"><iframe id="frR" title="Lattice Cipher Field + Bit Tape"></iframe>
@@ -504,6 +512,13 @@ function setView(v) {
   b.setAttribute('aria-label', 'Camera view: ' + VIEW_SAY[v] + '. Tap to change.');
 }
 $('camView').addEventListener('click', () => setView(VIEWS[(VIEWS.indexOf(ST.view || 'follow') + 1) % VIEWS.length]));
+/* field size: the − and + beside each field's name show fewer or more shells of the lattice (up to 16) */
+function paintSize(s) { const a = api(s); if (!a || !a.auto || !a.auto.size) return; const z = a.auto.size(); $('gn' + s).textContent = z.freq + '/' + z.max; $('gn' + s).title = z.visible + ' nodes shown'; }
+document.querySelectorAll('.gb').forEach(b => b.addEventListener('click', () => {
+  const s = b.dataset.grow, a = api(s); if (!a || !a.auto || !a.auto.grow) return;
+  a.auto.grow(a.auto.size().freq + (+b.dataset.d)); paintSize(s);
+}));
+setInterval(() => { if (cur === 1) { paintSize('L'); paintSize('R'); } }, 1000);
 /* thread colour: one picker beside each field's name; the choice is saved */
 const THREAD0 = { L: '#ffc95c', R: '#ff7a1a' };
 if (!ST.thread || typeof ST.thread !== 'object') ST.thread = {};
@@ -592,6 +607,7 @@ function openWalk() {
   clearInterval(W.dustTimer);
   W.dustTimer = setInterval(() => { if (cur === 2) paintDust(); }, 700);
 }
+const GRID_MAX = 4000;                            /* most squares the grid will lay out, so a grown field stays usable */
 function buildGrid() {
   const a = api(W.side);
   const grid = $('grid');
@@ -599,6 +615,8 @@ function buildGrid() {
   $('gsR').setAttribute('aria-pressed', String(W.side === 'R'));
   if (!a) { grid.innerHTML = ''; $('wNote').textContent = F[W.side].note || 'This field is not ready.'; return; }
   const st = a.state();
+  const all = st.cells.length;
+  if (all > GRID_MAX) st.cells = st.cells.slice(0, GRID_MAX);   /* inner shells first; the thread is always inside */
   W.cells = st.cells; W.path = st.path; W.index = new Map();
   st.cells.forEach((c, i) => W.index.set(c[0], i));
   W.cols = Math.max(1, Math.ceil(Math.sqrt(st.cells.length)));
@@ -607,7 +625,7 @@ function buildGrid() {
     '<button class="gc' + (c[2] >= 0 ? ' th' : '') + (c[4] ? ' rv' : '') + '" data-i="' + i + '" aria-label="Node ' + c[0] + '">' +
     esc(c[4] || c[3]) + '</button>').join('');
   $('wNote').textContent = F[W.side].note || (st.path.length
-    ? st.cells.length + ' nodes in ' + st.freq + ' shells, laid flat as a grid. The ' + st.path.length + ' lit squares are the thread.'
+    ? st.cells.length + ' nodes' + (all > st.cells.length ? ' (the inner ' + st.cells.length + ' of ' + all + ')' : ' in ' + st.freq + ' shells') + ', laid flat as a grid. The ' + st.path.length + ' lit squares are the thread.'
     : st.cells.length + ' nodes laid flat as a grid. This field is still locked, so there is no thread to walk yet. Open its tunnel lock on tab 1.');
   let start = W.index.get(st.selected);
   if (start === undefined && st.path.length) start = W.index.get(st.path[0]);
