@@ -47,3 +47,7 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 
 - Added a door on every number, to a room of endless boxes in all directions. The boxes carry the number's multiples.
 - Added the "Door" button on the cube and "Open the door to its room" in the number's menu. Nothing was removed.
+
+## 2026-12-31: layer matrix as a stack
+
+- The layer matrix now shows every layer as stacked rounded tiles, a little off set, with the layer you are on in front. Nothing was removed.

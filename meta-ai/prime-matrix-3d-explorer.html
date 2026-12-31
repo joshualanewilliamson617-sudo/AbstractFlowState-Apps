@@ -59,9 +59,11 @@ input[type=color]{width:38px;height:36px;padding:2px;border:1px solid var(--line
 .pat select,.pat input[type=number],.pat input[type=text]{min-height:36px;padding:4px 6px;font-size:12.5px}
 .pat input[type=number]{width:74px}.pat input[type=text]{flex:0 1 90px;font-family:var(--mono)}
 .pat .cnt{font-family:var(--mono);font-size:11.5px;color:var(--ink2);grid-column:1 / -1}
-#layer{display:grid;gap:3px;margin-top:8px}
-.lt{aspect-ratio:1;min-width:0;border:1px solid rgba(120,150,255,.16);border-radius:5px;font-family:var(--mono);font-size:10px;color:rgba(190,205,255,.45);
-  background:rgba(20,26,60,.35);padding:0;overflow:hidden}
+#lstack{position:relative;margin-top:8px}
+#lcv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#layer{display:grid;gap:3px;position:relative}
+.lt{aspect-ratio:1;min-width:0;border:1px solid rgba(120,150,255,.3);border-radius:30%;font-family:var(--mono);font-size:10px;color:rgba(190,205,255,.45);
+  background:#0c1230;padding:0;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .lt.p{color:#02040a;font-weight:700}
 .lt.sel{outline:2px solid #fff;outline-offset:0;color:#fff;background:rgba(255,255,255,.2)}
 .lt.amb{border-color:var(--or);color:var(--or)}
@@ -117,9 +119,9 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
       <button class="btn" id="lPrev" aria-label="Layer down">◀</button>
       <span id="lName" style="font-family:var(--mono);min-width:92px;text-align:center"></span>
       <button class="btn" id="lNext" aria-label="Layer up">▶</button>
-      <span class="note" style="margin:0">One flat layer of the cube. Tap a tile to pick it.</span>
+      <span class="note" style="margin:0">The layers of the cube, stacked. The front one is the layer you are on. Tap a tile to pick it.</span>
     </div>
-    <div id="layer"></div>
+    <div id="lstack"><canvas id="lcv" aria-hidden="true"></canvas><div id="layer"></div></div>
   </section>
 </div>
 
@@ -830,6 +832,35 @@ function paintLayer() {
       (col && i !== S.sel ? ' style="background:' + col + ';border-color:' + col + '"' : '') + ' aria-label="Prime ' + P[i] + '">' + (N <= 10 ? P[i] : '') + '</button>';
   }
   box.innerHTML = h;
+  paintStack(live, anyPat, amber, nodes);
+}
+/* the other layers, stacked behind and in front of the one you are on, each a little off set, like the cube cut into sheets */
+function stackOff() { const N = S.N; return N <= 1 ? 0 : Math.max(2.5, Math.min(9, 56 / (N - 1))); }
+function paintStack(live, anyPat, amber, nodes) {
+  const N = S.N, z = S.layer, off = stackOff(), st = $('lstack'), c = $('lcv');
+  st.style.padding = ((N - 1 - z) * off) + 'px ' + ((N - 1 - z) * off) + 'px ' + (z * off) + 'px ' + (z * off) + 'px';
+  const W = st.clientWidth, H = st.clientHeight, box = $('layer'), gw = box.clientWidth; if (!W || !gw) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const q = c.getContext('2d'); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.clearRect(0, 0, W, H);
+  const gap = 3, cell = (gw - gap * (N - 1)) / N, gx = z * off, gy = (N - 1 - z) * off, rad = cell * 0.3;
+  const tile = (p, x, y) => { if (p.roundRect) p.roundRect(x, y, cell, cell, rad); else p.rect(x, y, cell, cell); };
+  const others = []; for (let L = 0; L < N; L++) if (L !== z) others.push(L);
+  others.sort((a, b) => Math.abs(b - z) - Math.abs(a - z));
+  let drawn = 0;
+  for (const L of others) {
+    const dz = L - z, ox = gx + dz * off, oy = gy - dz * off, far = Math.abs(dz), a = Math.max(0.16, 0.6 - far * 0.07);
+    const plain = new Path2D(), lit1 = new Map();
+    for (let k = 0; k < N * N; k++) {
+      const i = L * N * N + k, x = ox + (k % N) * (cell + gap), y = oy + Math.floor(k / N) * (cell + gap);
+      const col = i === S.sel ? '#ffffff' : amber.has(i) ? '#ff7a00' : nodes.has(i) ? S.nodeColor : tileCol(i, live, anyPat);
+      if (col) { let p = lit1.get(col); if (!p) { p = new Path2D(); lit1.set(col, p); } tile(p, x, y); } else tile(plain, x, y);
+    }
+    q.globalAlpha = a; q.fillStyle = '#0c1230'; q.fill(plain); q.strokeStyle = 'rgba(120,150,255,.55)'; q.lineWidth = 1; q.stroke(plain);
+    lit1.forEach((p, col) => { q.globalAlpha = Math.min(1, a + 0.3); q.fillStyle = col; q.fill(p); });
+    drawn++;
+  }
+  q.globalAlpha = 1; paintStack.last = { drawn, off, cell, W, H };
 }
 $('layer').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
 $('lPrev').addEventListener('click', () => { S.layer--; paintLayer(); });
@@ -904,8 +935,8 @@ function paintStats() {
 }
 
 /* ---------------- start ---------------- */
-window.addEventListener('resize', () => { size(); });
-window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, openDoor, closeDoor, roomMove, roomSteps, resetView };
+window.addEventListener('resize', () => { size(); paintLayer(); });
+window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
 if (!S.ov || !S.ov.shape) S.ov = { shape: 'none', rhythm: 'steady', color: '#00f0ff' };
 size(); setSize(S.N); paintLock(); paintBox();
 $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off');
