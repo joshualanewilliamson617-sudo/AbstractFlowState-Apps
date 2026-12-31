@@ -76,3 +76,9 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 
 - Grid window twice as tall. Z sweeps ten times as far, with a sampled far view.
 - Added 13 layouts, a grid pattern menu (15 kinds), "Your own axes" with its own Z section, and the "Cube patterns: used / left out" button. Nothing was removed.
+
+## 2026-12-31: numbering menu, several grid patterns
+
+- Added the "Numbering" menu: the same cube can hold 11 different lists of numbers. The primes are still the start.
+- Added 14 "is one of" kinds of number pattern, for the cube and the grid.
+- Number grid: up to 8 grid patterns at once, with "Add to grid". Nothing was removed.
