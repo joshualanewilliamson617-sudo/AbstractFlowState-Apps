@@ -22,3 +22,11 @@ All changes are in the app's own code on line 19.
   **What I changed:** the label reads "NOT PRIME" for numbers below 2.
 
 Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, LARGEST (311, 1321, 3671, 7919) and DENSITY (20.58, 16.35, 13.95, 12.63 %) are right, and so are the prime indexes, coordinates, factors and "needs size" for the numbers tried.
+
+## 2026-12-31: rebuilt as plain code, with Lane's changes
+
+- The whole app was written again as plain code in the same file. The copy from before is `before-rebuild-2026-12-31.html` in this folder.
+- Every feature from before is kept (list in the notes file).
+- New: cube sizes 1 to 14 on a side; several number patterns with colours and flashing; a drop menu on each number; a Lock so the page does not scroll, with two-finger zoom and move; layer matrix under the cube; faint tiles when not picked; neon colours; box-in-box tiles with boxed corners, spaced wider; nodes that link round the cube; a fuller Inspector and Analytics.
+- It now saves its settings on the device. Before, it saved nothing.
+- Notes file added: `meta-ai/prime-matrix-3d-explorer-notes.md`.

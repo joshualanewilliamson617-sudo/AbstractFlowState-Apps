@@ -1,0 +1,52 @@
+# Prime Matrix 3D: notes
+
+- **File:** `meta-ai/prime-matrix-3d-explorer.html` (one file, nothing from the internet).
+- **Original from Meta AI:** `docs/fleet/history/meta-ai-prime-matrix-3d-explorer/original/` (untouched).
+- **Copy from just before the rebuild:** `docs/fleet/history/meta-ai-prime-matrix-3d-explorer/before-rebuild-2026-12-31.html`.
+- **Change log:** `docs/fleet/history/meta-ai-prime-matrix-3d-explorer/CHANGELOG.md`.
+
+## What it is
+
+The primes, in order from 2, laid out as a cube of number tiles that turns in 3D.
+Prime number i sits at x = i mod n, y = (i ÷ n) mod n, z = i ÷ n². z is the layer.
+
+## How it is built (since 2026-12-31)
+
+- Plain code written by hand. The Meta AI build was packed React code and could not be changed safely.
+- The cube is drawn on one canvas. Tiles with the same look are drawn together in one stroke.
+- The numbers are painted once on a hidden sheet and stamped from it. Slanted text drawn fresh each frame was about 15 times slower.
+- The numbers stay fixed on their tiles and turn with the cube, as in the original. They do not swivel to face you (Lane's choice).
+- Test hook: `window.__PM`. In a no-window browser call `__PM.tick(dt)` and `__PM.draw()` by hand.
+
+## What Lane asked for on 2026-12-31, and where it is
+
+1. Smaller and larger cubes: sizes 1, 2, 3, 4, 5, 6, 8, 10, 12, 14 on a side (1 to 2,744 primes).
+2. Several numbers at once: type "3, 5, 7" and tap Add pattern. Each number lights every n-th prime. Up to 12 patterns.
+3. On and off on top: each pattern can be steady, "on, off", or "my sequence" (a row of 1 and 0). Flash speed 1 to 12 steps a second. "Take turns" lights one pattern at a time.
+4. More patterns in each number: 7 kinds (every n-th, remainder, digit sum, last digit, gap, contains, x+y+z). Each tile is a box inside a box with the number written on it.
+5. Drop menu on each number: tap a tile; "Options" drops the menu (centre it, show in layer, place a node, make a pattern from it, copy). Starts shut on a phone.
+6. and 7. Lock: with Lock on, one finger turns, two fingers zoom and move the cube, the wheel zooms, and the page stays still. With Lock off the page scrolls and a tap still picks.
+8. Layer matrix is under the cube. "Enter any numbers" stays and now also makes patterns.
+9. A tile that is not picked and not in a lit pattern is drawn faint ("Dim the rest").
+10. Neon colours; each pattern has its own colour picker.
+11. Read-outs: the Inspector for one prime, and Analytics for the whole cube and for each pattern by layer.
+12. Numbers do not swivel.
+13. Boxed corners, and tiles spaced 46 apart (was 38).
+14. Nodes: placed on tiles from the drop menu, up to 24. Each links to the next with a line that swings out round the cube and back, sized to the cube. "Close the loop" joins the last to the first.
+
+## Kept from before
+
+Turning by itself, drag to orbit, zoom, tap to focus with the camera glide, Reset view, the live rotation line, the layer matrix, TOTAL / LARGEST / DENSITY, Locate with PRIME IN CUBE / BEYOND THE CUBE + Expand / COMPOSITE with factors and amber nearest primes + Focus lower / higher / NOT PRIME / INVALID, Show in layer, Reset camera, How it works, the colour legend.
+
+## What it saves
+
+Cube size, patterns, nodes and the switches, on this device only (key `primeMatrix3D.v2`).
+
+## Measured draw time (no-window Edge on this laptop, which draws without the graphics chip, so a real browser should be faster)
+
+6³ about 19 ms a frame, 8³ 38 ms, 10³ 53 ms, 12³ 82 ms, 14³ 118 ms. 14³ is the largest offered for that reason.
+
+## Not done yet
+
+- Not tried on a real phone.
+- No tour.
