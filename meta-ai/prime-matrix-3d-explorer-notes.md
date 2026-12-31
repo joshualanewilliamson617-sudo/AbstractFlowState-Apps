@@ -113,3 +113,22 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - Tested in headless Edge at 1300x900: the button hides exactly the tiles outside the pattern, new shapes and kinds, all cube sizes, 0 script errors, pictures of the stack and the background.
 - Not checked: the background sliding (still pictures), phone size, a real phone.
 - Asked for in the same message and NOT built yet, waiting for Lane: the 72 by 72 multiples matrix, and the large endless number grid (left and down only, edge number reader, grid menu with Ulam and prime meridian, green Z button, deep dark red cells, analytics with a rhythm section for lines).
+
+## Number grids (2026-12-31)
+
+- Lane asked for a larger endless grid that goes only left and down, with a number reader on the edges, starting in the top right; different numbered grids with several options; the same patterns where they apply; a green Z button; deep dark red cells; analytics with a rhythm section for lines.
+- A new "Number grids" section sits under the cube panels, the full width of the page.
+- The grid starts in the top right corner and goes on to the left (x) and down (y) without end. It cannot be moved past the corner. The top edge reads x and the right edge reads y.
+- "Number grid" menu, ten kinds: times table, sums, counting in rows, multiples of n in rows of 12, Ulam spiral, prime meridian (primes on both edges, prime times prime), the primes in rows, diagonal counting, x squared plus y squared, differences.
+- Size menu: endless, 72 by 72, or 144 by 144.
+- The axis slider changes meaning with the kind: count by, row width, n, rings, or which prime to start at.
+- Cells are deep dark red. Primes are a brighter red (the "Primes" button turns that off).
+- The number patterns from the Patterns panel light the cells in their own colours and rhythms. 16 of the 21 kinds apply. On a grid, "every n-th" means the multiples of n. The 5 that need the cube's own layout or the list of primes do not apply (gap to next, gap before, place ends in, layer, shell).
+- Green Z button: the grid counts down in cell size to the smallest, then works back up to where it started, with every cell that is in a pattern shown green. With no patterns on, the primes are used. (My reading of Lane's words; to be confirmed.)
+- Lock button: on, a drag moves the grid and pinch or wheel changes the cell size, and the page stays still. Off, a finger scrolls the page.
+- Tap a cell to read it: number, x, y, prime or factors, digit sum, patterns.
+- Analytics for the cells on screen: count, primes, largest, sum, average, share in a pattern, a bar for each pattern.
+- Rhythm of each line: the first 12 lines, each as a row of lit and unlit marks read from the right edge, with a count.
+- Built as code: GR state, GKINDS, gridValue, gridHit, gridDraw, gridTick, gridPick. Saved under primeMatrix3D.grid.
+- Tested in headless Edge at 1300x900: all ten kinds give the right numbers (the Ulam spiral was checked cell by cell), size limits, patterns, tap, moving left and down only, wheel, lock, Z sweep, saving, 0 script errors, one picture. Smallest cells: 9,238 on screen in about 20 ms.
+- Not checked: phone size, pinch, a real phone.

@@ -25,6 +25,14 @@ body{background:transparent}
 #bg3d .bgc{top:-12%;transform-origin:50% 0;transform:rotateX(-70deg);background-position:0 calc(var(--sy,0) * -1px);filter:hue-rotate(110deg);opacity:.7;-webkit-mask-image:linear-gradient(to bottom,#000 10%,transparent 85%);mask-image:linear-gradient(to bottom,#000 10%,transparent 85%)}
 #bg3d .bgs{inset:-30% 0;background-image:radial-gradient(circle,rgba(230,236,255,.75) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(255,43,214,.55) 0 1px,transparent 1.6px);
   background-size:97px 89px,151px 137px;background-position:0 0,40px 60px;transform:translateY(calc(var(--sy,0) * -.18px));opacity:.8}
+#gridCard{max-width:1480px;width:calc(100% - 20px);margin:0 auto 12px;box-sizing:border-box}
+#gv{position:relative;height:min(64vh,560px);min-height:300px;border:1px solid rgba(255,60,80,.35);border-radius:10px;overflow:hidden;background:#050208;margin-top:8px}
+#gcv{width:100%;height:100%;display:block;touch-action:pan-y}
+#gv.locked #gcv{touch-action:none;cursor:grab}
+.btn.z{background:#00e05a;border-color:#00e05a;color:#001a08;font-weight:800;font-size:15px;min-width:52px}
+.btn.z[aria-pressed="true"]{box-shadow:0 0 14px #00e05a;color:#001a08}
+.grhy{margin:0;font-family:var(--mono);font-size:11px;line-height:1.5;color:#ff9aa5;overflow-x:auto;white-space:pre}
+#gridCard h3{margin:10px 0 4px;font-size:12px;color:var(--ink2);font-weight:600}
 header{position:relative;background:rgba(3,4,10,.72);display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:8px 12px;border-bottom:1px solid var(--line)}
 header p{margin:0;color:var(--ink2);font-size:12px}
 main{display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);max-width:1500px;margin:0 auto}
@@ -192,6 +200,31 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
   </section>
 </div>
 </main>
+<section class="card" id="gridCard">
+  <h2>Number grids</h2>
+  <div class="row">
+    <label class="note" style="margin:0" for="gKind">Number grid</label>
+    <select id="gKind" aria-label="Which number grid"></select>
+    <select id="gLimit" aria-label="How big the grid is"><option value="endless">endless</option><option value="72">72 by 72</option><option value="144">144 by 144</option></select>
+    <label class="note" style="margin:0" for="gAxis" id="gAxisName">Axis</label>
+    <input type="range" id="gAxis" min="1" max="144" step="1" value="1"><span class="note" id="gAxisVal" style="margin:0;min-width:34px"></span>
+    <label class="note" style="margin:0" for="gCell">Cell size</label>
+    <input type="range" id="gCell" min="8" max="72" step="1" value="34">
+  </div>
+  <div class="row">
+    <button class="btn z" id="gZ" aria-pressed="false">Z</button>
+    <button class="btn" id="gLock" aria-pressed="true">Lock: on</button>
+    <button class="btn" id="gHome">Back to the corner</button>
+    <button class="btn" id="gPrimes" aria-pressed="true">Primes: shown</button>
+    <span class="note" id="gNote" style="margin:0"></span>
+  </div>
+  <div id="gv"><canvas id="gcv" aria-label="Number grid. It starts in the top right corner and goes on to the left and down."></canvas></div>
+  <p class="note" id="gRead">Tap a cell to read it.</p>
+  <div class="grid2">
+    <div><h3>Analytics for the cells on screen</h3><div id="gStats"></div></div>
+    <div><h3>Rhythm of each line</h3><div id="gRhy"></div></div>
+  </div>
+</section>
 
 <script>
 'use strict';
@@ -549,7 +582,7 @@ function drawLinks() {
 let lastT = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0); lastT = now;
-  tick(dt);
+  tick(dt); gridTick(dt);
   requestAnimationFrame(frame);
 }
 /* ---------------- the room behind the door ---------------- */
@@ -1020,15 +1053,199 @@ function paintStats() {
 }
 
 /* ---------------- start ---------------- */
-window.addEventListener('resize', () => { size(); paintLayer(); });
+window.addEventListener('resize', () => { size(); paintLayer(); gridSize(); });
 /* the background slides with the page, unless the device asks for less movement */
 if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
   let bgWait = false;
   window.addEventListener('scroll', () => { if (bgWait) return; bgWait = true; requestAnimationFrame(() => { bgWait = false; document.documentElement.style.setProperty('--sy', String(Math.round(window.scrollY))); }); }, { passive: true });
 }
-window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, kept, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
+/* ---------------- number grids ---------------- */
+/* A flat grid of numbers that starts in the top right corner and goes on to the left and down, without end.
+   The top edge reads x and the right edge reads y. The same number patterns light its cells, where they apply. */
+const GKEY = 'primeMatrix3D.grid';
+const GKINDS = {
+  times: { name: 'Times table: top number × side number', axis: 'Count by', def: 1 },
+  sum: { name: 'Sums: top number + side number', axis: 'Count by', def: 1 },
+  rows: { name: 'Counting, in rows', axis: 'Row width', def: 12 },
+  mult: { name: 'Multiples of n, in rows of 12', axis: 'n', def: 72 },
+  ulam: { name: 'Ulam spiral', axis: 'Rings', def: 8 },
+  pmerid: { name: 'Prime meridian: primes on both edges, prime × prime', axis: 'Start at prime #', def: 1 },
+  plist: { name: 'The primes, in rows', axis: 'Row width', def: 12 },
+  diag: { name: 'Diagonal counting', axis: 'Count by', def: 1 },
+  square: { name: 'Squares and corners: x² + y²', axis: 'Count by', def: 1 },
+  diff: { name: 'Differences: bigger − smaller', axis: 'Count by', def: 1 }
+};
+const GR = { kind: 'times', limit: 'endless', axis: 1, cell: 34, px: 0, py: 0, lock: true, primes: true, sel: null, dirty: true, z: null, W: 0, H: 0, step: -1, stats: null };
+try { const o = JSON.parse(localStorage.getItem(GKEY) || 'null'); if (o) ['kind', 'limit', 'axis', 'cell', 'lock', 'primes'].forEach(k => { if (o[k] !== undefined) GR[k] = o[k]; }); if (!GKINDS[GR.kind]) GR.kind = 'times'; } catch (e) {}
+function gSave() { try { localStorage.setItem(GKEY, JSON.stringify({ kind: GR.kind, limit: GR.limit, axis: GR.axis, cell: GR.cell, lock: GR.lock, primes: GR.primes })); } catch (e) {} }
+function gLimit() { return GR.limit === 'endless' ? Infinity : +GR.limit; }
+/* the number written on the edge for column x or row y */
+function gEdge(k) { const A = GR.axis; switch (GR.kind) { case 'times': case 'sum': case 'square': case 'diff': return k * A; case 'pmerid': return ALLP[k + A - 2] || null; default: return k; } }
+/* the number in cell (x, y); x counts from the right edge, y from the top, both from 1 */
+function gridValue(x, y) {
+  const A = GR.axis, L = gLimit(); if (x < 1 || y < 1 || x > L || y > L) return null;
+  switch (GR.kind) {
+    case 'times': return x * A * y * A;
+    case 'sum': return x * A + y * A;
+    case 'square': return x * A * x * A + y * A * y * A;
+    case 'diff': return Math.abs(x - y) * A;
+    case 'rows': return x > A ? null : (y - 1) * A + x;
+    case 'mult': return x > 12 ? null : A * ((y - 1) * 12 + x);
+    case 'plist': return x > A ? null : (ALLP[(y - 1) * A + x - 1] || null);
+    case 'pmerid': { const p = ALLP[x + A - 2], q = ALLP[y + A - 2]; return p && q ? p * q : null; }
+    case 'diag': { const d = x + y - 2; return (d * (d + 1) / 2 + y) * A; }
+    case 'ulam': {
+      const a = x - (A + 1), b = y - (A + 1), k = Math.max(Math.abs(a), Math.abs(b)); if (k > A) return null; if (!k) return 1;
+      const m = (2 * k + 1) * (2 * k + 1);
+      if (b === k) return m - (k - a); if (a === -k) return m - 2 * k - (k - b); if (b === -k) return m - 4 * k - (k + a); return m - 6 * k - (k + b);
+    }
+  }
+  return null;
+}
+/* does a number pattern from the list light this cell? Patterns about the cube's own layout do not apply here. */
+function gridHit(pt, v, x, y) {
+  const n = pt.n; if (!(n >= 1) || v === null || !Number.isSafeInteger(v)) return false;
+  switch (pt.rule) {
+    case 'index': return v % n === 0;
+    case 'mod': return v % n === ((pt.r || 0) % n);
+    case 'digitsum': return digitSum(v) % n === 0;
+    case 'digitsumis': return digitSum(v) === n;
+    case 'lastdigit': return v % 10 === n % 10;
+    case 'contains': return String(v).includes(String(n));
+    case 'digits': return String(v).length === n;
+    case 'firstdigit': return +String(v)[0] === n % 10;
+    case 'binones': return ones(v) === n;
+    case 'nextto': return (v - 1) % n === 0 || (v + 1) % n === 0;
+    case 'neighbour': return isPrime(v + n) || (v - n > 1 && isPrime(v - n));
+    case 'coord': return (x + y) % n === 0;
+    case 'column': return x === n;
+    case 'row': return y === n;
+    case 'slant': return (x - y) % n === 0;
+    case 'line': return x % n === 0 || y % n === 0;
+  }
+  return false;
+}
+const gridLabel = pt => pt.rule === 'index' ? 'multiples of ' + pt.n : pt.rule === 'mod' ? 'number ÷ ' + pt.n + ' leaves ' + ((pt.r || 0) % Math.max(1, pt.n)) : patLabel(pt);   /* on a grid, "every n-th" means the multiples of n */
+const GRID_RULES = ['index', 'mod', 'digitsum', 'digitsumis', 'lastdigit', 'contains', 'digits', 'firstdigit', 'binones', 'nextto', 'neighbour', 'coord', 'column', 'row', 'slant', 'line'];
+const gcv = $('gcv'), gg = gcv.getContext('2d');
+function gridSize() {
+  const r = $('gv').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  GR.W = Math.max(1, r.width); GR.H = Math.max(1, r.height); GR.dpr = dpr;
+  gcv.width = Math.round(GR.W * dpr); gcv.height = Math.round(GR.H * dpr); GR.dirty = true;
+}
+const G_ET = 22, G_ER = 48;   /* the edge strips: x numbers along the top, y numbers down the right */
+function gridDraw() {
+  const W = GR.W, H = GR.H, cs = GR.cell, q = gg; if (W < 2) return;
+  q.setTransform(GR.dpr, 0, 0, GR.dpr, 0, 0); q.fillStyle = '#050208'; q.fillRect(0, 0, W, H);
+  const pats = S.pats.filter(pt => pt.on && GRID_RULES.includes(pt.rule)), live = pats.filter(pt => lit(pt));
+  const zOn = !!GR.z, x0 = Math.floor(GR.px) + 1, y0 = Math.floor(GR.py) + 1, gap = cs >= 14 ? 1.5 : cs >= 9 ? 1 : 0.5;
+  const fills = new Map(), texts = [];
+  const put = (col, x, y, w) => { let p = fills.get(col); if (!p) { p = new Path2D(); fills.set(col, p); } if (cs >= 16 && p.roundRect) p.roundRect(x, y, w, w, cs * 0.16); else p.rect(x, y, w, w); };
+  const st = { cells: 0, primes: 0, hits: 0, sum: 0, max: 0, per: pats.map(() => 0), rows: [] };
+  for (let y = y0; ; y++) {
+    const Y = G_ET + (y - 1 - GR.py) * cs; if (Y > H) break;
+    let line = '', lh = 0, lc = 0;
+    for (let x = x0; ; x++) {
+      const X = W - G_ER - (x - GR.px) * cs; if (X + cs < 0) break;
+      const v = gridValue(x, y); if (v === null) continue;
+      const pr = isPrime(v); let col = null, any = false;
+      for (let k = 0; k < pats.length; k++) if (gridHit(pats[k], v, x, y)) { any = true; st.per[k]++; if (live.includes(pats[k])) col = pats[k].color; }
+      const hit = pats.length ? any : pr;
+      st.cells++; if (pr) st.primes++; if (hit) st.hits++; if (v > st.max) st.max = v; st.sum += v;
+      if (lc < 32) { line += hit ? '●' : '·'; lc++; } if (hit) lh++;
+      const sel = GR.sel && GR.sel.x === x && GR.sel.y === y;
+      const fill = sel ? '#ffffff' : zOn && hit ? '#00e05a' : col ? col : (pr && GR.primes ? '#8f0016' : '#3a0009');
+      put(fill, X + gap / 2, Y + gap / 2, cs - gap);
+      if (cs >= 20) texts.push([X + cs / 2, Y + cs / 2, v, sel || col || (zOn && hit) ? '#04050c' : pr && GR.primes ? '#ffd9c2' : '#d98a8a']);
+    }
+    if (st.rows.length < 12) st.rows.push([gEdge(y), line, lh]);
+  }
+  fills.forEach((p, col) => { q.fillStyle = col; q.fill(p); });
+  if (cs >= 14) { q.strokeStyle = 'rgba(255,60,80,.28)'; q.lineWidth = 1; fills.forEach((p, col) => { if (col === '#3a0009' || col === '#8f0016') q.stroke(p); }); }
+  q.textAlign = 'center'; q.textBaseline = 'middle';
+  for (const t of texts) { const s = fmtShort(t[2]); q.fillStyle = t[3]; q.font = '600 ' + Math.max(6, Math.min(cs * 0.4, cs * 1.45 / s.length)).toFixed(1) + 'px ui-monospace,Consolas,monospace'; q.fillText(s, t[0], t[1]); }
+  /* the number reader on the edges */
+  q.fillStyle = '#0a0410'; q.fillRect(0, 0, W, G_ET); q.fillRect(W - G_ER, 0, G_ER, H);
+  q.strokeStyle = 'rgba(0,240,255,.5)'; q.beginPath(); q.moveTo(0, G_ET + 0.5); q.lineTo(W - G_ER, G_ET + 0.5); q.moveTo(W - G_ER + 0.5, G_ET); q.lineTo(W - G_ER + 0.5, H); q.stroke();
+  q.fillStyle = '#00f0ff'; q.font = '600 10px ui-monospace,Consolas,monospace';
+  const everyX = Math.max(1, Math.ceil(34 / cs)), everyY = Math.max(1, Math.ceil(16 / cs));
+  for (let x = x0; ; x++) { const X = W - G_ER - (x - GR.px) * cs; if (X + cs < 0) break; if (x % everyX) continue; const e = gEdge(x); if (e !== null && X + cs / 2 < W - G_ER) q.fillText(fmtShort(e), X + cs / 2, G_ET / 2); }
+  q.textAlign = 'left';
+  for (let y = y0; ; y++) { const Y = G_ET + (y - 1 - GR.py) * cs; if (Y > H) break; if (y % everyY) continue; const e = gEdge(y); if (e !== null && Y + cs / 2 > G_ET) q.fillText(fmtShort(e), W - G_ER + 5, Y + cs / 2); }
+  q.textAlign = 'center'; q.fillStyle = '#b6ff00'; q.fillText('x ← · y ↓', W - G_ER / 2, G_ET / 2);
+  GR.stats = st; GR.pats = pats; paintGridStats();
+}
+const fmtShort = v => v < 1e6 ? String(v) : v < 1e9 ? (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M' : v < 1e12 ? (v / 1e9).toFixed(v < 1e10 ? 1 : 0) + 'B' : v.toExponential(1);
+function paintGridStats() {
+  const st = GR.stats, pats = GR.pats || []; if (!st) return;
+  const pc = k => st.cells ? (100 * k / st.cells).toFixed(1) + '%' : '0%';
+  $('gStats').innerHTML = kv([['Cells on screen', fmt(st.cells)], ['Primes among them', fmt(st.primes) + ' (' + pc(st.primes) + ')'], ['Largest number', fmt(st.max)], ['Sum of them all', fmt(st.sum)],
+    ['Average', st.cells ? fmt(Math.round(st.sum / st.cells)) : '0'], [pats.length ? 'In any pattern' : 'Lit (primes)', fmt(st.hits) + ' (' + pc(st.hits) + ')'], ['Cell size', GR.cell + ' px'], ['Corner at', 'x ' + (Math.floor(GR.px) + 1) + ', y ' + (Math.floor(GR.py) + 1)]]) +
+    (pats.length ? bars(pats.map((pt, k) => [gridLabel(pt), st.per[k], fmt(st.per[k]) + ' · ' + pc(st.per[k])])) : '<p class="note">No number patterns are on, so the primes are lit. Add a pattern above and it shows here too.</p>');
+  $('gRhy').innerHTML = '<p class="note" style="margin:0 0 4px">Each line read from the right edge. ● is a lit cell, · is not. The number after it counts the lit cells in that line.</p>' +
+    '<pre class="grhy">' + st.rows.map(r => String(r[0] === null ? '' : fmtShort(r[0])).padStart(7) + '  ' + r[1] + '  ' + r[2]).join('\n') + '</pre>';
+}
+function paintGridBar() {
+  const K = GKINDS[GR.kind];
+  $('gKind').value = GR.kind; $('gLimit').value = GR.limit; $('gAxis').value = GR.axis; $('gCell').value = GR.cell;
+  $('gAxisName').textContent = K.axis; $('gAxisVal').textContent = GR.axis;
+  $('gLock').setAttribute('aria-pressed', String(GR.lock)); $('gLock').textContent = 'Lock: ' + (GR.lock ? 'on' : 'off');
+  $('gPrimes').setAttribute('aria-pressed', String(GR.primes)); $('gPrimes').textContent = 'Primes: ' + (GR.primes ? 'shown' : 'plain');
+  $('gZ').setAttribute('aria-pressed', String(!!GR.z)); $('gv').classList.toggle('locked', GR.lock);
+  $('gNote').textContent = GR.z ? 'Z is running: the grid counts down in size, then works back up to where it was. Lit cells are green.'
+    : GR.lock ? 'Lock on: drag to move left and down. Pinch or wheel changes the cell size. Z sweeps the grid size to show the patterns.' : 'Lock off: a finger on the grid scrolls the page. Tap a cell to read it.';
+}
+function gridPick(mx, my) {
+  if (my < G_ET || mx > GR.W - G_ER) return;
+  const x = Math.floor((GR.W - G_ER - mx) / GR.cell + GR.px) + 1, y = Math.floor((my - G_ET) / GR.cell + GR.py) + 1, v = gridValue(x, y);
+  if (v === null) { GR.sel = null; $('gRead').textContent = 'That cell is empty in this grid.'; GR.dirty = true; return; }
+  GR.sel = { x, y }; GR.dirty = true;
+  const f = v > 1 && Number.isSafeInteger(v) ? factor(v) : [], inP = (GR.pats || []).filter(pt => gridHit(pt, v, x, y)).map(gridLabel);
+  $('gRead').innerHTML = '<b>' + fmt(v) + '</b> · x ' + x + ' (edge ' + fmt(gEdge(x)) + '), y ' + y + ' (edge ' + fmt(gEdge(y)) + ') · ' + (isPrime(v) ? 'PRIME' : v < 2 ? 'not prime' : 'factors ' + f.join(' × ')) +
+    ' · digit sum ' + digitSum(v) + (inP.length ? ' · in: ' + inP.join(', ') : '');
+}
+function gridCell(c) { GR.cell = Math.max(8, Math.min(72, Math.round(c))); GR.dirty = true; }
+function gridTick(dt) {
+  if (GR.z) {
+    GR.z.t += dt; const T = 7, u = Math.min(1, GR.z.t / T);
+    GR.cell = Math.max(8, Math.round(GR.z.from - (GR.z.from - 8) * Math.sin(Math.PI * u))); GR.dirty = true;   /* counts down, then works back up */
+    if (u >= 1) { GR.cell = GR.z.from; GR.z = null; paintGridBar(); }
+    $('gCell').value = GR.cell;
+  }
+  if (V.step !== GR.step) { GR.step = V.step; GR.dirty = true; }
+  if (!GR.dirty) return;
+  const r = $('gv').getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) return;
+  GR.dirty = false; gridDraw();
+}
+const gdrag = { pts: new Map(), moved: 0, gap: 0 };
+gcv.addEventListener('pointerdown', e => { gdrag.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); gdrag.moved = 0; if (GR.lock) { try { gcv.setPointerCapture(e.pointerId); } catch (x) {} } if (gdrag.pts.size === 2) { const a = [...gdrag.pts.values()]; gdrag.gap = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); } });
+gcv.addEventListener('pointermove', e => {
+  const p = gdrag.pts.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; gdrag.moved += Math.abs(dx) + Math.abs(dy);
+  if (!GR.lock) return;
+  if (gdrag.pts.size >= 2) { const a = [...gdrag.pts.values()], gap = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (gdrag.gap > 0 && gap > 0 && !GR.z) { gridCell(GR.cell * gap / gdrag.gap); $('gCell').value = GR.cell; } gdrag.gap = gap; return; }
+  GR.px = Math.max(0, GR.px + dx / GR.cell); GR.py = Math.max(0, GR.py - dy / GR.cell); GR.dirty = true;   /* only left and down: it never goes past the corner */
+});
+function gEnd(e) {
+  const had = gdrag.pts.has(e.pointerId); gdrag.pts.delete(e.pointerId); if (gdrag.pts.size < 2) gdrag.gap = 0;
+  if (had && e.type === 'pointerup' && gdrag.moved < 8 && gdrag.pts.size === 0) { const r = gcv.getBoundingClientRect(); gridPick(e.clientX - r.left, e.clientY - r.top); }
+}
+gcv.addEventListener('pointerup', gEnd); gcv.addEventListener('pointercancel', gEnd);
+gcv.addEventListener('wheel', e => { if (!GR.lock || GR.z) return; e.preventDefault(); gridCell(GR.cell * Math.pow(1.0015, -e.deltaY)); $('gCell').value = GR.cell; gSave(); }, { passive: false });
+gcv.addEventListener('touchmove', e => { if (GR.lock) e.preventDefault(); }, { passive: false });
+$('gKind').innerHTML = Object.keys(GKINDS).map(k => '<option value="' + k + '">' + GKINDS[k].name + '</option>').join('');
+$('gKind').addEventListener('change', e => { GR.kind = e.target.value; GR.axis = GKINDS[GR.kind].def; GR.px = GR.py = 0; GR.sel = null; GR.dirty = true; gSave(); paintGridBar(); });
+$('gLimit').addEventListener('change', e => { GR.limit = e.target.value; GR.dirty = true; gSave(); });
+$('gAxis').addEventListener('input', e => { GR.axis = +e.target.value; GR.sel = null; GR.dirty = true; $('gAxisVal').textContent = GR.axis; gSave(); });
+$('gCell').addEventListener('input', e => { if (GR.z) return; gridCell(+e.target.value); gSave(); });
+$('gZ').addEventListener('click', () => { if (GR.z) { GR.cell = GR.z.from; GR.z = null; } else GR.z = { from: GR.cell, t: 0 }; GR.dirty = true; paintGridBar(); });
+$('gLock').addEventListener('click', () => { GR.lock = !GR.lock; gSave(); paintGridBar(); });
+$('gHome').addEventListener('click', () => { GR.px = GR.py = 0; GR.dirty = true; });
+$('gPrimes').addEventListener('click', () => { GR.primes = !GR.primes; GR.dirty = true; gSave(); paintGridBar(); });
+
+window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, GR, GKINDS, gridValue, gridHit, gridDraw, gridTick, gridPick, gridSize, paintGridBar, gEdge, kept, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
 if (!S.ov || !S.ov.shape) S.ov = { shape: 'none', rhythm: 'steady', color: '#00f0ff' };
-paintOnly(); size(); setSize(S.N); paintLock(); paintBox();
+paintOnly(); gridSize(); paintGridBar(); size(); setSize(S.N); paintLock(); paintBox();
 $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off');
 requestAnimationFrame(frame);
 </script>
