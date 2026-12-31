@@ -65,7 +65,7 @@ input[type=color]{width:38px;height:36px;padding:2px;border:1px solid var(--line
 .lt.p{color:#02040a;font-weight:700}
 .lt.sel{outline:2px solid #fff;outline-offset:0;color:#fff;background:rgba(255,255,255,.2)}
 .lt.amb{border-color:var(--or);color:var(--or)}
-.lt.node{box-shadow:0 0 0 2px var(--mg) inset}
+.lt.node{box-shadow:0 0 0 2px #e6ecff inset,0 0 6px #1f3dff}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:12.5px;margin:0}
 .kv dt{color:var(--ink2)}.kv dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
 .bars{display:grid;gap:3px;margin-top:6px}
@@ -89,6 +89,7 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
       <button class="btn" id="bReset">Reset view</button>
       <button class="btn" id="bIn" aria-label="Zoom in">+</button>
       <button class="btn" id="bOut" aria-label="Zoom out">−</button>
+      <button class="btn" id="bBox" aria-pressed="true">Boxes: on</button>
     </div>
     <div id="menu" hidden></div>
     <div id="hint"></div>
@@ -132,6 +133,16 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
       <button class="btn" id="bDim" aria-pressed="true">Dim the rest: on</button>
       <button class="btn" id="bClearP">Clear patterns</button>
     </div>
+    <div class="row">
+      <label for="ovShape">Play on top</label>
+      <select id="ovShape" aria-label="Pattern played on top of the grid">
+        <option value="none">nothing</option><option value="all">whole cube flashes</option><option value="checker">checkerboard</option><option value="layers">layer by layer</option>
+        <option value="rows">row by row</option><option value="columns">column by column</option><option value="diagonal">diagonal wave</option><option value="shells">shells from the centre</option><option value="sparkle">sparkle</option>
+      </select>
+      <select id="ovRhy" aria-label="Rhythm of the pattern on top"></select>
+      <input type="color" id="ovCol" aria-label="Colour of the pattern on top">
+    </div>
+    <p class="note" id="ovNote"></p>
     <div id="pats"></div>
     <p class="note" id="patNote"></p>
   </section>
@@ -140,6 +151,8 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
     <h2>Nodes</h2>
     <div class="row">
       <button class="btn" id="bLoop" aria-pressed="false">Close the loop: off</button>
+      <button class="btn" id="bLink">Line: wraps round</button>
+      <label for="nodeCol">Colour</label><input type="color" id="nodeCol" aria-label="Node and line colour">
       <button class="btn" id="bClearN">Clear nodes</button>
     </div>
     <p class="note" id="nodeNote"></p>
@@ -195,7 +208,7 @@ const RULES = {
   contains: 'the number contains the digits n',
   coord: 'x + y + z is a multiple of n'
 };
-const S = { N: 8, sel: -1, layer: 0, pats: [], nodes: [], loop: false, auto: true, lock: true, turns: false, dim: true, tempo: 3, amber: [] };
+const S = { N: 8, sel: -1, layer: 0, pats: [], nodes: [], loop: false, auto: true, lock: true, turns: false, dim: true, tempo: 3, amber: [], boxes: true, link: 'wrap', nodeColor: '#e6ecff', ov: { shape: 'none', rhythm: 'steady', color: '#00f0ff' } };
 const V = { rx: -0.32, ry: 0.56, zoom: 1, px: 0, py: 0, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0, ms: 0, step: 0, beat: 0, dirty: true };
 let P = [];           /* the primes in the cube */
 const SP = 46;        /* space between tile centres (it was 38) */
@@ -203,9 +216,9 @@ const TILE = 30, D = 1200;
 let patId = 1;
 try {
   const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (o) { ['N', 'pats', 'nodes', 'loop', 'auto', 'lock', 'turns', 'dim', 'tempo'].forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); if (!SIZES.includes(S.N)) S.N = 8; S.pats.forEach(p => { p.id = patId++; }); }
+  if (o) { ['N', 'pats', 'nodes', 'loop', 'auto', 'lock', 'turns', 'dim', 'tempo', 'boxes', 'link', 'nodeColor', 'ov'].forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); if (!SIZES.includes(S.N)) S.N = 8; S.pats.forEach(p => { p.id = patId++; }); }
 } catch (e) {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ N: S.N, pats: S.pats.map(p => ({ n: p.n, rule: p.rule, r: p.r, color: p.color, flash: p.flash, seq: p.seq, on: p.on })), nodes: S.nodes, loop: S.loop, auto: S.auto, lock: S.lock, turns: S.turns, dim: S.dim, tempo: S.tempo })); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ N: S.N, pats: S.pats.map(p => ({ n: p.n, rule: p.rule, r: p.r, color: p.color, flash: p.flash, seq: p.seq, on: p.on })), nodes: S.nodes, loop: S.loop, auto: S.auto, lock: S.lock, turns: S.turns, dim: S.dim, tempo: S.tempo, boxes: S.boxes, link: S.link, nodeColor: S.nodeColor, ov: S.ov })); } catch (e) {} }
 
 const count = () => S.N * S.N * S.N;
 const xyz = i => ({ x: i % S.N, y: Math.floor(i / S.N) % S.N, z: Math.floor(i / (S.N * S.N)) });
@@ -240,13 +253,39 @@ function addPattern(n, rule, r) {
   const pt = { id: patId++, n: Math.max(1, Math.round(n)), rule: rule || 'index', r: r || 0, color: NEON[S.pats.length % NEON.length], flash: 'steady', seq: '1100', on: true };
   S.pats.push(pt); buildMasks(); save(); paintPats(); paintLayer(); paintStats(); return pt;
 }
+const RHY = { steady: '1', blink: '10', heart: '10100000', gallop: '11011000', waltz: '100', long: '11110000', dotdash: '1011100010', build: '1011011101111000' };
+const RHY_NAME = { steady: 'steady', blink: 'on, off', heart: 'heartbeat', gallop: 'gallop', waltz: 'one in three', long: 'long on, long off', dotdash: 'dot, dash', build: 'building up' };
 /* is this pattern lit on this step? */
 function lit(pt) {
   if (!pt.on) return false;
   if (S.turns) { const live = S.pats.filter(q => q.on); return live.length ? live[V.step % live.length] === pt : false; }
-  if (pt.flash === 'blink') return V.step % 2 === 0;
-  if (pt.flash === 'seq') { const s = (pt.seq || '1').replace(/[^01]/g, '') || '1'; return s[V.step % s.length] === '1'; }
+  const s = pt.flash === 'seq' ? ((pt.seq || '1').replace(/[^01]/g, '') || '1') : (RHY[pt.flash] || '1');
+  return s[V.step % s.length] === '1';
+}
+/* The pattern played on top of the grid. It moves one step at a time and follows its own rhythm.
+   With number patterns on, it decides which of their tiles show. With none, it lights tiles in its own colour. */
+function ovOn(i) {
+  const o = S.ov; if (o.shape === 'none') return true;
+  const seq = RHY[o.rhythm] || '1', k = V.step;
+  if (seq[k % seq.length] !== '1') return false;
+  const c = xyz(i), N = S.N, hh = (N - 1) / 2;
+  switch (o.shape) {
+    case 'all': return true;
+    case 'checker': return (c.x + c.y + c.z + k) % 2 === 0;
+    case 'layers': return c.z === k % N;
+    case 'rows': return c.y === k % N;
+    case 'columns': return c.x === k % N;
+    case 'diagonal': return (c.x + c.y + c.z) % N === k % N;
+    case 'shells': return Math.floor(Math.max(Math.abs(c.x - hh), Math.abs(c.y - hh), Math.abs(c.z - hh))) === k % Math.ceil(N / 2);
+    case 'sparkle': return ((Math.imul(i + 1, 2654435761) + Math.imul(k + 1, 40503)) >>> 0) % 4 === 0;
+  }
   return true;
+}
+function tileCol(i, live, anyPat) {
+  const o = S.ov.shape !== 'none';
+  if (o && !ovOn(i)) return null;
+  for (let j = live.length - 1; j >= 0; j--) if (live[j].mask && live[j].mask[i]) return live[j].color;
+  return o && !anyPat ? S.ov.color : null;
 }
 
 /* ---------------- drawing ---------------- */
@@ -291,14 +330,15 @@ function draw() {
   const live = S.pats.filter(pt => lit(pt));
   const anyPat = S.pats.some(pt => pt.on), amber = new Set(S.amber), nodeSet = new Set(S.nodes);
   const h = TILE / 2, b = 8, hi = h - 4.5;
+  const ezx = Math.sin(V.ry), ezy = -Math.cos(V.ry) * Math.sin(V.rx);
+  const CUBE = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
   /* tiles with the same look are drawn together, in one stroke */
   const groups = new Map(), texts = [];
   for (let i = 0; i < n; i++) {
     const c = scr[i]; if (!c) continue;
     const s = c[2], px = TILE * s;
     if (c[0] < -px || c[0] > CW + px || c[1] < -px || c[1] > CH + px) continue;
-    let col = null;
-    for (let j = live.length - 1; j >= 0; j--) if (live[j].mask && live[j].mask[i]) { col = live[j].color; break; }
+    const col = tileCol(i, live, anyPat);
     const sel = i === S.sel, amb = amber.has(i);
     /* a tile that is not picked and not in a lit pattern does not get full strength */
     const depth = Math.max(0.35, Math.min(1, 1 - c[3] / 1400)), db = Math.round(depth * 4) / 4;
@@ -322,6 +362,17 @@ function draw() {
       const c = scr[i], s = c[2], ax = exx * s, ay = exy * s, by = eyy * s, x0 = c[0], y0 = c[1];
       const X = (u, v) => x0 + u * ax, Y = (u, v) => y0 + u * ay + v * by;
       if (TILE * s < 7) { const k = h * 0.6; fillP.moveTo(X(-k), Y(-k, -k)); fillP.lineTo(X(k), Y(k, -k)); fillP.lineTo(X(k), Y(k, k)); fillP.lineTo(X(-k), Y(-k, k)); fillP.closePath(); continue; }
+      if (S.boxes && TILE * s >= (n > 1000 ? 24 : 15)) {   /* on the largest cubes only the near tiles are full boxes, to keep it quick */
+        /* a real box inside a box: two wire cubes, and the number on a plate in the middle */
+        const box = (path, k) => {
+          const px = [], py = [];
+          for (let q = 0; q < 8; q++) { const u = q & 1 ? k : -k, v = q & 2 ? k : -k, w = q & 4 ? k : -k; px.push(x0 + (u * exx + w * ezx) * s); py.push(y0 + (u * exy + v * eyy + w * ezy) * s); }
+          for (const e of CUBE) { path.moveTo(px[e[0]], py[e[0]]); path.lineTo(px[e[1]], py[e[1]]); }
+        };
+        box(edge, h); box(inner, hi);
+        fillP.moveTo(X(-hi), Y(-hi, -hi)); fillP.lineTo(X(hi), Y(hi, -hi)); fillP.lineTo(X(hi), Y(hi, hi)); fillP.lineTo(X(-hi), Y(-hi, hi)); fillP.closePath();
+        continue;
+      }
       fillP.moveTo(X(-h), Y(-h, -h)); fillP.lineTo(X(h), Y(h, -h)); fillP.lineTo(X(h), Y(h, h)); fillP.lineTo(X(-h), Y(-h, h)); fillP.closePath();
       /* boxed corners: four corner brackets make the outer box */
       edge.moveTo(X(-h), Y(-h, -h + b)); edge.lineTo(X(-h), Y(-h, -h)); edge.lineTo(X(-h + b), Y(-h + b, -h));
@@ -334,16 +385,15 @@ function draw() {
     g.fillStyle = G.rank === 0 && TILE * zl < 7 ? G.stroke : G.fill; g.fill(fillP);
     g.strokeStyle = G.stroke; g.lineCap = 'square';
     g.shadowColor = G.stroke; g.shadowBlur = G.glow ? 10 : 0;
-    g.lineWidth = G.lw * zl; g.stroke(edge);
-    g.shadowBlur = 0; g.lineWidth = 0.9 * zl; g.stroke(inner);
+    g.lineWidth = (S.boxes ? G.lw * 0.7 : G.lw) * zl; g.stroke(edge);
+    g.shadowBlur = 0; g.lineWidth = (S.boxes ? 1.1 : 0.9) * zl; g.stroke(inner);
   }
   /* the numbers, stamped from the sheet; the nearest tiles go on last */
   if (texts.length && sheet) {
     texts.sort((p, q) => scr[q][3] - scr[p][3]);
     for (const i of texts) {
       const c = scr[i], s = c[2];
-      let lit1 = i === S.sel || amber.has(i);
-      if (!lit1) for (let j = 0; j < live.length; j++) if (live[j].mask && live[j].mask[i]) { lit1 = true; break; }
+      const lit1 = i === S.sel || amber.has(i) || tileCol(i, live, anyPat) !== null;
       const depth = Math.max(0.35, Math.min(1, 1 - c[3] / 1400));
       g.globalAlpha = lit1 ? 1 : (S.dim ? 0.3 : 0.7) * depth + (!S.dim && !anyPat ? 0.15 : 0);
       g.setTransform(exx * s * DPR, exy * s * DPR, 0, eyy * s * DPR, c[0] * DPR, c[1] * DPR);
@@ -355,7 +405,7 @@ function draw() {
   nodeSet.forEach(i => {
     const c = scr[i]; if (!c) return;
     g.setTransform(exx * c[2] * DPR, exy * c[2] * DPR, 0, eyy * c[2] * DPR, c[0] * DPR, c[1] * DPR);
-    g.strokeStyle = '#ff2bd6'; g.lineWidth = 2.2; g.shadowColor = '#ff2bd6'; g.shadowBlur = 10; g.beginPath(); g.arc(0, 0, h + 4, 0, Math.PI * 2); g.stroke(); g.shadowBlur = 0;
+    g.strokeStyle = S.nodeColor; g.lineWidth = 2.2; g.shadowColor = nodeGlow(); g.shadowBlur = 12; g.beginPath(); g.arc(0, 0, h + 7, 0, Math.PI * 2); g.stroke(); g.shadowBlur = 0;
   });
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = 1;
   drawLinks();
@@ -381,22 +431,35 @@ function arcPoints(a, b) {
   }
   return out;
 }
+const NODE_DEFAULT = '#e6ecff';
+const nodeGlow = () => S.nodeColor.toLowerCase() === NODE_DEFAULT ? '#1f3dff' : S.nodeColor;   /* white with a dark blue glow to begin with */
+function linkPoints(a, b) {
+  if (S.link !== 'straight') return arcPoints(a, b);
+  const A = pos(a), B = pos(b), out = [];
+  for (let k = 0; k <= 36; k++) { const t = k / 36; out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]); }
+  return out;
+}
 function drawLinks() {
   const nd = S.nodes.filter(i => i < P.length); if (nd.length < 2) return;
   const pairs = []; for (let i = 0; i + 1 < nd.length; i++) pairs.push([nd[i], nd[i + 1]]);
   if (S.loop && nd.length > 2) pairs.push([nd[nd.length - 1], nd[0]]);
   g.lineCap = 'round'; g.lineJoin = 'round';
+  const col = S.nodeColor, glow = nodeGlow(), breath = 0.5 + 0.5 * Math.sin(performance.now() / 700);
+  g.strokeStyle = col; g.shadowColor = glow; g.shadowBlur = 12; g.lineWidth = 2.2;
   pairs.forEach((pr, n) => {
-    const pts = arcPoints(pr[0], pr[1]).map(q => proj(q[0], q[1], q[2]));
-    const col = NEON[(n + 1) % NEON.length];
-    g.beginPath(); let pen = false;
-    pts.forEach(c => { if (!c) { pen = false; return; } if (pen) g.lineTo(c[0], c[1]); else { g.moveTo(c[0], c[1]); pen = true; } });
-    g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 10; g.lineWidth = 2.2; g.globalAlpha = 0.9; g.stroke();
+    const pts = linkPoints(pr[0], pr[1]).map(q => proj(q[0], q[1], q[2])), L = pts.length - 1;
+    /* the line is one unbroken stroke; near each node it fades out and back in */
+    for (let k = 0; k < L; k++) {
+      const p0 = pts[k], p1 = pts[k + 1]; if (!p0 || !p1) continue;
+      const t = (k + 0.5) / L, near = Math.max(0, 1 - Math.min(t, 1 - t) / 0.28);
+      g.globalAlpha = Math.max(0.06, 0.95 - near * breath * 0.9);
+      g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+    }
     /* a bright bead runs along each link */
-    const c = pts[Math.floor(((performance.now() / 1400 + n * 0.17) % 1) * (pts.length - 1))];
-    if (c) { g.beginPath(); g.arc(c[0], c[1], 3.4, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); }
-    g.shadowBlur = 0; g.globalAlpha = 1;
+    const c = pts[Math.floor(((performance.now() / 1400 + n * 0.17) % 1) * L)];
+    if (c) { g.globalAlpha = 1; g.beginPath(); g.arc(c[0], c[1], 3.4, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); }
   });
+  g.shadowBlur = 0; g.globalAlpha = 1;
 }
 let lastT = 0;
 function frame(now) {
@@ -409,7 +472,7 @@ function tick(dt) {
   const k = Math.min(1, dt * 5);
   if (Math.abs(V.tx - V.fx) + Math.abs(V.ty - V.fy) + Math.abs(V.tz - V.fz) > 0.05) { V.fx += (V.tx - V.fx) * k; V.fy += (V.ty - V.fy) * k; V.fz += (V.tz - V.fz) * k; V.dirty = true; }
   V.beat += dt * S.tempo;
-  if (V.beat >= 1) { V.step += Math.floor(V.beat); V.beat %= 1; if (S.turns || S.pats.some(p => p.on && p.flash !== 'steady')) { V.dirty = true; paintLayer(); } }
+  if (V.beat >= 1) { V.step += Math.floor(V.beat); V.beat %= 1; if (S.turns || S.ov.shape !== 'none' || S.pats.some(p => p.on && p.flash !== 'steady')) { V.dirty = true; paintLayer(); } }
   if (S.nodes.length > 1) V.dirty = true;
   if (V.dirty) { V.dirty = false; draw(); }
   $('hud').textContent = 'ROT X ' + Math.round(V.rx * 57.3) + '° · Y ' + Math.round(((V.ry * 57.3) % 360 + 360) % 360) + '° · ZOOM ' + V.zoom.toFixed(2) + '× · ' + fmt(P.length) + ' tiles · frame ' + V.ms.toFixed(1) + ' ms';
@@ -526,11 +589,14 @@ function toggleNode(i) {
 }
 function paintNodes() {
   $('bLoop').setAttribute('aria-pressed', String(S.loop)); $('bLoop').textContent = 'Close the loop: ' + (S.loop ? 'on' : 'off');
+  $('bLink').textContent = 'Line: ' + (S.link === 'straight' ? 'straight' : 'wraps round'); $('nodeCol').value = S.nodeColor;
   const nd = S.nodes.filter(i => i < P.length);
-  $('nodeNote').innerHTML = nd.length ? '<b>' + nd.length + '</b> node' + (nd.length === 1 ? '' : 's') + ' on: ' + nd.map(i => fmt(P[i])).join(' → ') + '. Each one links to the next with a line that wraps round the cube.'
+  $('nodeNote').innerHTML = nd.length ? '<b>' + nd.length + '</b> node' + (nd.length === 1 ? '' : 's') + ' on: ' + nd.map(i => fmt(P[i])).join(' → ') + '. Each one links to the next with one unbroken line. It fades out and in where it meets a node.'
     : 'No nodes yet. Tap a tile, then "Place a node on this tile". Nodes link up in the order you place them, with lines that wrap round the cube.';
 }
 $('bLoop').addEventListener('click', () => { S.loop = !S.loop; save(); paintNodes(); V.dirty = true; });
+$('bLink').addEventListener('click', () => { S.link = S.link === 'straight' ? 'wrap' : 'straight'; save(); paintNodes(); V.dirty = true; });
+$('nodeCol').addEventListener('input', () => { S.nodeColor = $('nodeCol').value; save(); V.dirty = true; });
 $('bClearN').addEventListener('click', () => { S.nodes = []; save(); paintNodes(); paintMenu(); paintLayer(); V.dirty = true; });
 
 /* ---------------- cube size ---------------- */
@@ -553,6 +619,7 @@ function paintPats() {
   $('tempo').value = S.tempo; $('tempoV').textContent = S.tempo + ' steps a second';
   $('bTurns').setAttribute('aria-pressed', String(S.turns)); $('bTurns').textContent = 'Take turns: ' + (S.turns ? 'on' : 'off');
   $('bDim').setAttribute('aria-pressed', String(S.dim)); $('bDim').textContent = 'Dim the rest: ' + (S.dim ? 'on' : 'off');
+  paintOv();
   $('pats').innerHTML = S.pats.map(pt =>
     '<div class="pat" data-id="' + pt.id + '">' +
       '<input type="color" data-f="color" value="' + esc(pt.color) + '" aria-label="Colour">' +
@@ -560,7 +627,7 @@ function paintPats() {
         '<input type="number" data-f="n" min="1" max="99999" value="' + pt.n + '" aria-label="Number n">' +
         '<select data-f="rule" aria-label="Kind of pattern">' + Object.keys(RULES).map(k => '<option value="' + k + '"' + (k === pt.rule ? ' selected' : '') + '>' + RULES[k] + '</option>').join('') + '</select>' +
         (pt.rule === 'mod' ? '<input type="number" data-f="r" min="0" max="99999" value="' + (pt.r || 0) + '" aria-label="Remainder r">' : '') +
-        '<select data-f="flash" aria-label="Flashing"><option value="steady"' + (pt.flash === 'steady' ? ' selected' : '') + '>steady</option><option value="blink"' + (pt.flash === 'blink' ? ' selected' : '') + '>on, off</option><option value="seq"' + (pt.flash === 'seq' ? ' selected' : '') + '>my sequence</option></select>' +
+        '<select data-f="flash" aria-label="Rhythm">' + Object.keys(RHY).map(k => '<option value="' + k + '"' + (pt.flash === k ? ' selected' : '') + '>' + RHY_NAME[k] + '</option>').join('') + '<option value="seq"' + (pt.flash === 'seq' ? ' selected' : '') + '>my sequence</option></select>' +
         (pt.flash === 'seq' ? '<input type="text" data-f="seq" value="' + esc(pt.seq || '') + '" maxlength="16" aria-label="Sequence of 1 for on and 0 for off" placeholder="1100">' : '') +
       '</div>' +
       '<div class="row" style="margin:0"><button class="btn" data-f="on" aria-pressed="' + pt.on + '">' + (pt.on ? 'on' : 'off') + '</button><button class="btn" data-f="del" aria-label="Remove this pattern">✕</button></div>' +
@@ -585,6 +652,17 @@ $('pats').addEventListener('click', e => {
   buildMasks(); save(); paintPats(); paintLayer(); paintStats();
 });
 $('tempo').addEventListener('input', () => { S.tempo = Math.max(1, Math.min(12, +$('tempo').value || 3)); save(); $('tempoV').textContent = S.tempo + ' steps a second'; });
+function paintOv() {
+  $('ovShape').value = S.ov.shape; $('ovRhy').value = S.ov.rhythm; $('ovCol').value = S.ov.color;
+  $('ovNote').textContent = S.ov.shape === 'none' ? 'Pick a shape to play it over the grid. It moves one step at a time, at the flash speed, in the rhythm you choose.'
+    : S.pats.some(p => p.on) ? 'It is playing over your number patterns: a pattern tile shows only when the shape passes over it.' : 'No number patterns are on, so it lights the tiles in its own colour.';
+}
+$('ovRhy').innerHTML = Object.keys(RHY).map(k => '<option value="' + k + '">' + RHY_NAME[k] + '</option>').join('');
+$('ovShape').addEventListener('change', () => { S.ov.shape = $('ovShape').value; save(); paintOv(); paintLayer(); V.dirty = true; });
+$('ovRhy').addEventListener('change', () => { S.ov.rhythm = $('ovRhy').value; save(); V.dirty = true; });
+$('ovCol').addEventListener('input', () => { S.ov.color = $('ovCol').value; save(); V.dirty = true; });
+$('bBox').addEventListener('click', () => { S.boxes = !S.boxes; save(); paintBox(); V.dirty = true; });
+function paintBox() { $('bBox').setAttribute('aria-pressed', String(S.boxes)); $('bBox').textContent = 'Boxes: ' + (S.boxes ? 'on' : 'off'); }
 $('bTurns').addEventListener('click', () => { S.turns = !S.turns; save(); paintPats(); V.dirty = true; });
 $('bDim').addEventListener('click', () => { S.dim = !S.dim; save(); paintPats(); V.dirty = true; });
 $('bClearP').addEventListener('click', () => { S.pats = []; buildMasks(); save(); paintPats(); paintLayer(); paintStats(); });
@@ -638,11 +716,10 @@ function paintLayer() {
   $('lName').textContent = 'L' + z + ' of ' + (N - 1);
   $('lPrev').disabled = z <= 0; $('lNext').disabled = z >= N - 1;
   box.style.gridTemplateColumns = 'repeat(' + N + ',minmax(0,1fr))';
-  const live = S.pats.filter(pt => lit(pt)), amber = new Set(S.amber), nodes = new Set(S.nodes);
+  const live = S.pats.filter(pt => lit(pt)), amber = new Set(S.amber), nodes = new Set(S.nodes), anyPat = S.pats.some(pt => pt.on);
   let h = '';
   for (let k = 0; k < N * N; k++) {
-    const i = z * N * N + k; let col = '';
-    for (let j = live.length - 1; j >= 0; j--) if (live[j].mask && live[j].mask[i]) { col = live[j].color; break; }
+    const i = z * N * N + k, col = tileCol(i, live, anyPat) || '';
     h += '<button class="lt' + (col ? ' p' : '') + (i === S.sel ? ' sel' : '') + (amber.has(i) ? ' amb' : '') + (nodes.has(i) ? ' node' : '') + '" data-i="' + i + '"' +
       (col && i !== S.sel ? ' style="background:' + col + ';border-color:' + col + '"' : '') + ' aria-label="Prime ' + P[i] + '">' + (N <= 10 ? P[i] : '') + '</button>';
   }
@@ -660,7 +737,7 @@ function paintInsp() {
   if (i < 0) {
     $('insp').innerHTML = '<p class="note" style="margin-top:0"><b>How it works.</b> The primes are placed in order, starting with 2. Prime number i sits at x = i mod n, y = (i ÷ n) mod n, z = i ÷ n², where n is the cube\'s side. z is the layer.</p>' +
       '<p class="note">Tap a tile on the cube, or in the layer matrix, to pick it. Its menu opens on the cube. A tile that is not picked and not in a lit pattern is drawn faint.</p>' +
-      '<p class="note"><span style="color:#fff">■</span> picked · <span style="color:var(--or)">■</span> nearest primes to a number you looked up · <span style="color:var(--mg)">●</span> node · other colours are your patterns</p>';
+      '<p class="note"><span style="color:#fff">■</span> picked · <span style="color:var(--or)">■</span> nearest primes to a number you looked up · <span style="color:#e6ecff">●</span> node · other colours are your patterns</p>';
     return;
   }
   const p = P[i], c = xyz(i), prev = i > 0 ? P[i - 1] : null, next = ALLP[i + 1];
@@ -722,8 +799,9 @@ function paintStats() {
 
 /* ---------------- start ---------------- */
 window.addEventListener('resize', () => { size(); });
-window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size };
-size(); setSize(S.N); paintLock();
+window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size };
+if (!S.ov || !S.ov.shape) S.ov = { shape: 'none', rhythm: 'steady', color: '#00f0ff' };
+size(); setSize(S.N); paintLock(); paintBox();
 $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off');
 requestAnimationFrame(frame);
 </script>

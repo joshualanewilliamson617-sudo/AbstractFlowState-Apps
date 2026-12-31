@@ -50,3 +50,10 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 
 - Not tried on a real phone.
 - No tour.
+
+## Added later on 2026-12-31
+
+- **Box inside a box, in 3D:** each tile is now a real wire box with a smaller wire box inside it, and the number on a plate in the middle. "Boxes: on / off" on the cube switches back to the flat tiles. Small or far tiles are drawn flat to keep it quick.
+- **Play on top:** a shape played over the grid, one step at a time at the flash speed: whole cube, checkerboard, layer by layer, row by row, column by column, diagonal wave, shells from the centre, sparkle. It has its own rhythm and colour. With number patterns on, a pattern tile shows only when the shape passes over it. With none on, it lights tiles in its own colour.
+- **Rhythms:** steady; on, off; heartbeat; gallop; one in three; long on, long off; dot, dash; building up. Each number pattern can use one too, or "my sequence".
+- **Nodes:** "Line: wraps round / straight" picks the curved line or one straight line between two nodes. A colour picker sets the node and line colour. It starts white with a dark blue glow. The line is one unbroken stroke that fades out and in near each node (my reading of "fading out and in where the nodes meet").
