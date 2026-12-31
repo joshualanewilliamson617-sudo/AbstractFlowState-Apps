@@ -103,3 +103,13 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - The number's drop menu also offers six of the new kinds, made from the picked number.
 - Tested in headless Edge at 1300x900: every new shape over 24 steps, every kind added from the box, spot checks on known primes, all cube sizes, 0 script errors. One phone-size picture of the chooser.
 - Not checked: how each shape looks while moving, a real phone.
+
+## Only patterns, moving background, more patterns (2026-12-31)
+
+- Layer matrix: new button "Only patterns: on / off". On, it takes every number that is not in a switched-on pattern out of all the layers. The picked tile, amber tiles and node tiles stay. It is saved.
+- Look: a moving 3D background behind the whole app. A floor and a ceiling of light lines in perspective, and far points. They slide as the page scrolls. It stays still if the device asks for less movement. The panels are a little see-through so it shows.
+- 6 more kinds of number pattern (21 in all): digit sum is exactly n; the number before or after it is a multiple of n; its place in the list ends in n; sits in column n; sits in row n; x minus y is a multiple of n.
+- 6 more "Play on top" shapes (26 in all, plus "nothing"): pulse, wave, zigzag, clock hand, diamond growing, tunnel.
+- Tested in headless Edge at 1300x900: the button hides exactly the tiles outside the pattern, new shapes and kinds, all cube sizes, 0 script errors, pictures of the stack and the background.
+- Not checked: the background sliding (still pictures), phone size, a real phone.
+- Asked for in the same message and NOT built yet, waiting for Lane: the 72 by 72 multiples matrix, and the large endless number grid (left and down only, edge number reader, grid menu with Ulam and prime meridian, green Z button, deep dark red cells, analytics with a rhythm section for lines).
