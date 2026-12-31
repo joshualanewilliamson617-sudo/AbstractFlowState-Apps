@@ -165,6 +165,7 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
   font-size:12px;line-height:1;color:var(--ink-3);display:grid;place-items:center;padding:0}
 .gc.th{color:var(--sealed);border-color:rgba(63,210,216,.4);background:rgba(63,210,216,.08)}
 .gc.rv{color:var(--revealed);border-color:rgba(255,201,92,.45);background:rgba(255,201,92,.1)}
+.gc.ms{outline:2px solid var(--joined);outline-offset:-1px;background:rgba(61,255,138,.16);color:#fff}
 .gc.cur{outline:2px solid var(--key);outline-offset:0;background:rgba(169,139,250,.3);color:#fff}
 #dust table{width:100%;border-collapse:collapse;font-size:11.5px}
 #dust th{font-weight:500;color:var(--ink-3);text-align:left;padding:3px 4px;font-size:10.5px}
@@ -258,7 +259,7 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
         <span class="quiet">Grid shows</span>
         <button class="btn" id="gsL" aria-pressed="true">Left field</button>
         <button class="btn" id="gsR" aria-pressed="false">Right field</button>
-        <select id="wMode" class="wmode" aria-label="Field walk mode"><option value="walk">Walk</option><option value="sift">Sift</option><option value="race">Race</option><option value="reverse">Reverse</option><option value="jump">Jump</option><option value="manual">Manual sift</option><option value="readout">Read out</option></select>
+        <select id="wMode" class="wmode" aria-label="Field walk mode"><option value="walk">Walk</option><option value="sift">Sift</option><option value="multi">Multi sift</option><option value="race">Race</option><option value="reverse">Reverse</option><option value="jump">Jump</option><option value="manual">Manual sift</option><option value="readout">Read out</option></select>
       </div>
       <div class="ctl">
         <button class="btn pri" id="wPlay">Walk the thread</button>
@@ -764,7 +765,7 @@ function buildGrid() {
   if (start === undefined && st.path.length) start = W.index.get(st.path[0]);
   if (start === undefined) start = 0;
   W.k = Math.max(0, st.path.indexOf(st.cells[start] ? st.cells[start][0] : -1));
-  W.fresh = true; W.race = null; W.mk = -1; $('wOut').textContent = '';
+  W.fresh = true; W.race = null; W.multi = null; W.mk = -1; $('wOut').textContent = '';
   moveTo(start, true);
 }
 function moveTo(i, quiet) {
@@ -827,14 +828,16 @@ function stepWalk() {
 /* The field walk has seven modes, picked from the drop menu beside the Right field button.
    Walk     the walker steps along the thread, one square a second. This is the first way.
    Sift     the letter on the walker's square turns through the 64 characters until it reaches the right one.
+   Multi    five sifting tools work on five squares at once. When a tool finds its letter it takes the next
+            square down the thread that no tool has taken yet: first come, first served.
    Race     both fields sift the same place on their threads at the same time. Fewer tries wins the place.
    Reverse  Sift, but from the last square back to the first.
    Jump     Sift, but hopping to a random unread square each time, until every square is read.
    Manual   the letter turns one try for each tap. It counts your tries.
    Read out no sifting. The walker steps along and the found letters build up in a line under the grid. */
-const MODES = ['walk', 'sift', 'race', 'reverse', 'jump', 'manual', 'readout'];
+const MODES = ['walk', 'sift', 'multi', 'race', 'reverse', 'jump', 'manual', 'readout'];
 if (!MODES.includes(ST.mode)) ST.mode = ST.sift.on ? 'sift' : 'walk';
-const usesRate = m => m === 'sift' || m === 'race' || m === 'reverse' || m === 'jump';
+const usesRate = m => m === 'sift' || m === 'multi' || m === 'race' || m === 'reverse' || m === 'jump';
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const sayWalk = t => { $('wSiftNote').textContent = t; };
 function trueK(side, id) { const a = api(side), r = a ? a.addr(id) : null; return r && typeof r.k === 'number' ? r.k : -1; }
@@ -872,6 +875,52 @@ function siftTick() {
     sayWalk('Square ' + (W.k + 1) + ' of ' + W.path.length + ': try ' + (W.sj + 1) + ' of 64, letter "' + ch + '".');
     W.sj++;
   }
+}
+/* Multi sift: five tools at once, first come first served */
+const TOOLS = 5;
+function multiClear() { $('grid').querySelectorAll('.gc.ms').forEach(e => e.classList.remove('ms')); }
+function multiTake(t) {
+  const M = W.multi; t.i = -1;
+  for (let g = 0; g < W.path.length; g++) {
+    const k = M.next; M.next = (M.next + 1) % W.path.length;
+    const i = W.index.get(W.path[k]);
+    if (i === undefined || M.tools.some(o => o !== t && o.i === i)) continue;
+    t.k = k; t.i = i; t.sj = 0; t.sk = trueK(W.side, W.path[k]); t.dwell = 0; t.ch = ''; t.at = 0;
+    const el = $('grid').children[i]; if (el) el.classList.add('ms');
+    return t;
+  }
+  return t;
+}
+function multiSetup() {
+  multiClear();
+  W.multi = { next: 0, tools: [], done: 0 };
+  for (let n = 1; n <= TOOLS; n++) { const t = { n }; W.multi.tools.push(t); multiTake(t); }
+  const first = W.multi.tools[0]; if (first.i >= 0) moveTo(first.i);
+}
+function multiPaint() {
+  const M = W.multi; if (!M) return;
+  $('wOut').innerHTML = M.tools.map(t => t.i < 0 ? 'Tool ' + t.n + ': waiting' :
+    'Tool ' + t.n + ': place ' + (t.k + 1) + ', ' + (t.at ? '<b>"' + esc(t.ch) + '" on try ' + t.at + '</b>' : 'try ' + (t.sj + 1) + ' "' + esc(t.ch) + '"')).join(' · ') +
+    '<br>Letters found: ' + M.done;
+}
+function multiTick() {
+  if (!W.auto || !W.multi) return;
+  const M = W.multi; let newest = -1;
+  M.tools.forEach(t => {
+    if (t.i < 0) { multiTake(t); return; }
+    const el = $('grid').children[t.i], c = W.cells[t.i];
+    if (t.dwell > 0) {
+      if (--t.dwell === 0) { if (el) el.classList.remove('ms'); multiTake(t); newest = t.i; }   /* this tool finished first, so it is next in line */
+      return;
+    }
+    t.ch = B64[(B64.indexOf(c[3]) - t.sj + 64) % 64];
+    if (el) el.textContent = t.ch;
+    if (t.sk < 0 || t.sj === t.sk || t.sj >= 63) { markRead(t.i, t.ch); t.at = t.sj + 1; M.done++; t.dwell = Math.max(2, Math.round(ST.sift.rate * 0.3)); }
+    else t.sj++;
+  });
+  if (newest >= 0) moveTo(newest);                 /* the walker and the fields follow the front of the work */
+  sayWalk('Five tools are sifting. The next free square is place ' + (M.next + 1) + ' of ' + W.path.length + '.');
+  multiPaint();
 }
 /* Manual sift: one try for each tap */
 function manualTry() {
@@ -963,15 +1012,18 @@ function startWalk() {
     if (m === 'reverse') { const i = W.index.get(W.path[W.path.length - 1]); if (i !== undefined) moveTo(i); }
     if (m === 'readout') { W.out = ''; $('wOut').textContent = ''; const i = W.index.get(W.path[0]); if (i !== undefined) moveTo(i); }
     if (m === 'jump') W.seen = new Set();
+    if (m === 'multi') multiSetup();
     if (m === 'race' && !raceSetup()) { W.fresh = true; sayWalk('The race needs both fields open. Open both tunnel locks on tab 1.'); return; }
   }
   if (m === 'race' && !W.race) { if (!raceSetup()) { sayWalk('The race needs both fields open. Open both tunnel locks on tab 1.'); return; } }
+  if (m === 'multi' && !W.multi) multiSetup();
   W.auto = true; $('wPlay').textContent = m === 'race' ? 'Pause the race' : 'Pause the walk';
   clearInterval(W.timer);
   const ms = Math.max(16, Math.round(1000 / ST.sift.rate));
   if (m === 'walk') { sayWalk(''); W.timer = setInterval(stepWalk, 1100); }
   else if (m === 'readout') W.timer = setInterval(readTick, 450);
   else if (m === 'race') W.timer = setInterval(raceTick, ms);
+  else if (m === 'multi') W.timer = setInterval(multiTick, ms);
   else { siftBegin(); W.timer = setInterval(siftTick, ms); }
 }
 function stopWalk() { W.auto = false; clearInterval(W.timer); $('wPlay').textContent = playLabel(); }
@@ -979,7 +1031,7 @@ $('wMode').addEventListener('change', () => {
   const was = W.auto; stopWalk();
   ST.mode = MODES.includes($('wMode').value) ? $('wMode').value : 'walk';
   ST.sift.on = ST.mode === 'sift'; save();
-  W.fresh = true; W.race = null; W.tries = 0; W.found = 0; W.mk = -1;
+  W.fresh = true; W.race = null; W.multi = null; multiClear(); W.tries = 0; W.found = 0; W.mk = -1;
   setDir(ST.mode === 'reverse' ? -1 : 1);
   sayWalk(''); $('wOut').textContent = '';
   paintSift();
@@ -1560,7 +1612,7 @@ loadFrame('L', () => { dress('L'); loadFrame('R', () => dress('R')); });
 setView(ST.view || 'follow');
 
 /* a small hook so the page can be checked without tapping (used by the test script only) */
-window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, siftTick, manualTry, readTick, raceTick, MODES, B64, randomPhrase, cipherSet, LV, gameOf, newRings, newPump, layersFor, linesFor, isLinked, driftStep, pumpClear, clockText, drawClock, setView, dress, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, dotsFor, nextRows, isDead };
+window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, multiTick, siftTick, manualTry, readTick, raceTick, MODES, B64, randomPhrase, cipherSet, LV, gameOf, newRings, newPump, layersFor, linesFor, isLinked, driftStep, pumpClear, clockText, drawClock, setView, dress, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, dotsFor, nextRows, isDead };
 })();
 </script>
 </body>
