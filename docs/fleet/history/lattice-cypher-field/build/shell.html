@@ -310,7 +310,7 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
     <div class="side">
       <h3>Pump lock</h3>
       <div class="stat" id="pStat"></div>
-      <p>Water waits behind the dam. Tap a joint to send it down that pipe. Reach the turbine and the lock opens. A capped pipe is a dead end, and caps stay hidden until you find them. The pump lifts the water back up without end.</p>
+      <p>Water waits behind the dam. Tap a joint to send it down that pipe. Reach the turbine and the lock opens. A capped pipe is a dead end, and caps stay hidden until you find them. The pump lifts the water back up without end. Beat the clock: it starts as soon as the level does, and each higher level gives you less time.</p>
       <canvas id="pClock" class="clock" role="img" aria-label="Countdown clock"></canvas>
       <div class="ctl">
         <button class="btn" id="pClear">Clear my path</button>
@@ -1251,7 +1251,8 @@ function genPump(level) {
   }
   const first = new Set([right[0]]);
   while (first.size < Math.min(rows, 3)) first.add(rnd(rows));
-  const limit = 12 + K * 7;                        /* seconds on the clock for this level */
+  /* Beat the clock: less time at each higher level. 45 seconds at level 1, down to 16.5 at level 20. */
+  const limit = Math.max(15, 45 - (Math.max(1, level) - 1) * 1.5);
   return { K, rows, right, edges, first: Array.from(first).sort(), path: [], flow: 0, dead: 0, won: false, gate: 0,
     known: new Set(), spin: 0, pv: 1.6, tspin: 0, tv: 0.25, parts: [], limit, clock: limit, ticking: false, out: 0 };
 }
@@ -1355,11 +1356,12 @@ function drawPump(dt, rdt) {
   if (rdt === undefined) rdt = dt;
   /* the clock */
   if (P.out > 0) { P.out -= rdt; if (P.out <= 0) { P.out = 0; P.clock = P.limit; } }
-  else if (P.ticking && !P.won) {
+  else if (!P.won) {
+    P.ticking = true;                               /* the clock runs from the moment the level is on screen */
     P.clock -= rdt;
     if (P.clock <= 0) {
       P.clock = 0; P.ticking = false; P.out = 1.4; P.path = []; P.flow = 0; P.dead = 0;
-      pumpSay('Time is up. The water drains back. The clock starts again on your next pipe.', 'bad'); pumpStat();
+      pumpSay('Time is up. The water drains back, and the clock starts again right away.', 'bad'); pumpStat();
     }
   }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
