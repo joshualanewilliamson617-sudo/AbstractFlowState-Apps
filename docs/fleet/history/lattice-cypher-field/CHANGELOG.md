@@ -114,3 +114,14 @@ Lane approved the plan. Steps 1 and 2.
 - More intricate: up to 7 columns (was 6) and 5 rows (was 4) at high levels.
 - Clock: red seven-segment countdown with milliseconds, in the side bar by "Clear my path". Starts on the first pipe, stops on the win, drains the path at zero.
 - The old pump loop drawing is replaced by the plant. The buttons, the dead-end rule, "Next level" and the level steps all still work.
+
+## 2026-12-31: fields grow to 16 shells
+
+Step 3 of Lane's plan ("grow the field to as large as possible").
+
+- Field ceiling raised from 8 shells (2,057 nodes) to 16 shells (14,993 nodes). build.py changes the one line `const MAX_FREQ = 8;` in the copy of the app it embeds. The original file is untouched.
+- Measured before choosing: 8 shells 14 ms a frame, 12 shells 23 ms, 16 shells 33 ms, 20 shells 66 ms (flat drawing, this laptop, headless Edge). 16 is the largest that stays near 30 frames a second.
+- New − and + beside each field's name, with a readout of shells shown.
+- Zooming out on a locked screen now grows the field, as the app's own wheel zoom does.
+- Field walk grid capped at the inner 4,000 nodes so it stays usable.
+- Nothing removed.

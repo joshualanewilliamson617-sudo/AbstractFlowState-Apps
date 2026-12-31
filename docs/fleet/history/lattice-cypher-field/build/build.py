@@ -16,7 +16,14 @@ OUT = os.path.join(ROOT, 'Lattice-Cypher-Field.html')
 
 NEEDED = ['makeKeyScalar', 'aadOf', 'sealMessage', 'writeField', 'syncField', 'paintTape', 'paintStage',
           'renderInspector', 'selectNode', 'ALPHABET', 'UNIT', 'address', 'safeBoot',
-          'setMode', 'shellsFor', 'offsetFor', 'revealNode', 'placeRotor', 'updateRotor', 'flyTo', 'worldOf']
+          'setMode', 'shellsFor', 'offsetFor', 'revealNode', 'placeRotor', 'updateRotor', 'flyTo', 'worldOf', 'autoShells', 'minimumFreq', 'MAX_FREQ']
+
+# The app's own ceiling on field growth is 8 shells (2,057 nodes). Lane asked for the field to grow as
+# large as possible. Measured on his laptop: 16 shells (14,993 nodes) still draws at about 30 frames a
+# second in the flat drawing; 20 shells drops to about 15. So the copy inside this page is built with 16.
+# This is the one place where the app code inside the page differs from the original file.
+FIELD_MAX = 16
+CEILING = 'const MAX_FREQ = 8;'
 
 def read(path):
     with open(path, encoding='utf-8', newline='') as f:
@@ -41,7 +48,11 @@ def main():
     # Since 2026-12-31 both frames run the Bit Tape app. The left frame is told to use the flat (2D)
     # drawing, which is what Lite is: Lite has nothing that the Bit Tape app lacks. The Lite original
     # stays in ../original as the record of what the left field started from.
-    tape = with_bridge(read(os.path.join(ORIG, 'Lattice-Cipher-Field-and-Bit-Tape.html')), bridge, 'Bit Tape')
+    app = read(os.path.join(ORIG, 'Lattice-Cipher-Field-and-Bit-Tape.html'))
+    if app.count(CEILING) != 1:
+        sys.exit('STOP: the field ceiling line was not found exactly once in the Bit Tape app')
+    app = app.replace(CEILING, 'const MAX_FREQ = %d;' % FIELD_MAX)
+    tape = with_bridge(app, bridge, 'Bit Tape')
     for mark in ('__SRC_TAPE__',):
         if shell.count(mark) != 1:
             sys.exit('STOP: the shell must hold %s exactly once' % mark)

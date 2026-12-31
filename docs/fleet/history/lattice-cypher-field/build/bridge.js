@@ -61,6 +61,16 @@
   /* ---- camera views: follow the rotor, free (you move it), or circle round the whole lattice ---- */
   var CAM = 'follow', camTimer = 0;
   var FOLLOW_R = 17, ORBIT_R = 0;                 /* camera distance in follow and circle views; pinch zoom changes them */
+  var GROW_HOLD = false;                          /* true once the size is set by hand, so zoom stops changing it */
+  function sizeNow() { return { freq: S.freq, max: MAX_FREQ, min: minimumFreq(), visible: (V.visible || []).length, hold: GROW_HOLD }; }
+  function growTo(f) {
+    try {
+      GROW_HOLD = true;
+      var next = Math.max(minimumFreq(), Math.min(MAX_FREQ, Math.round(f)));
+      if (next !== S.freq) { S.freq = next; syncField(); paintStage(); try { updateInspector(); } catch (e) {} }
+    } catch (e) {}
+    return sizeNow();
+  }
   var ZMIN = 9, ZMAX = 15000;                     /* 9 is right on a node; at 15000 the whole field is about one pixel */
   function farFix(r) {
     try {
@@ -80,6 +90,7 @@
       if (CAM === 'follow') FOLLOW_R = r;
       if (CAM === 'orbit') ORBIT_R = r;
       farFix(r);
+      if (!GROW_HOLD) { try { autoShells(); } catch (e) {} }   /* as with the app's own wheel: zooming out grows the field */
       return r;
     } catch (e) { return null; }
   }
@@ -136,6 +147,8 @@
     watch: watch,
     view: setView,
     zoom: zoomBy,
+    grow: growTo,
+    size: sizeNow,
     orbitBy: orbitBy,
     start: function () {
       if (!S.ks || !S.path.length) return { ok: false, why: 'locked' };
