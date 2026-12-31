@@ -61,6 +61,8 @@ body.sideways #root{transform-origin:top left;transform:rotate(90deg)}
 .lfhead b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lfhead .st{font-family:var(--mono);font-size:11px;color:var(--reject);white-space:nowrap}
 .lfhead .st.open{color:var(--joined)}
+.lfhead .tc{flex:0 0 auto;margin-left:auto;width:36px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.lfhead .tc + .mini{margin-left:0}
 .lfhead .mini{margin-left:auto;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
   font-size:11.5px;color:var(--ink-2);white-space:nowrap}
 .lfbody{position:relative;flex:1;min-height:0}
@@ -186,14 +188,16 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
   <!-- stage 1 -->
   <section class="stage on" id="st1">
     <div class="lf" id="lfL">
-      <div class="lfhead"><b>Left lock field · Lattice Cipher Field Lite</b><span class="st" id="stL">locked</span>
+      <div class="lfhead"><b>Left lock field · Lattice Cipher Field Lite + Bit tape</b><span class="st" id="stL">locked</span>
+        <input type="color" class="tc" id="tcL" value="#ffc95c" aria-label="Thread colour for the left field" title="Thread colour">
         <button class="mini" data-full="L">Whole screen</button></div>
-      <div class="lfbody"><iframe id="frL" title="Lattice Cipher Field Lite"></iframe>
+      <div class="lfbody"><iframe id="frL" title="Lattice Cipher Field Lite + Bit tape"></iframe>
         <div class="shield" id="shL" hidden><span>screen locked</span></div>
         <div class="lock" id="lockL"></div></div>
     </div>
     <div class="lf" id="lfR">
       <div class="lfhead"><b>Right lock field · Lattice Cipher Field + Bit Tape</b><span class="st" id="stR">locked</span>
+        <input type="color" class="tc" id="tcR" value="#ff7a1a" aria-label="Thread colour for the right field" title="Thread colour">
         <button class="mini" data-full="R">Whole screen</button></div>
       <div class="lfbody"><iframe id="frR" title="Lattice Cipher Field + Bit Tape"></iframe>
         <div class="shield" id="shR" hidden><span>screen locked</span></div>
@@ -262,7 +266,6 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
   </div>
 </div>
 
-<script id="srcLite" type="application/json">__SRC_LITE__</script>
 <script id="srcTape" type="application/json">__SRC_TAPE__</script>
 <script>
 'use strict';
@@ -295,17 +298,22 @@ window.addEventListener('orientationchange', () => setTimeout(fit, 200));
 
 /* ------------------------------ the two fields --------------------------- */
 const F = {
-  L: { frame: $('frL'), src: 'srcLite', open: false, name: 'left field' },
+  L: { frame: $('frL'), src: 'srcTape', flat: true, open: false, name: 'left field' },
   R: { frame: $('frR'), src: 'srcTape', open: false, name: 'right field' }
 };
 const api = s => { try { return F[s].frame.contentWindow.__LCF || null; } catch (e) { return null; } };
+/* Both frames run the same app, stored once. The left frame is told there is no 3D, so it uses the
+   app's own flat drawing: that is what Lite is. So the left field keeps the Lite look and gains Bit tape. */
+const FLAT = '<script>(function(){var g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t){if(/webgl/i.test(String(t)))return null;return g.apply(this,arguments)};window.__LCF_FLAT=true})();<\/script>';
+let SRC = null;
 function loadFrame(s, then) {
   const f = F[s], tag = $(f.src);
-  let html = '';
-  try { html = JSON.parse(tag.textContent); } catch (e) { html = '<p style="color:#fff;font-family:sans-serif;padding:16px">This field could not be loaded.</p>'; }
-  tag.textContent = '';
+  if (SRC === null) {
+    try { SRC = JSON.parse(tag.textContent); } catch (e) { SRC = '<p style="color:#fff;font-family:sans-serif;padding:16px">This field could not be loaded.</p>'; }
+    tag.textContent = '';
+  }
   f.frame.addEventListener('load', () => { f.loaded = true; if (then) then(); }, { once: true });
-  f.frame.srcdoc = html;
+  f.frame.srcdoc = f.flat ? SRC.replace('<head>', '<head>' + FLAT) : SRC;
 }
 
 /* ------------------------------ tunnel locks ----------------------------- */
@@ -496,8 +504,15 @@ function setView(v) {
   b.setAttribute('aria-label', 'Camera view: ' + VIEW_SAY[v] + '. Tap to change.');
 }
 $('camView').addEventListener('click', () => setView(VIEWS[(VIEWS.indexOf(ST.view || 'follow') + 1) % VIEWS.length]));
-const ORANGE = '#ff7a1a';                       /* the right field's thread lines (they were yellow) */
-function dress(s) { const a = api(s); if (!a) return; if (s === 'R' && a.tint) F.R.tint = a.tint(ORANGE); if (a.auto && a.auto.view) a.auto.view(ST.view || 'follow'); }
+/* thread colour: one picker beside each field's name; the choice is saved */
+const THREAD0 = { L: '#ffc95c', R: '#ff7a1a' };
+if (!ST.thread || typeof ST.thread !== 'object') ST.thread = {};
+['L', 'R'].forEach(s => {
+  if (!/^#[0-9a-f]{6}$/i.test(ST.thread[s] || '')) ST.thread[s] = THREAD0[s];
+  const inp = $('tc' + s); inp.value = ST.thread[s];
+  inp.addEventListener('input', () => { ST.thread[s] = inp.value; save(); const a = api(s); if (a && a.tint) F[s].tint = a.tint(inp.value); });
+});
+function dress(s) { const a = api(s); if (!a) return; if (a.tint) F[s].tint = a.tint(ST.thread[s]); if (a.auto && a.auto.view) a.auto.view(ST.view || 'follow'); }
 $('runGo').addEventListener('click', startRun);
 $('runStop').addEventListener('click', stopRun);
 $('scrLock').addEventListener('click', () => setLock(!RUN.lock));

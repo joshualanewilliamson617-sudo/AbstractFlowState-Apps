@@ -1,9 +1,9 @@
 """Builds Lattice-Cypher-Field.html.
 
 The two source apps are read from ../original and are never edited by hand.
-Each one gets the small bridge (bridge.js) added at the end of its own script,
-then both are stored whole inside the shell page (shell.html) and shown side
-by side in two frames.
+The Bit Tape app gets the small bridge (bridge.js) added at the end of its own
+script and is stored whole, once, inside the shell page (shell.html). The shell
+shows it in two frames side by side: flat drawing on the left, 3D on the right.
 
 Run from anywhere:  python docs/fleet/history/lattice-cypher-field/build/build.py
 """
@@ -38,12 +38,14 @@ def as_json(html):
 def main():
     bridge = read(os.path.join(HERE, 'bridge.js'))
     shell = read(os.path.join(HERE, 'shell.html'))
-    lite = with_bridge(read(os.path.join(ORIG, 'Lattice-Cipher-Field-Lite.html')), bridge, 'Lite')
+    # Since 2026-12-31 both frames run the Bit Tape app. The left frame is told to use the flat (2D)
+    # drawing, which is what Lite is: Lite has nothing that the Bit Tape app lacks. The Lite original
+    # stays in ../original as the record of what the left field started from.
     tape = with_bridge(read(os.path.join(ORIG, 'Lattice-Cipher-Field-and-Bit-Tape.html')), bridge, 'Bit Tape')
-    for mark in ('__SRC_LITE__', '__SRC_TAPE__'):
+    for mark in ('__SRC_TAPE__',):
         if shell.count(mark) != 1:
             sys.exit('STOP: the shell must hold %s exactly once' % mark)
-    page = shell.replace('__SRC_LITE__', as_json(lite)).replace('__SRC_TAPE__', as_json(tape))
+    page = shell.replace('__SRC_TAPE__', as_json(tape))
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(page)
     print('built', OUT, len(page.encode('utf-8')), 'bytes')

@@ -86,3 +86,11 @@ Lane asked for: an auto run on both rotors that unlocks each character by siftin
 - Lane asked for the lines in the right field to be orange instead of yellow. The message thread there is now #ff7a1a at 0.9 strength (it was #ffc95c at 0.5). Set through the bridge; the app code is unchanged.
 - Not done yet: "transition lines to make everything pop". Asked Lane what he means.
 - Nothing removed.
+
+## 2026-12-31: thread colour pickers; Bit tape in the left field
+
+- Lane: the orange was just a thought; he wants a colour select for the thread on both fields. Added a colour square beside each field's name. Saved per field. bridge.js `tint` now also works for the flat drawing (it swaps the thread's gold for the chosen colour as the app strokes it, and leaves every other line alone).
+- Lane: the small Bit tape button at the bottom right should be in the left field too. The left frame now runs the Bit Tape app in its own flat drawing in place of the Lite file. Compared first: 73 functions in Lite, all 73 are in the Bit Tape app; no ids and no texts are only in Lite. So the left field keeps everything it had and gains the Bit tape deck.
+- build.py stores the Bit Tape app once and no longer reads the Lite file. The Lite original stays in original/ as the record.
+- Left field label is now "Lattice Cipher Field Lite + Bit tape".
+- Nothing removed.

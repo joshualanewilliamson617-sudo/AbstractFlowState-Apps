@@ -203,12 +203,29 @@
       return out;
     },
     select: function (id) { try { selectNode(id); } catch (e) {} },
-    /* colour of the message thread lines (3D drawing only) */
+    /* colour of the message thread lines, in the 3D drawing and in the flat drawing */
     tint: function (hex) {
       try {
-        if (V.thread && V.thread.material && V.thread.material.color) {
-          V.thread.material.color.set(hex); V.thread.material.opacity = 0.9; V.thread.material.needsUpdate = true;
+        var m = /^#?([0-9a-f]{6})$/i.exec(String(hex)); if (!m) return '';
+        var n = parseInt(m[1], 16), rgb = (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+        if (V.thread && V.thread.material && V.thread.material.color && !V.mode2d) {
+          V.thread.material.color.set('#' + m[1]); V.thread.material.opacity = 0.9; V.thread.material.needsUpdate = true;
           return '#' + V.thread.material.color.getHexString();
+        }
+        if (V.g2) {
+          /* the flat drawing strokes the thread in two gold tones; swap the colour, keep the strength */
+          var d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'strokeStyle');
+          V.g2.__tint = rgb;
+          if (!V.g2.__tinted) {
+            Object.defineProperty(V.g2, 'strokeStyle', { configurable: true,
+              get: function () { return d.get.call(this); },
+              set: function (v) {
+                if (this.__tint && typeof v === 'string' && v.indexOf('rgba(255,201,92,') === 0) v = 'rgba(' + this.__tint + ',' + v.slice(16);
+                d.set.call(this, v);
+              } });
+            V.g2.__tinted = true;
+          }
+          return '#' + m[1].toLowerCase();
         }
       } catch (e) {}
       return '';
