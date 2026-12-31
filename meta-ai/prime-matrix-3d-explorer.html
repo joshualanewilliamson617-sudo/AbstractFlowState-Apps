@@ -104,7 +104,7 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
 </head>
 <body>
 <div id="bg3d" aria-hidden="true"><i class="bgs"></i><i class="bgc"></i><i class="bgf"></i></div>
-<header><h1>Prime Matrix <em>3D</em></h1><p>The primes, laid out as a cube you can turn, pattern and measure.</p></header>
+<header><h1>Prime Matrix <em>3D</em></h1><p>Numbers laid out as a cube you can turn, pattern and measure. It starts with the primes.</p></header>
 <main>
 <div class="colL">
   <section class="card locked" id="view" aria-label="3D view of the prime cube">
@@ -127,6 +127,7 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
     <h2>Cube size</h2>
     <div class="row sizes" id="sizes"></div>
     <p class="note" id="sizeNote"></p>
+    <div class="row"><label class="note" style="margin:0" for="numSys">Numbering</label><select id="numSys" aria-label="Which numbers fill the cube"></select></div>
     <h2 style="margin-top:12px">Enter any numbers</h2>
     <div class="row">
       <input type="text" id="num" inputmode="numeric" autocomplete="off" placeholder="One number, or several: 3, 5, 7" aria-label="Numbers">
@@ -225,6 +226,8 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
     <label class="note" style="margin:0" for="gPat">Grid pattern</label>
     <select id="gPat" aria-label="A pattern for the grid alone"></select>
     <input type="color" id="gPatCol" aria-label="Colour of the grid pattern">
+    <button class="btn pri" id="gPatAdd">Add to grid</button>
+    <span id="gPatList" class="row" style="margin:0"></span>
     <button class="btn" id="gCube" aria-pressed="true">Cube patterns: used</button>
   </div>
   <div class="row zbox" id="gZBox" style="display:none">
@@ -272,6 +275,16 @@ function isPrime(n) {
   for (let i = 0; i < ALLP.length && ALLP[i] * ALLP[i] <= n; i++) if (n % ALLP[i] === 0) return false;
   return true;
 }
+/* The cube keeps its layout whatever numbers fill it. The primes are the first numbering; these are the others. */
+const COMPOSITES = (() => { const a = []; for (let v = 4; a.length < 2800; v++) if (sieve[v]) a.push(v); return a; })();
+const NUMS = {
+  prime: ['Primes: 2, 3, 5, 7', i => ALLP[i]], count: ['Counting: 1, 2, 3, 4', i => i + 1], zero: ['Counting from 0', i => i], odd: ['Odd numbers', i => 2 * i + 1], even: ['Even numbers', i => 2 * i + 2],
+  square: ['Square numbers', i => (i + 1) * (i + 1)], tri: ['Triangle numbers', i => (i + 1) * (i + 2) / 2], cubic: ['Cube numbers', i => (i + 1) * (i + 1) * (i + 1)],
+  comp: ['Numbers that are not prime: 4, 6, 8, 9', i => COMPOSITES[i]], threes: ['Multiples of 3', i => 3 * (i + 1)], sixes: ['Next to multiples of 6: 5, 7, 11, 13', i => 6 * (Math.floor(i / 2) + 1) + (i % 2 ? 1 : -1)]
+};
+function seqAt(i) { return (NUMS[S.num] || NUMS.prime)[1](i); }
+const isPrimeCube = () => S.num === 'prime';
+const word = () => isPrimeCube() ? 'prime' : 'number';
 function primeIndex(p) { let lo = 0, hi = ALLP.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ALLP[m] === p) return m; if (ALLP[m] < p) lo = m + 1; else hi = m - 1; } return -1; }
 function factor(n) { const out = []; let m = n; for (let i = 0; i < ALLP.length && ALLP[i] * ALLP[i] <= m; i++) { const p = ALLP[i]; while (m % p === 0) { out.push(p); m /= p; } } if (m > 1) out.push(m); return out; }
 function nearPrimes(n) { let lo = n - 1, hi = n + 1; while (lo >= 2 && !isPrime(lo)) lo--; while (!isPrime(hi)) hi++; return { lo: lo >= 2 ? lo : null, hi }; }
@@ -304,7 +317,7 @@ const RULES = {
   row: 'sits in row n (counting from 1)',
   slant: 'x minus y is a multiple of n'
 };
-const S = { N: 8, sel: -1, layer: 0, pats: [], nodes: [], loop: false, auto: true, lock: true, turns: false, dim: true, only: false, tempo: 3, amber: [], boxes: 'endless', link: 'wrap', nodeColor: '#e6ecff', ov: { shape: 'none', rhythm: 'steady', color: '#00f0ff' } };
+const S = { num: 'prime', N: 8, sel: -1, layer: 0, pats: [], nodes: [], loop: false, auto: true, lock: true, turns: false, dim: true, only: false, tempo: 3, amber: [], boxes: 'endless', link: 'wrap', nodeColor: '#e6ecff', ov: { shape: 'none', rhythm: 'steady', color: '#00f0ff' } };
 const V = { rx: -0.32, ry: 0.56, zoom: 1, px: 0, py: 0, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0, ms: 0, step: 0, beat: 0, dirty: true, flow: 0 };
 let P = [];           /* the primes in the cube */
 const SP = 46;        /* space between tile centres (it was 38) */
@@ -312,11 +325,11 @@ const TILE = 30, D = 1200;
 let patId = 1;
 try {
   const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (o) { ['N', 'pats', 'nodes', 'loop', 'auto', 'lock', 'turns', 'dim', 'only', 'tempo', 'boxes', 'link', 'nodeColor', 'ov'].forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); if (!SIZES.includes(S.N)) S.N = 8; S.pats.forEach(p => { p.id = patId++; }); }
+  if (o) { ['num', 'N', 'pats', 'nodes', 'loop', 'auto', 'lock', 'turns', 'dim', 'only', 'tempo', 'boxes', 'link', 'nodeColor', 'ov'].forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); if (!SIZES.includes(S.N)) S.N = 8; S.pats.forEach(p => { p.id = patId++; }); }
 } catch (e) {}
 fixBoxes();
 function fixBoxes() { if (S.boxes === true) S.boxes = 'endless'; else if (S.boxes === false) S.boxes = 'off'; else if (!['endless', 'double', 'off'].includes(S.boxes)) S.boxes = 'endless'; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ N: S.N, pats: S.pats.map(p => ({ n: p.n, rule: p.rule, r: p.r, color: p.color, flash: p.flash, seq: p.seq, on: p.on })), nodes: S.nodes, loop: S.loop, auto: S.auto, lock: S.lock, turns: S.turns, dim: S.dim, only: S.only, tempo: S.tempo, boxes: S.boxes, link: S.link, nodeColor: S.nodeColor, ov: S.ov })); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ num: S.num, N: S.N, pats: S.pats.map(p => ({ n: p.n, rule: p.rule, r: p.r, color: p.color, flash: p.flash, seq: p.seq, on: p.on })), nodes: S.nodes, loop: S.loop, auto: S.auto, lock: S.lock, turns: S.turns, dim: S.dim, only: S.only, tempo: S.tempo, boxes: S.boxes, link: S.link, nodeColor: S.nodeColor, ov: S.ov })); } catch (e) {} }
 
 const count = () => S.N * S.N * S.N;
 const xyz = i => ({ x: i % S.N, y: Math.floor(i / S.N) % S.N, z: Math.floor(i / (S.N * S.N)) });
@@ -328,15 +341,16 @@ function shellOf(i) { const c = xyz(i), hh = (S.N - 1) / 2; return Math.floor(Ma
 function inPattern(pt, i) {
   const p = P[i], n = pt.n;
   if (!(n >= 1)) return false;
+  if (pt.rule.slice(0, 3) === 'is:') { const g = GPATS[pt.rule.slice(3)]; return !!(g && g[1] && g[1](p)); }
   switch (pt.rule) {
     case 'index': return (i + 1) % n === 0;
     case 'mod': return p % n === ((pt.r || 0) % n);
     case 'digitsum': return digitSum(p) % n === 0;
     case 'lastdigit': return p % 10 === n % 10;
-    case 'gap': return ALLP[i + 1] - p === n;
+    case 'gap': return seqAt(i + 1) - p === n;
     case 'contains': return String(p).includes(String(n));
     case 'coord': { const c = xyz(i); return (c.x + c.y + c.z) % n === 0; }
-    case 'gapbefore': return i > 0 && p - ALLP[i - 1] === n;
+    case 'gapbefore': return i > 0 && p - P[i - 1] === n;
     case 'neighbour': return isPrime(p + n) || (p - n > 1 && isPrime(p - n));
     case 'digits': return String(p).length === n;
     case 'firstdigit': return +String(p)[0] === n % 10;
@@ -359,7 +373,8 @@ function buildMasks() {
 }
 function patLabel(pt) {
   const n = pt.n;
-  return { index: 'every ' + n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' prime', mod: 'prime ÷ ' + n + ' leaves ' + ((pt.r || 0) % Math.max(1, n)),
+  if (pt.rule.slice(0, 3) === 'is:') return 'is one of: ' + (GPATS[pt.rule.slice(3)] || ['?'])[0];
+  return { index: 'every ' + n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' ' + word(), mod: 'prime ÷ ' + n + ' leaves ' + ((pt.r || 0) % Math.max(1, n)),
     digitsum: 'digit sum is a multiple of ' + n, lastdigit: 'ends in ' + (n % 10), gap: 'gap of ' + n + ' to the next prime', contains: 'contains "' + n + '"', coord: 'x+y+z is a multiple of ' + n,
     gapbefore: 'gap of ' + n + ' from the prime before', neighbour: 'another prime ' + n + ' away', digits: n + ' digits long', firstdigit: 'starts with ' + (n % 10),
     binones: n + ' ones in binary', layer: 'every ' + n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' layer', shell: 'shell ' + n + ' from the centre', line: 'x, y or z is a multiple of ' + n,
@@ -451,7 +466,7 @@ function buildSheet() {
   const c = sheet.getContext('2d'); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
   for (let i = 0; i < P.length; i++) {
     const t = String(P[i]);
-    c.font = '700 ' + (t.length > 4 ? 14 : t.length > 3 ? 16.5 : 20) + 'px ui-monospace,Consolas,Menlo,monospace';
+    c.font = '700 ' + (t.length > 7 ? 9.5 : t.length > 5 ? 11.5 : t.length > 4 ? 14 : t.length > 3 ? 16.5 : 20) + 'px ui-monospace,Consolas,Menlo,monospace';
     c.fillText(t, (i % COLS) * CELL_W + CELL_W / 2, Math.floor(i / COLS) * CELL_H + CELL_H / 2 + 1);
   }
 }
@@ -795,7 +810,7 @@ function paintMenu() {
       '<option value="mod10">Pattern: same remainder when divided by 10</option>' +
       '<option value="contains">Pattern: contains "' + p + '"</option>' +
       '<option value="coord">Pattern: x+y+z is a multiple of ' + Math.max(1, c.x + c.y + c.z) + '</option>' +
-      (i > 0 ? '<option value="r:gapbefore:' + (p - ALLP[i - 1]) + '">Pattern: same gap from the prime before</option>' : '') +
+      (i > 0 ? '<option value="r:gapbefore:' + (p - P[i - 1]) + '">Pattern: same gap from the prime before</option>' : '') +
       '<option value="r:digits:' + String(p).length + '">Pattern: ' + String(p).length + ' digits long like this one</option>' +
       '<option value="r:firstdigit:' + (+String(p)[0]) + '">Pattern: starts with ' + String(p)[0] + '</option>' +
       '<option value="r:binones:' + ones(p) + '">Pattern: ' + ones(p) + ' ones in binary like this one</option>' +
@@ -815,7 +830,7 @@ $('menu').addEventListener('click', e => {
   else if (a === 'node') toggleNode(i);
   else if (a === 'door') openDoor(i);
   else if (a === 'pattern') {
-    const r = $('mRule').value, p = P[i], c = xyz(i), next = ALLP[i + 1] - p;
+    const r = $('mRule').value, p = P[i], c = xyz(i), next = seqAt(i + 1) - p;
     if (r.slice(0, 2) === 'r:') { const q = r.split(':'); addPattern(+q[2], q[1]); }
     else if (r === 'index') addPattern(i + 1, 'index'); else if (r === 'lastdigit') addPattern(p % 10 || 10, 'lastdigit');
     else if (r === 'gap') addPattern(next, 'gap'); else if (r === 'digitsum') addPattern(digitSum(p), 'digitsum');
@@ -847,13 +862,15 @@ $('bClearN').addEventListener('click', () => { S.nodes = []; save(); paintNodes(
 /* ---------------- cube size ---------------- */
 function setSize(n) { if (ROOM.on) closeDoor();
   S.N = SIZES.includes(n) ? n : 8;
-  P = ALLP.slice(0, count());
+  if (!NUMS[S.num]) S.num = 'prime';
+  P = Array.from({ length: count() }, (_, i) => seqAt(i));
+  $('numSys').value = S.num;
   S.sel = -1; S.amber = []; S.layer = Math.min(S.layer, S.N - 1);
   S.nodes = S.nodes.filter(i => i < P.length);
   scr = []; buildSheet(); V.tx = V.ty = V.tz = 0; V.fx = V.fy = V.fz = 0; V.px = V.py = 0; V.zoom = fitZoom();
   buildMasks(); save();
   $('sizes').querySelectorAll('.btn').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === S.N)));
-  $('sizeNote').innerHTML = '<b>' + S.N + ' × ' + S.N + ' × ' + S.N + '</b> = ' + fmt(count()) + ' prime' + (count() === 1 ? '' : 's') + ', from 2 to ' + fmt(P[P.length - 1]) + '.' + (S.N >= 12 ? ' Large cubes draw more slowly. The frame time is shown on the cube.' : '');
+  $('sizeNote').innerHTML = '<b>' + S.N + ' × ' + S.N + ' × ' + S.N + '</b> = ' + fmt(count()) + ' ' + word() + (count() === 1 ? '' : 's') + ', from ' + fmt(P[0]) + ' to ' + fmt(P[P.length - 1]) + '.' + (S.N >= 12 ? ' Large cubes draw more slowly. The frame time is shown on the cube.' : '');
   paintMenu(); paintPats(); paintNodes(); paintLayer(); paintInsp(); paintStats();
 }
 $('sizes').innerHTML = SIZES.map(n => '<button class="btn" data-n="' + n + '" aria-label="' + n + ' cubed, ' + (n * n * n) + ' primes">' + n + '³</button>').join('');
@@ -928,6 +945,12 @@ function locate() {
   S.amber = [];
   if (!nums.length || /[^\d\s,;-]/.test(raw)) { $('found').innerHTML = '<p class="note bad">INVALID. Type one whole number.</p>'; select(-1); return; }
   const n = nums[0], more = nums.length > 1 ? '<p class="note">Locate works on one number. I used the first: ' + fmt(n) + '.</p>' : '';
+  if (!isPrimeCube()) {
+    const i = P.indexOf(n), what = n < 2 ? 'not prime' : isPrime(n) ? 'PRIME' : 'factors ' + factor(n).map(fmt).join(' × ');
+    if (i >= 0) { select(i); const c = xyz(i); $('found').innerHTML = more + '<p class="note ok"><b>' + fmt(n) + '</b> · IN CUBE · place #' + (i + 1) + ' · x ' + c.x + ', y ' + c.y + ', z ' + c.z + ' · layer L' + c.z + ' · ' + what + '</p>'; }
+    else { select(-1); $('found').innerHTML = more + '<p class="note"><b>' + fmt(n) + '</b> · NOT IN THIS CUBE. It is not one of the first ' + fmt(P.length) + ' numbers of this numbering. · ' + what + '</p>'; }
+    return;
+  }
   if (n < 2) { $('found').innerHTML = more + '<p class="note"><b>' + fmt(n) + '</b> · NOT PRIME. Numbers below 2 are not prime and not composite.</p>'; select(-1); return; }
   if (isPrime(n)) {
     const i = n <= LIMIT ? primeIndex(n) : -1;
@@ -1016,29 +1039,31 @@ const bars = rows => { const mx = Math.max(1, ...rows.map(r => r[1])); return '<
 function paintInsp() {
   const i = S.sel;
   if (i < 0) {
-    $('insp').innerHTML = '<p class="note" style="margin-top:0"><b>How it works.</b> The primes are placed in order, starting with 2. Prime number i sits at x = i mod n, y = (i ÷ n) mod n, z = i ÷ n², where n is the cube\'s side. z is the layer.</p>' +
+    $('insp').innerHTML = '<p class="note" style="margin-top:0"><b>How it works.</b> The numbers are placed in order. The "Numbering" menu chooses which numbers: the primes, or another list. Number i sits at x = i mod n, y = (i ÷ n) mod n, z = i ÷ n², where n is the cube\'s side. z is the layer.</p>' +
       '<p class="note">Tap a tile on the cube, or in the layer matrix, to pick it. Its menu opens on the cube. A tile that is not picked and not in a lit pattern is drawn faint.</p>' +
       '<p class="note"><span style="color:#fff">■</span> picked · <span style="color:var(--or)">■</span> nearest primes to a number you looked up · <span style="color:#e6ecff">●</span> node · other colours are your patterns</p>';
     return;
   }
-  const p = P[i], c = xyz(i), prev = i > 0 ? P[i - 1] : null, next = ALLP[i + 1];
+  const p = P[i], c = xyz(i), prev = i > 0 ? P[i - 1] : null, next = seqAt(i + 1), pc0 = isPrimeCube(), W = pc0 ? 'Prime' : 'Number';
   const gb = prev === null ? '—' : p - prev, ga = next - p, rev = reverseNum(p);
   const tags = [];
-  if (gb === 2 || ga === 2) tags.push('twin prime'); if (gb === 4 || ga === 4) tags.push('cousin prime'); if (gb === 6 || ga === 6) tags.push('sexy prime');
-  if (isPrime(2 * p + 1)) tags.push('Sophie Germain prime'); if (p > 2 && isPrime((p - 1) / 2)) tags.push('safe prime');
-  if (rev === p) tags.push('palindrome'); else if (isPrime(rev)) tags.push('emirp (' + fmt(rev) + ' is prime too)');
-  if (Number.isInteger(Math.log2(p + 1))) tags.push('Mersenne prime');
+  if (!pc0) tags.push(p < 2 ? 'not prime' : isPrime(p) ? 'prime' : 'not prime: ' + factor(p).map(fmt).join(' × '));
+  if (pc0) { if (gb === 2 || ga === 2) tags.push('twin prime'); if (gb === 4 || ga === 4) tags.push('cousin prime'); if (gb === 6 || ga === 6) tags.push('sexy prime'); }
+  if (isPrime(p)) { if (isPrime(2 * p + 1)) tags.push('Sophie Germain prime'); if (p > 2 && isPrime((p - 1) / 2)) tags.push('safe prime'); }
+  if (!pc0) { if (p > 0 && isSq(p)) tags.push('square number'); if (FIBSET.has(p)) tags.push('Fibonacci number'); if (p > 0 && isSq(8 * p + 1)) tags.push('triangle number'); }
+  if (rev === p) tags.push('palindrome'); else if (isPrime(p) && isPrime(rev)) tags.push('emirp (' + fmt(rev) + ' is prime too)');
+  if (isPrime(p) && Number.isInteger(Math.log2(p + 1))) tags.push('Mersenne prime');
   const mods = []; for (let m = 2; m <= 12; m++) mods.push(m + '→' + (p % m));
   let sum = 0; for (let k = 0; k <= i; k++) sum += P[k];
   const inP = S.pats.filter(pt => pt.mask && pt.mask[i]).map(patLabel);
   $('insp').innerHTML = kv([
-    ['Prime', '<b>' + fmt(p) + '</b>'], ['Place in the list', '#' + (i + 1) + ' of ' + fmt(P.length)], ['x, y, z', c.x + ', ' + c.y + ', ' + c.z], ['Layer', 'L' + c.z],
-    ['Prime before', prev === null ? 'none' : fmt(prev) + ' (gap ' + gb + ')'], ['Prime after', fmt(next) + ' (gap ' + ga + ')'],
+    [W, '<b>' + fmt(p) + '</b>'], ['Place in the list', '#' + (i + 1) + ' of ' + fmt(P.length)], ['x, y, z', c.x + ', ' + c.y + ', ' + c.z], ['Layer', 'L' + c.z],
+    [W + ' before', prev === null ? 'none' : fmt(prev) + ' (gap ' + gb + ')'], [W + ' after', fmt(next) + ' (gap ' + ga + ')'],
     ['Kinds', tags.length ? tags.join(', ') : 'none of the named kinds'],
     ['Digit sum', digitSum(p)], ['In binary', p.toString(2)], ['In hex', p.toString(16).toUpperCase()],
     ['Remainders (÷ → rest)', mods.join(' · ')],
-    ['Sum of primes up to it', fmt(sum)],
-    ['Size guess, n × ln n', i > 0 ? fmt(Math.round((i + 1) * Math.log(i + 1))) + ' (real ' + fmt(p) + ')' : '—'],
+    ['Sum of all up to it', fmt(sum)],
+    ...(pc0 ? [['Size guess, n × ln n', i > 0 ? fmt(Math.round((i + 1) * Math.log(i + 1))) + ' (real ' + fmt(p) + ')' : '—']] : []),
     ['In your patterns', inP.length ? inP.map(esc).join('; ') : 'none']
   ]) + '<div class="row"><button class="btn" id="iLayer">Show in layer</button><button class="btn" id="iCam">Reset camera</button></div>';
   $('iLayer').addEventListener('click', () => { S.layer = c.z; paintLayer(); $('layer').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
@@ -1059,10 +1084,11 @@ function paintStats() {
   const gapRows = Object.keys(gaps).map(Number).sort((a, b) => gaps[b] - gaps[a]).slice(0, 8).map(k => ['gap ' + k, gaps[k], gaps[k] + ' times']);
   const pc = k => n ? (100 * k / n).toFixed(1) + '%' : '0%';
   let h = '<div class="grid2"><div>' + kv([
-    ['Side', S.N + ' tiles'], ['Total primes', fmt(n)], ['Smallest', '2'], ['Largest', fmt(last)],
-    ['Density', (100 * n / last).toFixed(2) + '% of the numbers up to ' + fmt(last)],
-    ['Sum of them all', fmt(sum)], ['Average prime', fmt(Math.round(sum / n))], ['Average digit sum', (ds / n).toFixed(2)],
-    ['Average gap', n > 1 ? ((last - 2) / (n - 1)).toFixed(2) : '—'],
+    ['Side', S.N + ' tiles'], ['Numbering', esc(NUMS[S.num][0])], ['Total ' + word() + 's', fmt(n)], ['Smallest', fmt(P[0])], ['Largest', fmt(last)],
+    ...(isPrimeCube() ? [] : [['Primes among them', (() => { let k = 0; for (let i = 0; i < n; i++) if (isPrime(P[i])) k++; return fmt(k) + ' (' + pc(k) + ')'; })()]]),
+    ['Density', last > 0 ? (100 * n / last).toFixed(2) + '% of the numbers up to ' + fmt(last) : '—'],
+    ['Sum of them all', fmt(sum)], ['Average', fmt(Math.round(sum / n))], ['Average digit sum', (ds / n).toFixed(2)],
+    ['Average gap', n > 1 ? ((last - P[0]) / (n - 1)).toFixed(2) : '—'],
     ['Largest gap', n > 1 ? maxGap + ' (from ' + fmt(P[maxAt]) + ' to ' + fmt(P[maxAt + 1]) + ')' : '—'],
     ['Twin pairs (gap 2)', twins], ['Cousin pairs (gap 4)', cousins], ['Sexy pairs (gap 6)', sexy], ['Palindromes', pal]
   ]) + '</div><div>' +
@@ -1146,12 +1172,16 @@ const ZF = {
 };
 const ZR = { mult: ['z is a multiple of k', (z, k) => k >= 1 && z % k === 0], eq: ['z equals k', (z, k) => z === k], over: ['z is more than k', (z, k) => z > k], under: ['z is less than k', (z, k) => z < k],
   prime: ['z is prime', z => isPrime(z)], even: ['z is even', z => z % 2 === 0], odd: ['z is odd', z => z % 2 === 1] };
+/* several grid patterns can be on at once; each has one bit, and the last one added that fits gives the colour */
+function gBits(v) { let b = 0; const a = GR.gpats; for (let i = 0; i < a.length; i++) { const g = GPATS[a[i].k]; if (g && g[1] && g[1](v)) b |= 1 << i; } return b; }
+function gColOf(bits) { return GR.gpats[31 - Math.clz32(bits)].color; }
 function zOf(x, y, v) { return ZF[GR.zf] ? ZF[GR.zf][1](x, y, v) : 0; }
 const rgbOf = (() => { const m = new Map(); return h => { let c = m.get(h); if (!c) { const n = parseInt(h.slice(1), 16); c = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; m.set(h, c); } return c; }; })();
-const GR = { pat: 'none', patCol: '#b6ff00', useCube: true, xa: 'count', ya: 'prime', op: 'times', zf: 'sum', zr: 'mult', zk: 3, zShow: false, kind: 'times', limit: 'endless', axis: 1, cell: 34, px: 0, py: 0, lock: true, primes: true, sel: null, dirty: true, z: null, zT: 12, W: 0, H: 0, step: -1, stats: null, cache: new Map(), sig: '', lastStats: 0 };
-try { const o = JSON.parse(localStorage.getItem(GKEY) || 'null'); if (o) ['kind', 'limit', 'axis', 'cell', 'lock', 'primes', 'zT', 'pat', 'patCol', 'useCube', 'xa', 'ya', 'op', 'zf', 'zr', 'zk', 'zShow'].forEach(k => { if (o[k] !== undefined) GR[k] = o[k]; }); if (!GKINDS[GR.kind]) GR.kind = 'times';
+const GR = { gpats: [], pat: 'none', patCol: '#b6ff00', useCube: true, xa: 'count', ya: 'prime', op: 'times', zf: 'sum', zr: 'mult', zk: 3, zShow: false, kind: 'times', limit: 'endless', axis: 1, cell: 34, px: 0, py: 0, lock: true, primes: true, sel: null, dirty: true, z: null, zT: 12, W: 0, H: 0, step: -1, stats: null, cache: new Map(), sig: '', lastStats: 0 };
+try { const o = JSON.parse(localStorage.getItem(GKEY) || 'null'); if (o) ['kind', 'limit', 'axis', 'cell', 'lock', 'primes', 'zT', 'pat', 'patCol', 'useCube', 'xa', 'ya', 'op', 'zf', 'zr', 'zk', 'zShow', 'gpats'].forEach(k => { if (o[k] !== undefined) GR[k] = o[k]; });
+  if (!Array.isArray(GR.gpats)) GR.gpats = []; if (!o.gpats && o.pat && o.pat !== 'none') GR.gpats = [{ k: o.pat, color: o.patCol || '#b6ff00' }]; if (!GKINDS[GR.kind]) GR.kind = 'times';
   if (!GPATS[GR.pat]) GR.pat = 'none'; if (!AXES[GR.xa]) GR.xa = 'count'; if (!AXES[GR.ya]) GR.ya = 'prime'; if (!OPS[GR.op]) GR.op = 'times'; if (!ZF[GR.zf]) GR.zf = 'sum'; if (!ZR[GR.zr]) GR.zr = 'mult'; } catch (e) {}
-function gSave() { try { localStorage.setItem(GKEY, JSON.stringify({ kind: GR.kind, limit: GR.limit, axis: GR.axis, cell: GR.cell, lock: GR.lock, primes: GR.primes, zT: GR.zT, pat: GR.pat, patCol: GR.patCol, useCube: GR.useCube, xa: GR.xa, ya: GR.ya, op: GR.op, zf: GR.zf, zr: GR.zr, zk: GR.zk, zShow: GR.zShow })); } catch (e) {} }
+function gSave() { try { localStorage.setItem(GKEY, JSON.stringify({ kind: GR.kind, limit: GR.limit, axis: GR.axis, cell: GR.cell, lock: GR.lock, primes: GR.primes, zT: GR.zT, pat: GR.pat, patCol: GR.patCol, useCube: GR.useCube, xa: GR.xa, ya: GR.ya, op: GR.op, zf: GR.zf, zr: GR.zr, zk: GR.zk, zShow: GR.zShow, gpats: GR.gpats })); } catch (e) {} }
 function gLimit() { return GR.limit === 'endless' ? Infinity : +GR.limit; }
 /* the number written on the edge for column x or row y */
 function gEdge(k, isY) { const A = GR.axis; switch (GR.kind) { case 'times': case 'sum': case 'square': case 'diff': case 'gcd': case 'lcm': return k * A; case 'pmerid': return ALLP[k + A - 2] || null; case 'own': return AXES[isY ? GR.ya : GR.xa][1](k); default: return k; } }
@@ -1191,7 +1221,9 @@ function gridValue(x, y) {
 }
 /* does a number pattern from the list light this cell? Patterns about the cube's own layout do not apply here. */
 function gridHit(pt, v, x, y) {
-  const n = pt.n; if (!(n >= 1) || v === null || !Number.isSafeInteger(v)) return false;
+  const n = pt.n; if (v === null || !Number.isSafeInteger(v)) return false;
+  if (pt.rule.slice(0, 3) === 'is:') { const g = GPATS[pt.rule.slice(3)]; return !!(g && g[1] && g[1](v)); }
+  if (!(n >= 1)) return false;
   switch (pt.rule) {
     case 'index': return v % n === 0;
     case 'mod': return v % n === ((pt.r || 0) % n);
@@ -1223,7 +1255,7 @@ function gridFacts(x, y, pats) {
     const v = gridValue(x, y); let bits = 0;
     if (v !== null) for (let k = 0; k < pats.length; k++) if (gridHit(pats[k], v, x, y)) bits |= 1 << k;
     let gp = false, zh = false;
-    if (v !== null) { const fn = GPATS[GR.pat][1]; gp = fn ? !!fn(v) : false; zh = GR.kind === 'own' && !!ZR[GR.zr][1](zOf(x, y, v), GR.zk); }
+    if (v !== null) { gp = gBits(v); zh = GR.kind === 'own' && !!ZR[GR.zr][1](zOf(x, y, v), GR.zk); }
     f = v === null ? null : [v, isPrime(v), bits, gp, zh];
     if (key >= 0) { if (GR.cache.size > 250000) GR.cache.clear(); GR.cache.set(key, f); }
   }
@@ -1243,7 +1275,7 @@ function gridFar(W, H, cs, pats, liveBits, st, zOn, zLit, ownZ, hasG) {
   if (!GR.off) GR.off = document.createElement('canvas');
   const off = GR.off; if (off.width !== bw || off.height !== bh) { off.width = bw; off.height = bh; GR.img = null; }
   const oc = off.getContext('2d'); if (!GR.img) GR.img = oc.createImageData(bw, bh);
-  const dta = GR.img.data, gfn = GPATS[GR.pat][1], gcol = rgbOf(GR.patCol), pcols = pats.map(pt => rgbOf(pt.color)), zfn = ZR[GR.zr][1], np = pats.length, showP = GR.primes;
+  const dta = GR.img.data, gN = GR.gpats.length, pcols = pats.map(pt => rgbOf(pt.color)), zfn = ZR[GR.zr][1], np = pats.length, showP = GR.primes;
   const k = bp / cs; let o = 0;
   for (let by = 0; by < bh; by++) {
     const y = Math.floor(by * k + GR.py) + 1;
@@ -1253,10 +1285,10 @@ function gridFar(W, H, cs, pats, liveBits, st, zOn, zLit, ownZ, hasG) {
       if (v !== null) {
         let any = false, col = null;
         for (let i = 0; i < np; i++) if (gridHit(pats[i], v, x, y)) { any = true; st.per[i]++; if (liveBits[i]) col = pcols[i]; }
-        const gp = gfn ? !!gfn(v) : false, pr = v <= LIMIT ? !sieve[v] && v > 1 : false, zh = ownZ && !!zfn(zOf(x, y, v), GR.zk);
+        const gp = gN ? gBits(v) : 0, pr = v <= LIMIT ? !sieve[v] && v > 1 : false, zh = ownZ && !!zfn(zOf(x, y, v), GR.zk);
         const hit = np || hasG ? any || gp : pr;
         st.cells++; if (pr) st.primes++; if (hit) st.hits++; if (gp) st.gp++; if (zh) st.zh++; if (v > st.max) st.max = v; st.sum += v;
-        if (ownZ ? zLit && zh : zOn && hit) { r = 0; g = 224; b = 90; } else if (col) { r = col[0]; g = col[1]; b = col[2]; } else if (gp) { r = gcol[0]; g = gcol[1]; b = gcol[2]; }
+        if (ownZ ? zLit && zh : zOn && hit) { r = 0; g = 224; b = 90; } else if (col) { r = col[0]; g = col[1]; b = col[2]; } else if (gp) { const gc = rgbOf(gColOf(gp)); r = gc[0]; g = gc[1]; b = gc[2]; }
         else if (pr && showP) { r = 143; g = 0; b = 22; } else { r = 58; g = 0; b = 9; }
       }
       dta[o] = r; dta[o + 1] = g; dta[o + 2] = b; dta[o + 3] = 255; o += 4;
@@ -1270,8 +1302,8 @@ function gridDraw() {
   const W = GR.W, H = GR.H, cs = GR.cell, q = gg; if (W < 2) return;
   q.setTransform(GR.dpr, 0, 0, GR.dpr, 0, 0); q.fillStyle = '#050208'; q.fillRect(0, 0, W, H);
   const pats = GR.useCube ? S.pats.filter(pt => pt.on && GRID_RULES.includes(pt.rule)).slice(0, 30) : [], live = pats.filter(pt => lit(pt));
-  const hasG = GR.pat !== 'none', ownZ = GR.kind === 'own', zLit = ownZ && (!!GR.z || GR.zShow);
-  const sig = [GR.kind, GR.axis, GR.limit, GR.pat, GR.xa, GR.ya, GR.op, GR.zf, GR.zr, GR.zk].join('|') + '|' + pats.map(pt => pt.rule + ':' + pt.n + ':' + (pt.r || 0)).join(',');
+  const hasG = GR.gpats.length > 0, ownZ = GR.kind === 'own', zLit = ownZ && (!!GR.z || GR.zShow);
+  const sig = [GR.kind, GR.axis, GR.limit, GR.gpats.map(p => p.k).join('+'), GR.xa, GR.ya, GR.op, GR.zf, GR.zr, GR.zk].join('|') + '|' + pats.map(pt => pt.rule + ':' + pt.n + ':' + (pt.r || 0)).join(',');
   if (sig !== GR.sig) { GR.sig = sig; GR.cache.clear(); }
   const liveBits = pats.map(pt => live.includes(pt));
   const zOn = !!GR.z, x0 = Math.floor(GR.px) + 1, y0 = Math.floor(GR.py) + 1, gap = cs >= 14 ? 1.5 : cs >= 9 ? 1 : 0.5;
@@ -1292,7 +1324,7 @@ function gridDraw() {
       if (lc < 32) { line += hit ? '●' : '·'; lc++; } if (hit) lh++;
       const sel = GR.sel && GR.sel.x === x && GR.sel.y === y;
       const green = ownZ ? zLit && zh : zOn && hit;   /* on the other grids Z does what it always did: every lit cell goes green */
-      const fill = sel ? '#ffffff' : green ? '#00e05a' : col ? col : gp ? GR.patCol : (pr && GR.primes ? '#8f0016' : '#3a0009');
+      const fill = sel ? '#ffffff' : green ? '#00e05a' : col ? col : gp ? gColOf(gp) : (pr && GR.primes ? '#8f0016' : '#3a0009');
       put(fill, X + gap / 2, Y + gap / 2, cs - gap);
       if (cs >= 20 && !(zOn && cs < 26)) texts.push([X + cs / 2, Y + cs / 2, v, sel || col || gp || green ? '#04050c' : pr && GR.primes ? '#ffd9c2' : '#d98a8a']);
     }
@@ -1324,9 +1356,9 @@ function paintGridStats() {
   paintGridSkip();
   const pc = k => st.cells ? (100 * k / st.cells).toFixed(1) + '%' : '0%';
   $('gStats').innerHTML = kv([[st.far ? 'Cells sampled (far view)' : 'Cells on screen', fmt(st.cells)], ['Primes among them', fmt(st.primes) + ' (' + pc(st.primes) + ')'], ['Largest number', fmt(st.max)], ['Sum of them all', fmt(st.sum)],
-    ['Average', st.cells ? fmt(Math.round(st.sum / st.cells)) : '0'], [pats.length || GR.pat !== 'none' ? 'In any pattern' : 'Lit (primes)', fmt(st.hits) + ' (' + pc(st.hits) + ')'], ['Grid pattern: ' + GPATS[GR.pat][0], GR.pat === 'none' ? 'off' : fmt(st.gp) + ' (' + pc(st.gp) + ')'],
+    ['Average', st.cells ? fmt(Math.round(st.sum / st.cells)) : '0'], [pats.length || GR.gpats.length ? 'In any pattern' : 'Lit (primes)', fmt(st.hits) + ' (' + pc(st.hits) + ')'], ['Grid patterns', GR.gpats.length ? GR.gpats.map(p => GPATS[p.k][0]).join(', ') + ': ' + fmt(st.gp) + ' (' + pc(st.gp) + ')' : 'none'],
     ...(GR.kind === 'own' ? [['Z pattern', fmt(st.zh) + ' (' + pc(st.zh) + ')']] : []), ['Cell size', (GR.cell < 5 ? GR.cell.toFixed(1) : Math.round(GR.cell)) + ' px'], ['Corner at', 'x ' + (Math.floor(GR.px) + 1) + ', y ' + (Math.floor(GR.py) + 1)]]) +
-    (pats.length ? bars(pats.map((pt, k) => [gridLabel(pt), st.per[k], fmt(st.per[k]) + ' · ' + pc(st.per[k])])) : (GR.pat === 'none' ? '<p class="note">No patterns are on here, so the primes are lit. Choose a grid pattern, or add a number pattern above.</p>' : ''));
+    (pats.length ? bars(pats.map((pt, k) => [gridLabel(pt), st.per[k], fmt(st.per[k]) + ' · ' + pc(st.per[k])])) : (!GR.gpats.length ? '<p class="note">No patterns are on here, so the primes are lit. Choose a grid pattern, or add a number pattern above.</p>' : ''));
   $('gRhy').innerHTML = '<p class="note" style="margin:0 0 4px">Each line read from the right edge. ● is a lit cell, · is not. The number after it counts the lit cells in that line.</p>' +
     '<pre class="grhy">' + st.rows.map(r => String(r[0] === null ? '' : fmtShort(r[0])).padStart(7) + '  ' + r[1] + '  ' + r[2]).join('\n') + '</pre>';
 }
@@ -1339,7 +1371,8 @@ function paintGridBar() {
   $('gKind').value = GR.kind; $('gLimit').value = GR.limit; $('gAxis').value = GR.axis; $('gCell').value = GR.cell;
   $('gOwn').style.display = GR.kind === 'own' ? '' : 'none'; $('gZBox').style.display = GR.kind === 'own' ? '' : 'none';
   $('gXa').value = GR.xa; $('gYa').value = GR.ya; $('gOp').value = GR.op;
-  $('gPat').value = GR.pat; $('gPatCol').value = GR.patCol; $('gZf').value = GR.zf; $('gZr').value = GR.zr; $('gZk').value = GR.zk;
+  $('gPat').value = GR.pat; $('gPatCol').value = GR.patCol;
+  $('gPatList').innerHTML = GR.gpats.map((p, i) => '<button class="btn" data-g="' + i + '" style="border-color:' + esc(p.color) + ';color:' + esc(p.color) + '" aria-label="Remove grid pattern ' + esc(GPATS[p.k][0]) + '">' + esc(GPATS[p.k][0]) + ' ✕</button>').join(''); $('gZf').value = GR.zf; $('gZr').value = GR.zr; $('gZk').value = GR.zk;
   $('gZk').style.display = ['mult', 'eq', 'over', 'under'].includes(GR.zr) ? '' : 'none';
   $('gCube').setAttribute('aria-pressed', String(GR.useCube)); $('gCube').textContent = 'Cube patterns: ' + (GR.useCube ? 'used' : 'left out');
   $('gZShow').setAttribute('aria-pressed', String(GR.zShow)); $('gZShow').textContent = 'Z layer: ' + (GR.zShow ? 'on' : 'off');
@@ -1358,7 +1391,7 @@ function gridPick(mx, my) {
   GR.sel = { x, y }; GR.dirty = true;
   const f = v > 1 && Number.isSafeInteger(v) ? factor(v) : [], inP = (GR.pats || []).filter(pt => gridHit(pt, v, x, y)).map(gridLabel);
   $('gRead').innerHTML = '<b>' + fmt(v) + '</b> · x ' + x + ' (edge ' + fmt(gEdge(x)) + '), y ' + y + ' (edge ' + fmt(gEdge(y, true)) + ') · ' + (isPrime(v) ? 'PRIME' : v < 2 ? 'not prime' : 'factors ' + f.join(' × ')) +
-    ' · digit sum ' + digitSum(v) + (GR.kind === 'own' ? ' · z ' + fmt(zOf(x, y, v)) + (ZR[GR.zr][1](zOf(x, y, v), GR.zk) ? ' (in the Z pattern)' : '') : '') + (GPATS[GR.pat][1] && GPATS[GR.pat][1](v) ? ' · grid pattern: ' + GPATS[GR.pat][0] : '') + (inP.length ? ' · in: ' + inP.join(', ') : '');
+    ' · digit sum ' + digitSum(v) + (GR.kind === 'own' ? ' · z ' + fmt(zOf(x, y, v)) + (ZR[GR.zr][1](zOf(x, y, v), GR.zk) ? ' (in the Z pattern)' : '') : '') + (gBits(v) ? ' · grid patterns: ' + GR.gpats.filter(p => GPATS[p.k][1](v)).map(p => GPATS[p.k][0]).join(', ') : '') + (inP.length ? ' · in: ' + inP.join(', ') : '');
 }
 function gridCell(c) { GR.cell = Math.max(8, Math.min(72, Math.round(c))); GR.dirty = true; }
 function gridTick(dt) {
@@ -1394,7 +1427,19 @@ gcv.addEventListener('touchmove', e => { if (GR.lock) e.preventDefault(); }, { p
 const fillSel = (id, obj) => { $(id).innerHTML = Object.keys(obj).map(k => '<option value="' + k + '">' + obj[k][0] + '</option>').join(''); };
 fillSel('gXa', AXES); fillSel('gYa', AXES); fillSel('gOp', OPS); fillSel('gPat', GPATS); fillSel('gZf', ZF); fillSel('gZr', ZR);
 [['gXa', 'xa'], ['gYa', 'ya'], ['gOp', 'op'], ['gPat', 'pat'], ['gZf', 'zf'], ['gZr', 'zr']].forEach(p => $(p[0]).addEventListener('change', e => { GR[p[1]] = e.target.value; GR.sel = null; GR.dirty = true; gSave(); paintGridBar(); }));
-$('gPatCol').addEventListener('input', e => { GR.patCol = e.target.value; GR.dirty = true; gSave(); });
+$('gPatCol').addEventListener('input', e => { GR.patCol = e.target.value; gSave(); });
+$('gPatAdd').addEventListener('click', () => {
+  if (GR.pat === 'none') { $('gRead').textContent = 'Choose a grid pattern in the menu first, then tap "Add to grid".'; return; }
+  if (GR.gpats.length >= 8) { $('gRead').textContent = 'The grid holds 8 patterns at most. Tap one to remove it first.'; return; }
+  if (GR.gpats.some(p => p.k === GR.pat)) { $('gRead').textContent = 'That pattern is already on the grid.'; return; }
+  GR.gpats.push({ k: GR.pat, color: GR.patCol }); GR.patCol = NEON[(GR.gpats.length + 2) % NEON.length]; GR.dirty = true; gSave(); paintGridBar();
+});
+$('gPatList').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; GR.gpats.splice(+b.dataset.g, 1); GR.dirty = true; gSave(); paintGridBar(); });
+/* the same basic kinds can be used as number patterns on the cube, and so on the grid too */
+Object.keys(GPATS).forEach(k => { if (k !== 'none' && k !== 'axis') { RULES['is:' + k] = 'is one of: ' + GPATS[k][0] + ' (n is not used)'; GRID_RULES.push('is:' + k); } });
+$('numRule').innerHTML = Object.keys(RULES).map(k => '<option value="' + k + '">' + RULES[k] + '</option>').join('');
+$('numSys').innerHTML = Object.keys(NUMS).map(k => '<option value="' + k + '">' + NUMS[k][0] + '</option>').join('');
+$('numSys').addEventListener('change', e => { S.num = e.target.value; setSize(S.N); });
 $('gZk').addEventListener('input', e => { GR.zk = Math.max(0, Math.round(+e.target.value || 0)); GR.dirty = true; gSave(); });
 $('gCube').addEventListener('click', () => { GR.useCube = !GR.useCube; GR.dirty = true; gSave(); paintGridBar(); });
 $('gZShow').addEventListener('click', () => { GR.zShow = !GR.zShow; GR.dirty = true; gSave(); paintGridBar(); });
@@ -1409,7 +1454,7 @@ $('gLock').addEventListener('click', () => { GR.lock = !GR.lock; gSave(); paintG
 $('gHome').addEventListener('click', () => { GR.px = GR.py = 0; GR.dirty = true; });
 $('gPrimes').addEventListener('click', () => { GR.primes = !GR.primes; GR.dirty = true; gSave(); paintGridBar(); });
 
-window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, GR, GKINDS, GPATS, AXES, OPS, ZF, ZR, zOf, gridValue, gridHit, gridDraw, gridTick, gridPick, gridSize, paintGridBar, gEdge, kept, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
+window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, NUMS, seqAt, gBits, GR, GKINDS, GPATS, AXES, OPS, ZF, ZR, zOf, gridValue, gridHit, gridDraw, gridTick, gridPick, gridSize, paintGridBar, gEdge, kept, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
 if (!S.ov || !S.ov.shape) S.ov = { shape: 'none', rhythm: 'steady', color: '#00f0ff' };
 paintOnly(); gridSize(); paintGridBar(); size(); setSize(S.N); paintLock(); paintBox();
 $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off');

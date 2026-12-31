@@ -159,3 +159,13 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - "Cube patterns: used / left out": used, the grid is part of the cube and takes its number patterns; left out, the grid is on its own. A line under the grid names any cube pattern that is on but cannot run on a grid.
 - Tested in headless Edge at 1300x900: every new layout's numbers, own axes, Z section, grid patterns, cube switch, the sweep reaching 0.9 px and returning, earlier grid checks, 0 script errors, one far-view picture. Far view measured 35 to 72 ms a frame with three patterns on (the laptop was busy; it varied).
 - Not checked: phone size, pinch, how the sweep feels on screen, a real phone.
+
+## Numbering menu, more patterns, several grid patterns (2026-12-31)
+
+- Lane asked for another cube with the same layout and structure but a different numbering system (regular counting), showing more patterns, and for the grid to show several patterns at once. He said a number change would do if that was easier, so that is how it is built.
+- "Numbering" menu in the Cube size card. The cube keeps its layout, sizes, boxes, nodes, door, layer stack and patterns; only the numbers in it change. 11 numberings: primes (the start), counting 1 2 3, counting from 0, odd, even, squares, triangle numbers, cube numbers, numbers that are not prime, multiples of 3, next to multiples of 6. It is saved.
+- On a numbering that is not the primes: the inspector says "Number", shows whether it is prime or its factors; the analytics count the primes among them; "Locate" finds the number's place in that list.
+- 14 more kinds of number pattern (35 in all): "is one of" primes, twin primes, two primes multiplied, even, odd, squares, cubes, triangle numbers, Fibonacci, powers of 2, reads the same backwards, ends in 0 or 5, digit sum a multiple of 3, digit sum 9. They work on the cube and on the grid. On the counting cube, "is one of: primes" shows where the primes fall.
+- Number grid: the grid pattern menu now has an "Add to grid" button. Up to 8 grid patterns can be on at once, each in its own colour, shown as buttons; tap one to remove it. Where two fit a cell, the one added last gives the colour.
+- Tested in headless Edge at 1300x900: all 11 numberings, same layout as the prime cube, patterns, add from the box, locate, the door, 14 cubed of cube numbers, three grid patterns at once with the right colours, remove, far view, earlier cube and grid checks, 0 script errors, one picture.
+- Not checked: phone size, a real phone.
