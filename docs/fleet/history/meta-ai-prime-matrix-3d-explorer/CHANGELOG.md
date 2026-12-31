@@ -62,3 +62,7 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 - Layer matrix: added the "Only patterns" on/off button.
 - Added a moving 3D background that slides with the page.
 - Added 6 kinds of number pattern and 6 "Play on top" shapes. Nothing was removed.
+
+## 2026-12-31: number grids
+
+- Added the "Number grids" section: an endless grid from the top right corner, ten kinds of grid, a size menu (endless, 72 by 72, 144 by 144), an axis slider, edge number readers, patterns, the green Z button, analytics, and the rhythm of each line. Nothing was removed.
