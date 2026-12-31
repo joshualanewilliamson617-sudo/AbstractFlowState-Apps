@@ -30,3 +30,10 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 - New: cube sizes 1 to 14 on a side; several number patterns with colours and flashing; a drop menu on each number; a Lock so the page does not scroll, with two-finger zoom and move; layer matrix under the cube; faint tiles when not picked; neon colours; box-in-box tiles with boxed corners, spaced wider; nodes that link round the cube; a fuller Inspector and Analytics.
 - It now saves its settings on the device. Before, it saved nothing.
 - Notes file added: `meta-ai/prime-matrix-3d-explorer-notes.md`.
+
+## 2026-12-31: boxes, a pattern on top, node lines
+
+- Tiles are 3D boxes inside boxes, with a switch back to flat.
+- "Play on top": 8 shapes and 8 rhythms over the grid; number patterns can use the rhythms too.
+- Node lines can be straight or wrapped, have a colour picker, start white with a dark blue glow, and fade out and in near the nodes.
+- Nothing removed.
