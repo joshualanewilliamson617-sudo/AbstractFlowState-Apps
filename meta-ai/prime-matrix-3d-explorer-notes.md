@@ -81,3 +81,14 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - Built as code: ROOM state, openDoor, closeDoor, roomMove, drawRoom, tickRoom. The room is a 7 x 7 x 7 block of boxes that wraps round as you move, with boxes fading out with distance, so it never runs out.
 - Tested in headless Edge at 1300x900: door with no number picked, menu door, 400 moves (394 steps away, boxes still all round), all six directions, drag, wheel, +, drift, reset, back, size change, 0 script errors, two pictures. About 72 ms a frame in the test browser.
 - Not checked: movement (still pictures), phone size, a real phone.
+
+## Layer matrix as a stack (2026-12-31)
+
+- Lane asked for the layer matrix to look like layers: stacked rounded tiles, a little off set, so it has the cube's look in a layer format.
+- The tiles are now rounded. The layer you are on is in front and can be tapped.
+- Every other layer is drawn behind or in front of it, each a little off set: higher layers step up and to the right, lower layers step down and to the left.
+- The other layers show their lit pattern tiles, the picked tile, amber tiles and nodes in colour, fainter the further away they are.
+- Stepping through the layers moves the front sheet along the stack. The card keeps the same height.
+- Built as code: paintStack draws the other layers on one canvas (#lcv) under the tappable grid (#layer), inside #lstack.
+- Tested in headless Edge at 1300x900: sizes 1 to 14, stepping layers, tap to pick, 0 script errors, one picture. Drawing the stack took 8 ms at 14 cubed.
+- Not checked: phone size, a real phone.
