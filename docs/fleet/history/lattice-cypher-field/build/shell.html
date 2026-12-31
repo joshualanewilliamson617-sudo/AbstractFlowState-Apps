@@ -246,6 +246,7 @@ body.full.full-L #lfL,body.full.full-R #lfR{display:flex}
       <h3>Laser lock</h3>
       <div class="stat" id="rStat"></div>
       <p id="rHelp">Turn the ring until two red lines meet two others, end to end. Lines that meet turn green. Two green connections unlock the layer, and the fluid moves on to the next layer. Hold a Turn button and the ring sweeps round and stops by itself when two lines connect.</p>
+      <p id="rHelp2"></p>
       <div class="ctl">
         <button class="btn" id="rLeft" aria-label="Turn left">◀ Turn</button>
         <button class="btn" id="rRight" aria-label="Turn right">Turn ▶</button>
@@ -719,7 +720,23 @@ const M = 120;                                   /* turning steps in a full circ
 const G = { rings: [], active: 0, ringsDone: false, fluid: 0, fluidGoal: 0, hold: 0, drag: null, pump: null, t: 0 };
 const rnd = n => Math.floor(Math.random() * n);
 function linesFor(level) { return Math.min(2 + level, 8); }
-function layersFor(level) { return Math.min(2 + Math.floor((level - 1) / 2), 5); }
+function layersFor(level) { return level < 7 ? Math.min(2 + Math.floor((level - 1) / 2), 5) : Math.min(7, 5 + Math.floor((level - 6) / 2)); }
+/* Higher levels add two things. From level 11 the rings are linked: turning a layer also turns the next
+   layer by half as much. From level 16 the ring drifts: it turns slowly by itself unless you are holding it. */
+function isLinked(level) { return level >= 11; }
+function driftStep(level) { return level >= 16 ? Math.max(0.24, 0.42 - (level - 16) * 0.04) : 0; }   /* seconds per step */
+function held() { return !!G.drag || G.btn || G.t < (G.keyGrip || 0); }
+/* every change of the active ring's place goes through here, so the linked ring follows */
+function setRot(r, rot) {
+  rot = ((rot % M) + M) % M;
+  let d = rot - r.rot; if (d > M / 2) d -= M; if (d < -M / 2) d += M;
+  r.rot = rot;
+  const nx = G.rings[G.active + 1];
+  if (d && nx && isLinked(ST.level) && r === G.rings[G.active]) {
+    nx.acc = (nx.acc || 0) + d;
+    while (Math.abs(nx.acc) >= 2) { const sg = nx.acc > 0 ? 1 : -1; nx.rot = ((nx.rot + sg) % M + M) % M; nx.acc -= 2 * sg; }
+  }
+}
 function genRing(N) {
   for (let n = N; n >= 3; n--) {
     for (let attempt = 0; attempt < 400; attempt++) {
@@ -765,6 +782,10 @@ function newLevel() {
   G.active = 0; G.ringsDone = false; G.fluid = 0; G.fluidGoal = 0; G.hold = 0;
   G.pump = genPump(ST.level);
   $('pNext').hidden = true; $('pMsg').textContent = ''; $('rMsg').textContent = '';
+  G.driftT = 0;
+  $('rHelp2').textContent = driftStep(ST.level)
+    ? 'At this level the ring drifts by itself. Hold it on the right spot until the layer opens: keep your finger on the ring or on a Turn button. Turning a layer also turns the next one by half as much.'
+    : isLinked(ST.level) ? 'At this level the rings are linked. Turning a layer also turns the next layer by half as much.' : '';
   refreshTabs(); paintRingStat();
 }
 function paintRingStat() {
@@ -773,7 +794,7 @@ function paintRingStat() {
     $('rStat').innerHTML = 'Level <b>' + ST.level + '</b> · all ' + G.rings.length + ' layers unlocked';
   } else if (r) {
     $('rStat').innerHTML = 'Level <b>' + ST.level + '</b> · layer <b>' + (G.active + 1) + '</b> of ' + G.rings.length +
-      ' · <b>' + r.B.length + '</b> red lines on each side<br>Connections: <b>' + Math.min(2, countJoins(r)) + '</b> of 2';
+      ' · <b>' + r.B.length + '</b> red lines on each side' + (isLinked(ST.level) ? ' · linked rings' : '') + (driftStep(ST.level) ? ' · drifting ring' : '') + '<br>Connections: <b>' + Math.min(2, countJoins(r)) + '</b> of 2';
   }
 }
 /* Aim help: there is one right spot in 120. If the ring is left one step to either side of it, it settles onto it. */
@@ -781,12 +802,12 @@ function settle() {
   const r = G.rings[G.active];
   if (!r || G.ringsDone || countJoins(r) === 2) return;
   const d = ((r.sol - r.rot) % M + M) % M;
-  if (d === 1 || d === M - 1) { r.rot = r.sol; G.hold = 0; paintRingStat(); }
+  if (d === 1 || d === M - 1) { setRot(r, r.sol); G.hold = 0; paintRingStat(); }
 }
 function turn(d) {
   const r = G.rings[G.active];
   if (!r || G.ringsDone) return;
-  r.rot = ((r.rot + d) % M + M) % M; G.hold = 0; paintRingStat();
+  setRot(r, r.rot + d); G.hold = 0; paintRingStat();
 }
 function geom(cv) {
   const w = cv.clientWidth, h = cv.clientHeight;
@@ -799,6 +820,12 @@ function drawRings(dt) {
   g.clearRect(0, 0, q.w, q.h);
   /* the lock steps on once two connections have held for a moment */
   const r = G.rings[G.active];
+  /* the drifting ring: one step at a time, unless you are holding it */
+  const ds = driftStep(ST.level);
+  if (r && !G.ringsDone && ds && !held()) {
+    G.driftT = (G.driftT || 0) + dt;
+    if (G.driftT >= ds) { G.driftT = 0; setRot(r, r.rot + (G.active % 2 ? -1 : 1)); G.hold = 0; paintRingStat(); }
+  } else G.driftT = 0;
   if (r && !G.ringsDone) {
     if (countJoins(r) === 2) {          /* opens even while a finger is still on the ring */
       G.hold += dt;
@@ -875,7 +902,7 @@ function drawRings(dt) {
     if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
     d.sum += da; d.last = a;
     const rot = ((d.rot0 + Math.round(d.sum / (TAU / M))) % M + M) % M;
-    if (rot !== r.rot) { r.rot = rot; paintRingStat(); }
+    if (rot !== r.rot) { setRot(r, rot); paintRingStat(); }
   });
   const end = () => { if (G.drag) settle(); G.drag = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
@@ -886,11 +913,11 @@ function drawRings(dt) {
     /* holding a Turn button sweeps the ring round and stops by itself on the spot with two connections */
     const two = () => { const r = G.rings[G.active]; return !!r && !G.ringsDone && countJoins(r) === 2; };
     b.addEventListener('pointerdown', () => {
-      turn(d); stop(); if (two()) return;
+      G.btn = true; turn(d); stop(); if (two()) return;
       rep = setTimeout(() => { rep = setInterval(() => { turn(d); if (two()) stop(); }, 90); }, 350);
     });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
-    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(d); } });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { G.btn = false; stop(); }));
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); G.keyGrip = G.t + 1.2; turn(d); } });
   };
   holdBtn('rLeft', -1); holdBtn('rRight', 1);
   $('rReset').addEventListener('click', () => {
@@ -902,7 +929,7 @@ function drawRings(dt) {
 window.addEventListener('keydown', e => {
   const tag = (e.target && e.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-  if (cur === 3) { if (e.key === 'ArrowLeft') { turn(-1); e.preventDefault(); } if (e.key === 'ArrowRight') { turn(1); e.preventDefault(); } }
+  if (cur === 3) { if (e.key === 'ArrowLeft') { G.keyGrip = G.t + 1.2; turn(-1); e.preventDefault(); } if (e.key === 'ArrowRight') { G.keyGrip = G.t + 1.2; turn(1); e.preventDefault(); } }
   if (cur === 2) {
     const m = { ArrowLeft: '-1', ArrowRight: '1', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
     if (m) { manual(m); e.preventDefault(); }
@@ -1240,7 +1267,7 @@ loadFrame('L', () => { dress('L'); loadFrame('R', () => dress('R')); });
 setView(ST.view || 'follow');
 
 /* a small hook so the page can be checked without tapping (used by the test script only) */
-window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, pumpClear, clockText, drawClock, setView, dress, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, nextRows, isDead };
+window.__LOCKFIELD = { tick(dt) { G.t += dt; if (cur === 3) drawRings(dt); else if (cur === 4) drawPump(dt); }, F, G, W, ST, api, go, turn, pumpTap, joins, countJoins, genRing, genPump, newLevel, startWalk, stopWalk, moveTo, layersFor, linesFor, isLinked, driftStep, pumpClear, clockText, drawClock, setView, dress, RUN, startRun, stopRun, setLock, settle, setLevel, TUN, tunnelTap, newTunnel, drawTunnel, ringsFor, failsFor, nextRows, isDead };
 })();
 </script>
 </body>
