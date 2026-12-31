@@ -125,3 +125,13 @@ Step 3 of Lane's plan ("grow the field to as large as possible").
 - Zooming out on a locked screen now grows the field, as the app's own wheel zoom does.
 - Field walk grid capped at the inner 4,000 nodes so it stays usable.
 - Nothing removed.
+
+## 2026-12-31: more laser lock levels
+
+Step 4 of Lane's plan. Lane approved the list.
+
+- Levels 7 to 10: up to 7 layers (was 5).
+- Levels 11 to 15: linked rings. Turning a layer turns the next one by half as much.
+- Levels 16 to 20: a drifting ring, faster at each level. It stops while held.
+- Every change of a ring's place now goes through one function (setRot), so drag, buttons, keys and the settle step all move the linked ring the same way.
+- Levels 1 to 6 are unchanged. Nothing removed.
