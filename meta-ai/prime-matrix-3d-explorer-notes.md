@@ -132,3 +132,16 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - Built as code: GR state, GKINDS, gridValue, gridHit, gridDraw, gridTick, gridPick. Saved under primeMatrix3D.grid.
 - Tested in headless Edge at 1300x900: all ten kinds give the right numbers (the Ulam spiral was checked cell by cell), size limits, patterns, tap, moving left and down only, wheel, lock, Z sweep, saving, 0 script errors, one picture. Smallest cells: 9,238 on screen in about 20 ms.
 - Not checked: phone size, pinch, a real phone.
+
+## Smoother Z sweep (2026-12-31)
+
+- Lane saw a little lag on the Z button and asked what would smooth it.
+- What caused it, measured in headless Edge at 1300x900 with three patterns on: at the smallest cell size one frame took about 101 ms; the cell size was rounded to whole pixels, so near the small end each step was a jump of up to 12.5 percent; and the analytics text was rebuilt on every frame.
+- What changed:
+  - The cell size is no longer rounded during the sweep, and it changes by the same share each moment, easing in and out.
+  - Each cell's number, prime test and pattern hits are worked out once and kept (gridFacts, GR.cache), until the grid kind, axis, size or patterns change.
+  - While Z runs: the analytics refresh four times a second, cells are plain squares, numbers are hidden below 26 px, and the smallest size is 9 px.
+  - Numbers of the same length share one font setting (this helps all grid drawing).
+  - New "Z speed" menu: very slow (20 s), slow (12 s, the start setting), medium (7 s), fast (4 s). It is saved.
+- After: smallest size about 28 ms a frame (was 101); other sizes 6 to 10 ms (were 12 to 19). Biggest step at 60 frames a second: 0.65 percent on slow, 1.97 percent on fast.
+- Not checked: how it feels on screen (the test browser does not show motion), a real phone.

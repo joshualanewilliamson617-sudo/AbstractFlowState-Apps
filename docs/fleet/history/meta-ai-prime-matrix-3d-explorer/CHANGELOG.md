@@ -66,3 +66,8 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 ## 2026-12-31: number grids
 
 - Added the "Number grids" section: an endless grid from the top right corner, ten kinds of grid, a size menu (endless, 72 by 72, 144 by 144), an axis slider, edge number readers, patterns, the green Z button, analytics, and the rhythm of each line. Nothing was removed.
+
+## 2026-12-31: smoother Z sweep
+
+- Number grid: the Z sweep glides (no rounding, eased), cell facts are kept between frames, and the read-outs refresh four times a second while it runs.
+- Added the "Z speed" menu. Nothing was removed.
