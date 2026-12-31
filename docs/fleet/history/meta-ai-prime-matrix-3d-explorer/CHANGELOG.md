@@ -56,3 +56,9 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 
 - Added 8 kinds of number pattern, 12 "Play on top" shapes and 6 rhythms.
 - Added a kind-of-pattern chooser beside "Add pattern" under "Enter any numbers", listing every kind. Nothing was removed.
+
+## 2026-12-31: only patterns, moving background, more patterns
+
+- Layer matrix: added the "Only patterns" on/off button.
+- Added a moving 3D background that slides with the page.
+- Added 6 kinds of number pattern and 6 "Play on top" shapes. Nothing was removed.

@@ -14,12 +14,23 @@ button{cursor:pointer;background:none}
 h1{margin:0;font-size:16px;letter-spacing:.04em}
 h1 em{font-style:normal;color:var(--cy);text-shadow:0 0 10px rgba(0,240,255,.7)}
 h2{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--cy)}
-header{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+body{background:transparent}
+/* the moving 3D background: a floor and a ceiling of light lines, and far points, that slide as the page scrolls */
+#bg3d{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;perspective:520px;background:radial-gradient(120% 80% at 50% 45%,#0a1030 0%,#03040a 70%)}
+#bg3d i{position:absolute;display:block}
+#bg3d .bgf,#bg3d .bgc{left:-60%;right:-60%;height:80%;
+  background-image:repeating-linear-gradient(0deg,rgba(0,240,255,.6) 0 2px,transparent 2px 48px),repeating-linear-gradient(90deg,rgba(0,240,255,.5) 0 2px,transparent 1px 48px);
+  background-position:0 calc(var(--sy,0) * 1px)}
+#bg3d .bgf{bottom:-12%;transform-origin:50% 100%;transform:rotateX(70deg);-webkit-mask-image:linear-gradient(to top,#000 10%,transparent 85%);mask-image:linear-gradient(to top,#000 10%,transparent 85%)}
+#bg3d .bgc{top:-12%;transform-origin:50% 0;transform:rotateX(-70deg);background-position:0 calc(var(--sy,0) * -1px);filter:hue-rotate(110deg);opacity:.7;-webkit-mask-image:linear-gradient(to bottom,#000 10%,transparent 85%);mask-image:linear-gradient(to bottom,#000 10%,transparent 85%)}
+#bg3d .bgs{inset:-30% 0;background-image:radial-gradient(circle,rgba(230,236,255,.75) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(255,43,214,.55) 0 1px,transparent 1.6px);
+  background-size:97px 89px,151px 137px;background-position:0 0,40px 60px;transform:translateY(calc(var(--sy,0) * -.18px));opacity:.8}
+header{position:relative;background:rgba(3,4,10,.72);display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:8px 12px;border-bottom:1px solid var(--line)}
 header p{margin:0;color:var(--ink2);font-size:12px}
 main{display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);max-width:1500px;margin:0 auto}
 @media (min-width:1000px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.colL,.colR{display:grid;gap:10px;min-width:0}}
 @media (max-width:999px){.colL,.colR{display:contents}}
-.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px;min-width:0}
+.card{border:1px solid var(--line);border-radius:14px;background:rgba(13,16,34,.8);box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(0,240,255,.04) inset;padding:10px;min-width:0}
 #view{position:relative;height:min(62vh,640px);min-height:300px;padding:0;overflow:hidden;
   background:radial-gradient(90% 80% at 50% 45%,#10143a 0%,#070818 60%,#020308 100%)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -64,6 +75,7 @@ input[type=color]{width:38px;height:36px;padding:2px;border:1px solid var(--line
 #layer{display:grid;gap:3px;position:relative}
 .lt{aspect-ratio:1;min-width:0;border:1px solid rgba(120,150,255,.3);border-radius:30%;font-family:var(--mono);font-size:10px;color:rgba(190,205,255,.45);
   background:#0c1230;padding:0;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.lt.gone{visibility:hidden}
 .lt.p{color:#02040a;font-weight:700}
 .lt.sel{outline:2px solid #fff;outline-offset:0;color:#fff;background:rgba(255,255,255,.2)}
 .lt.amb{border-color:var(--or);color:var(--or)}
@@ -80,6 +92,7 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
 </style>
 </head>
 <body>
+<div id="bg3d" aria-hidden="true"><i class="bgs"></i><i class="bgc"></i><i class="bgf"></i></div>
 <header><h1>Prime Matrix <em>3D</em></h1><p>The primes, laid out as a cube you can turn, pattern and measure.</p></header>
 <main>
 <div class="colL">
@@ -120,6 +133,7 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
       <button class="btn" id="lPrev" aria-label="Layer down">◀</button>
       <span id="lName" style="font-family:var(--mono);min-width:92px;text-align:center"></span>
       <button class="btn" id="lNext" aria-label="Layer up">▶</button>
+      <button class="btn" id="bOnly" aria-pressed="false">Only patterns: off</button>
       <span class="note" style="margin:0">The layers of the cube, stacked. The front one is the layer you are on. Tap a tile to pick it.</span>
     </div>
     <div id="lstack"><canvas id="lcv" aria-hidden="true"></canvas><div id="layer"></div></div>
@@ -145,6 +159,8 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
         <option value="stripes">moving stripes</option><option value="walls">three walls sweeping</option><option value="frame">the cube's frame</option><option value="rings">rings from the middle</option>
         <option value="ball">ball growing from the centre</option><option value="spiral">spiral staircase</option><option value="rain">rain</option><option value="snake">snake along the primes</option>
         <option value="cross">crossed blades</option><option value="halves">side to side</option><option value="blocks">blocks</option><option value="corners">corners to centre</option>
+        <option value="pulse">pulse (every other shell)</option><option value="wave">wave</option><option value="zigzag">zigzag</option><option value="clock">clock hand</option>
+        <option value="diamond">diamond growing</option><option value="tunnel">tunnel</option>
       </select>
       <select id="ovRhy" aria-label="Rhythm of the pattern on top"></select>
       <input type="color" id="ovCol" aria-label="Colour of the pattern on top">
@@ -221,9 +237,15 @@ const RULES = {
   binones: 'has n ones when written in binary',
   layer: 'sits on every n-th layer',
   shell: 'sits on shell n, counted out from the centre',
-  line: 'x, y or z is a multiple of n'
+  line: 'x, y or z is a multiple of n',
+  digitsumis: 'digit sum is exactly n',
+  nextto: 'the number before or after it is a multiple of n',
+  placeends: 'its place in the list ends in n',
+  column: 'sits in column n (counting from 1)',
+  row: 'sits in row n (counting from 1)',
+  slant: 'x minus y is a multiple of n'
 };
-const S = { N: 8, sel: -1, layer: 0, pats: [], nodes: [], loop: false, auto: true, lock: true, turns: false, dim: true, tempo: 3, amber: [], boxes: 'endless', link: 'wrap', nodeColor: '#e6ecff', ov: { shape: 'none', rhythm: 'steady', color: '#00f0ff' } };
+const S = { N: 8, sel: -1, layer: 0, pats: [], nodes: [], loop: false, auto: true, lock: true, turns: false, dim: true, only: false, tempo: 3, amber: [], boxes: 'endless', link: 'wrap', nodeColor: '#e6ecff', ov: { shape: 'none', rhythm: 'steady', color: '#00f0ff' } };
 const V = { rx: -0.32, ry: 0.56, zoom: 1, px: 0, py: 0, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0, ms: 0, step: 0, beat: 0, dirty: true, flow: 0 };
 let P = [];           /* the primes in the cube */
 const SP = 46;        /* space between tile centres (it was 38) */
@@ -231,11 +253,11 @@ const TILE = 30, D = 1200;
 let patId = 1;
 try {
   const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (o) { ['N', 'pats', 'nodes', 'loop', 'auto', 'lock', 'turns', 'dim', 'tempo', 'boxes', 'link', 'nodeColor', 'ov'].forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); if (!SIZES.includes(S.N)) S.N = 8; S.pats.forEach(p => { p.id = patId++; }); }
+  if (o) { ['N', 'pats', 'nodes', 'loop', 'auto', 'lock', 'turns', 'dim', 'only', 'tempo', 'boxes', 'link', 'nodeColor', 'ov'].forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); if (!SIZES.includes(S.N)) S.N = 8; S.pats.forEach(p => { p.id = patId++; }); }
 } catch (e) {}
 fixBoxes();
 function fixBoxes() { if (S.boxes === true) S.boxes = 'endless'; else if (S.boxes === false) S.boxes = 'off'; else if (!['endless', 'double', 'off'].includes(S.boxes)) S.boxes = 'endless'; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ N: S.N, pats: S.pats.map(p => ({ n: p.n, rule: p.rule, r: p.r, color: p.color, flash: p.flash, seq: p.seq, on: p.on })), nodes: S.nodes, loop: S.loop, auto: S.auto, lock: S.lock, turns: S.turns, dim: S.dim, tempo: S.tempo, boxes: S.boxes, link: S.link, nodeColor: S.nodeColor, ov: S.ov })); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ N: S.N, pats: S.pats.map(p => ({ n: p.n, rule: p.rule, r: p.r, color: p.color, flash: p.flash, seq: p.seq, on: p.on })), nodes: S.nodes, loop: S.loop, auto: S.auto, lock: S.lock, turns: S.turns, dim: S.dim, only: S.only, tempo: S.tempo, boxes: S.boxes, link: S.link, nodeColor: S.nodeColor, ov: S.ov })); } catch (e) {} }
 
 const count = () => S.N * S.N * S.N;
 const xyz = i => ({ x: i % S.N, y: Math.floor(i / S.N) % S.N, z: Math.floor(i / (S.N * S.N)) });
@@ -262,6 +284,12 @@ function inPattern(pt, i) {
     case 'binones': return ones(p) === n;
     case 'layer': return xyz(i).z % n === 0;
     case 'shell': return shellOf(i) === n;
+    case 'digitsumis': return digitSum(p) === n;
+    case 'nextto': return (p - 1) % n === 0 || (p + 1) % n === 0;
+    case 'placeends': return (i + 1) % 10 === n % 10;
+    case 'column': return xyz(i).x === n - 1;
+    case 'row': return xyz(i).y === n - 1;
+    case 'slant': { const c = xyz(i); return (c.x - c.y) % n === 0; }
     case 'line': { const c = xyz(i); return c.x % n === 0 || c.y % n === 0 || c.z % n === 0; }
   }
   return false;
@@ -275,7 +303,8 @@ function patLabel(pt) {
   return { index: 'every ' + n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' prime', mod: 'prime ÷ ' + n + ' leaves ' + ((pt.r || 0) % Math.max(1, n)),
     digitsum: 'digit sum is a multiple of ' + n, lastdigit: 'ends in ' + (n % 10), gap: 'gap of ' + n + ' to the next prime', contains: 'contains "' + n + '"', coord: 'x+y+z is a multiple of ' + n,
     gapbefore: 'gap of ' + n + ' from the prime before', neighbour: 'another prime ' + n + ' away', digits: n + ' digits long', firstdigit: 'starts with ' + (n % 10),
-    binones: n + ' ones in binary', layer: 'every ' + n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' layer', shell: 'shell ' + n + ' from the centre', line: 'x, y or z is a multiple of ' + n }[pt.rule];
+    binones: n + ' ones in binary', layer: 'every ' + n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' layer', shell: 'shell ' + n + ' from the centre', line: 'x, y or z is a multiple of ' + n,
+    digitsumis: 'digit sum is ' + n, nextto: 'next to a multiple of ' + n, placeends: 'place ends in ' + (n % 10), column: 'column ' + n, row: 'row ' + n, slant: 'x−y is a multiple of ' + n }[pt.rule];
 }
 function addPattern(n, rule, r) {
   if (S.pats.length >= 12) return null;
@@ -318,6 +347,12 @@ function ovOn(i) {
     case 'halves': return (c.x < N / 2) === (k % 2 === 0);
     case 'blocks': return ((c.x >> 1) + (c.y >> 1) + (c.z >> 1) + k) % 2 === 0;
     case 'corners': { const m = Math.ceil(N / 2), sh = Math.floor(Math.max(Math.abs(c.x - hh), Math.abs(c.y - hh), Math.abs(c.z - hh))); return sh === m - 1 - (k % m); }
+    case 'pulse': return (Math.floor(Math.max(Math.abs(c.x - hh), Math.abs(c.y - hh), Math.abs(c.z - hh))) + k) % 2 === 0;
+    case 'wave': return c.y === Math.round(hh + hh * Math.sin((c.x + c.z * 0.5 + k) * 0.9));
+    case 'zigzag': return (((c.y % 2 ? c.x + k : c.x - k) % 3) + 3) % 3 === 0;
+    case 'clock': return Math.floor((Math.atan2(c.y - hh, c.x - hh) + Math.PI) / (Math.PI * 2) * 8 - 1e-9) === k % 8;
+    case 'diamond': return Math.floor(Math.abs(c.x - hh) + Math.abs(c.y - hh) + Math.abs(c.z - hh)) === k % (Math.floor(hh * 3) + 1);
+    case 'tunnel': return (Math.floor(Math.max(Math.abs(c.x - hh), Math.abs(c.y - hh))) + c.z) % Math.ceil(N / 2) === k % Math.ceil(N / 2);
     case 'sparkle': return ((Math.imul(i + 1, 2654435761) + Math.imul(k + 1, 40503)) >>> 0) % 4 === 0;
   }
   return true;
@@ -864,6 +899,9 @@ $('bLocate').addEventListener('click', locate);
 $('num').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (parseNums($('num').value).length > 1) addFromBox(); else locate(); } });
 
 /* ---------------- layer matrix ---------------- */
+/* with "Only patterns" on, a number stays in the layers only if it is in a pattern that is switched on (or is picked, amber, or holds a node) */
+function kept(i) { if (i === S.sel || S.nodes.includes(i) || S.amber.includes(i)) return true; for (const pt of S.pats) if (pt.on && pt.mask && pt.mask[i]) return true; return false; }
+function paintOnly() { $('bOnly').setAttribute('aria-pressed', String(S.only)); $('bOnly').textContent = 'Only patterns: ' + (S.only ? 'on' : 'off'); }
 function paintLayer() {
   const N = S.N, z = Math.max(0, Math.min(N - 1, S.layer)), box = $('layer'); S.layer = z;
   $('lName').textContent = 'L' + z + ' of ' + (N - 1);
@@ -872,8 +910,8 @@ function paintLayer() {
   const live = S.pats.filter(pt => lit(pt)), amber = new Set(S.amber), nodes = new Set(S.nodes), anyPat = S.pats.some(pt => pt.on);
   let h = '';
   for (let k = 0; k < N * N; k++) {
-    const i = z * N * N + k, col = tileCol(i, live, anyPat) || '';
-    h += '<button class="lt' + (col ? ' p' : '') + (i === S.sel ? ' sel' : '') + (amber.has(i) ? ' amb' : '') + (nodes.has(i) ? ' node' : '') + '" data-i="' + i + '"' +
+    const i = z * N * N + k, gone = S.only && !kept(i), col = tileCol(i, live, anyPat) || '';
+    h += '<button class="lt' + (gone ? ' gone' : '') + (col ? ' p' : '') + (i === S.sel ? ' sel' : '') + (amber.has(i) ? ' amb' : '') + (nodes.has(i) ? ' node' : '') + '" data-i="' + i + '"' +
       (col && i !== S.sel ? ' style="background:' + col + ';border-color:' + col + '"' : '') + ' aria-label="Prime ' + P[i] + '">' + (N <= 10 ? P[i] : '') + '</button>';
   }
   box.innerHTML = h;
@@ -897,7 +935,8 @@ function paintStack(live, anyPat, amber, nodes) {
     const dz = L - z, ox = gx + dz * off, oy = gy - dz * off, far = Math.abs(dz), a = Math.max(0.16, 0.6 - far * 0.07);
     const plain = new Path2D(), lit1 = new Map();
     for (let k = 0; k < N * N; k++) {
-      const i = L * N * N + k, x = ox + (k % N) * (cell + gap), y = oy + Math.floor(k / N) * (cell + gap);
+      const i = L * N * N + k; if (S.only && !kept(i)) continue;
+      const x = ox + (k % N) * (cell + gap), y = oy + Math.floor(k / N) * (cell + gap);
       const col = i === S.sel ? '#ffffff' : amber.has(i) ? '#ff7a00' : nodes.has(i) ? S.nodeColor : tileCol(i, live, anyPat);
       if (col) { let p = lit1.get(col); if (!p) { p = new Path2D(); lit1.set(col, p); } tile(p, x, y); } else tile(plain, x, y);
     }
@@ -908,6 +947,7 @@ function paintStack(live, anyPat, amber, nodes) {
   q.globalAlpha = 1; paintStack.last = { drawn, off, cell, W, H };
 }
 $('layer').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
+$('bOnly').addEventListener('click', () => { S.only = !S.only; save(); paintOnly(); paintLayer(); });
 $('lPrev').addEventListener('click', () => { S.layer--; paintLayer(); });
 $('lNext').addEventListener('click', () => { S.layer++; paintLayer(); });
 
@@ -981,9 +1021,14 @@ function paintStats() {
 
 /* ---------------- start ---------------- */
 window.addEventListener('resize', () => { size(); paintLayer(); });
-window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
+/* the background slides with the page, unless the device asks for less movement */
+if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+  let bgWait = false;
+  window.addEventListener('scroll', () => { if (bgWait) return; bgWait = true; requestAnimationFrame(() => { bgWait = false; document.documentElement.style.setProperty('--sy', String(Math.round(window.scrollY))); }); }, { passive: true });
+}
+window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, kept, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
 if (!S.ov || !S.ov.shape) S.ov = { shape: 'none', rhythm: 'steady', color: '#00f0ff' };
-size(); setSize(S.N); paintLock(); paintBox();
+paintOnly(); size(); setSize(S.N); paintLock(); paintBox();
 $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off');
 requestAnimationFrame(frame);
 </script>
