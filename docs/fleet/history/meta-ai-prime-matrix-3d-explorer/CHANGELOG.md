@@ -42,3 +42,8 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 
 - Tiles: the box now holds an endless run of smaller boxes going in to the centre from every side, moving slowly inward.
 - The "Boxes" button steps through endless, box in box, and off. Nothing was removed.
+
+## 2026-12-31: the door and the room
+
+- Added a door on every number, to a room of endless boxes in all directions. The boxes carry the number's multiples.
+- Added the "Door" button on the cube and "Open the door to its room" in the number's menu. Nothing was removed.

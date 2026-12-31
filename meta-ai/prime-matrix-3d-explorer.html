@@ -90,6 +90,7 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
       <button class="btn" id="bIn" aria-label="Zoom in">+</button>
       <button class="btn" id="bOut" aria-label="Zoom out">−</button>
       <button class="btn" id="bBox" aria-pressed="true">Boxes: endless</button>
+      <button class="btn" id="bDoor" aria-pressed="false">Door</button>
     </div>
     <div id="menu" hidden></div>
     <div id="hint"></div>
@@ -323,6 +324,7 @@ function buildSheet() {
   }
 }
 function draw() {
+  if (ROOM.on) { drawRoom(); return; }
   const t0 = performance.now();
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, CW, CH);
   const n = P.length;
@@ -477,7 +479,89 @@ function frame(now) {
   tick(dt);
   requestAnimationFrame(frame);
 }
+/* ---------------- the room behind the door ---------------- */
+/* Each number has a door. Behind it is a room with no walls: boxes in every direction, without end.
+   The box at the door carries the number. Every step away from the door adds the number once more,
+   so the room holds the number's multiples for ever: n, 2n, 3n ... */
+const ROOM = { on: false, num: 0, idx: -1, cx: 0, cy: 0, cz: 0, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, ms: 0 };
+const RS = 150, RR = 3, RH = 30;
+function roomHome() { ROOM.cx = ROOM.cy = 0; ROOM.cz = -1; ROOM.ox = ROOM.oy = RS / 2; ROOM.oz = RS * 0.2; ROOM.yaw = -0.56; ROOM.pitch = -0.49; }   /* you step in looking back at the door box */
+function openDoor(i) {
+  if (i < 0 || i >= P.length) { $('hint').textContent = 'Tap a number first. Then its door will open.'; return; }
+  ROOM.on = true; ROOM.idx = i; ROOM.num = P[i]; roomHome(); paintDoor(); V.dirty = true;
+}
+function closeDoor() { ROOM.on = false; paintDoor(); paintLock(); V.dirty = true; }
+function paintDoor() {
+  $('bDoor').setAttribute('aria-pressed', String(ROOM.on));
+  $('bDoor').textContent = ROOM.on ? 'Back through the door' : 'Door';
+  $('bBox').hidden = ROOM.on; $('menu').hidden = ROOM.on || S.sel < 0;
+  if (ROOM.on) $('hint').textContent = 'The room of ' + fmt(ROOM.num) + '. It has no end. Drag to look round. Pinch, or + and −, to travel.';
+}
+function roomMove(d) {
+  const cp = Math.cos(ROOM.pitch);
+  ROOM.ox += cp * Math.sin(ROOM.yaw) * d; ROOM.oy += Math.sin(ROOM.pitch) * d; ROOM.oz += cp * Math.cos(ROOM.yaw) * d;
+  for (const [o, c] of [['ox', 'cx'], ['oy', 'cy'], ['oz', 'cz']]) { const k = Math.floor(ROOM[o] / RS); if (k) { ROOM[c] += k; ROOM[o] -= k * RS; } }
+  V.dirty = true;
+}
+function roomSteps() { return Math.abs(ROOM.cx) + Math.abs(ROOM.cy) + Math.abs(ROOM.cz); }
+function drawRoom() {
+  const t0 = performance.now();
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, CW, CH);
+  const cyw = Math.cos(ROOM.yaw), syw = Math.sin(ROOM.yaw), cpt = Math.cos(ROOM.pitch), spt = Math.sin(ROOM.pitch);
+  const f = Math.min(CW, CH) * 0.95, far = RR * RS;
+  const CUBE = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const groups = new Map(), labels = [];
+  const px = new Array(8), py = new Array(8);
+  for (let a = -RR; a <= RR + 1; a++) for (let b = -RR; b <= RR + 1; b++) for (let c = -RR; c <= RR + 1; c++) {
+    const wx = a * RS - ROOM.ox, wy = b * RS - ROOM.oy, wz = c * RS - ROOM.oz;
+    const dist = Math.hypot(wx, wy, wz); if (dist > far) continue;
+    const x1 = wx * cyw - wz * syw, z1 = wx * syw + wz * cyw, y2 = wy * cpt - z1 * spt, z2 = wy * spt + z1 * cpt;
+    if (z2 < RH * 1.6) continue;
+    const sc = f / z2, sx = CW / 2 + x1 * sc, sy = CH / 2 - y2 * sc, rad = RH * sc * 1.8;
+    if (sx < -rad || sx > CW + rad || sy < -rad || sy > CH + rad) continue;
+    const A = ROOM.cx + a, B = ROOM.cy + b, C = ROOM.cz + c, steps = Math.abs(A) + Math.abs(B) + Math.abs(C);
+    const fade = Math.max(0, 1 - dist / far), band = Math.ceil(fade * 5) / 5; if (band <= 0) continue;
+    const col = steps === 0 ? '#ffffff' : NEON[steps % NEON.length];
+    const key = col + '|' + band; let G = groups.get(key);
+    if (!G) { G = { col, band, edge: new Path2D(), inner: new Path2D() }; groups.set(key, G); }
+    const box = (path, k) => {
+      for (let q = 0; q < 8; q++) {
+        const ux = wx + (q & 1 ? k : -k), uy = wy + (q & 2 ? k : -k), uz = wz + (q & 4 ? k : -k);
+        const X = ux * cyw - uz * syw, Z1 = ux * syw + uz * cyw, Y = uy * cpt - Z1 * spt, Z = Math.max(6, uy * spt + Z1 * cpt);
+        px[q] = CW / 2 + X * f / Z; py[q] = CH / 2 - Y * f / Z;
+      }
+      for (const e of CUBE) { path.moveTo(px[e[0]], py[e[0]]); path.lineTo(px[e[1]], py[e[1]]); }
+    };
+    box(G.edge, RH);
+    for (let j = 0, k = RH * Math.pow(0.74, V.flow); j < 9 && k * sc > 1.8; j++, k *= 0.74) if (k < RH - 0.4) box(G.inner, k);
+    if (RH * sc > 9) labels.push([z2, sx, sy, RH * sc, steps, col, band]);
+  }
+  g.lineCap = 'square';
+  for (const G of [...groups.values()].sort((p, q) => p.band - q.band)) {
+    g.globalAlpha = G.band; g.strokeStyle = G.col; g.shadowColor = G.col;
+    g.shadowBlur = G.band > 0.6 ? 8 : 0; g.lineWidth = 1.5; g.stroke(G.edge);
+    g.shadowBlur = 0; g.lineWidth = 0.7; g.stroke(G.inner);
+  }
+  labels.sort((p, q) => q[0] - p[0]);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const L of labels.slice(-70)) {
+    g.globalAlpha = Math.min(1, L[6] + 0.25); g.fillStyle = L[5];
+    g.font = '700 ' + Math.max(8, Math.min(46, L[3] * 0.5)).toFixed(1) + 'px ui-monospace,Consolas,monospace';
+    g.fillText(fmt(ROOM.num * (L[4] + 1)), L[1], L[2]);
+    if (L[4] === 0 && L[3] > 16) { g.font = '600 ' + Math.max(7, L[3] * 0.2).toFixed(1) + 'px ui-monospace,Consolas,monospace'; g.fillText('DOOR', L[1], L[2] + L[3] * 0.55); }
+  }
+  g.globalAlpha = 1;
+  ROOM.shown = labels.length; ROOM.boxes = [...groups.values()].length;
+  V.ms = V.ms ? V.ms * 0.85 + (performance.now() - t0) * 0.15 : performance.now() - t0;
+}
+function tickRoom(dt) {
+  if (S.auto && !drag.on) roomMove(dt * 26);
+  V.flow = (V.flow + dt * 0.3) % 1;
+  draw();
+  $('hud').textContent = 'ROOM OF ' + fmt(ROOM.num) + ' · ' + fmt(roomSteps()) + ' steps from the door · you are at ' + fmt(ROOM.num * (roomSteps() + 1)) + ' · frame ' + V.ms.toFixed(1) + ' ms';
+}
 function tick(dt) {
+  if (ROOM.on) { tickRoom(dt); return; }
   if (S.auto && !drag.on) { V.ry += dt * 0.22; V.dirty = true; }
   const k = Math.min(1, dt * 5);
   if (Math.abs(V.tx - V.fx) + Math.abs(V.ty - V.fy) + Math.abs(V.tz - V.fz) > 0.05) { V.fx += (V.tx - V.fx) * k; V.fy += (V.ty - V.fy) * k; V.fz += (V.tz - V.fz) * k; V.dirty = true; }
@@ -502,8 +586,8 @@ function select(i, opts) {
   if (!opts || !opts.keepAmber) S.amber = [];
   paintMenu(); paintLayer(); paintInsp(); V.dirty = true;
 }
-function resetView() { V.rx = -0.32; V.ry = 0.56; V.px = V.py = 0; V.zoom = fitZoom(); V.tx = V.ty = V.tz = 0; S.amber = []; select(-1); }
-function zoomBy(f) { V.zoom = Math.max(0.15, Math.min(8, V.zoom * f)); V.dirty = true; }
+function resetView() { if (ROOM.on) { roomHome(); V.dirty = true; return; } V.rx = -0.32; V.ry = 0.56; V.px = V.py = 0; V.zoom = fitZoom(); V.tx = V.ty = V.tz = 0; S.amber = []; select(-1); }
+function zoomBy(f) { if (ROOM.on) { roomMove(Math.log(f) * 260); return; } V.zoom = Math.max(0.15, Math.min(8, V.zoom * f)); V.dirty = true; }
 
 const drag = { on: false, moved: 0, pts: new Map(), gap: 0, mid: null, pan: false };
 function paintLock() {
@@ -522,6 +606,14 @@ cv.addEventListener('pointermove', e => {
   const p = drag.pts.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (!S.lock || !drag.on) return;
+  if (ROOM.on) {
+    if (drag.pts.size >= 2) {
+      const a = [...drag.pts.values()], gap = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      if (drag.gap > 0 && gap > 0) roomMove((gap - drag.gap) * 1.6);
+      drag.gap = gap;
+    } else { ROOM.yaw -= dx * 0.006; ROOM.pitch = Math.max(-1.45, Math.min(1.45, ROOM.pitch + dy * 0.006)); V.dirty = true; }
+    return;
+  }
   if (drag.pts.size >= 2) {
     const a = [...drag.pts.values()], gap = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), mid = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
     if (drag.gap > 0 && gap > 0) zoomBy(gap / drag.gap);
@@ -535,7 +627,7 @@ function pointerEnd(e) {
   if (drag.pts.size < 2) { drag.gap = 0; drag.mid = null; }
   if (drag.pts.size === 0) {
     drag.on = false;
-    if (had && e.type === 'pointerup' && drag.moved < 8) { const r = cv.getBoundingClientRect(); const i = pick(e.clientX - r.left, e.clientY - r.top); if (i >= 0) select(i); }
+    if (had && e.type === 'pointerup' && drag.moved < 8 && !ROOM.on) { const r = cv.getBoundingClientRect(); const i = pick(e.clientX - r.left, e.clientY - r.top); if (i >= 0) select(i); }
   }
 }
 cv.addEventListener('pointerup', pointerEnd); cv.addEventListener('pointercancel', pointerEnd);
@@ -545,6 +637,7 @@ cv.addEventListener('touchmove', e => { if (S.lock) e.preventDefault(); }, { pas
 $('bLock').addEventListener('click', () => { S.lock = !S.lock; save(); paintLock(); });
 $('bAuto').addEventListener('click', () => { S.auto = !S.auto; save(); $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off'); });
 $('bReset').addEventListener('click', resetView);
+$('bDoor').addEventListener('click', () => { if (ROOM.on) closeDoor(); else openDoor(S.sel); });
 $('bIn').addEventListener('click', () => zoomBy(1.25)); $('bOut').addEventListener('click', () => zoomBy(0.8));
 
 /* ---------------- the number's drop menu ---------------- */
@@ -559,6 +652,7 @@ function paintMenu() {
   m.innerHTML = head +
     '<button class="btn" data-a="focus">Bring it to the centre</button>' +
     '<button class="btn" data-a="layer">Show it in the layer matrix</button>' +
+    '<button class="btn" data-a="door">Open the door to its room</button>' +
     '<button class="btn hot" data-a="node">' + (isNode ? 'Take the node off this tile' : 'Place a node on this tile') + '</button>' +
     '<select id="mRule" aria-label="Pattern to make from this number">' +
       '<option value="index">Pattern: every ' + (i + 1) + ' primes (its place)</option>' +
@@ -581,6 +675,7 @@ $('menu').addEventListener('click', e => {
   if (a === 'focus') focus(i);
   else if (a === 'layer') { S.layer = xyz(i).z; paintLayer(); $('layer').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   else if (a === 'node') toggleNode(i);
+  else if (a === 'door') openDoor(i);
   else if (a === 'pattern') {
     const r = $('mRule').value, p = P[i], c = xyz(i), next = ALLP[i + 1] - p;
     if (r === 'index') addPattern(i + 1, 'index'); else if (r === 'lastdigit') addPattern(p % 10 || 10, 'lastdigit');
@@ -611,7 +706,7 @@ $('nodeCol').addEventListener('input', () => { S.nodeColor = $('nodeCol').value;
 $('bClearN').addEventListener('click', () => { S.nodes = []; save(); paintNodes(); paintMenu(); paintLayer(); V.dirty = true; });
 
 /* ---------------- cube size ---------------- */
-function setSize(n) {
+function setSize(n) { if (ROOM.on) closeDoor();
   S.N = SIZES.includes(n) ? n : 8;
   P = ALLP.slice(0, count());
   S.sel = -1; S.amber = []; S.layer = Math.min(S.layer, S.N - 1);
@@ -810,7 +905,7 @@ function paintStats() {
 
 /* ---------------- start ---------------- */
 window.addEventListener('resize', () => { size(); });
-window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size };
+window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, openDoor, closeDoor, roomMove, roomSteps, resetView };
 if (!S.ov || !S.ov.shape) S.ov = { shape: 'none', rhythm: 'steady', color: '#00f0ff' };
 size(); setSize(S.N); paintLock(); paintBox();
 $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off');
