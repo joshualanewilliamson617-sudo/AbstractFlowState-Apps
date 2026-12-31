@@ -92,3 +92,14 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - Built as code: paintStack draws the other layers on one canvas (#lcv) under the tappable grid (#layer), inside #lstack.
 - Tested in headless Edge at 1300x900: sizes 1 to 14, stepping layers, tap to pick, 0 script errors, one picture. Drawing the stack took 8 ms at 14 cubed.
 - Not checked: phone size, a real phone.
+
+## More patterns, and all of them at "Enter any numbers" (2026-12-31)
+
+- Lane asked for more patterns, and for every pattern to be reachable at "Add pattern" under "Enter any numbers".
+- "Enter any numbers" now has a chooser for the kind of pattern, beside "Add pattern". It lists all 15 kinds. Each number typed makes one pattern of that kind.
+- 8 new kinds of number pattern (15 in all): gap from the prime before is n; has another prime exactly n away; has n digits; first digit is n; has n ones in binary; sits on every n-th layer; sits on shell n from the centre; x, y or z is a multiple of n.
+- 12 new "Play on top" shapes (20 in all, plus "nothing"): moving stripes, three walls sweeping, the cube's frame, rings from the middle, ball growing from the centre, spiral staircase, rain, snake along the primes, crossed blades, side to side, blocks, corners to centre.
+- 6 new rhythms (14 in all): three on one off, one in four, swing, stutter, fading out, two on two off.
+- The number's drop menu also offers six of the new kinds, made from the picked number.
+- Tested in headless Edge at 1300x900: every new shape over 24 steps, every kind added from the box, spot checks on known primes, all cube sizes, 0 script errors. One phone-size picture of the chooser.
+- Not checked: how each shape looks while moving, a real phone.

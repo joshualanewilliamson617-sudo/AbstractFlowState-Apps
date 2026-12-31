@@ -106,10 +106,11 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
     <h2 style="margin-top:12px">Enter any numbers</h2>
     <div class="row">
       <input type="text" id="num" inputmode="numeric" autocomplete="off" placeholder="One number, or several: 3, 5, 7" aria-label="Numbers">
+      <select id="numRule" aria-label="Kind of pattern to add"></select>
       <button class="btn pri" id="bAdd">Add pattern</button>
       <button class="btn" id="bLocate">Locate in 3D</button>
     </div>
-    <p class="note">Add pattern: each number lights its multiples on the cube. Locate: finds one number.</p>
+    <p class="note">Add pattern: choose the kind of pattern, then each number you typed (n) makes one. Locate: finds one number.</p>
     <div id="found"></div>
   </section>
 
@@ -141,6 +142,9 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
       <select id="ovShape" aria-label="Pattern played on top of the grid">
         <option value="none">nothing</option><option value="all">whole cube flashes</option><option value="checker">checkerboard</option><option value="layers">layer by layer</option>
         <option value="rows">row by row</option><option value="columns">column by column</option><option value="diagonal">diagonal wave</option><option value="shells">shells from the centre</option><option value="sparkle">sparkle</option>
+        <option value="stripes">moving stripes</option><option value="walls">three walls sweeping</option><option value="frame">the cube's frame</option><option value="rings">rings from the middle</option>
+        <option value="ball">ball growing from the centre</option><option value="spiral">spiral staircase</option><option value="rain">rain</option><option value="snake">snake along the primes</option>
+        <option value="cross">crossed blades</option><option value="halves">side to side</option><option value="blocks">blocks</option><option value="corners">corners to centre</option>
       </select>
       <select id="ovRhy" aria-label="Rhythm of the pattern on top"></select>
       <input type="color" id="ovCol" aria-label="Colour of the pattern on top">
@@ -209,7 +213,15 @@ const RULES = {
   lastdigit: 'last digit is n',
   gap: 'gap to the next prime is n',
   contains: 'the number contains the digits n',
-  coord: 'x + y + z is a multiple of n'
+  coord: 'x + y + z is a multiple of n',
+  gapbefore: 'gap from the prime before is n',
+  neighbour: 'has another prime exactly n away',
+  digits: 'has n digits',
+  firstdigit: 'first digit is n',
+  binones: 'has n ones when written in binary',
+  layer: 'sits on every n-th layer',
+  shell: 'sits on shell n, counted out from the centre',
+  line: 'x, y or z is a multiple of n'
 };
 const S = { N: 8, sel: -1, layer: 0, pats: [], nodes: [], loop: false, auto: true, lock: true, turns: false, dim: true, tempo: 3, amber: [], boxes: 'endless', link: 'wrap', nodeColor: '#e6ecff', ov: { shape: 'none', rhythm: 'steady', color: '#00f0ff' } };
 const V = { rx: -0.32, ry: 0.56, zoom: 1, px: 0, py: 0, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0, ms: 0, step: 0, beat: 0, dirty: true, flow: 0 };
@@ -230,6 +242,8 @@ const xyz = i => ({ x: i % S.N, y: Math.floor(i / S.N) % S.N, z: Math.floor(i / 
 const pos = i => { const c = xyz(i), h = (S.N - 1) / 2; return [(c.x - h) * SP, (c.y - h) * SP, (c.z - h) * SP]; };
 
 /* ---------------- patterns ---------------- */
+const ones = p => { let k = 0; while (p) { k += p & 1; p = Math.floor(p / 2); } return k; };
+function shellOf(i) { const c = xyz(i), hh = (S.N - 1) / 2; return Math.floor(Math.max(Math.abs(c.x - hh), Math.abs(c.y - hh), Math.abs(c.z - hh))) + 1; }
 function inPattern(pt, i) {
   const p = P[i], n = pt.n;
   if (!(n >= 1)) return false;
@@ -241,6 +255,14 @@ function inPattern(pt, i) {
     case 'gap': return ALLP[i + 1] - p === n;
     case 'contains': return String(p).includes(String(n));
     case 'coord': { const c = xyz(i); return (c.x + c.y + c.z) % n === 0; }
+    case 'gapbefore': return i > 0 && p - ALLP[i - 1] === n;
+    case 'neighbour': return isPrime(p + n) || (p - n > 1 && isPrime(p - n));
+    case 'digits': return String(p).length === n;
+    case 'firstdigit': return +String(p)[0] === n % 10;
+    case 'binones': return ones(p) === n;
+    case 'layer': return xyz(i).z % n === 0;
+    case 'shell': return shellOf(i) === n;
+    case 'line': { const c = xyz(i); return c.x % n === 0 || c.y % n === 0 || c.z % n === 0; }
   }
   return false;
 }
@@ -251,15 +273,17 @@ function buildMasks() {
 function patLabel(pt) {
   const n = pt.n;
   return { index: 'every ' + n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' prime', mod: 'prime ÷ ' + n + ' leaves ' + ((pt.r || 0) % Math.max(1, n)),
-    digitsum: 'digit sum is a multiple of ' + n, lastdigit: 'ends in ' + (n % 10), gap: 'gap of ' + n + ' to the next prime', contains: 'contains "' + n + '"', coord: 'x+y+z is a multiple of ' + n }[pt.rule];
+    digitsum: 'digit sum is a multiple of ' + n, lastdigit: 'ends in ' + (n % 10), gap: 'gap of ' + n + ' to the next prime', contains: 'contains "' + n + '"', coord: 'x+y+z is a multiple of ' + n,
+    gapbefore: 'gap of ' + n + ' from the prime before', neighbour: 'another prime ' + n + ' away', digits: n + ' digits long', firstdigit: 'starts with ' + (n % 10),
+    binones: n + ' ones in binary', layer: 'every ' + n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' layer', shell: 'shell ' + n + ' from the centre', line: 'x, y or z is a multiple of ' + n }[pt.rule];
 }
 function addPattern(n, rule, r) {
   if (S.pats.length >= 12) return null;
   const pt = { id: patId++, n: Math.max(1, Math.round(n)), rule: rule || 'index', r: r || 0, color: NEON[S.pats.length % NEON.length], flash: 'steady', seq: '1100', on: true };
   S.pats.push(pt); buildMasks(); save(); paintPats(); paintLayer(); paintStats(); return pt;
 }
-const RHY = { steady: '1', blink: '10', heart: '10100000', gallop: '11011000', waltz: '100', long: '11110000', dotdash: '1011100010', build: '1011011101111000' };
-const RHY_NAME = { steady: 'steady', blink: 'on, off', heart: 'heartbeat', gallop: 'gallop', waltz: 'one in three', long: 'long on, long off', dotdash: 'dot, dash', build: 'building up' };
+const RHY = { steady: '1', blink: '10', heart: '10100000', gallop: '11011000', waltz: '100', long: '11110000', dotdash: '1011100010', build: '1011011101111000', triple: '1110', march: '1000', swing: '10010010', stutter: '1010110011110000', fade: '1111111011101010', pairs: '11001100' };
+const RHY_NAME = { steady: 'steady', blink: 'on, off', heart: 'heartbeat', gallop: 'gallop', waltz: 'one in three', long: 'long on, long off', dotdash: 'dot, dash', build: 'building up', triple: 'three on, one off', march: 'one in four', swing: 'swing', stutter: 'stutter', fade: 'fading out', pairs: 'two on, two off' };
 /* is this pattern lit on this step? */
 function lit(pt) {
   if (!pt.on) return false;
@@ -282,6 +306,18 @@ function ovOn(i) {
     case 'columns': return c.x === k % N;
     case 'diagonal': return (c.x + c.y + c.z) % N === k % N;
     case 'shells': return Math.floor(Math.max(Math.abs(c.x - hh), Math.abs(c.y - hh), Math.abs(c.z - hh))) === k % Math.ceil(N / 2);
+    case 'stripes': return (c.x + k) % 3 === 0;
+    case 'walls': return c.x === k % N || c.y === k % N || c.z === k % N;
+    case 'frame': return ((c.x === 0 || c.x === N - 1) ? 1 : 0) + ((c.y === 0 || c.y === N - 1) ? 1 : 0) + ((c.z === 0 || c.z === N - 1) ? 1 : 0) >= 2;
+    case 'rings': return Math.floor(Math.hypot(c.x - hh, c.y - hh)) === k % (Math.floor(hh * 1.42) + 1);
+    case 'ball': return Math.floor(Math.hypot(c.x - hh, c.y - hh, c.z - hh)) === k % (Math.floor(hh * 1.74) + 1);
+    case 'spiral': return (Math.floor((Math.atan2(c.y - hh, c.x - hh) + Math.PI) / (Math.PI * 2) * 8 - 1e-9) + c.z) % 8 === k % 8;
+    case 'rain': return (c.y + (Math.imul(c.x * 31 + c.z * 17 + 7, 2654435761) >>> 0) % N) % N === k % N;
+    case 'snake': { const n = P.length, len = Math.max(2, N * 2); return ((i - k * Math.max(1, Math.ceil(N / 2))) % n + n) % n < len; }
+    case 'cross': return (c.x === c.y || c.x + c.y === N - 1) && (c.z + k) % 2 === 0;
+    case 'halves': return (c.x < N / 2) === (k % 2 === 0);
+    case 'blocks': return ((c.x >> 1) + (c.y >> 1) + (c.z >> 1) + k) % 2 === 0;
+    case 'corners': { const m = Math.ceil(N / 2), sh = Math.floor(Math.max(Math.abs(c.x - hh), Math.abs(c.y - hh), Math.abs(c.z - hh))); return sh === m - 1 - (k % m); }
     case 'sparkle': return ((Math.imul(i + 1, 2654435761) + Math.imul(k + 1, 40503)) >>> 0) % 4 === 0;
   }
   return true;
@@ -665,6 +701,12 @@ function paintMenu() {
       '<option value="mod10">Pattern: same remainder when divided by 10</option>' +
       '<option value="contains">Pattern: contains "' + p + '"</option>' +
       '<option value="coord">Pattern: x+y+z is a multiple of ' + Math.max(1, c.x + c.y + c.z) + '</option>' +
+      (i > 0 ? '<option value="r:gapbefore:' + (p - ALLP[i - 1]) + '">Pattern: same gap from the prime before</option>' : '') +
+      '<option value="r:digits:' + String(p).length + '">Pattern: ' + String(p).length + ' digits long like this one</option>' +
+      '<option value="r:firstdigit:' + (+String(p)[0]) + '">Pattern: starts with ' + String(p)[0] + '</option>' +
+      '<option value="r:binones:' + ones(p) + '">Pattern: ' + ones(p) + ' ones in binary like this one</option>' +
+      '<option value="r:shell:' + shellOf(i) + '">Pattern: its shell, counted from the centre</option>' +
+      '<option value="r:layer:' + Math.max(1, c.z) + '">Pattern: every ' + Math.max(1, c.z) + ' layers</option>' +
     '</select>' +
     '<button class="btn" data-a="pattern">Add that pattern</button>' +
     '<button class="btn" data-a="copy">Copy the number</button>' +
@@ -680,7 +722,8 @@ $('menu').addEventListener('click', e => {
   else if (a === 'door') openDoor(i);
   else if (a === 'pattern') {
     const r = $('mRule').value, p = P[i], c = xyz(i), next = ALLP[i + 1] - p;
-    if (r === 'index') addPattern(i + 1, 'index'); else if (r === 'lastdigit') addPattern(p % 10 || 10, 'lastdigit');
+    if (r.slice(0, 2) === 'r:') { const q = r.split(':'); addPattern(+q[2], q[1]); }
+    else if (r === 'index') addPattern(i + 1, 'index'); else if (r === 'lastdigit') addPattern(p % 10 || 10, 'lastdigit');
     else if (r === 'gap') addPattern(next, 'gap'); else if (r === 'digitsum') addPattern(digitSum(p), 'digitsum');
     else if (r === 'mod6') addPattern(6, 'mod', p % 6); else if (r === 'mod10') addPattern(10, 'mod', p % 10);
     else if (r === 'contains') addPattern(p, 'contains'); else addPattern(Math.max(1, c.x + c.y + c.z), 'coord');
@@ -777,11 +820,13 @@ $('bClearP').addEventListener('click', () => { S.pats = []; buildMasks(); save()
 
 /* ---------------- number entry ---------------- */
 function parseNums(text) { return (String(text).match(/-?\d+/g) || []).map(Number).filter(n => Number.isSafeInteger(n)); }
+$('numRule').innerHTML = Object.keys(RULES).map(k => '<option value="' + k + '">' + RULES[k] + '</option>').join('');
 function addFromBox() {
   const nums = parseNums($('num').value).filter(n => n >= 1);
   if (!nums.length) { $('found').innerHTML = '<p class="note bad">INVALID. Type whole numbers, 1 or more, with commas or spaces between them.</p>'; return; }
-  let made = 0; nums.slice(0, 12).forEach(n => { if (addPattern(n, 'index')) made++; });
-  $('found').innerHTML = made ? '<p class="note ok">Added ' + made + ' pattern' + (made === 1 ? '' : 's') + ': ' + nums.slice(0, made).map(n => 'every ' + n).join(', ') + '.' + (made < nums.length ? ' The list holds 12 patterns at most.' : '') + '</p>'
+  let made = 0; const rule = RULES[$('numRule').value] ? $('numRule').value : 'index', names = [];
+  nums.slice(0, 12).forEach(n => { const pt = addPattern(n, rule); if (pt) { made++; names.push(patLabel(pt)); } });
+  $('found').innerHTML = made ? '<p class="note ok">Added ' + made + ' pattern' + (made === 1 ? '' : 's') + ': ' + names.join(', ') + '.' + (made < nums.length ? ' The list holds 12 patterns at most.' : '') + '</p>'
     : '<p class="note bad">The list is full. It holds 12 patterns. Remove one first.</p>';
 }
 function locate() {
@@ -936,7 +981,7 @@ function paintStats() {
 
 /* ---------------- start ---------------- */
 window.addEventListener('resize', () => { size(); paintLayer(); });
-window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
+window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
 if (!S.ov || !S.ov.shape) S.ov = { shape: 'none', rhythm: 'steady', color: '#00f0ff' };
 size(); setSize(S.N); paintLock(); paintBox();
 $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off');
