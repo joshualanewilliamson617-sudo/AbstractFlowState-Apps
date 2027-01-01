@@ -1,7 +1,7 @@
 # Chips & Robotics Study: Foundations: notes
 
-- **File:** `learning-apps/chips-robotics-foundations.html` (191042 bytes, 4024 lines)
-- **Original:** `docs/fleet/history/learning-apps-chips-robotics-foundations/original/` (untouched), change log beside it.
+- **File:** `learning-apps/chips-robotics-foundations.html` (191455 bytes, 4030 lines)
+- **Original:** `docs/fleet/history/learning-apps-chips-robotics-foundations/original/` (untouched), change log beside it. The same folder holds `chips-robotics-foundations-2026-12-31.html`, the untouched 2026-12-31 page from Claude chat, as it was before the 3D start-up fix.
 - **Built:** in Claude chat. First filed in the repo 2026-12-24 (the 2026-12-22 version). Replaced 2026-12-31 with Lane's newest version from Claude chat, which now runs from binary all the way to soldering a chip.
 - **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/chips-robotics-foundations.html
 
@@ -39,11 +39,24 @@ No price, payment step, login or outside AI/API call anywhere in the code.
 
 ## Check of the 2026-12-31 version (before the push)
 
-- Byte for byte the page Lane has in Claude chat (SHA-256 d13912f68e88a45f0222b9952918741632407da269f3e06e98a76c8b4bb2e6e9). Nothing inside the app was changed.
-- **Blank first page where 3D can't start (found 2026-12-31, not fixed):** opened in a cloud browser that has no WebGL, the tab bar showed but no page under it until a tab was tapped, and the page 47 drill had no question. Cause: `initSolderingWidgets()` (line 3940) builds the 3D scenes with no try/catch, so when three.js loads but WebGL can't start, the start-up code stops before `newDrill10()` and `goTo('s1')` (end of the file). On a phone or computer where 3D works this should not happen; it was not tried on one. **Smallest fix:** wrap the two 3D set-ups in try/catch and show the same "3D view could not load" message. Lane decides.
+- At the push it was byte for byte the page Lane has in Claude chat (SHA-256 d13912f68e88a45f0222b9952918741632407da269f3e06e98a76c8b4bb2e6e9). That copy is kept in the original folder. Since the fix below, the live page differs from the Claude chat page by that one fix.
+- **Blank first page where 3D can't start:** found 2026-12-31, fixed the same day. See "Fix of 2026-12-31" below.
 - Page 32 (shuttle programs) still names Efabless-hosted shuttles. Efabless is said to have closed, so that line may be out of date. Left as it is; Lane decides.
 - Still seen in the new file: the tab title still reads `Chips &amp;amp; Robotics Study: Foundations` (problem 1 below), the saved progress is still read with `JSON.parse` and no try/catch (problem 4, now line 2256), and the drill headings still say "no repeats until you've seen them all" (problem 5).
 - The other problems below were found in the 2026-12-22 version and were not checked again line by line. Their line numbers point at the old file.
+
+## Fix of 2026-12-31 (Lane said to correct it)
+
+- **What was broken:** on a device that cannot start 3D, the page opened with the tab bar and nothing under it, and the page 47 drill had no question.
+- **Why:** the two 3D scenes (pages 45 and 46) were built at start-up with nothing to catch a failure. When 3D could not start, the start-up stopped before the last drill was set and before page 1 was shown.
+- **What I changed:** `initSolderingWidgets()` (line 3940) now tries each 3D scene on its own. If one cannot start, its box says "3D view could not load (this device could not start 3D). The lesson and quiz still work." and the rest of the page starts as normal. Nothing else in the file was changed. Nothing was removed.
+- **Tested in headless Edge at 500x800:**
+  - Old page with 3D switched off: blank, no drill question (the fault, seen again).
+  - Fixed page with 3D switched off: page 1 shows, the drill has a question, both 3D boxes show the message, 0 script errors.
+  - Fixed page with 3D on: page 1 shows, both 3D scenes are built, 0 script errors.
+- **Still true where 3D cannot start:** the step buttons on pages 45 and 46 (Heat, Feed, Lower and so on) do nothing there, because there is no 3D scene for them to move. It was the same before, when the model library could not be reached. Not changed.
+- **Lane: the page in Claude chat does not have this fix.** If you update the app in Claude chat and push it again, ask for this fix to be put back in.
+- Not tried on a real phone.
 
 ## Code check (2026-12-24, of the 2026-12-22 version, read only, nothing fixed)
 
