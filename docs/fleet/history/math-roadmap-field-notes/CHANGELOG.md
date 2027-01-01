@@ -23,3 +23,7 @@
 - **What was wrong:** on a phone, a topic with several lessons made the link line very tall (Trigonometry: about 183 px).
   **What I changed:** on a phone, two or more lessons now sit in one drop menu. The line is 98 px tall on every topic.
 - Nothing was removed. Wider screens still show the lesson buttons.
+
+## 2026-12-31: rebuilt after the tutor fix
+
+- Field Notes' tutor was made ready for an API key (one fault fixed, see docs/fleet/history/math-roadmap/CHANGELOG.md). This page was rebuilt to pick that up. Nothing else changed.
