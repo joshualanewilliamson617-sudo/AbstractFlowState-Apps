@@ -1,0 +1,54 @@
+"""Builds 3D-Node-Matrix.html: Multiplicative Cube Lattice, Orbital Node Matrix and the node games in one page.
+
+Each app is read from its own live file and is never edited by this script.
+Each is stored whole inside the shell page (shell.html) and runs in its own frame.
+Apps with bridge=True get a small script added just before their </body>; it only reads the NODES number on screen.
+
+To add a tab: add one line to APPS and run this script.
+Run from anywhere:  python docs/fleet/history/3d-node-matrix/build/build.py
+"""
+import json, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
+OUT = os.path.join(ROOT, '3D-Node-Matrix.html')
+
+# id, label on the tab, file, one-line note for the Options list, bridge
+APPS = [
+    ('cube', 'Cube Lattice', 'meta-ai/multiplicative-cubic-node-lattice.html', 'place, join and delete glowing nodes in a 3D cube', True),
+    ('orb', 'Orbital Matrix', 'meta-ai/orbital-node-matrix.html', '3D nodes on a sphere round a glowing core', True),
+]
+
+def read(path):
+    with open(path, encoding='utf-8', newline='') as f:
+        return f.read().replace('\r\n', '\n')
+
+def once(text, mark, name):
+    if text.count(mark) != 1:
+        sys.exit('STOP: expected exactly one "%s" in %s, found %d' % (mark[:50], name, text.count(mark)))
+
+def as_json(html):
+    return json.dumps(html, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '\\u003c!--')
+
+def main():
+    shell = read(os.path.join(HERE, 'shell.html'))
+    bridge = read(os.path.join(HERE, 'bridge.js'))
+    frames, sources, tabs = [], [], []
+    for aid, label, path, note, use_bridge in APPS:
+        html = read(os.path.join(ROOT, path))
+        if use_bridge:
+            k = html.rfind('</body>')
+            if k < 0: sys.exit('STOP: no </body> in ' + path)
+            if '>NODES<' not in html and '"NODES"' not in html: sys.exit('STOP: no NODES label in ' + path + '; the bridge would not work')
+            html = html[:k] + bridge.replace('__APP__', aid) + html[k:]
+        frames.append('  <iframe id="f_%s" title="%s" role="tabpanel" hidden></iframe>' % (aid, label))
+        sources.append('<script id="src_%s" type="application/json">%s</script>' % (aid, as_json(html)))
+        tabs.append({'id': aid, 'label': label, 'note': note})
+    for mark in ('__FRAMES__', '__SOURCES__', '__TABS__'):
+        once(shell, mark, 'shell.html')
+    page = shell.replace('__FRAMES__', '\n'.join(frames)).replace('__TABS__', json.dumps(tabs, ensure_ascii=False)).replace('__SOURCES__', '\n'.join(sources))
+    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(page)
+    print('built', OUT, len(page.encode('utf-8')), 'bytes,', len(APPS), 'apps')
+
+main()
