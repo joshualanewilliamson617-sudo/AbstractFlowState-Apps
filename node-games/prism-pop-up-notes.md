@@ -2,7 +2,8 @@
 
 ## What it is
 
-- A node game from Lane's own idea (2027-01-01): "a prism pop up node production".
+- A node system from Lane's own idea (2027-01-01): "a prism pop up node production".
+- It is not a game. Lane (2027-01-01): "they are math matics at its finest a random sequence of observational survlances that can reference any directional path in any direction". Do not call it a game, and do not add scores. On the home page it is under Science & math.
 - File: `node-games/prism-pop-up.html`
 - Live link: https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/node-games/prism-pop-up.html
 - Also a tab in `3D-Node-Matrix.html`. After a change to this file, run `python docs/fleet/history/3d-node-matrix/build/build.py` so that page gets it.
