@@ -627,7 +627,7 @@ const STAGES = [
   viz:'field',
   params:[{k:'a',label:'mass of well 1',min:0,max:3,step:.05,v:1.4},{k:'b',label:'mass of well 2',min:0,max:3,step:.05,v:.8},{k:'c',label:'separation',min:0,max:6,step:.1,v:3},{k:'d',label:'show arrows (0 off, 1 on)',min:0,max:1,step:1,v:1}],
   formula:p=>`V(x,y) = −${r2(p.a)}/r₁ − ${r2(p.b)}/r₂ ,  wells at ±${r2(p.c/2)}\nF = −∇V  drawn as arrows; brightness is depth of the well`,
-  hint:'Set one mass to zero. A single well is perfectly radial; two wells make a saddle between them, and that saddle is a Lagrange point.'
+  hint:'Set one mass to zero. A single well is perfectly radial; two wells make a saddle between them, where the two pulls cancel. Add the spin of an orbit and that balance spot becomes a Lagrange point.'
 }
 ]}
 ];
@@ -650,8 +650,9 @@ arithmetic(L){
 multiples(L){
   const k=ri(2,4+L*3), a=k*ri(2,9+L*5), b=k*ri(2,9+L*5);
   const g=gcd(a,b), l=lcm(a,b);
-  if(L===0) return {q:`List every divisor of ${a}.`, steps:[`test 1 up to √${a} ≈ ${Math.floor(Math.sqrt(a))}`,`pair each hit with ${a} ÷ it`],
-    a:(()=>{const d=[];for(let i=1;i<=a;i++)if(a%i===0)d.push(i);return d.join(', ')})()};
+  if(L===0){const d=[];for(let i=1;i<=a;i++)if(a%i===0)d.push(i);
+    return {q:`List every divisor of ${a}. Enter how many there are.`, steps:[`test 1 up to √${a} ≈ ${Math.floor(Math.sqrt(a))}`,`pair each hit with ${a} ÷ it`,`count them: ${d.length}`],
+    a:d.join(', ')+'  ('+d.length+' divisors)', num:d.length};}
   return {q:`Find gcd(${a}, ${b}) and lcm(${a}, ${b}). Enter the gcd.`,
     steps:[`break both into primes`,`gcd = product of the shared primes = ${g}`,`gcd × lcm = ${a} × ${b} = ${a*b}`,`lcm = ${a*b} ÷ ${g} = ${l}`],
     a:`gcd = ${g},  lcm = ${l}`, num:g};
@@ -703,8 +704,8 @@ coords2d(L){
 trig(L){
   const deg=pick(L===0?[0,30,45,60,90]:[120,135,150,180,210,240,270,300,330]);
   const rad=deg*Math.PI/180;
-  return {q:`Give sin and cos of ${deg}°, and ${deg}° in radians (2 dp).`,
-    steps:[`${deg}° × π/180 = ${r3(rad)} rad`,`reference angle: ${deg%90===0?deg:deg%90 || 90}°`,
+  return {q:`Give sin and cos of ${deg}°, and ${deg}° in radians (2 dp). Enter the radians.`,
+    steps:[`${deg}° × π/180 = ${r3(rad)} rad`,`reference angle (the gap to the nearest part of the x-axis): ${(d=>d>90?180-d:d)(deg%180)}°`,
       `cos = x-coordinate on the unit circle = ${r3(Math.cos(rad))}`,`sin = y-coordinate = ${r3(Math.sin(rad))}`],
     a:`sin ≈ ${r3(Math.sin(rad))},  cos ≈ ${r3(Math.cos(rad))},  ${r2(rad)} rad`, num:r2(rad), tol:0.02};
 },
@@ -817,6 +818,26 @@ fields(L){
    ============================================================ */
 const NODES=[]; STAGES.forEach(s=>s.nodes.forEach(n=>{n.stage=s.name;NODES.push(n)}));
 const done=new Set();
+/* saved between visits: topics marked learned, the topic and level last open, right answers per topic */
+const SKEY='fieldNotes.v1';
+const SAVE={done:[],last:'',lvl:'medium',right:{}};
+try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');
+  if(o&&typeof o==='object'){
+    if(Array.isArray(o.done)) SAVE.done=o.done.filter(x=>typeof x==='string');
+    if(typeof o.last==='string') SAVE.last=o.last;
+    if(S[o.lvl]!==undefined) SAVE.lvl=o.lvl;
+    if(o.right&&typeof o.right==='object'&&!Array.isArray(o.right)) for(const k in o.right){const v=Math.floor(+o.right[k]); if(v>0) SAVE.right[k]=v}
+  }}catch(e){}
+SAVE.done.forEach(id=>{if(NODES.some(n=>n.id===id)) done.add(id)});
+function save(){SAVE.done=[...done]; try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}}
+function paintMark(){
+  const on=done.has(cur.id), t=on?'Unmark this topic':'Mark this topic learned';
+  if($('markBtn')) $('markBtn').textContent=t;
+  if($('markTop')){$('markTop').textContent=on?'✓ Marked learned (tap to unmark)':'Mark this topic learned'; $('markTop').setAttribute('aria-pressed',String(on))}
+  const r=SAVE.right[cur.id]||0;
+  if($('markState')) $('markState').textContent=r?r+' right on this topic':'';
+}
+function toggleMark(){done.has(cur.id)?done.delete(cur.id):done.add(cur.id); save(); paintMark(); paintMap()}
 let cur=NODES[0], P={}, playing=true, T=0, currentProblem=null;
 
 const $=id=>document.getElementById(id);
@@ -857,6 +878,7 @@ function lessonHTML(n){
     <div class="eyebrow">${esc(n.stage)} · topic ${String(idx).padStart(2,'0')} of ${NODES.length}</div>
     <h2>${esc(n.n)}</h2>
     <p class="one">${esc(n.one)}</p>
+    <p><button class="key" id="markTop" aria-pressed="false">Mark this topic learned</button></p>
     <p class="why"><b>Why it matters to you:</b> ${esc(n.why)}</p>
 
     <h3>The idea</h3>
@@ -876,7 +898,7 @@ function lessonHTML(n){
     <h3>Your turn</h3>
     <div class="practice">
       <div class="bar">
-        <select id="lvl"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+        <select id="lvl" aria-label="How hard the problems are">${['easy','medium','hard'].map(v=>`<option value="${v}"${SAVE.lvl===v?' selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>
         <button class="key" id="newQ">New problem</button>
         <span id="markState"></span>
       </div>
@@ -935,6 +957,7 @@ Do three things:
 function select(id){
   const n=NODES.find(x=>x.id===id); if(!n) return;
   cur=n; P={}; n.params.forEach(p=>P[p.k]=p.v);
+  SAVE.last=n.id; save();
   $('lesson').innerHTML=lessonHTML(n);
   $('lesson').scrollTop=0;
   buildDials(); newProblem(); paintMap(); T=0;
@@ -945,12 +968,10 @@ function select(id){
 
 function wireLesson(){
   $('newQ').onclick=newProblem;
-  $('lvl').onchange=newProblem;
-  $('markBtn').onclick=()=>{
-    done.has(cur.id)?done.delete(cur.id):done.add(cur.id);
-    $('markBtn').textContent=done.has(cur.id)?'Unmark this topic':'Mark this topic learned';
-    paintMap();
-  };
+  $('lvl').onchange=()=>{SAVE.lvl=$('lvl').value; save(); newProblem()};
+  $('markBtn').onclick=toggleMark;
+  $('markTop').onclick=toggleMark;
+  paintMark();
   $('copyPrompt').onclick=()=>{
     const ta=$('aiPrompt'); ta.select(); ta.setSelectionRange(0,99999);
     let ok=false;
@@ -983,7 +1004,10 @@ function newProblem(){
       const tol=p.tol!==undefined?p.tol:1e-9;
       const el=$('verdict');
       if(isNaN(v)){el.className='verdict no';el.textContent='Type a number first.';return}
-      if(Math.abs(v-p.num)<=tol){el.className='verdict ok';el.textContent='Correct.'}
+      if(Math.abs(v-p.num)<=tol){
+        if(!p.counted){p.counted=true; SAVE.right[cur.id]=(SAVE.right[cur.id]||0)+1; save(); paintMark()}
+        const r=SAVE.right[cur.id]||0;
+        el.className='verdict ok';el.textContent='Correct.'+(r>=3&&!done.has(cur.id)?' That is '+r+' right on this topic. Mark it learned when you are ready.':'')}
       else{el.className='verdict no';el.textContent='Not that one. Open the working, or try again.'}
     };
     $('checkBtn').onclick=check;
@@ -1535,7 +1559,7 @@ field(p,t){
         · open it from your own machine -> paste an API key below
       The key lives in this tab only; nothing is written to disk.
    ============================================================ */
-const AI={key:'', model:'claude-sonnet-5', threads:{}, busy:false, state:'unknown'};
+const AI={key:'', model:'claude-sonnet-5-6', threads:{}, busy:false, state:'unknown'};
 
 function setStatus(){
   const el=$('aiStatus'); if(!el) return;
@@ -1676,7 +1700,7 @@ function wireTutor(){
   });
   const k=$('aiKey'), m=$('aiModel');
   if(k) k.addEventListener('input',e=>{AI.key=e.target.value.trim(); AI.state=AI.key?'unknown':'unknown'; setStatus()});
-  if(m) m.addEventListener('input',e=>{AI.model=e.target.value.trim()||'claude-sonnet-5'});
+  if(m) m.addEventListener('input',e=>{AI.model=e.target.value.trim()||'claude-sonnet-5-6'});
 }
 
 /* ---- loop ---- */
@@ -1692,6 +1716,7 @@ function frame(now){
 
 /* ---- boot ---- */
 buildMap(); fit(); select(NODES[0].id);
+if(SAVE.last&&SAVE.last!==NODES[0].id&&NODES.some(n=>n.id===SAVE.last)) select(SAVE.last);
 requestAnimationFrame(frame);
 </script>
 </body>
