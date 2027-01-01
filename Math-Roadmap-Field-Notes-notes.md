@@ -67,3 +67,10 @@
   - 1500 wide: two halves show, the right half changed when a topic was picked in Mathematics Roadmap, a button in the right half opened the lesson on the left and the view stayed side by side. Each single tab still shows its one line.
   - True 390 wide frame: all 18 lessons there and back, using the drop menu where there is one. Nothing off the screen, menu and buttons at least 40 px tall.
 - Still not checked: a real phone with real fingers, and the Field Notes tutor with a key.
+
+## 2026-12-31, later: Field Notes tutor made ready for an API key
+
+- Rebuilt after one tutor fix in Field Notes (from the sixth question on a topic the tutor would have failed; fixed).
+- Tested without a real key: a made-up key reached api.anthropic.com from the browser and came back "invalid x-api-key". What the page sends was read with a stand-in for Claude and is right. Details in docs/fleet/history/math-roadmap/CHANGELOG.md.
+- The tutor needs an Anthropic API key (starts with sk-ant-) only on the GitHub page or as a file. The key stays in the tab and is not saved.
+- Still not done: a reply from Claude with a real key, and a real phone.
