@@ -2,7 +2,7 @@
 
 ## What it is
 
-- One page that holds Multiplicative Cube Lattice, Orbital Node Matrix and five node games (Chain Pop, Link the Nodes, Number Pop, Prism Pop-Up, Build the Shape).
+- One page that holds Multiplicative Cube Lattice, Orbital Node Matrix and four node games (Chain Pop, Link the Nodes, Number Pop, Build the Shape) and two node systems that are mathematics, not games (Prism Pop-Up, Acute Line Nodes).
 - Lane asked for it on 2027-01-01 and gave it the name "3D Node Matrix".
 - Live link: https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/3D-Node-Matrix.html
 - File: `3D-Node-Matrix.html` (about 1.9 MB). It is built, never edited by hand.
@@ -41,7 +41,7 @@
 ## The bottom menu
 
 - Tabs: Cube Lattice, Orbital Matrix, Chain Pop, Link the Nodes, Number Pop, Build the Shape, Options.
-- The five games live in `node-games/`. Each has its own notes file there. Each also opens on its own from the home page.
+- The four games and the two node systems live in `node-games/`. Each has its own notes file there. Each also opens on its own from the home page.
 - A game follows this page's Sound, Volume and Echo settings. It also has its own Sound button.
 - It scrolls sideways when there are more tabs than fit.
 - To add a tab: add one line to `APPS` in `docs/fleet/history/3d-node-matrix/build/build.py` and run it.

@@ -16,3 +16,8 @@
 ## 2027-01-01 (Prism Pop-Up tab)
 
 - New tab: Prism Pop-Up (`node-games/prism-pop-up.html`), Lane's idea. One line added to APPS in build.py, then rebuilt. Nothing else in the page changed.
+
+## 2027-01-01 (Acute Line Nodes tab)
+
+- New tab: Acute Line Nodes (`node-games/acute-line-nodes.html`), Lane's idea. One line added to APPS in build.py, then rebuilt.
+- The Prism Pop-Up tab was rebuilt too: its Help panel now says "HOW IT WORKS" (Lane: it is mathematics, not a game).
