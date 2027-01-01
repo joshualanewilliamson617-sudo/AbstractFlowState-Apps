@@ -1,0 +1,42 @@
+# Where are you going?: notes
+
+- **File:** `where-are-you-going.html`
+- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/where-are-you-going.html
+- **Home page:** Science & math.
+- **Made:** 2027-01-01, at Lane's request. The name comes from the words on the loading screen; Lane has not picked a name yet.
+- **History:** `docs/fleet/history/where-are-you-going/` (change log and the build files).
+
+## What it is
+
+One page that holds four of Lane's apps and a Math tab:
+
+- **Loading screen:** the Teleport as Reprojection animation plays one jump, with the plain words "Where are you going?".
+- **Then the Math tab opens** with the math of that jump.
+- **Bottom menu:** Math, Teleport, Number Field Volume, White Hole, SOS Beacon. Lane plans to add more.
+
+## The Math tab
+
+For the latest jump, in tile edges (one side of a floor tile is 1):
+
+1. **Direct movement to the location:** start A, end B, the move B − A, the straight-line distance, the direction.
+2. **Length of the set movement:** the three legs the body always takes (up 8.10, across inside the lattice with a rise of 1.60 in the middle, down 8.10), the total, how many times longer than the straight line, the time and mean speed. A side-view drawing to scale.
+3. **The point in each of the three parts:** the floor (place, five-number address, fat or thin tile), the lattice (point reached, nearest cube), the joining lines (nearest foot). Also how an address becomes a place, the change of address in steps, and the rule that joins a cube corner to the floor.
+
+"Teleport again" makes a new jump and the numbers follow it. All numbers come from the Teleport app itself; none are made up.
+
+## How it is built, for the next session
+
+- **Never edit `where-are-you-going.html` by hand.** Run `python docs/fleet/history/where-are-you-going/build/build.py`.
+- The script reads the four apps' own files, stores each whole inside `build/shell.html`, and each runs in its own frame. The four apps' own pages are not changed by the build.
+- Teleport's copy gets `build/bridge-teleport.js`, which reports each jump and starts one when asked.
+- **After any change to one of the four apps, run the build again.**
+- **To add an app:** one more name in `TABS`, one frame, one button and one source block in `shell.html`, and one entry in `APPS` in `build.py`.
+- The build stops if an app has a plain "#..." link, because inside a frame that loads this page again (see Lessons in CLAUDE-SYNC.md).
+- A frame is only loaded the first time its tab is opened.
+- Saved data is shared with each app's own page on the same device.
+
+## Check (2027-01-01)
+
+- Cloud browser at 1440, 820 and 390 px wide: the loading words show over the animation, the menu is hidden until the jump lands, the Math tab opens by itself, all five tabs open their app, one menu only, no sideways scroll, 0 script errors.
+- The distance, the length across and the total were worked out again by the test from A and B and match what the page shows. The address-to-corner sum matches too.
+- Not tried on a real phone or tablet. SOS Beacon's GPS, flash and sound were not tried inside the frame on a real phone.
