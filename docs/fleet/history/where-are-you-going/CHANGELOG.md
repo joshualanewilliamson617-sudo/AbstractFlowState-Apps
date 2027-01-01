@@ -23,3 +23,7 @@
 - **Added:** a lime green Updates button with indigo lettering in each of the four apps, inside this page only. Its menu lists the app's versions and opens the one you pick.
 - **Added:** `versions/`: each app as it stood on 2027-01-01 is frozen as its base line. Updates are new files built on it, listed in `versions/versions.json`.
 - The build now reads the apps from `versions/`, not from their live files. No app file was changed. Nothing was removed.
+
+## 2027-01-01, later: Back button (Lane's request)
+
+- **Added:** a Back button at the start of the bottom menu. It goes back one step through the tabs opened and is greyed out at the first step. Nothing was removed.

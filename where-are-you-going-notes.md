@@ -61,3 +61,11 @@ For the latest jump, in tile edges (one side of a floor tile is 1):
 2. Add one line for it at the end of that app's list in `versions/versions.json` (id, name, date, file, note).
 3. Rebuild: `python docs/fleet/history/where-are-you-going/build/build.py`.
 4. Every version is carried whole inside the page, so each new SOS Beacon version adds about 1 MB.
+
+## Added 2027-01-01 (Lane's request): the Back button
+
+- **Back** is the first button in the bottom menu.
+- It goes back one step through the tabs you opened, in the order you opened them.
+- At the first step it is greyed out. Pressing the tab you are already on does not add a step.
+- Going back does not load an app again. It is shown as you left it.
+- It lives in `build/shell.html` (the `trail` list and `go()`).
