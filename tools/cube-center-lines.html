@@ -27,12 +27,15 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-display);di
 .strip h1{font-size:16px;font-weight:500;margin:0;text-wrap:balance}
 .strip p{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0}
 .zoom{display:flex;gap:6px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{font:500 13px var(--font-display);height:32px;padding:0 10px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}
 .zoom button{font:500 16px var(--font-mono);width:40px;height:32px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--line);outline-offset:2px}
 </style>
 <header class="strip">
   <h1>Cube center lines</h1>
-  <p>Drag to turn. Scroll or pinch on a spot to zoom there. Click a node to open its movement menu. One count is one notch (a 7th of a meter). Zoom out to see a long dash every 7 decameters.</p>
+  <p>Drag to turn. Scroll or pinch on a spot to zoom there. Click a node to open its menu: connect it to another node or add a movement. One count is one notch (a 7th of a meter). Zoom out to see a long dash every 7 decameters.</p>
+  <div class="tools"><button id="tbToggle" type="button" aria-controls="panel" aria-expanded="false">Show tool bar</button><button id="ladderOpen" type="button">Ladder count</button></div>
   <div class="zoom"><button id="zout" type="button" aria-label="Zoom out">&minus;</button><button id="zin" type="button" aria-label="Zoom in">+</button></div>
 </header>
 
@@ -43,6 +46,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   .work{flex-direction:row}
   #panel{width:300px;max-height:none;border-bottom:0;border-right:1px solid var(--rule)}
 }
+#panel[hidden]{display:none}
+#ladderLayer{position:fixed;inset:0;z-index:10;background:var(--paper);display:flex;flex-direction:column}
+#ladderLayer[hidden]{display:none}
+#ladderLayer .strip h1{font-size:16px}
+#ladderFrame{flex:1;min-height:0;width:100%;border:0;display:block}
 #panel details{border-bottom:1px solid var(--rule);padding:8px 16px}
 #panel summary{font-weight:500;font-size:14px;cursor:pointer;padding:2px 0}
 .form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:8px}
@@ -73,7 +81,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #view:focus-visible{outline:2px solid var(--line);outline-offset:-4px}
 </style>
 <div class="work">
-  <aside id="panel" aria-label="Nodes">
+  <aside id="panel" aria-label="Nodes" hidden>
     <details open>
       <summary>Place a node</summary>
       <div class="form">
@@ -164,6 +172,31 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       <div class="menuHead"><strong id="mTitle"></strong><button id="mClose" class="mini" type="button">Close</button></div>
       <p id="mAddr" class="hint"></p>
       <fieldset>
+        <legend>Connect this node</legend>
+        <div class="form">
+          <label for="mcTo">To</label>
+          <select id="mcTo" aria-describedby="mcMsg"></select>
+          <label for="mcCol">Color</label>
+          <select id="mcCol"><option value="#d1495b">Red</option><option value="#2e6fd6">Blue</option><option value="#2f9e63">Green</option><option value="#e08a1e">Orange</option><option value="#8a4fd3">Purple</option></select>
+          <p id="mcNone" class="hint wide">There is no other node yet. Place one more node first.</p>
+          <button id="mcConnect" class="btn wide" type="button">Connect</button>
+          <p id="mcMsg" class="msg wide" aria-live="polite"></p>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Connect two nodes</legend>
+        <div class="form">
+          <label for="m2a">From</label>
+          <select id="m2a" aria-describedby="m2Msg"></select>
+          <label for="m2b">To</label>
+          <select id="m2b" aria-describedby="m2Msg"></select>
+          <label for="m2Col">Color</label>
+          <select id="m2Col"><option value="#d1495b">Red</option><option value="#2e6fd6">Blue</option><option value="#2f9e63">Green</option><option value="#e08a1e">Orange</option><option value="#8a4fd3">Purple</option></select>
+          <button id="m2Connect" class="btn wide" type="button">Connect</button>
+          <p id="m2Msg" class="msg wide" aria-live="polite"></p>
+        </div>
+      </fieldset>
+      <fieldset>
         <legend>Rotational movement</legend>
         <div class="form">
           <label for="mAx">Around</label>
@@ -198,6 +231,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     </div>
   </main>
 </div>
+
+<div id="ladderLayer" role="dialog" aria-label="Ladder count" hidden>
+  <header class="strip">
+    <h1>Ladder count</h1>
+    <div class="tools"><button id="ladderClose" type="button">Back to Cube center lines</button></div>
+  </header>
+  <iframe id="ladderFrame" title="Ladder count"></iframe>
+</div>
+
+<script>
+// The whole Ladder count app, kept inside this one file. It is loaded into the frame the first time its button is pressed.
+var LADDER_PAGE = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Ladder count<\/title>\n<meta name=\"claude:search\" content=\"An endless ladder drawn in dark indigo purple on white, 3 inches across with every rung split into 5 sections. Absolute 0 sits in the middle and the rungs count up above it and down below it. You type a number and press Go: a yellow flash climbs and descends the ladder as it counts, and the camera pulls back until the whole count is in view. One button hides the controls. A number line, counter or scale visualizer.\">\n<style>\n:root{color-scheme:light;--paper:#fff;--ladder:#33147a;--flash:#ffd60a;--soft:#efeaf9}\n*{box-sizing:border-box}\nhtml,body{height:100%;margin:0}\nbody{background:var(--paper);color:var(--ladder);font:16px/1.4 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;overflow:hidden}\n#view{position:fixed;inset:0;width:100%;height:100%;display:block}\n#controls{position:fixed;left:12px;top:12px;width:210px;max-width:calc(100% - 24px);display:grid;gap:8px;padding:12px;background:var(--soft);border-radius:10px}\n#controls[hidden],#show[hidden]{display:none}\nlabel{display:grid;gap:4px;font-weight:600;font-size:14px}\ninput,select,button{font:inherit;font-size:16px;min-height:44px;width:100%;border-radius:8px;border:1.5px solid var(--ladder);padding:6px 10px;color:var(--ladder);background:var(--paper)}\nbutton{font-weight:700;cursor:pointer}\n#go{background:var(--ladder);color:#fff}\n#show{position:fixed;left:12px;top:12px;width:auto}\n#msg{margin:0;font-size:14px;color:#a11235}\n#msg:empty{display:none}\n:focus-visible{outline:3px solid var(--flash);outline-offset:2px;box-shadow:0 0 0 2px var(--ladder)}\n@media(max-width:900px){\n  body{display:flex;flex-direction:column}\n  #view{position:static;flex:1;min-height:0}\n  #controls{position:static;width:100%;max-width:none;border-radius:0;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}\n  #msg{grid-column:1/-1}\n  #show{top:auto;bottom:12px}\n}\n@media(max-width:560px){#controls{grid-template-columns:repeat(2,minmax(0,1fr))}}\n<\/style>\n<\/head>\n<body>\n<canvas id=\"view\" role=\"img\" aria-label=\"An endless ladder with absolute 0 in the middle, counting up above and down below\"><\/canvas>\n<form id=\"controls\" autocomplete=\"off\">\n  <label for=\"num\">Number<input id=\"num\" inputmode=\"numeric\" value=\"100\" aria-describedby=\"msg\"><\/label>\n  <label for=\"dir\">Direction<select id=\"dir\"><option value=\"both\">Up and down<\/option><option value=\"up\">Up<\/option><option value=\"down\">Down<\/option><\/select><\/label>\n  <button id=\"go\" type=\"submit\">Go<\/button>\n  <button id=\"hide\" type=\"button\">Hide controls<\/button>\n  <p id=\"msg\" role=\"alert\"><\/p>\n<\/form>\n<button id=\"show\" type=\"button\" hidden>Show controls<\/button>\n\n<script>\n{\nconst $ = id => document.getElementById(id);\nconst canvas = $('view'), ctx = canvas.getContext('2d');\nconst LADDER = [51,20,122], FLASH = [255,214,10];\n\n// The ladder. One unit is one section: 3 inches / 5 sections = 0.6 inch.\nconst SECTIONS = 5;      // sections across, 3 inches in all\nconst FADE = 0.55;       // seconds a yellow flash takes to die down\nconst START = 2;         // counts per second at the start\nconst LONGEST = 30;      // seconds, however big the number is\n\nlet W = 1, H = 1, dpr = 1;\nlet run = null;          // {N, digits, dir, a, T, D, t0}\nlet raf = 0;\n\n// ----- Counting: starts slow, speeds up, eases to a stop on the number -----\nfunction makeRun(digits, dir){\n  const N = Number(digits);\n  const time = a => Math.log1p(N * a / START) / a;\n  let a = 0.35;\n  if (time(a) > LONGEST){\n    let lo = a, hi = 60;\n    for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; if (time(m) > LONGEST) lo = m; else hi = m; }\n    a = hi;\n  }\n  const T = N ? time(a) : 0, D = Math.min(1.5, T * 0.2);\n  return {N, digits, dir, a, T, D, t0: performance.now()};\n}\nconst endTime = r => r.T + r.D;\nfunction countAt(r, t){\n  if (t >= endTime(r)) return r.N;\n  let u = t;\n  if (t > r.T - r.D){ const s = t - (r.T - r.D); u = r.T - r.D + s - s * s / (4 * r.D); }\n  return Math.min(r.N, START / r.a * Math.expm1(r.a * u));\n}\n// The moment the count passed c\nfunction timeOf(r, c){\n  if (!r.N) return 0;\n  const u = Math.log1p(c * r.a / START) / r.a;\n  if (u <= r.T - r.D) return u;\n  const q = Math.min(1, (u - (r.T - r.D)) / r.D);\n  return r.T - r.D + 2 * r.D * (1 - Math.sqrt(1 - q));\n}\nconst goes = (r, sign) => sign === 0 || r.dir === 'both' || (r.dir === 'up') === (sign > 0);\n// How yellow the ladder is at count c (signed), 0 to 1\nfunction glow(c, n, t){\n  if (!run || !goes(run, Math.sign(c))) return 0;\n  const m = Math.abs(c);\n  if (m > n) return 0;\n  return Math.exp(-Math.max(0, t - timeOf(run, m)) / FADE);\n}\n\n// ----- Numbers -----\nconst SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';\nconst commas = s => s.replace(/\\B(?=(\\d{3})+$)/g, ',');\nfunction words(digits){                       // digits: a plain string of figures\n  if (digits.length <= 12) return commas(digits);\n  const f = digits.slice(1, 4).replace(/0+$/, '');\n  return digits[0] + (f ? '.' + f : '') + ' × 10' + [...String(digits.length - 1)].map(x => SUP[x]).join('');\n}\nconst signed = (s, sign) => s === '0' ? '0' : (sign < 0 ? '−' : '+') + s;\nfunction digitsOf(n){                         // whole number part of a count, as figures\n  if (n >= run.N) return run.digits;\n  if (n < 1e15) return String(Math.floor(n + 1e-9));\n  return BigInt(Math.floor(n)).toString();\n}\n\nconst mix = g => `rgb(${LADDER.map((v, i) => Math.round(v + (FLASH[i] - v) * g)).join()})`;\n\n// Rung steps 1, 5, 10, 50, 100, 500... each one lands on the next\nconst stepM = i => i % 2 ? 5 : 1, stepE = i => i >> 1;\nconst step = i => stepM(i) * Math.pow(10, stepE(i));\n\nfunction draw(){\n  const t = run ? (performance.now() - run.t0) / 1000 : 0;\n  const n = run ? countAt(run, t) : 0;\n  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);\n  ctx.clearRect(0, 0, W, H);\n\n  // Camera: pulls back as the count grows, keeping absolute 0 and the count in view\n  const rest = Math.max(6, SECTIONS * H / W);\n  const both = !run || run.dir === 'both';\n  const half = Math.hypot(rest, n * (both ? 1.2 : 0.62));\n  const mid = both ? 0 : (run.dir === 'up' ? 1 : -1) * n / 2;\n  const pu = H / 2 / half;                    // pixels per rung\n  const Y = c => H / 2 - (c - mid) * pu;\n  const narrow = Math.min(120, W * 0.26);\n  const wide = Math.hypot(SECTIONS * pu, narrow);\n  const x0 = W / 2 - wide / 2, x1 = W / 2 + wide / 2;\n  const heavy = Math.max(5, Math.min(12, wide / 26));\n\n  // Side rails, running on past the top and bottom with no end\n  const seg = 4;\n  for (let y = 0; y < H; y += seg){\n    const c = mid + (H / 2 - y - seg / 2) / pu;\n    const g = glow(c, n, t);\n    ctx.fillStyle = mix(0);\n    ctx.fillRect(x0 - heavy / 2, y, heavy, seg + 0.5);\n    ctx.fillRect(x1 - heavy / 2, y, heavy, seg + 0.5);\n    if (g > 0.05){\n      const fat = heavy + 6 * g, core = (fat - 3) * g;\n      ctx.fillRect(x0 - fat / 2, y, fat, seg + 0.5);\n      ctx.fillRect(x1 - fat / 2, y, fat, seg + 0.5);\n      ctx.fillStyle = mix(1);\n      ctx.fillRect(x0 - core / 2, y, core, seg + 0.5);\n      ctx.fillRect(x1 - core / 2, y, core, seg + 0.5);\n    }\n  }\n\n  // Rungs, each split into 5 sections\n  let i = 0;\n  while (step(i) * pu < 13) i++;\n  const S = step(i), up = step(i + 1) / S;\n  let li = i;\n  while (step(li) * pu < 30) li++;\n  const every = Math.round(step(li) / S);\n  const thin = Math.max(2.5, Math.min(heavy * 0.8, S * pu * 0.3));\n  function rung(c, g, alpha, thick){\n    const y = Y(c);\n    ctx.globalAlpha = alpha;\n    ctx.fillStyle = mix(0);\n    // A flash fattens the rung and fills it yellow from the middle out, then shrinks away\n    if (g > 0.05) thick += Math.min(8, Math.max(2, S * pu * 0.25)) * g;\n    ctx.fillRect(x0, y - thick / 2, wide, thick);\n    if (g > 0.05){\n      const core = Math.max(1, (thick - 2) * g);\n      ctx.fillStyle = mix(1);\n      ctx.fillRect(x0 + heavy / 2, y - core / 2, wide - heavy, core);\n    }\n    ctx.fillStyle = mix(0);\n    const tall = Math.min(thick * 2.4, S * pu * 0.7), w = Math.max(1.5, thick * 0.28);\n    for (let s = 1; s < SECTIONS; s++) ctx.fillRect(x0 + wide * s / SECTIONS - w / 2, y - tall / 2, w, tall);\n    ctx.globalAlpha = 1;\n  }\n  const heads = [];\n  if (run && run.N){ const d = digitsOf(n); if (d !== '0') for (const s of [1, -1]) if (goes(run, s)) heads.push({s, d, c: s * Number(d)}); }\n  const done = !!run && t >= endTime(run);\n  if (done) heads.push({s: 0, d: '0', c: 0});   // count finished: absolute 0 is highlighted with the number\n\n  const lo = Math.ceil((mid - half) / S) - 1, hi = Math.floor((mid + half) / S) + 1;\n  ctx.font = '600 14px ui-monospace,Menlo,Consolas,monospace';\n  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';\n  for (let k = lo; k <= hi; k++){\n    const c = k * S, y = Y(c);\n    const alpha = k % up === 0 ? 1 : Math.max(0, Math.min(1, (S * pu - 13) / 13));\n    rung(c, glow(c, n, t), alpha, k === 0 ? heavy * 1.15 : thin);\n    if (k % every === 0 && !heads.some(h => Math.abs(Y(h.c) - y) < 27)){\n      const m = Math.abs(k) * stepM(i);\n      ctx.fillStyle = mix(0);\n      ctx.fillText(signed(m ? words(String(m) + '0'.repeat(stepE(i))) : '0', Math.sign(k)), x1 + heavy + 8, y);\n    }\n  }\n\n  // The count itself: the rung it stands on is lit, with its number beside it\n  ctx.font = '700 18px ui-monospace,Menlo,Consolas,monospace';\n  for (const h of heads){\n    const y = Y(h.c), text = signed(words(h.d), h.s), w = ctx.measureText(text).width + 16;\n    rung(h.c, 1, 1, Math.max(done ? 8 : 5, thin));\n    const x = Math.max(4, Math.min(x1 + heavy + 2, W - w - 6));\n    ctx.fillStyle = mix(1); ctx.strokeStyle = mix(0); ctx.lineWidth = 1.5;\n    ctx.beginPath(); ctx.rect(x, y - 14, w, 28); ctx.fill(); ctx.stroke();\n    ctx.fillStyle = mix(0); ctx.fillText(text, x + 8, y + 1);\n  }\n\n  raf = run && t < endTime(run) + FADE * 5 ? requestAnimationFrame(draw) : 0;\n}\nfunction redraw(){ if (!raf) raf = requestAnimationFrame(draw); }\n\nfunction resize(){\n  dpr = Math.min(2, window.devicePixelRatio || 1);\n  W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight);\n  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);\n  redraw();\n}\n\nfunction hideControls(off){\n  $('controls').hidden = off; $('show').hidden = !off;\n  $(off ? 'show' : 'hide').focus();\n}\n\n$('controls').addEventListener('submit', e => {\n  e.preventDefault();\n  let s = $('num').value.replace(/[,\\s]/g, '');\n  const minus = /^[-−]/.test(s);\n  s = s.replace(/^[-+−]/, '');\n  if (!/^\\d+$/.test(s)){ $('msg').textContent = 'Type a whole number, like 100.'; return; }\n  s = s.replace(/^0+(?=\\d)/, '');\n  if (s.length > 300){ $('msg').textContent = 'That number is over 300 digits long.'; return; }\n  $('msg').textContent = '';\n  if (minus) $('dir').value = 'down';\n  $('num').blur();                            // puts a phone keyboard away\n  run = makeRun(s, $('dir').value);\n  redraw();\n});\n$('num').addEventListener('input', () => { $('msg').textContent = ''; });\n$('hide').addEventListener('click', () => hideControls(true));\n$('show').addEventListener('click', () => hideControls(false));\n\nconst hot = window.claude?.hot;\nhot?.snapshot?.(() => ({num: $('num').value, dir: $('dir').value}));\nfunction start(d){ if (d?.num != null) $('num').value = d.num; if (d?.dir) $('dir').value = d.dir; }\nif (hot?.ready) hot.ready(start); else start(hot?.data);\nconst watcher = new ResizeObserver(resize); watcher.observe(canvas);\nresize();\n}\n<\/script>\n<\/body>\n<\/html>\n";
+</script>
 
 <script>
 (function () {
@@ -739,9 +785,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
 
   function renderLists(){
-    var nl = $('nodeList'), ll = $('linkList'), ca = $('ca'), cb = $('cb'), ef = $('ef');
-    var keepA = ca.value, keepB = cb.value, keepF = ef.value;
-    nl.textContent = ''; ll.textContent = ''; ca.textContent = ''; cb.textContent = ''; ef.textContent = '';
+    var nl = $('nodeList'), ll = $('linkList'), ca = $('ca'), cb = $('cb'), ef = $('ef'), m2a = $('m2a'), m2b = $('m2b');
+    var keepA = ca.value, keepB = cb.value, keepF = ef.value, keep2A = m2a.value, keep2B = m2b.value;
+    nl.textContent = ''; ll.textContent = ''; ca.textContent = ''; cb.textContent = ''; ef.textContent = ''; m2a.textContent = ''; m2b.textContent = '';
     $('nodeEmpty').hidden = state.nodes.length > 0;
     $('linkEmpty').hidden = state.links.length > 0;
 
@@ -758,7 +804,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       li.appendChild(what); li.appendChild(go); li.appendChild(rm);
       nl.appendChild(li);
 
-      [ca, cb, ef].forEach(function(sel){
+      [ca, cb, ef, m2a, m2b].forEach(function(sel){
         var o = document.createElement('option');
         o.value = String(nd.id); o.textContent = nd.name + ' (' + address(nd) + ')';
         sel.appendChild(o);
@@ -767,6 +813,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (keepA) ca.value = keepA;
     if (keepB) cb.value = keepB;
     if (keepF) ef.value = keepF;
+    if (keep2A) m2a.value = keep2A;
+    if (keep2B) m2b.value = keep2B;
+    if (state.nodes.length > 1 && m2a.value === m2b.value) m2b.selectedIndex = (m2a.selectedIndex + 1) % state.nodes.length;
     if (state.nodes.length && ef.selectedIndex < 0) ef.selectedIndex = 0;
     fillMenu();
     if (state.nodes.length > 1 && ca.value === cb.value) cb.selectedIndex = (ca.selectedIndex + 1) % state.nodes.length;
@@ -831,19 +880,34 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   });
   ['nc','np','nq'].forEach(function(id){ $(id).addEventListener('input', function(){ say('placeMsg', ''); }); });
 
-  $('connect').addEventListener('click', function(){
-    var a = Number($('ca').value), b = Number($('cb').value);
-    if (state.nodes.length < 2){ say('connMsg', 'Place at least two nodes first.'); return; }
-    if (a === b){ say('connMsg', 'Pick two different nodes.'); return; }
+  // Join two nodes with a colored line. Used by the side panel and by both connect sections in the node menu.
+  function connectNodes(a, b, color, msgId){
+    if (state.nodes.length < 2){ say(msgId, 'Place at least two nodes first.'); return; }
+    if (a === b){ say(msgId, 'Pick two different nodes.'); return; }
     for (var i = 0; i < state.links.length; i++){
       var l = state.links[i];
-      if ((l.a === a && l.b === b) || (l.a === b && l.b === a)){ say('connMsg', 'Those two nodes are already connected.'); return; }
+      if ((l.a === a && l.b === b) || (l.a === b && l.b === a)){ say(msgId, 'Those two nodes are already connected.'); return; }
     }
-    state.links.push({a:a, b:b, color:$('cc').value});
-    say('connMsg', '');
+    state.links.push({a:a, b:b, color:color});
+    say(msgId, '');
     save(); renderLists(); draw();
+  }
+  $('connect').addEventListener('click', function(){
+    connectNodes(Number($('ca').value), Number($('cb').value), $('cc').value, 'connMsg');
   });
   ['ca','cb'].forEach(function(id){ $(id).addEventListener('change', function(){ say('connMsg', ''); }); });
+  // Node menu: connect the chosen node to another one
+  $('mcConnect').addEventListener('click', function(){
+    if (menuId === null) return;
+    if ($('mcTo').value === ''){ say('mcMsg', 'Place at least two nodes first.'); return; }
+    connectNodes(menuId, Number($('mcTo').value), $('mcCol').value, 'mcMsg');
+  });
+  $('mcTo').addEventListener('change', function(){ say('mcMsg', ''); });
+  // Node menu: connect any two nodes
+  $('m2Connect').addEventListener('click', function(){
+    connectNodes(Number($('m2a').value), Number($('m2b').value), $('m2Col').value, 'm2Msg');
+  });
+  ['m2a','m2b'].forEach(function(id){ $(id).addEventListener('change', function(){ say('m2Msg', ''); }); });
 
   // ----- Node menu: click a node to add rotational or directional movements to it -----
 
@@ -862,7 +926,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   function openMenu(nd){
     menuId = nd.id;
-    say('menuMsg', '');
+    say('menuMsg', ''); say('mcMsg', ''); say('m2Msg', '');
+    if (state.nodes.length > 1){
+      $('m2a').value = String(nd.id);
+      if ($('m2b').value === $('m2a').value) $('m2b').selectedIndex = ($('m2a').selectedIndex + 1) % state.nodes.length;
+    }
     fillMenu();
     var menu = $('nodeMenu');
     menu.hidden = false;
@@ -887,6 +955,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (!nd){ menuId = null; $('nodeMenu').hidden = true; return; }
     $('mTitle').textContent = nd.name;
     $('mAddr').textContent = address(nd);
+
+    var to = $('mcTo'), keepTo = to.value;
+    to.textContent = '';
+    state.nodes.forEach(function(other){
+      if (other.id === nd.id) return;
+      var o = document.createElement('option');
+      o.value = String(other.id); o.textContent = other.name + ' (' + address(other) + ')';
+      to.appendChild(o);
+    });
+    if (keepTo) to.value = keepTo;
+    if (to.options.length && to.selectedIndex < 0) to.selectedIndex = 0;
+    $('mcNone').hidden = to.options.length > 0;
 
     var sel = $('mAx'), keep = sel.value;
     sel.textContent = '';
@@ -1168,6 +1248,31 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     R = mul(M, R);
     draw();
   });
+
+  // Tool bar: hidden at the start; one button shows and hides it. The choice is kept for next time.
+  var BARKEY = 'cube-center-lines.toolbar.v1';
+  function setBar(show){
+    $('panel').hidden = !show;
+    $('tbToggle').textContent = show ? 'Hide tool bar' : 'Show tool bar';
+    $('tbToggle').setAttribute('aria-expanded', show ? 'true' : 'false');
+    try { localStorage.setItem(BARKEY, show ? 'shown' : 'hidden'); } catch (err) {}
+    resize();
+  }
+  $('tbToggle').addEventListener('click', function(){ setBar($('panel').hidden); });
+  var barSaved = null;
+  try { barSaved = localStorage.getItem(BARKEY); } catch (err) {}
+  if (barSaved === 'shown') setBar(true);
+
+  // Ladder count: the whole app opens over this one and closes back to it
+  var ladderLoaded = false;
+  $('ladderOpen').addEventListener('click', function(){
+    if (!ladderLoaded){ $('ladderFrame').srcdoc = LADDER_PAGE; ladderLoaded = true; }
+    $('ladderLayer').hidden = false;
+    $('ladderClose').focus();
+  });
+  function closeLadder(){ if ($('ladderLayer').hidden) return; $('ladderLayer').hidden = true; $('ladderOpen').focus(); resize(); }
+  $('ladderClose').addEventListener('click', closeLadder);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeLadder(); });
 
   // Start: bring back saved nodes, then draw
   var hot = window.claude && window.claude.hot;
