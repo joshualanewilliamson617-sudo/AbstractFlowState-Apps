@@ -1,9 +1,10 @@
 # Power and Signal: notes
 
-- **File:** `learning-apps/power-and-signal.html` (197975 bytes, 1811 lines)
+- **File:** `tools/power-and-signal.html` (197975 bytes, 1811 lines)
 - **Original:** `docs/fleet/history/learning-apps-power-and-signal/original/` (untouched), change log beside it.
 - **Built:** in Claude chat. First filed in the repo 2026-12-24 (the 2026-12-22 version). Replaced 2026-12-31 with Lane's newest version from Claude chat, which has all six lessons.
-- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/learning-apps/power-and-signal.html
+- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/tools/power-and-signal.html
+- **Home page:** Tools (moved from Learning apps 2026-12-31)
 
 ## What it is
 

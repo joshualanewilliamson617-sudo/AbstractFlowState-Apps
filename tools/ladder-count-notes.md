@@ -1,9 +1,9 @@
 # Ladder count: notes
 
-- **File:** `ladder-count.html` (11472 bytes)
+- **File:** `tools/ladder-count.html` (11472 bytes)
 - **Original:** `docs/fleet/history/ladder-count/original/` (untouched), change log beside it.
 - **Built:** in Claude chat. Filed in the repo 2026-12-31 at Lane's request.
-- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/ladder-count.html
+- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/tools/ladder-count.html
 - **Home page:** Tools
 
 ## What it is
