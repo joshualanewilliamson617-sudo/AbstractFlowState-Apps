@@ -49,3 +49,10 @@
 - The page is now about 2.7 MB (it was about 1.1 MB).
 - Tested at 1300x900 and in a true 390x800 frame: the tab loads Math Field only when opened, jumps work in all directions, the line follows the open Math Field lesson, the last tab is remembered, 0 script errors, no sideways scroll.
 - Nothing was removed.
+
+## 2027-01-01: fixed the stacking top bar in the Math Field tab
+
+- **Fault (Lane, on his tablet):** tapping the blinking star in Math Field put a second Math Pro top bar under the first. Each more tap could stack another.
+- **Cause:** Math Field's own links are plain "#..." links. Inside Math Pro the Math Field frame has no address of its own, so the browser read such a link as "open Math Pro at #..." and loaded all of Math Pro again inside the frame. Every Math Field link did this (stars, lesson chips, Home, Map, Practice, Progress, next and back), at every screen size.
+- **Fix:** the Math Field bridge (`build/bridge-field.js`) now catches taps on "#..." links and moves the hash by hand. Math Field itself is not changed, and its own page never had the fault.
+- Tested inside Math Pro at 820, 1024, 390 and 1440 px wide: nine kinds of link each open the right screen, the page keeps one top bar and the same number of frames, 0 script errors.
