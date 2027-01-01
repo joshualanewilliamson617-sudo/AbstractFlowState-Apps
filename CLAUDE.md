@@ -48,14 +48,20 @@
 
 # Home page: where each app stands (Lane, 2027-01-01)
 
-- The home page (`index.html`) has four extra sections at the bottom: **Clone**, **Merge projects**, **Updated**, **No update yet**. Every app is in one of them. Lane uses them to see where he is.
+**Lane's rule, updated 2027-01-01 (this replaces the rule from earlier that day):** from now on only three of the bottom sections are used: **Updated**, **No update yet** and **Merge projects** ("merger"). Every new app goes into one of these three. Nothing new goes into **Clone**.
+
+**Who this is for: every way an app gets into this repo.** Claude chat, Claude Duet, Claude Code on the laptop, Claude Code in the cloud, Claude Terminal, Grok, Grok Build, Meta AI, and any app Lane adds himself. Whoever puts the app in files it this way.
+
+- The sections are at the bottom of the home page (`index.html`). Every app is in one of them. Lane uses them to see where he is.
 - They are extra lists of the same links. Never move or delete an app's file for this. Do not start a new repo.
 - The lists are `CLONE`, `MERGE` and `UPDATED` in `index.html`. The rules are also written there.
 - **A new app:** add it to its normal section only. It shows under "No update yet" by itself.
 - **A normal update to an app:** add its link to `UPDATED` (once).
-- **A new merge project:** add it to `MERGE` with what it is made from, and add each app inside it to `CLONE` ("Now inside ...").
-- **An old app replaced by a newer one:** add it to `CLONE` and say which app replaced it.
-- An app is in only one list. When it goes into `CLONE` or `MERGE`, take it out of `UPDATED`.
+- **A new merge project:** add it to `MERGE` with what it is made from.
+- **An app that goes inside a merge project:** add it to `MERGE` too, with the words "Now inside ...".
+- **Clone is closed.** The apps already in `CLONE` stay there until Lane says what to do with them. Add nothing to it. An old app replaced by a newer one stays in the section it is already in.
+- **Line Link** (`node-games/acute-line-nodes.html`) moved from Clone to Merge projects on 2027-01-01, because Lane asked.
+- An app is in only one list. When it goes into `MERGE`, take it out of `UPDATED`.
 - Do this in the same push as the app change, and say in your report which section the app is now in.
 
 # AbstractFlowState-apps
