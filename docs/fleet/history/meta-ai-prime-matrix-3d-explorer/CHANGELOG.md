@@ -90,3 +90,7 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 ## 2026-12-31: sound
 
 - Number grid: added the Sound panel in "Rhythm of each line". It plays the grid's lines as notes from whole-number-ratio scales. Nothing was removed.
+
+## 2026-12-31: sound, lines
+
+- Sound panel: added "Cells that play" and a message saying how many lines have lit cells. Nothing was removed.
