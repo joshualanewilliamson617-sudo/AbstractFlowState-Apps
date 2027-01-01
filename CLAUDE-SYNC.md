@@ -5,6 +5,7 @@ Every Claude session working on this repo reads this file first and adds a line 
 ## Standing rules (from Lane)
 
 - 2026-12-14: when any of Lane's apps is updated (new ones too), pull first, commit, merge to main and push to GitHub without asking for Lane's OK, so it shows on the live site. Log every push below (date, time, commit, what went up).
+- 2027-01-01: every new app, from every entry point (any Claude, Grok, Meta AI or Lane himself), goes only under Updated, No update yet or Merge projects at the bottom of the home page. Nothing new goes into Clone. Full rules: CLAUDE.md, "Home page: where each app stands".
 - docs/STATUS.md stays on Lane's laptop only and never goes to GitHub in any commit. Check every commit before each push (the check is in CLAUDE.md).
 
 ## Active sessions
@@ -114,6 +115,7 @@ Every Claude session working on this repo reads this file first and adds a line 
 
 - 2027-01-01 16:59 EST · Claude Code cloud session (Fable 5.2, branch wayg/back-button in its own worktree) · Lane's request: a Back button in the bottom menu of "Where are you going?" that goes back one step through the tabs opened. Files: where-are-you-going.html (rebuilt), where-are-you-going-notes.md, docs/fleet/history/where-are-you-going/build/shell.html, docs/fleet/history/where-are-you-going/CHANGELOG.md, CLAUDE-SYNC.md. · Pushed 2027-01-01 17:06 EST (commit c630fe2): Back is the first button in the bottom menu; it goes back one step through the tabs opened and is greyed out at the first step; an app is not loaded again when you go back to it. Live and tested at 1440, 820 and 390 px wide, 0 errors. Not tried on a real device. Pushing mark cleared. · done
 - 2027-01-01 17:08 EST · Claude Code on Lane's laptop (Fable 5.2, Lane1010011cc clone, branch node-systems/line-link-name) · Lane named Acute Line Nodes: it is now Line Link. Name only, file name unchanged. Files: node-games/acute-line-nodes.html, node-games/acute-line-nodes-notes.md, docs/fleet/history/node-games-acute-line-nodes/CHANGELOG.md, docs/fleet/history/3d-node-matrix/build/build.py, 3D-Node-Matrix.html (rebuilt), 3D-Node-Matrix-notes.md, docs/fleet/history/3d-node-matrix/CHANGELOG.md, index.html, docs/fleet/fleet-inventory.md, this file. Tested at 1300x900 and 390x800, 0 errors. Pushed to main 2027-01-01. Status: done.
+- 2027-01-01 17:22 EST · Claude Code cloud session (fresh clone, branch home/three-sections-note) · Lane's request: a note that all new apps, from every entry point, go only under Updated, No update yet and Merge projects, and Line Link moves from Clone to Merge projects. Files: CLAUDE.md (home page rules), index.html (the lists, the rules above them, one line of text under Merge projects), CLAUDE-SYNC.md. No app file changed. Status: pushing.
 
 ## Lessons
 
