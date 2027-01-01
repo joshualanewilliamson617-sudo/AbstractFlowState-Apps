@@ -12,3 +12,7 @@
 - Added four tabs: Chain Pop, Link the Nodes, Number Pop, Build the Shape. Lane picked all four kinds.
 - The games are their own files in `node-games/`. Nothing else in the page changed.
 - Tested at 1300 by 900 and 390 by 800: each tab loads when opened and starts; 0 script errors.
+
+## 2027-01-01 (Prism Pop-Up tab)
+
+- New tab: Prism Pop-Up (`node-games/prism-pop-up.html`), Lane's idea. One line added to APPS in build.py, then rebuilt. Nothing else in the page changed.
