@@ -1,8 +1,8 @@
-# Acute Line Nodes: notes
+# Line Link: notes
 
 ## What it is
 
-- A node system from Lane's own idea (2027-01-01). The name is Claude's working name. Lane has not named it.
+- A node system from Lane's own idea (2027-01-01). Lane named it **Line Link** on 2027-01-01. Claude's working name was "Acute Line Nodes", which is why the file is called `acute-line-nodes.html`. The file name stays so the link keeps working.
 - It is not a game. Lane: "they are math matics at its finest a random sequence of observational survlances that can reference any directional path in any direction". Nothing is scored. Do not call it a game.
 - File: `node-games/acute-line-nodes.html` (the folder name is old; it is not a game)
 - Live link: https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/node-games/acute-line-nodes.html

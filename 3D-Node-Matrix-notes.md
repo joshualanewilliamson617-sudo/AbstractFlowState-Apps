@@ -2,7 +2,7 @@
 
 ## What it is
 
-- One page that holds Multiplicative Cube Lattice, Orbital Node Matrix and four node games (Chain Pop, Link the Nodes, Number Pop, Build the Shape) and two node systems that are mathematics, not games (Prism Pop-Up, Acute Line Nodes).
+- One page that holds Multiplicative Cube Lattice, Orbital Node Matrix and four node games (Chain Pop, Link the Nodes, Number Pop, Build the Shape) and two node systems that are mathematics, not games (Prism Pop-Up, Line Link).
 - Lane asked for it on 2027-01-01 and gave it the name "3D Node Matrix".
 - Live link: https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/3D-Node-Matrix.html
 - File: `3D-Node-Matrix.html` (about 1.9 MB). It is built, never edited by hand.

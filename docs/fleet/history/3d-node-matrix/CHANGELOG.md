@@ -21,3 +21,7 @@
 
 - New tab: Acute Line Nodes (`node-games/acute-line-nodes.html`), Lane's idea. One line added to APPS in build.py, then rebuilt.
 - The Prism Pop-Up tab was rebuilt too: its Help panel now says "HOW IT WORKS" (Lane: it is mathematics, not a game).
+
+## 2027-01-01 (Line Link)
+
+- Lane named the Acute Line Nodes tab: it is now **Line Link**. The file name did not change. Rebuilt.
