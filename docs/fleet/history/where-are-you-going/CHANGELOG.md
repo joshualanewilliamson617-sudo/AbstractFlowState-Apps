@@ -27,3 +27,9 @@
 ## 2027-01-01, later: Back button (Lane's request)
 
 - **Added:** a Back button at the start of the bottom menu. It goes back one step through the tabs opened and is greyed out at the first step. Nothing was removed.
+
+## 2027-01-01, later: SOS Beacon Update 1
+
+- Added `versions/Sos/update-1.html` (SOS Beacon with the newer Radar Green) and its line in `versions.json`. `base.html` is unchanged.
+- `build/shell.html`: the SOS Beacon frame is allowed the microphone and camera.
+- Rebuilt. Size 2335398 bytes.

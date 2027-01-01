@@ -74,10 +74,30 @@ button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:v
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 92px);
   background:var(--panel);border:1px solid var(--ink-dim);padding:8px 14px;font-size:var(--fs);display:none;width:max-content;max-width:90vw;text-align:center;pointer-events:none}
 @media (prefers-reduced-motion: reduce){ #alert{animation:none} }
+/* ---- layers from other frequencies, and the signals readout (added 2027-01-01) ---- */
+#layers{position:fixed;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+#layers img{position:absolute;left:0;top:0;max-width:none;display:none;image-rendering:auto}
+#layers img.on{display:block}
+#layers img.tint{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.6)}
+:root[data-mode="atc"] #layers img.tint{filter:grayscale(1)}
+.lyr{display:grid;grid-template-columns:minmax(118px,auto) 1fr;gap:4px 10px;align-items:start;margin:0 0 8px}
+.lyr button{width:100%}
+.lyr p{margin:0;font-size:calc(var(--fs) * .8);color:var(--ink-dim);line-height:1.2}
+.lyr p b{color:var(--ink);font-weight:normal}
+#sig-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+#signals canvas{width:100%;height:90px;display:block;border:1px solid var(--ink-faint)}
+#signals video{width:96px;height:72px;object-fit:cover;border:1px solid var(--ink-faint);background:#000}
+.sig-big{font-size:calc(var(--fs) * 1.2);margin:6px 0}
+.sig-row{display:grid;grid-template-columns:7.2em 1fr 4.6em;gap:6px;align-items:center;font-size:calc(var(--fs) * .8);min-height:20px}
+.sig-row i{display:block;height:8px;background:var(--ink-faint)}
+.sig-row i b{display:block;height:100%;width:0;background:var(--ink)}
+.sig-row.now{color:var(--bg);background:var(--ink)}
+.sig-row span:last-child{text-align:right}
 </style>
 </head>
 <body>
 <canvas id="scope" aria-label="Radar scope of live air traffic, worldwide"></canvas>
+<div id="layers" aria-hidden="true"></div>
 <div id="crt"></div>
 <div id="hud">
   <div><div class="big" id="site">Spartanburg</div><div class="dim" id="range">—</div></div>
@@ -102,6 +122,10 @@ button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:v
     <button id="t-mil" aria-pressed="false">Military</button>
     <button id="t-sound" aria-pressed="false">Ping sound</button>
   </div>
+  <h3>Other frequencies</h3>
+  <div id="lyr-list"></div>
+  <div class="grid"><button id="b-signals">Signals: microphone and camera</button></div>
+  <p class="hint">Each layer is another band of the spectrum laid over the same map. They come over the internet from public US sources. Nothing is sent out.</p>
   <h3>Aircraft</h3>
   <div class="legend" id="legend"></div>
   <h3>Radar site</h3>
@@ -118,6 +142,27 @@ button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:v
     <button type="submit">Find</button>
   </form>
   <p class="hint">Searches every plane on screen first, then the worldwide feed.</p>
+</section>
+
+<section class="sheet" id="signals">
+  <h2>Signals<button class="x" data-close="signals" id="sig-close">Close</button></h2>
+  <div id="sig-grid">
+    <div>
+      <h3>Sound: the microphone, 20 to 20,000 Hz</h3>
+      <div class="actions"><button id="sig-mic" aria-pressed="false">Start microphone</button></div>
+      <div class="sig-big" id="sig-snd">Not listening.</div>
+      <canvas id="sig-spec" width="600" height="180" aria-label="Sound spectrum"></canvas>
+      <div id="sig-bands"></div>
+    </div>
+    <div>
+      <h3>Light: the camera, 400 to 790 THz</h3>
+      <div class="actions"><button id="sig-cam" aria-pressed="false">Start camera</button></div>
+      <div style="display:flex;gap:10px;align-items:center"><video id="sig-vid" playsinline muted></video><div class="sig-big" id="sig-lgt">Not looking.</div></div>
+      <div id="sig-sens"></div>
+      <div id="sig-colors"></div>
+    </div>
+  </div>
+  <p class="hint">This only listens and looks. Nothing is recorded or sent. A camera has three colour sensors, so the wavelength is worked out from the colour's hue. It is an estimate.</p>
 </section>
 
 <div id="toast" role="status"></div>
@@ -1030,6 +1075,218 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { re
 requestAnimationFrame(frame);
 tick();
 
+</script>
+<script>
+/* ================= layers from other frequencies (added 2027-01-01, Lane's request) =================
+   Each layer is one picture of the part of the map on screen, asked for from a free public source
+   and laid over the scope. While you pan or zoom, the last picture moves with the map until a new one arrives.
+   Map units: x is longitude in degrees, y is Mercator degrees. Web Mercator metres = degrees x M. */
+(function () {
+  const M = 20037508.342789244 / 180;
+  const IEM = "https://mesonet.agron.iastate.edu/cgi-bin/wms/", GIBS = "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi";
+  const wms = (base, layer, bb, w, h, extra) => base + (base.includes("?") ? "&" : "?") + "SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=" + layer +
+    "&STYLES=&SRS=EPSG:3857&BBOX=" + bb.join(",") + "&WIDTH=" + w + "&HEIGHT=" + h + "&FORMAT=image/png&TRANSPARENT=true" + (extra || "");
+  const day = back => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+  const LAYERS = [
+    { id: "radar", name: "Weather radar", band: "2.7 to 3 GHz", fresh: 300, alpha: 0.85,
+      what: "Rain and storms now, from US weather radars.",
+      weak: "The beam climbs as it travels, so far from a radar it passes over low rain.",
+      url: (bb, w, h) => [wms(IEM + "nexrad/n0q.cgi", "nexrad-n0q-900913", bb, w, h)] },
+    { id: "satv", name: "Satellite light", band: "469 THz, red light", fresh: 300, alpha: 0.7, tint: true,
+      what: "Cloud and land by day, from the GOES East weather satellite.",
+      weak: "Cloud blocks the ground. At night it is black.",
+      url: (bb, w, h) => [wms(IEM + "goes_east.cgi", "conus_ch02", bb, w, h)] },
+    { id: "satir", name: "Satellite heat", band: "29 THz, infrared", fresh: 300, alpha: 0.7, tint: true,
+      what: "Cloud tops by their heat, day and night, from GOES East.",
+      weak: "It sees the top of the cloud, not what is under it.",
+      url: (bb, w, h) => [wms(IEM + "goes_east.cgi", "conus_ch13", bb, w, h)] },
+    { id: "lidar", name: "Lidar ground", band: "282 THz, laser", fresh: 0, alpha: 0.8, tint: true,
+      what: "The shape of the ground in fine depth, from the US 3D Elevation Program. US only.",
+      weak: "It was flown once, not live. Older survey in places, and the laser does not pass cloud or deep water.",
+      url: (bb, w, h) => ["https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?f=image&format=png&bboxSR=3857&imageSR=3857&bbox=" +
+        bb.join(",") + "&size=" + w + "," + h + "&renderingRule=" + encodeURIComponent('{"rasterFunction":"Hillshade Multidirectional"}')] },
+    { id: "sar", name: "Radar from orbit", band: "5.4 GHz", fresh: 0, alpha: 0.8, tint: true,
+      what: "The ground by radar from the Sentinel-1 satellites: the last 12 days of passes.",
+      weak: "It passes cloud and dark, but each spot is seen only every few days, and the picture is grainy.",
+      url: (bb, w, h) => Array.from({ length: 12 }, (_, i) => wms(GIBS, "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1", bb, w, h, "&TIME=" + day(12 - i))) },
+    { id: "ltg", name: "Lightning average", band: "386 THz, flash light", fresh: 0, alpha: 0.5,
+      what: "Where lightning strikes most, averaged over years of satellite counts. Not live.",
+      weak: "An average, so it shows the usual places, not today's storms.",
+      url: (bb, w, h) => [wms(GIBS, "LIS_Very_High_Resolution_Lightning_Full_Climatology_LIS_Mean_Flash_Rate", bb, w, h)] },
+  ];
+  if (!prefs.layers) prefs.layers = {};
+  const box = $("layers"), list = $("lyr-list"), st = {};
+  for (const L of LAYERS) {
+    const row = document.createElement("div"); row.className = "lyr";
+    const b = document.createElement("button"); b.id = "ly-" + L.id; b.textContent = L.name; b.setAttribute("aria-pressed", !!prefs.layers[L.id]);
+    const p = document.createElement("p");
+    p.innerHTML = "<b>" + L.band + ".</b> " + L.what + " <b>How it weakens:</b> " + L.weak + " <span id='ls-" + L.id + "'></span>";
+    row.append(b, p); list.append(row);
+    st[L.id] = { imgs: [], key: "", at: 0, busy: false };
+    b.onclick = () => { prefs.layers[L.id] = !prefs.layers[L.id]; savePrefs(); b.setAttribute("aria-pressed", !!prefs.layers[L.id]); sync(true); };
+  }
+  const note = (id, t) => { const e = $("ls-" + id); if (e) e.textContent = t; };
+
+  /* the part of the map on screen, in map units, kept inside one copy of the world */
+  function viewBox() {
+    const x0 = Math.max(wx(0), -180), x1 = Math.min(wx(W), 180), top = mY(MAXLAT);
+    const y1 = Math.min(wy(0), top), y0 = Math.max(wy(H), -top);
+    return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
+  }
+  function place(im) {            /* put a loaded picture where its piece of the map now is */
+    const b = im._box; if (!b) return;
+    im.style.transform = "translate(" + sx(b[0]) + "px," + sy(b[3]) + "px)";
+    im.style.width = (b[2] - b[0]) * view.s + "px"; im.style.height = (b[3] - b[1]) * view.s + "px";
+  }
+  function load(L) {
+    const S = st[L.id], vb = viewBox(); if (!vb || S.busy) return;
+    const k = Math.min(1.5, window.devicePixelRatio || 1), f = Math.min(1, 1400 / (W * k));
+    const w = Math.max(64, Math.round((vb[2] - vb[0]) * view.s * k * f)), h = Math.max(64, Math.round((vb[3] - vb[1]) * view.s * k * f));
+    const bb = [vb[0] * M, vb[1] * M, vb[2] * M, vb[3] * M].map(v => Math.round(v));
+    const urls = L.url(bb, w, h), stamp = L.fresh ? "&_t=" + Math.floor(Date.now() / (L.fresh * 1000)) : "";
+    const asked = key();
+    S.busy = true; note(L.id, "Loading.");
+    let left = urls.length, good = 0; const fresh = [];
+    urls.forEach((u, i) => {
+      const im = new Image();
+      im.onload = () => { good++; im._box = vb; fresh[i] = im; done(); };
+      im.onerror = () => done();
+      im.src = u + stamp;
+    });
+    function done() {
+      if (--left) return;
+      S.busy = false; S.at = Date.now(); S.key = asked;      /* if the map moved while this loaded, the next check asks again */
+      if (!good) { note(L.id, "Could not load. Check the internet."); return; }
+      for (const im of S.imgs) im.remove();
+      S.imgs = fresh.filter(Boolean);
+      for (const im of S.imgs) { im.className = "on" + (L.tint ? " tint" : ""); im.style.opacity = L.alpha; im.alt = ""; place(im); box.append(im); }
+      note(L.id, "Loaded " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".");
+    }
+  }
+  const key = () => [view.cx.toFixed(4), view.cy.toFixed(4), view.s.toFixed(3), W, H].join(",");
+  let lastKey = "", stillSince = 0;
+  function sync(now) {
+    for (const L of LAYERS) {
+      const S = st[L.id];
+      if (!prefs.layers[L.id]) { if (S.imgs.length) { for (const im of S.imgs) im.remove(); S.imgs = []; S.key = ""; note(L.id, ""); } continue; }
+      const old = L.fresh && Date.now() - S.at > L.fresh * 1000;
+      if (S.key !== key() || old) { if (now || Date.now() - stillSince > 500) load(L); }
+    }
+  }
+  function tickLayers() {
+    const k = key();
+    if (k !== lastKey) { lastKey = k; stillSince = Date.now(); for (const id in st) for (const im of st[id].imgs) place(im); }
+    else if (Date.now() - stillSince > 500) sync(false);     /* the map has been still for half a second: ask for new pictures */
+    requestAnimationFrame(tickLayers);
+  }
+  requestAnimationFrame(tickLayers);
+  setInterval(() => sync(false), 30000);      /* hidden pages stop drawing, so also check on a clock */
+
+  /* ================= signals: what the phone itself can read =================
+     Sound through the microphone and light through the camera. It only listens and looks. */
+  const SND = [["Sub-bass", 20, 60], ["Bass", 60, 250], ["Low mids", 250, 500], ["Mids", 500, 2000], ["Upper mids", 2000, 4000], ["Presence", 4000, 6000], ["Brilliance", 6000, 20000]];
+  const LGT = [["Red", 620, 750], ["Orange", 590, 620], ["Yellow", 570, 590], ["Green", 495, 570], ["Blue", 450, 495], ["Violet", 380, 450]];
+  const thz = nm => Math.round(299792.458 / nm);
+  const rowHtml = (id, a, c) => '<div class="sig-row" id="' + id + '"><span>' + a + '</span><i><b></b></i><span>' + c + '</span></div>';
+  $("sig-bands").innerHTML = SND.map((b, i) => rowHtml("sb" + i, b[0] + " " + b[1] + "-" + (b[2] >= 1000 ? b[2] / 1000 + "k" : b[2]), "")).join("");
+  $("sig-sens").innerHTML = ["Red sensor", "Green sensor", "Blue sensor"].map((n, i) => rowHtml("ss" + i, n, "")).join("");
+  $("sig-colors").innerHTML = LGT.map((b, i) => '<div class="sig-row" id="sc' + i + '"><span>' + b[0] + '</span><span>' + b[1] + " to " + b[2] + ' nm</span><span>' + thz(b[2]) + "-" + thz(b[1]) + '</span></div>').join("");
+  const bar = (id, frac, txt) => { const r = $(id); r.querySelector("i b").style.width = Math.max(0, Math.min(1, frac)) * 100 + "%"; r.lastChild.textContent = txt; };
+  const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const noteOf = f => { const n = Math.round(12 * Math.log2(f / 440) + 69); return NOTE[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1); };
+  /* hue of a colour to the wavelength of single-colour light that looks the same; purples have none */
+  const HUE = [[0, 645], [30, 605], [60, 580], [120, 530], [180, 495], [240, 465], [275, 420]];
+  function hueToNm(h) {
+    if (h > 275) return null;
+    for (let i = 1; i < HUE.length; i++) if (h <= HUE[i][0]) { const a = HUE[i - 1], b = HUE[i]; return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]); }
+    return null;
+  }
+  function readColor(r, g, b) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), bright = Math.round(mx / 255 * 100);
+    if (mx < 20) return { text: "Dark. Brightness " + bright + "%.", band: -1 };
+    if ((mx - mn) / mx < 0.18) return { text: "White or grey light: a mix of all colours. Brightness " + bright + "%.", band: -1 };
+    let h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4;
+    h = (h * 60 + 360) % 360;
+    const nm = hueToNm(h);
+    if (nm == null) return { text: "Purple or pink: a mix of red and blue. No single wavelength. Brightness " + bright + "%.", band: -1 };
+    const band = LGT.findIndex(b => nm >= b[1] && nm <= b[2]);
+    return { text: LGT[band][0] + ": about " + Math.round(nm) + " nm, " + thz(nm) + " THz. Brightness " + bright + "%.", band, nm };
+  }
+  let actx = null, an = null, buf = null, micStream = null, camStream = null, sigRaf = 0, lastLight = 0;
+  const grab = document.createElement("canvas"); grab.width = grab.height = 32; const gctx = grab.getContext("2d", { willReadFrequently: true });
+  function startSound(stream) {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    an = actx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.6;
+    actx.createMediaStreamSource(stream).connect(an);
+    buf = new Float32Array(an.frequencyBinCount); micStream = stream;
+    $("sig-mic").setAttribute("aria-pressed", "true"); $("sig-mic").textContent = "Stop microphone"; loop();
+  }
+  function startLight(stream) {
+    const v = $("sig-vid"); v.srcObject = stream; v.play().catch(() => {}); camStream = stream;
+    $("sig-cam").setAttribute("aria-pressed", "true"); $("sig-cam").textContent = "Stop camera"; loop();
+  }
+  function stopSound() { if (micStream) micStream.getTracks().forEach(t => t.stop()); micStream = null; an = null;
+    $("sig-mic").setAttribute("aria-pressed", "false"); $("sig-mic").textContent = "Start microphone"; $("sig-snd").textContent = "Not listening."; }
+  function stopLight() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; $("sig-vid").srcObject = null;
+    $("sig-cam").setAttribute("aria-pressed", "false"); $("sig-cam").textContent = "Start camera"; $("sig-lgt").textContent = "Not looking."; }
+  function soundFrame() {
+    an.getFloatFrequencyData(buf);
+    const hz = actx.sampleRate / an.fftSize, n = buf.length, c = $("sig-spec"), g = c.getContext("2d"), top = Math.min(20000, actx.sampleRate / 2);
+    let pk = 0, pv = -200;
+    for (let i = Math.ceil(20 / hz); i < n && i * hz <= top; i++) if (buf[i] > pv) { pv = buf[i]; pk = i; }
+    g.clearRect(0, 0, c.width, c.height); g.strokeStyle = css("--ink"); g.lineWidth = 2; g.beginPath();
+    const lx = f => Math.log(f / 20) / Math.log(top / 20) * c.width;
+    for (let i = Math.ceil(20 / hz); i < n && i * hz <= top; i++) { const y = c.height - Math.max(0, Math.min(1, (buf[i] + 110) / 90)) * c.height; i * hz <= 20 + hz ? g.moveTo(lx(i * hz), y) : g.lineTo(lx(i * hz), y); }
+    g.stroke();
+    if (pv < -85) $("sig-snd").textContent = "Quiet.";
+    else {
+      const a = buf[pk - 1], b = buf[pk], d = buf[pk + 1], off = (a - d) / (2 * (a - 2 * b + d) || 1), f = (pk + (isFinite(off) ? Math.max(-0.5, Math.min(0.5, off)) : 0)) * hz;   /* the true peak lies between bins */
+      $("sig-snd").textContent = "Strongest: " + Math.round(f).toLocaleString("en-US") + " Hz, note " + noteOf(f) + ", level " + Math.round(pv) + " dB.";
+      $("sig-snd").dataset.hz = f.toFixed(1);
+    }
+    SND.forEach((bd, i) => {
+      let sum = 0, cnt = 0;
+      for (let k = Math.max(1, Math.floor(bd[1] / hz)); k < n && k * hz < bd[2]; k++) { sum += Math.pow(10, buf[k] / 10); cnt++; }
+      const db = cnt ? 10 * Math.log10(sum / cnt) : -120; bar("sb" + i, (db + 110) / 90, Math.round(db) + " dB");
+    });
+  }
+  function lightFrame() {
+    const v = $("sig-vid"); if (!v.videoWidth) return;
+    const s = Math.min(v.videoWidth, v.videoHeight) / 2;
+    gctx.drawImage(v, (v.videoWidth - s) / 2, (v.videoHeight - s) / 2, s, s, 0, 0, 32, 32);     /* the middle of the picture */
+    const d = gctx.getImageData(0, 0, 32, 32).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const nPx = d.length / 4; r /= nPx; g /= nPx; b /= nPx;
+    const out = readColor(r, g, b); $("sig-lgt").textContent = out.text;
+    [r, g, b].forEach((x, i) => bar("ss" + i, x / 255, Math.round(x / 255 * 100) + "%"));
+    LGT.forEach((_, i) => $("sc" + i).classList.toggle("now", i === out.band));
+  }
+  function loop() {
+    cancelAnimationFrame(sigRaf);
+    (function step() {
+      if (!an && !camStream) return;
+      if (an) soundFrame();
+      if (camStream && Date.now() - lastLight > 200) { lastLight = Date.now(); lightFrame(); }
+      sigRaf = requestAnimationFrame(step);
+    })();
+  }
+  const media = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices : null;
+  $("sig-mic").onclick = () => {
+    if (micStream) return stopSound();
+    if (!media) { $("sig-snd").textContent = "This browser does not give a web page the microphone."; return; }
+    media.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+      .then(startSound, () => { $("sig-snd").textContent = "The microphone was not allowed."; });
+  };
+  $("sig-cam").onclick = () => {
+    if (camStream) return stopLight();
+    if (!media) { $("sig-lgt").textContent = "This browser does not give a web page the camera."; return; }
+    media.getUserMedia({ video: { facingMode: "environment" } }).then(startLight, () => { $("sig-lgt").textContent = "The camera was not allowed."; });
+  };
+  $("b-signals").onclick = () => openSheet("signals");
+  $("sig-close").addEventListener("click", () => { stopSound(); stopLight(); });
+  window.RG_EXTRA = { LAYERS, st, viewBox, startSound, startLight, stopSound, stopLight, hueToNm, readColor, sync };
+})();
 </script>
 </body>
 </html>

@@ -35,3 +35,10 @@ It is not an emergency service.
 - Cloud browser at 390 x 844 (tall phone), 844 x 390 (wide phone) and 1440 x 900: the button is at the bottom; the radar opens wider than tall in all three and is turned only on the tall phone; a Radar Green button takes a press; Back works; SOS still starts. 0 script errors.
 - Also checked inside "Where are you going?".
 - The live aircraft feed could not be reached from the cloud test. Not tried on a real phone.
+
+## Changed 2027-01-01, later (Lane's request): the newer Radar Green
+
+- The copy of Radar Green inside this file was put in again. It now has the six "Other frequencies" layers and the Signals sheet. See `Radar-Green-notes.md`.
+- The radar frame is now allowed the microphone and camera, for Signals.
+- The page before this change is `docs/fleet/history/sos-beacon/before-2027-01-01-layers.html`.
+- Inside "Where are you going?" this is **Update 1** in the Updates menu. The base line there is unchanged.
