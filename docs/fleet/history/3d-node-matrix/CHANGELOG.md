@@ -6,3 +6,9 @@
 - Added: a load screen where 41 nodes bubble into place, a bubble sound with an echo, a bottom menu of tabs, and an Options tab (sound, volume, echo, node bubble, load screen).
 - Nothing was removed from either app.
 - Tested at 1300 by 900, 390 by 800 and 844 by 390: 0 script errors. See `3D-Node-Matrix-notes.md`.
+
+## 2027-01-01 (four game tabs)
+
+- Added four tabs: Chain Pop, Link the Nodes, Number Pop, Build the Shape. Lane picked all four kinds.
+- The games are their own files in `node-games/`. Nothing else in the page changed.
+- Tested at 1300 by 900 and 390 by 800: each tab loads when opened and starts; 0 script errors.
