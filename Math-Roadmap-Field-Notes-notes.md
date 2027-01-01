@@ -82,3 +82,8 @@
 
 - Lane asked for the name Math Pro. Changed: the tab title, the heading at the top of the page, the home page button and the app list.
 - Not changed: the file name, the two apps inside, and anything saved on the device.
+
+## 2026-12-31: Mathematics Roadmap update
+
+- The Mathematics Roadmap half now has an "Equation reference" panel (117 equations, with links between them) and a "Shapes on grid" tab. Details are in `meta-ai/mathematics-roadmap-v2-improved-notes.md`.
+- Math Pro was rebuilt to carry it. Field Notes is unchanged. Shapes on the board are shared with the stand-alone Mathematics Roadmap page.

@@ -30,3 +30,15 @@ All changes are in the app's own code (end of line 3842 to line 3848).
   **What I changed:** Damaged progress is ignored and damaged XP counts as 0.
 
 Not changed, for Lane to decide: see "needs Lane" in `docs/fleet/parts/new-mathematics-roadmap-v2-improved.report.md`.
+
+## 2026-12-31 (Lane's request: more equations, shapes on the grid)
+
+The page as it was before this change is kept as `before-2026-12-31.html` in this folder. Size before 909838 bytes, after 981799.
+
+- **Added: Equation reference.** A new panel at the bottom of the Overview tab with 117 equations (12 to 15 in each of the 9 topics; the page had 22). Each has a name, the formula, what it is for, "See also" and "Also tied to" buttons that open the tied equations in this or another topic, and "On your grid now" with the shapes it measures.
+- **Added: Shapes on grid tab.** A grid from -5 to 5 where up to 12 shapes can be placed, dragged and sized: point, line segment, rectangle, square, right triangle, circle, cube, sphere, cylinder, cone. For the chosen shape it lists every measurement with the numbers in the equation, where the shape lies on the board, how it lies to a second shape, and totals for the whole board. Every line has a button to the equation it comes from.
+- **Added: shapes in the 3D picture.** The shapes on the board are drawn on the 3D grid too.
+- **Saved data:** the board is saved on the device under `math-roadmap-v2-board`.
+- **How:** six small hooks in the packed app code (fourth tab, two empty boxes, two hand-over lines), and one new readable script block at the end of the file. See the notes file.
+- Nothing was removed and no old text was changed. The Key Formulas panel, the three old tabs, the sliders and the practice problems are as before.
+- Math Pro was rebuilt to carry this.
