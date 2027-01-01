@@ -6,3 +6,12 @@
 - Built one page that holds both apps whole. Nothing was taken out of either app.
 - Added: two tabs, a "Both side by side" tab on very wide screens, and a line under the tabs that links each topic to its match in the other app.
 - Both stand-alone apps are still on the home page.
+
+## 2026-12-31: rebuilt after the Field Notes changes
+
+- Field Notes now saves "marked learned", the last topic, the level and right answers. This page was rebuilt to pick that up (see docs/fleet/history/math-roadmap/CHANGELOG.md).
+
+## 2026-12-31, later: open checks run, nothing changed
+
+- Ran the checks left open: reopen on the last topic, "Both side by side" at 1500 wide, and all 18 lessons stepped through at a true 390 wide. All passed with 0 script errors. Details are in Math-Roadmap-Field-Notes-notes.md.
+- The page itself was not changed.

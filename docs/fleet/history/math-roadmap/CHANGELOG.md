@@ -16,3 +16,4 @@
 - **What was wrong:** the tutor's model name was `claude-sonnet-5`, which is not a model. Now `claude-sonnet-5-6`. Not tested, because no key was used.
 - Nothing was removed.
 - **Fault in the first push of this change, fixed the same day:** the page did not reopen on the last topic (marks and level did come back). The reload test caught it. Fixed.
+- **Checked again later the same day:** picked Vectors, marked it, set the level to hard, closed and reopened. All three came back. 0 script errors. Nothing changed in the page.
