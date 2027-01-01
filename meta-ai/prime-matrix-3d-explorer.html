@@ -30,6 +30,7 @@ body{background:transparent}
 @media (max-width:700px){#gv{height:92vh}}   /* on a phone it stops just short of the full screen, so there is still room to scroll the page */
 #gcv{width:100%;height:100%;display:block;touch-action:pan-y}
 #gv.locked #gcv{touch-action:none;cursor:grab}
+.sbox{border:1px solid rgba(255,230,0,.4);border-radius:10px;padding:8px;margin-top:6px;background:rgba(255,230,0,.05)}
 .zbox{border:1px solid rgba(0,224,90,.45);border-radius:10px;padding:6px 8px;background:rgba(0,224,90,.06)}
 .ztitle{color:#00e05a;font-size:16px;font-family:var(--mono)}
 .btn.z{background:#00e05a;border-color:#00e05a;color:#001a08;font-weight:800;font-size:15px;min-width:52px}
@@ -251,7 +252,19 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
   <p class="note" id="gSkip"></p>
   <div class="grid2">
     <div><h3>Analytics for the cells on screen</h3><div id="gStats"></div></div>
-    <div><h3>Rhythm of each line</h3><div id="gRhy"></div></div>
+    <div><h3>Rhythm of each line</h3>
+      <div class="row"><button class="btn" id="sOpen" aria-expanded="false" aria-controls="gSound">Sound ▾</button><button class="btn pri" id="sPlay" aria-pressed="false">Play the lines</button></div>
+      <div id="gSound" class="sbox" hidden>
+        <div class="row"><label class="note" style="margin:0" for="sMode">Note from</label><select id="sMode" aria-label="What picks each note"></select></div>
+        <div class="row"><label class="note" style="margin:0" for="sScale">Scale</label><select id="sScale" aria-label="Which notes are used"></select></div>
+        <div class="row"><label class="note" style="margin:0" for="sRate">Speed</label><input type="range" id="sRate" min="1" max="14" step="1"><span class="note" id="sRateV" style="margin:0"></span></div>
+        <div class="row"><label class="note" style="margin:0" for="sLines">Lines played</label><input type="range" id="sLines" min="1" max="12" step="1"><span class="note" id="sLinesV" style="margin:0"></span></div>
+        <div class="row"><label class="note" style="margin:0" for="sLoop">Loop</label><select id="sLoop" aria-label="How many columns before it starts again"><option value="8">8 columns</option><option value="12">12 columns</option><option value="16">16 columns</option><option value="24">24 columns</option><option value="32">32 columns</option></select>
+          <label class="note" style="margin:0" for="sWave">Tone</label><select id="sWave" aria-label="The kind of tone"><option value="sine">soft (sine)</option><option value="triangle">round (triangle)</option><option value="square">hollow (square)</option><option value="sawtooth">bright (saw)</option></select></div>
+        <div class="row"><label class="note" style="margin:0" for="sVol">Volume</label><input type="range" id="sVol" min="0" max="1" step="0.05"></div>
+      </div>
+      <p class="note" id="sNote"></p>
+      <div id="gRhy"></div></div>
   </div>
 </section>
 
@@ -1341,6 +1354,8 @@ function gridDraw() {
   /* numbers of the same length share one font, so the font is set a few times and not once for every cell */
   const byLen = new Map(); for (const t of texts) { const s = fmtShort(t[2]); let a = byLen.get(s.length); if (!a) { a = []; byLen.set(s.length, a); } a.push(t, s); }
   byLen.forEach((a, len) => { q.font = '600 ' + Math.max(6, Math.min(cs * 0.4, cs * 1.45 / len)).toFixed(1) + 'px ui-monospace,Consolas,monospace'; for (let k = 0; k < a.length; k += 2) { q.fillStyle = a[k][3]; q.fillText(a[k + 1], a[k][0], a[k][1]); } });
+  /* the column being played */
+  if (SND.on && SND.show >= 0 && cs >= 8) { const X = W - G_ER - (x0 + SND.show - GR.px) * cs, Y = G_ET + (y0 - 1 - GR.py) * cs; q.fillStyle = 'rgba(255,255,255,.22)'; q.fillRect(X, Y, cs, cs * SND.lines); q.strokeStyle = '#ffe600'; q.lineWidth = 1.5; q.strokeRect(X + 0.5, Y + 0.5, cs - 1, cs * SND.lines - 1); }
   /* the number reader on the edges */
   q.fillStyle = '#0a0410'; q.fillRect(0, 0, W, G_ET); q.fillRect(W - G_ER, 0, G_ER, H);
   q.strokeStyle = 'rgba(0,240,255,.5)'; q.beginPath(); q.moveTo(0, G_ET + 0.5); q.lineTo(W - G_ER, G_ET + 0.5); q.moveTo(W - G_ER + 0.5, G_ET); q.lineTo(W - G_ER + 0.5, H); q.stroke();
@@ -1364,7 +1379,7 @@ function paintGridStats() {
     ...(GR.kind === 'own' ? [['Z pattern', fmt(st.zh) + ' (' + pc(st.zh) + ')']] : []), ['Cell size', (GR.cell < 5 ? GR.cell.toFixed(1) : Math.round(GR.cell)) + ' px'], ['Corner at', 'x ' + (Math.floor(GR.px) + 1) + ', y ' + (Math.floor(GR.py) + 1)]]) +
     (pats.length ? bars(pats.map((pt, k) => [gridLabel(pt), st.per[k], fmt(st.per[k]) + ' · ' + pc(st.per[k])])) : (!GR.gpats.length ? '<p class="note">No patterns are on here, so the primes are lit. Choose a grid pattern, or add a number pattern above.</p>' : ''));
   $('gRhy').innerHTML = '<p class="note" style="margin:0 0 4px">Each line read from the right edge. ● is a lit cell, · is not. The number after it counts the lit cells in that line.</p>' +
-    '<pre class="grhy">' + st.rows.map(r => String(r[0] === null ? '' : fmtShort(r[0])).padStart(7) + '  ' + r[1] + '  ' + r[2]).join('\n') + '</pre>';
+    '<pre class="grhy">' + (SND.on && SND.show >= 0 ? ' '.repeat(9 + SND.show) + '▼ playing\n' : '') + st.rows.map(r => String(r[0] === null ? '' : fmtShort(r[0])).padStart(7) + '  ' + r[1] + '  ' + r[2]).join('\n') + '</pre>';
 }
 function paintGridSkip() {
   const skip = S.pats.filter(pt => pt.on && !GRID_RULES.includes(pt.rule)).map(patLabel);
@@ -1459,7 +1474,84 @@ $('gLock').addEventListener('click', () => { GR.lock = !GR.lock; gSave(); paintG
 $('gHome').addEventListener('click', () => { GR.px = GR.py = 0; GR.dirty = true; });
 $('gPrimes').addEventListener('click', () => { GR.primes = !GR.primes; GR.dirty = true; gSave(); paintGridBar(); });
 
-window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, NUMS, seqAt, gBits, GR, GKINDS, GPATS, AXES, OPS, ZF, ZR, zOf, gridValue, gridHit, gridDraw, gridTick, gridPick, gridSize, paintGridBar, gEdge, kept, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
+/* ---------------- sound: the rhythm of each line, played ---------------- */
+/* Each line of the grid is read from the right edge, one column a step. A lit cell plays a note.
+   The notes come from scales built on small whole-number ratios, so any two of them sit well together. */
+const SCALES = {
+  penta: ['Five sweet notes (1, 9/8, 5/4, 3/2, 5/3)', [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]],
+  major: ['Seven notes, pure major', [1, 9 / 8, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 15 / 8]],
+  minor: ['Five notes, pure minor', [1, 6 / 5, 4 / 3, 3 / 2, 9 / 5]],
+  harm: ['The harmonic series, 8 to 15', [1, 9 / 8, 10 / 8, 11 / 8, 12 / 8, 13 / 8, 14 / 8, 15 / 8]],
+  seven: ['With the 7th harmonic (1, 8/7, 5/4, 3/2, 7/4)', [1, 8 / 7, 5 / 4, 3 / 2, 7 / 4]],
+  fifths: ['Stacked fifths (1, 3/2, 9/8, 27/16)', [1, 9 / 8, 3 / 2, 27 / 16]]
+};
+const SMODES = { number: "the cell's number picks the note", line: 'each line has its own note', factors: "the number's prime factors make a chord" };
+const SND = { on: false, open: false, mode: 'number', scale: 'penta', rate: 6, lines: 8, loop: 16, wave: 'triangle', vol: 0.5, col: 0, show: -1, ctx: null, master: null, next: 0, timer: null, played: 0, err: '' };
+try { const o = JSON.parse(localStorage.getItem('primeMatrix3D.sound') || 'null'); if (o) ['mode', 'scale', 'rate', 'lines', 'loop', 'wave', 'vol', 'open'].forEach(k => { if (o[k] !== undefined) SND[k] = o[k]; }); if (!SCALES[SND.scale]) SND.scale = 'penta'; if (!SMODES[SND.mode]) SND.mode = 'number'; } catch (e) {}
+function sndSave() { try { localStorage.setItem('primeMatrix3D.sound', JSON.stringify({ mode: SND.mode, scale: SND.scale, rate: SND.rate, lines: SND.lines, loop: SND.loop, wave: SND.wave, vol: SND.vol, open: SND.open })); } catch (e) {} }
+const SND_BASE = 110;
+function sndFreq(k) { const sc = SCALES[SND.scale][1], L = sc.length, span = L * 3; k = ((k % span) + span) % span; return SND_BASE * sc[k % L] * Math.pow(2, Math.floor(k / L)); }
+/* the notes for one column: one entry for each lit cell in the lines that are playing */
+function sndNotes(col) {
+  const pats = GR.pats || [], hasG = GR.gpats.length > 0, x = Math.floor(GR.px) + 1 + col, y0 = Math.floor(GR.py) + 1, out = new Set();
+  for (let r = 0; r < SND.lines; r++) {
+    const f = gridFacts(x, y0 + r, pats); if (!f) continue;
+    const hit = pats.length || hasG ? !!(f[2] || f[3]) : f[1]; if (!hit) continue;
+    const v = f[0], ok = Number.isSafeInteger(v);
+    if (SND.mode === 'line' || !ok) out.add(sndFreq(r));
+    else if (SND.mode === 'number') out.add(sndFreq(v));
+    else { const ps = v > 1 && v < 4e12 ? [...new Set(factor(v))].slice(0, 4) : [1]; for (const p of ps) out.add(SND_BASE * 2 * p / Math.pow(2, Math.floor(Math.log2(p)))); }   /* each prime is a harmonic, folded into one octave */
+    if (out.size >= 10) break;
+  }
+  return [...out];
+}
+function sndVoice(freq, t, n, dur) {
+  const c = SND.ctx, o = c.createOscillator(), g = c.createGain(), peak = 0.26 / Math.sqrt(n);
+  o.type = SND.wave; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(SND.master); o.start(t); o.stop(t + dur + 0.03); SND.played++;
+}
+function sndStep(t) {
+  const notes = sndNotes(SND.col), dur = Math.min(0.9, Math.max(0.12, 1.6 / SND.rate));
+  for (const f of notes) sndVoice(f, t, notes.length, dur);
+  SND.show = SND.col; SND.last = notes; SND.col = (SND.col + 1) % SND.loop; GR.dirty = true;
+}
+function sndPump() { if (!SND.on || !SND.ctx) return; if (SND.ctx.state !== 'running') { SND.next = SND.ctx.currentTime + 0.06; return; }   /* the browser has not let the sound start yet */
+  let guard = 0; while (SND.next < SND.ctx.currentTime + 0.12 && guard++ < 8) { sndStep(SND.next); SND.next += 1 / SND.rate; } if (SND.next < SND.ctx.currentTime) SND.next = SND.ctx.currentTime + 0.02; }
+function sndStart() {
+  try {
+    if (!SND.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { SND.err = 'This browser cannot make sound here.'; paintSound(); return; }
+      SND.ctx = new AC(); SND.master = SND.ctx.createGain(); const comp = SND.ctx.createDynamicsCompressor(); SND.master.connect(comp); comp.connect(SND.ctx.destination);
+    }
+    if (SND.ctx.state === 'suspended') { const pr = SND.ctx.resume(); if (pr && pr.then) pr.then(() => { SND.next = SND.ctx.currentTime + 0.06; }).catch(() => {}); }
+    SND.master.gain.value = SND.vol; SND.on = true; SND.col = 0; SND.err = ''; SND.next = SND.ctx.currentTime + 0.06;
+    clearInterval(SND.timer); SND.timer = setInterval(sndPump, 30); sndPump();
+  } catch (e) { SND.on = false; SND.err = 'Sound could not start: ' + e.message; }
+  paintSound();
+}
+function sndStop() { SND.on = false; SND.show = -1; clearInterval(SND.timer); SND.timer = null; GR.dirty = true; paintSound(); }
+function paintSound() {
+  $('sOpen').setAttribute('aria-expanded', String(SND.open)); $('sOpen').textContent = 'Sound ' + (SND.open ? '▴' : '▾'); $('gSound').hidden = !SND.open;
+  $('sPlay').setAttribute('aria-pressed', String(SND.on)); $('sPlay').textContent = SND.on ? 'Stop' : 'Play the lines';
+  $('sMode').value = SND.mode; $('sScale').value = SND.scale; $('sRate').value = SND.rate; $('sLines').value = SND.lines; $('sLoop').value = String(SND.loop); $('sWave').value = SND.wave; $('sVol').value = SND.vol;
+  $('sRateV').textContent = SND.rate + ' steps a second'; $('sLinesV').textContent = SND.lines + (SND.lines === 1 ? ' line' : ' lines');
+  $('sNote').textContent = SND.err || (SND.on ? 'Playing. The white band on the grid is the column being played. Move the grid or change the patterns and the tune changes.'
+    : 'Tap "Play the lines". The top lines of the grid are read from the right edge, one column a step. Every lit cell plays a note.');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && SND.on) sndStop(); });
+const fillKV = (id, obj, f) => { $(id).innerHTML = Object.keys(obj).map(k => '<option value="' + k + '">' + f(obj[k]) + '</option>').join(''); };
+fillKV('sMode', SMODES, v => v); fillKV('sScale', SCALES, v => v[0]);
+$('sOpen').addEventListener('click', () => { SND.open = !SND.open; sndSave(); paintSound(); });
+$('sPlay').addEventListener('click', () => { if (SND.on) sndStop(); else { SND.open = true; sndStart(); } sndSave(); });
+[['sMode', 'mode'], ['sScale', 'scale'], ['sWave', 'wave']].forEach(p => $(p[0]).addEventListener('change', e => { SND[p[1]] = e.target.value; sndSave(); paintSound(); }));
+$('sLoop').addEventListener('change', e => { SND.loop = +e.target.value || 16; SND.col = 0; sndSave(); });
+$('sRate').addEventListener('input', e => { SND.rate = +e.target.value || 6; sndSave(); paintSound(); });
+$('sLines').addEventListener('input', e => { SND.lines = +e.target.value || 8; GR.dirty = true; sndSave(); paintSound(); });
+$('sVol').addEventListener('input', e => { SND.vol = +e.target.value; if (SND.master) SND.master.gain.value = SND.vol; sndSave(); });
+paintSound();
+
+window.__PM = { S, V, get P() { return P; }, get scr() { return scr; }, tick, draw, pick, select, setSize, addPattern, toggleNode, locate, addFromBox, lit, arcPoints, linkPoints, ovOn, tileCol, RHY, paintOv, proj, pos, isPrime, factor, primeIndex, SIZES, buildMasks, zoomBy, fitZoom, size, ROOM, SND, SCALES, sndNotes, sndFreq, sndStart, sndStop, sndStep, NUMS, seqAt, gBits, GR, GKINDS, GPATS, AXES, OPS, ZF, ZR, zOf, gridValue, gridHit, gridDraw, gridTick, gridPick, gridSize, paintGridBar, gEdge, kept, inPattern, shellOf, RULES, patLabel, paintLayer, paintStack, openDoor, closeDoor, roomMove, roomSteps, resetView };
 if (!S.ov || !S.ov.shape) S.ov = { shape: 'none', rhythm: 'steady', color: '#00f0ff' };
 paintOnly(); gridSize(); paintGridBar(); size(); setSize(S.N); paintLock(); paintBox();
 $('bAuto').setAttribute('aria-pressed', String(S.auto)); $('bAuto').textContent = 'Turn: ' + (S.auto ? 'on' : 'off');
