@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bio Lab + 3D Lab Works</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c1512;color:#e8f3ee;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#top{display:flex;flex-direction:column;flex:none}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#12211c;border-bottom:1px solid #2a4a3e}
+#bar h1{font-size:15px;margin:0 6px 0 0;font-weight:600;letter-spacing:.02em}
+.tab,.go{font:inherit;color:#e8f3ee;background:#1b3029;border:1px solid #3a6a58;border-radius:9px;padding:9px 13px;min-height:42px;cursor:pointer}
+.tab[aria-pressed="true"]{background:#1f8f63;border-color:#6fd0a8;color:#fff}
+.go{background:#1d2f4a;border-color:#4a78b8}
+.tab:focus-visible,.go:focus-visible,#link select:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+#link{padding:7px 10px;line-height:2.9;background:#0f1a16;border-bottom:1px solid #2a4a3e;font-size:14px;color:#b9d6c8}
+#link b{color:#fff}
+#link .go{margin:0 4px;line-height:1.4;vertical-align:middle}
+#link select{font:inherit;font-size:16px;line-height:1.4;color:#e8f3ee;background:#1d2f4a;border:1px solid #4a78b8;border-radius:9px;padding:8px 10px;min-height:42px;max-width:100%;margin:0 4px;vertical-align:middle}
+#frames{flex:1;display:flex;min-height:0}
+#frames iframe{flex:1;width:100%;height:100%;border:0;background:#0c1512;min-width:0}
+#frames iframe[hidden]{display:none}
+@media (max-width:560px){#bar h1{width:100%}.tab{flex:1;padding:9px 6px}#link{line-height:1.5}#link .go,#link select{margin:6px 4px 2px 0}}
+/* a phone held sideways is short: the name goes, and the tabs and the link line share one row, so the app keeps the height */
+@media (max-height:520px){
+  #top{flex-direction:row;align-items:stretch;background:#12211c;border-bottom:1px solid #2a4a3e}
+  #bar{flex:none;flex-wrap:nowrap;border-bottom:0;padding:5px 8px}
+  #bar h1{display:none}
+  .tab{flex:none;padding:7px 10px}
+  #link{flex:1;min-width:0;border-bottom:0;background:none;padding:5px 8px;line-height:1.25;font-size:13px;display:flex;align-items:center;gap:8px;max-height:54px;overflow:auto}
+  #link .txt{flex:1;min-width:0}
+  #link .go,#link select{flex:none}
+  #link .go,#link select{margin:0;padding:6px 10px;min-height:40px}
+}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="bar">
+    <h1>Bio Lab + 3D Lab Works</h1>
+    <button class="tab" id="tBio" aria-pressed="true">Bio Lab</button>
+    <button class="tab" id="tLab" aria-pressed="false">3D Lab Works</button>
+  </div>
+  <div id="link" aria-live="polite"></div>
+</div>
+<div id="frames">
+  <iframe id="fBio" title="Bio Lab" hidden></iframe>
+  <iframe id="fLab" title="3D Lab Works" hidden></iframe>
+</div>
+<script id="srcBio" type="application/json">__SRC_BIO__</script>
+<script id="srcLab" type="application/json">__SRC_LAB__</script>
+<script>
+'use strict';
+/* One page, two apps. Each app runs whole in its own frame. This page only adds the tabs and the link line between them.
+   Only the app on show is running: the other frame is hidden, and an app is not loaded until its tab is first opened. */
+const $ = id => document.getElementById(id);
+const TOPIC = [, 'What plants need', 'Life cycles', 'Flowers and seeds', 'Food chains', 'Decomposers', 'Cells', 'Photosynthesis and respiration', 'DNA and traits', 'Osmosis and membranes', 'Enzymes', 'Microbes', 'Ecosystems and populations'];
+/* the closest place in 3D Lab Works for each Bio Lab grade (grade 8 has none) */
+const PLACE = [, 'the field: collect leaves from the trees', 'the field: catch insects with the Net', 'the field: collect flowers', 'the Water quality bench', 'the Soil test bench', 'the Microscope', 'the Chromatography bench', null, 'the Balance', 'the Reactions bench', 'the Microscope', 'the Water quality bench and the Soil test bench'];
+/* a word in a 3D Lab Works panel title, and the Bio Lab grades that go with that panel */
+const BENCH = [['microscope', [6, 11]], ['balance', [9]], ['water quality', [4, 12]], ['soil test', [5, 12]], ['chromatography', [7]], ['reactions', [10]], ['magnifier', [1, 2, 3]]];
+const ST = { view: 'bio', grade: 0, panel: '', loaded: { bio: false, lab: false }, ready: { bio: false, lab: false }, pending: 0 };
+try { const v = localStorage.getItem('bioLab3dLabWorks.view'); if (v === 'bio' || v === 'lab') ST.view = v; } catch (e) {}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const frame = app => app === 'bio' ? $('fBio') : $('fLab');
+function load(app) { if (ST.loaded[app]) return; ST.loaded[app] = true; frame(app).srcdoc = JSON.parse($(app === 'bio' ? 'srcBio' : 'srcLab').textContent); }
+function send(app, msg) { const f = frame(app); msg.app = app; if (f.contentWindow) f.contentWindow.postMessage(msg, '*'); }
+function show(view) {
+  if (view !== 'bio' && view !== 'lab') view = 'bio';
+  if (ST.view !== view && ST.view === 'bio' && ST.ready.bio) send('bio', { blwLeave: 1 });
+  ST.view = view; load(view);
+  $('fBio').hidden = view !== 'bio'; $('fLab').hidden = view !== 'lab';
+  $('tBio').setAttribute('aria-pressed', String(view === 'bio')); $('tLab').setAttribute('aria-pressed', String(view === 'lab'));
+  try { localStorage.setItem('bioLab3dLabWorks.view', view); } catch (e) {}
+  try { frame(view).focus(); } catch (e) {}   /* so the keyboard goes to the app on show */
+  paintLink();
+}
+const narrow = () => innerWidth <= 560;
+const gname = g => 'Grade ' + g + ': ' + TOPIC[g];
+function benchGrades() { const t = ST.panel.toLowerCase(); if (!t) return null; for (const b of BENCH) if (t.indexOf(b[0]) >= 0) return b[1]; return null; }
+function paintLink() {
+  let h; const g = ST.grade;
+  if (ST.view === 'bio') {
+    if (!g) h = '<span class="txt">Pick a grade. Each grade has a matching place in 3D Lab Works.</span>';
+    else if (!PLACE[g]) h = '<span class="txt">You are on <b>' + esc(gname(g)) + '</b>. Nothing in 3D Lab Works matches this one yet.</span>';
+    else h = '<span class="txt">You are on <b>' + esc(gname(g)) + '</b>. In 3D Lab Works, try <b>' + esc(PLACE[g]) + '</b>.</span> <button class="go" data-do="lab">Open 3D Lab Works</button>';
+  } else {
+    const gs = benchGrades();
+    if (gs) {
+      h = '<span class="txt">You are at <b>' + esc(ST.panel) + '</b>. Bio Lab grades that go with it:</span> ' +
+        (narrow() && gs.length > 1
+          ? '<select aria-label="Open a Bio Lab grade that goes with this"><option value="">Pick a grade (' + gs.length + ')</option>' + gs.map(k => '<option value="' + k + '">' + esc(gname(k)) + '</option>').join('') + '</select>'
+          : gs.map(k => '<button class="go" data-do="grade" data-g="' + k + '">' + esc(gname(k)) + '</button>').join(' '));
+    }
+    else if (g && PLACE[g]) h = '<span class="txt">For Bio Lab <b>' + esc(gname(g)) + '</b>, go to <b>' + esc(PLACE[g]) + '</b>.</span> <button class="go" data-do="bio">Back to Bio Lab</button>';
+    else h = '<span class="txt">Open a bench here to see the Bio Lab grades that go with it.</span>';
+  }
+  $('link').innerHTML = h;
+}
+function openGrade(g) { ST.grade = g; if (ST.ready.bio) send('bio', { blwGo: g }); else ST.pending = g; show('bio'); }
+addEventListener('message', e => {
+  const d = e.data; if (!d || !d.blw) return;
+  if (d.blw === 'bio') {
+    const first = !ST.ready.bio; ST.ready.bio = true;
+    if (first && ST.pending) { const p = ST.pending; ST.pending = 0; send('bio', { blwGo: p }); return; }
+    ST.grade = TOPIC[d.grade] ? d.grade : 0; paintLink();
+  }
+  if (d.blw === 'lab') { ST.ready.lab = true; ST.panel = String(d.panel || ''); paintLink(); }
+});
+$('link').addEventListener('click', e => { const b = e.target.closest('.go'); if (!b) return; if (b.dataset.do === 'grade') openGrade(+b.dataset.g); else show(b.dataset.do); });
+$('link').addEventListener('change', e => { if (e.target.tagName === 'SELECT' && e.target.value) openGrade(+e.target.value); });
+$('tBio').addEventListener('click', () => show('bio'));
+$('tLab').addEventListener('click', () => show('lab'));
+let wasNarrow = narrow();
+addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); paintLink(); } });
+show(ST.view);
+window.__BLW = { ST, TOPIC, PLACE, BENCH, show, openGrade };
+</script>
+</body>
+</html>
