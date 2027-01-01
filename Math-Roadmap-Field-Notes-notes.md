@@ -1,4 +1,7 @@
-# Math Roadmap + Field Notes: notes
+# Math Pro: notes
+
+- Lane named this app **Math Pro** on 2026-12-31. Before that it was called "Math Roadmap + Field Notes".
+- The file name is still `Math-Roadmap-Field-Notes.html`, so old links keep working.
 
 ## What it is
 
@@ -74,3 +77,8 @@
 - Tested without a real key: a made-up key reached api.anthropic.com from the browser and came back "invalid x-api-key". What the page sends was read with a stand-in for Claude and is right. Details in docs/fleet/history/math-roadmap/CHANGELOG.md.
 - The tutor needs an Anthropic API key (starts with sk-ant-) only on the GitHub page or as a file. The key stays in the tab and is not saved.
 - Still not done: a reply from Claude with a real key, and a real phone.
+
+## 2026-12-31, later: named Math Pro
+
+- Lane asked for the name Math Pro. Changed: the tab title, the heading at the top of the page, the home page button and the app list.
+- Not changed: the file name, the two apps inside, and anything saved on the device.
