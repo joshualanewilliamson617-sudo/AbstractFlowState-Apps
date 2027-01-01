@@ -1,0 +1,8 @@
+# Change log: 3D-Node-Matrix.html
+
+## 2027-01-01 (first build)
+
+- New page, asked for by Lane. It holds Multiplicative Cube Lattice and Orbital Node Matrix, each whole, in its own frame.
+- Added: a load screen where 41 nodes bubble into place, a bubble sound with an echo, a bottom menu of tabs, and an Options tab (sound, volume, echo, node bubble, load screen).
+- Nothing was removed from either app.
+- Tested at 1300 by 900, 390 by 800 and 844 by 390: 0 script errors. See `3D-Node-Matrix-notes.md`.

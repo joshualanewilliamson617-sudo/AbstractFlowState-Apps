@@ -23,3 +23,18 @@ Left for Lane (not changed):
 - The tab title is "React Artifact".
 - RANDOMIZE NODES adds 8 to 12 more nodes each press; it does not replace the ones already there.
 - Changing GRID RESOLUTION leaves nodes where they were, so they may no longer sit on a lattice point.
+
+## 2027-01-01 (3D Node Matrix job: every control checked against the real 3D scene)
+
+Test: every button, slider and switch was pressed, and each number on screen was compared with the scene itself (node balls, lines, lattice points, cube sizes). NODES, LINES, the grid label, "positions", CELL, the auto-connect distance, NODE SIZE, PULSE and all six switches matched. Three things did not:
+
+- **What was broken:** A node picked in CONNECT stayed picked after a change to PLACE or DELETE. The tag "SELECTED ... CONNECT MODE ACTIVE" stayed on screen and the node stayed pink.
+  **What I changed:** Leaving CONNECT clears the pick and turns the node back to its own colour.
+
+- **What was broken:** The status line only changed when the pointer moved. After a tap on PLACE, CONNECT or DELETE it still showed the old text. A phone has no hover, so it was often wrong there.
+  **What I changed:** A tap on a mode button sets the status line for that mode at once.
+
+- **What was broken:** With EXPANDING CUBES off, PULSE kept showing its last number, though nothing was pulsing.
+  **What I changed:** PULSE shows OFF while EXPANDING CUBES is off.
+
+Not changed, still for Lane: nodes stay put when GRID RESOLUTION changes (16 of 20 sat off the new lattice in the test).

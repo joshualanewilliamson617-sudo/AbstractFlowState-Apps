@@ -24,3 +24,14 @@ All changes are in the app's own code at the end of line 4380.
   **What I changed:** On a phone it says "Pinch to zoom". Desktop still says "Scroll to zoom".
 
 Not changed, for Lane to decide: see "needs Lane" in `docs/fleet/parts/new-orbital-node-matrix.report.md`.
+
+## 2027-01-01 (3D Node Matrix job: every control checked against the real node data)
+
+Test: every button and the number box were used, nodes and the Core Orb were clicked, and each number on screen was compared with the node data (NODES, LINKS, RADIUS against its own formula, the outer shell at R x 1.6 after 50 nodes, the legend count, "Connections", the SOURCE tag, the hover tag). All matched. One thing in the picture did not:
+
+- **What was broken:** The balls did not sit where their link lines end. Each ball swung up to 2.3 units away from its own spot (the sphere is about 8 to 16 units wide), so lines ended in empty space and RADIUS did not match what was drawn. The small "float" (0.12 units) was added to the ball's place again on every frame, so it built up to about 20 times its size.
+  **What I changed:** The float is now added to the ball's steady spot, not to its last place. A ball now stays within 0.13 units of the end of its lines. It still floats gently.
+
+Not changed, still for Lane:
+- With AUTO: OFF, RADIUS shows the new radius at once, while the older nodes stay on the old radius until RECALIBRATE.
+- CLEAR ALL does not bring back the six ring links.
