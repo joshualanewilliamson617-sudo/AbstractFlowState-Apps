@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Link the Nodes</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05070a;color:#e6f6ff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:rgba(5,7,10,.86);border-bottom:1px solid #1d2c40}
+#hud h1{margin:0;font:600 12px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.2em;color:#a5f3fc}
+.stat{font:12px/1.2 ui-monospace,Consolas,Menlo,monospace;color:#8fa6bb;white-space:nowrap}
+.stat b{color:#fff;font-size:15px;margin-left:3px}
+.sp{flex:1}
+.btn{font:600 12px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.06em;color:#e6f6ff;background:#13233a;border:1px solid #2f5b8a;border-radius:11px;padding:8px 12px;min-height:44px;min-width:44px;cursor:pointer}
+.btn.pri{color:#04121a;background:#22d3ee;border-color:#a5f3fc}
+.btn:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+#msg{position:fixed;left:0;right:0;z-index:2;text-align:center;font:600 14px/1.3 ui-monospace,Consolas,Menlo,monospace;color:#fde68a;padding:6px 10px;pointer-events:none;text-shadow:0 1px 6px #000}
+#ov{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(5,7,10,.8);padding:14px}
+#ov[hidden]{display:none}
+#card{width:100%;max-width:460px;max-height:100%;overflow:auto;background:#0c1422;border:1px solid #24405f;border-radius:16px;padding:18px 18px 16px;box-shadow:0 20px 60px #000}
+#card h2{margin:0 0 8px;font:600 16px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.14em;color:#a5f3fc}
+#card p{margin:0 0 8px}
+#card ul{margin:0 0 10px;padding-left:20px}
+#card li{margin:4px 0}
+#card .btn{margin-top:6px;min-width:140px}
+@media (max-width:520px){#hud h1{width:100%}.btn{padding:8px 10px}}
+@media (max-height:520px){#hud{padding-top:4px;padding-bottom:4px}#hud h1{width:auto}.btn{min-height:40px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><h1>LINK THE NODES</h1><span class="stat">Score<b id="sScore">0</b></span><span class="stat">Best<b id="sBest">0</b></span><span class="stat">Lives<b id="sLives">0</b></span><span class="stat">Level<b id="sLvl">1</b></span><span class="sp"></span><button class="btn" id="bSnd" aria-pressed="true">Sound: on</button><button class="btn" id="bHelp">Help</button><button class="btn" id="bNew">New</button></div>
+<div id="msg" aria-live="polite"></div>
+<div id="ov"><div id="card" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT"></h2><div id="ovB"></div><button class="btn pri" id="ovGo"></button></div></div>
+<script>
+'use strict';
+/* Link the Nodes: a node-spawning bubble game. One file, no outside parts. Made for Lane, 2027-01-01. */
+const $ = id => document.getElementById(id);
+const ID = 'link', cv = $('c'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, PT = 0, S = 1;          /* screen size, top of the play area, and a size scale */
+function fit() {
+  DPR = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const hb = $('hud').getBoundingClientRect().bottom; $('msg').style.top = hb + 'px'; PT = hb + 34;
+  S = Math.max(0.6, Math.min(1.5, Math.min(W, H - PT) / 520));
+  if (typeof onFit === 'function') onFit();
+}
+/* ---- saved: best score and the sound switch ---- */
+const KEY = 'node_games_v1';
+function store() { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } }
+const SV = store();
+let best = (typeof SV['best_' + ID] === 'number' && isFinite(SV['best_' + ID]) && SV['best_' + ID] > 0) ? Math.floor(SV['best_' + ID]) : 0;
+let soundOn = SV.sound !== false;
+function saveAll() { try { const o = store(); o['best_' + ID] = best; o.sound = soundOn; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+/* ---- bubble sound with an echo (the same sound as 3D Node Matrix) ---- */
+const SND = { ctx: null, chain: null, count: 0, set: null, at: 0 };
+function buildChain(ctx, vol, echo) {
+  const input = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain(), delay = ctx.createDelay(1), fb = ctx.createGain(),
+        lp = ctx.createBiquadFilter(), master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+  delay.delayTime.value = 0.27; lp.type = 'lowpass'; lp.frequency.value = 1900;
+  input.connect(dry); dry.connect(master);
+  input.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(master);
+  master.connect(comp); comp.connect(ctx.destination);
+  const c = { input, fb, wet, master, set(v, e) { master.gain.value = Math.pow(v / 100, 1.5) * 0.9; fb.gain.value = 0.62 * e / 100; wet.gain.value = e > 0 ? 0.25 + 0.55 * e / 100 : 0; } };
+  c.set(vol, echo); return c;
+}
+function bloop(ctx, chain, t, freq, level) {
+  const o = ctx.createOscillator(), a = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(freq * 0.55, t); o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 0.075);
+  a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(level, t + 0.008); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+  o.connect(a); a.connect(chain.input); o.start(t); o.stop(t + 0.2);
+}
+/* inside 3D Node Matrix the game follows that page's Sound, Volume and Echo settings */
+function shellSet() {
+  const now = Date.now(); if (SND.set && now - SND.at < 1000) return SND.set;
+  let o = {}; try { const p = JSON.parse(localStorage.getItem('node_matrix_v1') || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) o = p; } catch (e) {}
+  const n = (v, d) => (typeof v === 'number' && isFinite(v)) ? Math.min(100, Math.max(0, v)) : d;
+  SND.set = { sound: o.sound !== false, vol: n(o.vol, 70), echo: n(o.echo, 55) }; SND.at = now; return SND.set;
+}
+function audio() {
+  const s = shellSet(); if (!soundOn || !s.sound) return null;
+  try {
+    if (!SND.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; SND.ctx = new AC(); SND.chain = buildChain(SND.ctx, s.vol, s.echo); }
+    SND.chain.set(s.vol, s.echo); if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx;
+  } catch (e) { return null; }
+}
+const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
+const note = i => { i = Math.round(Number(i)) || 0; return 330 * Math.pow(2, (SCALE[((i % SCALE.length) + SCALE.length) % SCALE.length] + (i < 0 ? -24 : 0)) / 12); };   /* below 0 gives a low "no" bubble */
+function bubble(i, when, level) { const ctx = audio(); if (!ctx) return false; bloop(ctx, SND.chain, ctx.currentTime + 0.02 + (when || 0), note(i), level || 0.45); SND.count++; return true; }
+/* ---- drawing helpers ---- */
+function ball(x, y, r, col, a) {
+  if (r <= 0.2) return; g.globalAlpha = a == null ? 1 : a;
+  g.shadowColor = col; g.shadowBlur = r * 1.1; g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); g.shadowBlur = 0;
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(x - r * 0.32, y - r * 0.32, r * 0.26, 0, 6.2832); g.fill(); g.globalAlpha = 1;
+}
+function ring(x, y, r, a, col, w) { if (r <= 0 || a <= 0) return; g.globalAlpha = Math.min(1, a); g.strokeStyle = col || '#a5f3fc'; g.lineWidth = w || 1.5; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); g.globalAlpha = 1; }
+const pop = t => { t = Math.min(1, Math.max(0, t)); return 1 + 2.1 * Math.pow(t - 1, 3) + 1.1 * Math.pow(t - 1, 2); };   /* a bubble swelling into place */
+function backdrop() {
+  g.fillStyle = 'rgba(120,150,180,.13)'; const st = Math.max(34, 46 * S);
+  for (let x = st / 2; x < W; x += st) for (let y = PT + st / 2; y < H; y += st) g.fillRect(x - 1, y - 1, 2, 2);
+}
+const rnd = (a, b) => a + Math.random() * (b - a), irnd = (a, b) => Math.floor(rnd(a, b + 1));
+const COLS = [{ c: '#22d3ee', n: 1, name: 'blue' }, { c: '#f472b6', n: 2, name: 'pink' }, { c: '#a3e635', n: 3, name: 'green' }, { c: '#fbbf24', n: 4, name: 'gold' }];
+/* small dark dots on a node, so a colour can also be told by its count of dots */
+function pips(x, y, r, n) { g.fillStyle = 'rgba(4,18,26,.85)'; for (let i = 0; i < n; i++) { const a = n === 1 ? 0 : i / n * 6.2832 - 1.5708, d = n === 1 ? 0 : r * 0.42; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(1.6, r * 0.17), 0, 6.2832); g.fill(); } }
+/* ---- panel, buttons, pointer, loop ---- */
+let running = false, ovGo = null;
+function panel(title, html, btn, go) { running = false; $('ovT').textContent = title; $('ovB').innerHTML = html; $('ovGo').textContent = btn; ovGo = go; $('ov').hidden = false; $('ovGo').focus(); }
+$('ovGo').addEventListener('click', () => { $('ov').hidden = true; audio(); const f = ovGo; ovGo = null; running = true; if (f) f(); });
+function setScore(v) { score = Math.max(0, Math.round(v)); $('sScore').textContent = score; if (score > best) { best = score; saveAll(); } $('sBest').textContent = best; }
+let score = 0;
+$('bSnd').addEventListener('click', () => { soundOn = !soundOn; saveAll(); syncSnd(); if (soundOn) bubble(4); });
+function syncSnd() { $('bSnd').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); $('bSnd').setAttribute('aria-pressed', soundOn ? 'true' : 'false'); }
+$('bHelp').addEventListener('click', () => { const was = running, keep = ovGo, t = $('ovT').textContent, b = $('ovB').innerHTML, k = $('ovGo').textContent, open = !$('ov').hidden;
+  panel('HOW TO PLAY', HELP, open ? 'Back' : 'Keep playing', () => { if (open) { panel(t, b, k, keep); } else running = was; }); });
+$('bNew').addEventListener('click', () => newGame());
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener('pointerdown', e => { if (!running) return; audio(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (typeof onDown === 'function') onDown(pos(e), e); e.preventDefault(); });
+cv.addEventListener('pointermove', e => { if (running && typeof onMove === 'function') onMove(pos(e), e); });
+const up = e => { if (running && typeof onUp === 'function') onUp(pos(e), e); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)) || 0; last = t;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); backdrop();
+  if (running) update(dt); draw(dt);
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', fit);
+/* ================= LINK THE NODES ================= */
+const HELP = '<ul><li>Nodes bubble up from the bottom.</li><li>Press a node and drag to another node of the <b>same colour</b> to link them. Keep dragging to add more.</li><li>Let go to pop the linked nodes. A link of 2 scores 20, 3 scores 45, 4 scores 80: the count times itself, times 5.</li><li>Each colour also has its own count of dots: 1 blue, 2 pink, 3 green, 4 gold.</li><li>The faint circle shows how far the next node can be.</li><li>A node that floats off the top costs one life. You have 5.</li></ul>';
+let nodes = [], chain = [], ptr = null, lives = 5, time = 0, spawnIn = 0, lvl = 1, bursts = [];
+const NR = () => 20 * S, REACH = () => Math.max(150, 210 * S), pts = n => n * n * 5;
+const colours = l => Math.min(4, 2 + Math.floor(l / 2)), gap = l => Math.max(0.42, 1.25 - l * 0.09), rise = l => (26 + l * 5) * S;
+function hud() { $('sLives').textContent = lives; $('sLvl').textContent = lvl; $('msg').textContent = chain.length > 1 ? ('Link of ' + chain.length + ': let go to pop for ' + pts(chain.length)) : chain.length === 1 ? 'Drag to a node with the same colour' : ''; }
+function reset() { nodes = []; chain = []; ptr = null; bursts = []; lives = 5; time = 0; spawnIn = 0.3; lvl = 1; setScore(0); hud(); }
+function newGame() { reset(); panel('LINK THE NODES', '<p>Join nodes of one colour before they float away.</p>' + HELP, 'Start', () => {}); }
+function spawn() { const col = COLS[irnd(0, colours(lvl) - 1)], r = NR(); nodes.push({ x: rnd(r + 6, W - r - 6), y: H + r, r, col, age: 0, vy: -rise(lvl) * rnd(0.85, 1.15), sway: rnd(0, 6.28) }); bubble(col.n * 2, 0, 0.14); }
+function update(dt) {
+  time += dt; const l = 1 + Math.floor(time / 18); if (l !== lvl) { lvl = l; hud(); }
+  spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = gap(lvl); }
+  for (const n of nodes) {
+    n.age += dt; n.y += n.vy * dt; n.x = Math.min(W - n.r, Math.max(n.r, n.x + Math.sin(time * 1.3 + n.sway) * 8 * S * dt));
+    if (n.y < PT - n.r) { n.dead = true; const k = chain.indexOf(n); if (k >= 0) chain = chain.slice(0, k); lives--; bubble(-3, 0, 0.5); hud(); }
+  }
+  nodes = nodes.filter(n => !n.dead); for (const b of bursts) b.t += dt; bursts = bursts.filter(b => b.t < 0.5);
+  if (lives <= 0) { chain = []; ptr = null; panel('GAME OVER', '<p>Score ' + score + '. Best ' + best + '.</p><p>You reached level ' + lvl + '.</p>', 'Play again', () => reset()); }
+}
+function hit(p) { let b = null, bd = 1e9; for (const n of nodes) { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < n.r * 1.4 && d < bd) { b = n; bd = d; } } return b; }
+function onDown(p) { const n = hit(p); if (n) { chain = [n]; ptr = p; bubble(1, 0, 0.3); hud(); } }
+function onMove(p) {
+  if (!chain.length) return; ptr = p; const n = hit(p); if (!n) return; const lastN = chain[chain.length - 1];
+  if (chain.length > 1 && n === chain[chain.length - 2]) { chain.pop(); hud(); return; }   /* drag back to undo one */
+  if (chain.includes(n) || n.col !== chain[0].col || Math.hypot(n.x - lastN.x, n.y - lastN.y) > REACH()) return;
+  chain.push(n); bubble(chain.length, 0, 0.34); hud();
+}
+function onUp() {
+  if (chain.length >= 2) { setScore(score + pts(chain.length)); chain.forEach((n, i) => { n.dead = true; bursts.push({ x: n.x, y: n.y, t: 0, col: n.col.c }); bubble(i + 2, i * 0.05, 0.4); }); nodes = nodes.filter(n => !n.dead); }
+  chain = []; ptr = null; hud();
+}
+function draw() {
+  if (chain.length) {
+    const lastN = chain[chain.length - 1]; ring(lastN.x, lastN.y, REACH(), 0.16, chain[0].col.c, 1);
+    g.strokeStyle = chain[0].col.c; g.lineWidth = 4 * S; g.lineCap = 'round'; g.lineJoin = 'round'; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(chain[0].x, chain[0].y);
+    for (let i = 1; i < chain.length; i++) g.lineTo(chain[i].x, chain[i].y); if (ptr) { g.stroke(); g.globalAlpha = 0.4; g.beginPath(); g.moveTo(lastN.x, lastN.y); g.lineTo(ptr.x, ptr.y); } g.stroke(); g.globalAlpha = 1;
+  }
+  for (const n of nodes) { const k = pop(n.age / 0.3), on = chain.includes(n); ball(n.x, n.y, n.r * k * (on ? 1.15 : 1), n.col.c); pips(n.x, n.y, n.r * k, n.col.n); if (on) ring(n.x, n.y, n.r * 1.5, 0.9, '#ffffff', 2); if (n.age < 0.5) ring(n.x, n.y, n.r + 20 * S * n.age / 0.5, 0.6 * (1 - n.age / 0.5)); }
+  for (const b of bursts) ring(b.x, b.y, NR() + 46 * S * b.t / 0.5, 1 - b.t / 0.5, b.col, 2.5);
+  g.strokeStyle = 'rgba(248,113,113,.5)'; g.lineWidth = 1; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(0, PT); g.lineTo(W, PT); g.stroke(); g.setLineDash([]);
+}
+window.__G = { get s() { return { lvl, lives, time, score, best, running, chain: chain.length, nodes: nodes.map(n => ({ x: n.x, y: n.y, r: n.r, col: n.col.name, pips: n.col.n })), W, H, PT, reach: REACH(), snd: SND.count, msg: $('msg').textContent }; }, pts, colours, gap, rise, spawnAt(x, y, ci) { const r = NR(); const n = { x, y, r, col: COLS[ci], age: 1, vy: 0, sway: 0 }; nodes.push(n); return n; }, clear() { nodes = []; chain = []; }, hold(v) { spawnIn = v; }, setLives(v) { lives = v; hud(); } };
+syncSnd(); $('sBest').textContent = best; fit(); requestAnimationFrame(frame); newGame();
+</script>
+</body>
+</html>

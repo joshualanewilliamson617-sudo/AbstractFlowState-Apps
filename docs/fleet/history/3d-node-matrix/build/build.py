@@ -17,6 +17,10 @@ OUT = os.path.join(ROOT, '3D-Node-Matrix.html')
 APPS = [
     ('cube', 'Cube Lattice', 'meta-ai/multiplicative-cubic-node-lattice.html', 'place, join and delete glowing nodes in a 3D cube', True),
     ('orb', 'Orbital Matrix', 'meta-ai/orbital-node-matrix.html', '3D nodes on a sphere round a glowing core', True),
+    ('chain', 'Chain Pop', 'node-games/chain-pop.html', 'game: one tap starts a chain of popping nodes', False),
+    ('link', 'Link the Nodes', 'node-games/link-the-nodes.html', 'game: join nodes of one colour before they float away', False),
+    ('number', 'Number Pop', 'node-games/number-pop.html', 'game: pop the numbers that fit the rule', False),
+    ('shape', 'Build the Shape', 'node-games/build-the-shape.html', 'game: copy a shape onto a 3D lattice', False),
 ]
 
 def read(path):

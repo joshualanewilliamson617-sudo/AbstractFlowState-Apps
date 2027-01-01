@@ -2,10 +2,10 @@
 
 ## What it is
 
-- One page that holds Multiplicative Cube Lattice and Orbital Node Matrix.
+- One page that holds Multiplicative Cube Lattice, Orbital Node Matrix and four node games (Chain Pop, Link the Nodes, Number Pop, Build the Shape).
 - Lane asked for it on 2027-01-01 and gave it the name "3D Node Matrix".
 - Live link: https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/3D-Node-Matrix.html
-- File: `3D-Node-Matrix.html` (about 1.8 MB). It is built, never edited by hand.
+- File: `3D-Node-Matrix.html` (about 1.9 MB). It is built, never edited by hand.
 
 ## What Lane asked for
 
@@ -40,7 +40,9 @@
 
 ## The bottom menu
 
-- Tabs: Cube Lattice, Orbital Matrix, Options.
+- Tabs: Cube Lattice, Orbital Matrix, Chain Pop, Link the Nodes, Number Pop, Build the Shape, Options.
+- The four games live in `node-games/`. Each has its own notes file there. Each also opens on its own from the home page.
+- A game follows this page's Sound, Volume and Echo settings. It also has its own Sound button.
 - It scrolls sideways when there are more tabs than fit.
 - To add a tab: add one line to `APPS` in `docs/fleet/history/3d-node-matrix/build/build.py` and run it.
 
@@ -62,6 +64,7 @@
 - Every tab, every option, arrow keys on the menu, both apps inside the page (add nodes, tap the 3D view, clear).
 - Saved settings: four cases, three of them damaged.
 - Sound: one bubble recorded silently through the page's own sound code. Pitch rises (about 200 to 670 Hz for the test note). Echo repeats every 0.27 s, each quieter: 0.23, 0.22, 0.08, 0.03, 0.01. Echo at 0 gives no repeat. Nothing clips.
+- The four game tabs: each loads only when opened, starts, and follows the Sound switch in Options. On a phone the menu scrolls sideways and the page does not.
 - 0 script errors in every run. No sideways scroll.
 
 ## Not tested
