@@ -1,6 +1,6 @@
 # White Hole: notes
 
-- **File:** `entangle3d.html` (57949 bytes)
+- **File:** `entangle3d.html` (58179 bytes)
 - **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/entangle3d.html
 - **Home page:** Science & math. It is also a tab in "Where are you going?" (`where-are-you-going.html`).
 - **History:** `docs/fleet/history/entangle3d/`. `before-2027-01-01.html` is the page before the update below.
@@ -21,6 +21,10 @@ Two buttons at the top of the controls: **Match** and **Build**. The match is as
   - **Black hole:** 1 million to 66 billion Suns. It pulls like any other centre and swallows stars.
 - **Release gravity** starts it. **Pause**, **Undo last** and **Clear space** do what they say. You can keep adding while it runs.
 - A scale bar in light-years and a clock in years are drawn bottom left.
+
+## Added 2027-01-01, later: Hide button
+
+- A **Hide** button sits at the top of the controls panel. The **Controls** button brings the panel back. The H key still works.
 
 ## True scale (Lane: "scale correctly")
 

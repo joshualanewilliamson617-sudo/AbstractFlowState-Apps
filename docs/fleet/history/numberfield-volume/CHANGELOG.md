@@ -8,3 +8,7 @@
 - **Added:** a readout of the pull of every particle on the object added up, with Newton's equation and the numbers in it, and an arrow on the object.
 - **Changed:** the size dial goes to 96 (was 56) and the view pulls back to 420 (was 240).
 - Size 81674 bytes before, 93181 after. Nothing was removed.
+
+## 2027-01-01, later: clearer Hide button (Lane's request)
+
+- **Changed:** the small x at the top of the controls is now a clear "Hide ×" button with a border. It does the same thing. The controls button brings the panel back.
