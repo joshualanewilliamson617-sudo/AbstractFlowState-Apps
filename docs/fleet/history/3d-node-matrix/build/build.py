@@ -20,6 +20,7 @@ APPS = [
     ('chain', 'Chain Pop', 'node-games/chain-pop.html', 'game: one tap starts a chain of popping nodes', False),
     ('link', 'Link the Nodes', 'node-games/link-the-nodes.html', 'game: join nodes of one colour before they float away', False),
     ('number', 'Number Pop', 'node-games/number-pop.html', 'game: pop the numbers that fit the rule', False),
+    ('prism', 'Prism Pop-Up', 'node-games/prism-pop-up.html', 'pop up an equal-sided prism, then build the next one inside it', False),
     ('shape', 'Build the Shape', 'node-games/build-the-shape.html', 'game: copy a shape onto a 3D lattice', False),
 ]
 
