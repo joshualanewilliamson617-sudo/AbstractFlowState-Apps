@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Math Roadmap + Field Notes</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c0f1a;color:#e8ecf8;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#121729;border-bottom:1px solid #2a3356}
+#bar h1{font-size:15px;margin:0 6px 0 0;font-weight:600;letter-spacing:.02em}
+.tab,.go{font:inherit;color:#e8ecf8;background:#1b2240;border:1px solid #34407a;border-radius:9px;padding:9px 13px;min-height:42px;cursor:pointer}
+.tab[aria-pressed="true"]{background:#2f6bff;border-color:#6f9bff;color:#fff}
+.go{background:#173a2a;border-color:#2f8f5e}
+.tab:focus-visible,.go:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+#link{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;background:#0f1424;border-bottom:1px solid #2a3356;font-size:14px;color:#b9c3e6}
+#link b{color:#fff}
+#frames{flex:1;display:flex;min-height:0}
+#frames iframe{flex:1;width:100%;height:100%;border:0;background:#fff;min-width:0}
+#frames iframe[hidden]{display:none}
+#frames.both iframe + iframe{border-left:2px solid #2a3356}
+#tBoth{display:none}
+@media (min-width:1400px){#tBoth{display:inline-block}}
+@media (max-width:560px){#bar h1{width:100%}.tab{flex:1;padding:9px 6px}}
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>Math Roadmap + Field Notes</h1>
+  <button class="tab" id="tNotes" aria-pressed="true">Field Notes</button>
+  <button class="tab" id="tRoad" aria-pressed="false">Mathematics Roadmap</button>
+  <button class="tab" id="tBoth" aria-pressed="false">Both side by side</button>
+</div>
+<div id="link" aria-live="polite"></div>
+<div id="frames">
+  <iframe id="fNotes" title="Field Notes"></iframe>
+  <iframe id="fRoad" title="Mathematics Roadmap" hidden></iframe>
+</div>
+<script id="srcNotes" type="application/json">__SRC_NOTES__</script>
+<script id="srcRoad" type="application/json">__SRC_ROAD__</script>
+<script>
+'use strict';
+/* One page, two apps. Each app runs whole in its own frame. This page only adds the tabs and the links between matching topics. */
+const $ = id => document.getElementById(id);
+const NOTES = { arithmetic: 'Operations and order', multiples: 'Factors, multiples, primes', mod: 'Remainders and wrapping', expressions: 'Variables and solving', functions: 'Functions and transformations', powers: 'Powers, roots and logs', coords2d: 'Coordinates and distance', trig: 'Angles and the unit circle', waves: 'The wave equation', interference: 'Superposition and interference', complex: 'Complex numbers as rotation', space3d: 'Three dimensions', vectors: 'Vectors', matrices: 'Matrices and transformation', parametric: 'Parametric surfaces', derivatives: 'Rates of change', integrals: 'Accumulation', fields: 'Fields, gradients and wells' };
+const ROAD = { arithmetic: 'Basic Arithmetic', prealgebra: 'Pre-Algebra', algebra1: 'Algebra I', geometry2d: 'Euclidean Geometry 2D', geometry3d: 'Euclidean Geometry 3D', trig: 'Trigonometry', linear: 'Linear Algebra', calculus: 'Calculus', discrete: 'Discrete & Logic' };
+/* the closest Mathematics Roadmap topic for each Field Notes lesson */
+const MATCH = { arithmetic: 'arithmetic', multiples: 'arithmetic', mod: 'discrete', expressions: 'prealgebra', functions: 'algebra1', powers: 'algebra1', coords2d: 'geometry2d', trig: 'trig', waves: 'trig', interference: 'trig', complex: 'trig', space3d: 'geometry3d', vectors: 'linear', matrices: 'linear', parametric: 'geometry3d', derivatives: 'calculus', integrals: 'calculus', fields: 'calculus' };
+const ST = { view: 'notes', notes: 'arithmetic', road: 'algebra1', roadLoaded: false, roadReady: false, pending: null };
+try { const v = localStorage.getItem('mathRoadmapFieldNotes.view'); if (v === 'notes' || v === 'road') ST.view = v; } catch (e) {}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function loadRoad() { if (ST.roadLoaded) return; ST.roadLoaded = true; $('fRoad').srcdoc = JSON.parse($('srcRoad').textContent); }
+function send(app, id) { const f = app === 'notes' ? $('fNotes') : $('fRoad'); if (f.contentWindow) f.contentWindow.postMessage({ mrfGo: id, app }, '*'); }
+function show(view) {
+  if (view === 'both' && innerWidth < 1400) view = 'notes';
+  ST.view = view; if (view !== 'notes') loadRoad();
+  $('fNotes').hidden = view === 'road'; $('fRoad').hidden = view === 'notes'; $('frames').classList.toggle('both', view === 'both');
+  $('tNotes').setAttribute('aria-pressed', String(view === 'notes')); $('tRoad').setAttribute('aria-pressed', String(view === 'road')); $('tBoth').setAttribute('aria-pressed', String(view === 'both'));
+  try { localStorage.setItem('mathRoadmapFieldNotes.view', view === 'both' ? 'notes' : view); } catch (e) {}
+  paintLink();
+}
+function paintLink() {
+  let h;
+  if (ST.view === 'road') {
+    const ids = Object.keys(MATCH).filter(k => MATCH[k] === ST.road);
+    h = 'You are on <b>' + esc(ROAD[ST.road] || '') + '</b>. Field Notes lessons on this: ' +
+      (ids.length ? ids.map(k => '<button class="go" data-app="notes" data-id="' + k + '">' + esc(NOTES[k]) + '</button>').join(' ') : 'none yet.');
+  } else {
+    const m = MATCH[ST.notes];
+    h = 'You are on <b>' + esc(NOTES[ST.notes] || '') + '</b>. Closest topic in Mathematics Roadmap: <button class="go" data-app="road" data-id="' + m + '">' + esc(ROAD[m]) + '</button>';
+  }
+  $('link').innerHTML = h;
+}
+function go(app, id) {
+  if (app === 'road') { ST.road = id; if (ST.roadReady) send('road', id); else ST.pending = id; if (ST.view !== 'both') show('road'); else paintLink(); }
+  else { ST.notes = id; send('notes', id); if (ST.view !== 'both') show('notes'); else paintLink(); }
+}
+addEventListener('message', e => {
+  const d = e.data; if (!d || !d.mrf) return;
+  if (d.mrf === 'notes' && NOTES[d.topic]) { ST.notes = d.topic; paintLink(); }
+  if (d.mrf === 'road' && ROAD[d.topic]) {
+    const first = !ST.roadReady; ST.roadReady = true;
+    if (first && ST.pending && ST.pending !== d.topic) { const p = ST.pending; ST.pending = null; send('road', p); return; }
+    ST.pending = null; ST.road = d.topic; paintLink();
+  }
+});
+$('link').addEventListener('click', e => { const b = e.target.closest('.go'); if (b) go(b.dataset.app, b.dataset.id); });
+$('tNotes').addEventListener('click', () => show('notes'));
+$('tRoad').addEventListener('click', () => show('road'));
+$('tBoth').addEventListener('click', () => show('both'));
+addEventListener('resize', () => { if (ST.view === 'both' && innerWidth < 1400) show('notes'); });
+$('fNotes').srcdoc = JSON.parse($('srcNotes').textContent);
+show(ST.view);
+window.__MRF = { ST, MATCH, NOTES, ROAD, show, go };
+</script>
+</body>
+</html>
