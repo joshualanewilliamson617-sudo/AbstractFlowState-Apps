@@ -180,3 +180,17 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - Checked 300 by 300 cells of all 23 layouts: 0 empty cells.
 - Still empty by choice: anything past the edge when the size menu is on 72 by 72 or 144 by 144.
 - Tested in headless Edge at 1300x900, 0 script errors. Not tried on a real phone.
+
+## Sound: the rhythm of each line, played (2026-12-31)
+
+- Lane asked for research into harmonious tones and melodies from the rhythms and patterns, then for a sound section reached from "Rhythm of each line".
+- Research summary: tones sound smooth together when their speeds are in small whole-number ratios (2:1 octave, 3:2 fifth, 4:3 fourth, 5:4 major third); a rhythm sped up becomes a pitch, so a 3 against 2 rhythm is a slow fifth; tunings are named by the largest prime in their ratios; the most even rhythms (Euclidean rhythms) match many traditional rhythms; earlier work turns primes into music by remainders, by prime factors, and by gaps.
+- Built: a "Sound" button and a "Play the lines" button in "Rhythm of each line" on the number grid. The Sound button opens a panel.
+- How it plays: the top lines of the grid are read from the right edge, one column a step. Every lit cell plays a note. A cell is lit the same way the rhythm rows show it. A white band on the grid and a marker over the rhythm rows show the column being played. It loops.
+- "Note from": the cell's number picks the note (number to note); each line has its own note; or the number's prime factors make a chord (each prime is a harmonic, folded into one octave).
+- Scales, all built from whole-number ratios on a base of 110 Hz: five sweet notes, pure major, pure minor, the harmonic series 8 to 15, with the 7th harmonic, stacked fifths.
+- Also: speed (1 to 14 steps a second), lines played (1 to 12), loop length (8 to 32 columns), tone (sine, triangle, square, saw), volume. Settings are saved. Sound stops when the page is hidden.
+- Sound only starts from a tap, because browsers do not allow it otherwise.
+- Tested in headless Edge at 1300x900: the right cells make notes, every note is a whole-number ratio of the base, play and stop, the marker, saving, 0 script errors.
+- NOT checked: nobody has heard it yet. The test browser has no speakers, so what it sounds like is untested. Not tried on a real phone.
+- Ideas not built yet: two patterns as two voices a fifth apart (rhythm to harmony), Euclidean rhythms as a rhythm kind, sound for the cube.
