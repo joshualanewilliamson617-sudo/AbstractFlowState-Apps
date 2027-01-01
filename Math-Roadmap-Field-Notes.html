@@ -17,6 +17,11 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 #link{padding:7px 10px;line-height:2.9;background:#0f1424;border-bottom:1px solid #2a3356;font-size:14px;color:#b9c3e6}
 #link b{color:#fff}
 #link .go{margin:0 4px;line-height:1.4;vertical-align:middle}
+#link select{font:inherit;font-size:16px;line-height:1.4;color:#e8ecf8;background:#173a2a;border:1px solid #2f8f5e;border-radius:9px;padding:8px 10px;min-height:42px;max-width:100%;margin:0 4px;vertical-align:middle}
+#link select:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+#link.two{display:flex;padding:0}
+#link.two>div{flex:1;min-width:0;padding:7px 10px}
+#link.two>div+div{border-left:2px solid #2a3356}
 #frames{flex:1;display:flex;min-height:0}
 #frames iframe{flex:1;width:100%;height:100%;border:0;background:#fff;min-width:0}
 #frames iframe[hidden]{display:none}
@@ -61,17 +66,25 @@ function show(view) {
   try { localStorage.setItem('mathRoadmapFieldNotes.view', view === 'both' ? 'notes' : view); } catch (e) {}
   paintLink();
 }
+/* the link line. One app showing: that app's line. Both showing: one line under each app. */
+const narrow = () => innerWidth <= 560;
+function notesLine() {
+  const m = MATCH[ST.notes];
+  return 'You are on <b>' + esc(NOTES[ST.notes] || '') + '</b>. Closest topic in Mathematics Roadmap: <button class="go" data-app="road" data-id="' + m + '">' + esc(ROAD[m]) + '</button>';
+}
+function roadLine() {
+  const ids = Object.keys(MATCH).filter(k => MATCH[k] === ST.road);
+  let list;
+  if (!ids.length) list = 'none yet.';
+  /* on a phone, two or more lesson buttons made the line very tall: one drop menu holds them instead */
+  else if (narrow() && ids.length > 1) list = '<select aria-label="Open a Field Notes lesson on this topic"><option value="">Pick a lesson (' + ids.length + ')</option>' + ids.map(k => '<option value="' + k + '">' + esc(NOTES[k]) + '</option>').join('') + '</select>';
+  else list = ids.map(k => '<button class="go" data-app="notes" data-id="' + k + '">' + esc(NOTES[k]) + '</button>').join(' ');
+  return 'You are on <b>' + esc(ROAD[ST.road] || '') + '</b>. Field Notes lessons on this: ' + list;
+}
 function paintLink() {
-  let h;
-  if (ST.view === 'road') {
-    const ids = Object.keys(MATCH).filter(k => MATCH[k] === ST.road);
-    h = 'You are on <b>' + esc(ROAD[ST.road] || '') + '</b>. Field Notes lessons on this: ' +
-      (ids.length ? ids.map(k => '<button class="go" data-app="notes" data-id="' + k + '">' + esc(NOTES[k]) + '</button>').join(' ') : 'none yet.');
-  } else {
-    const m = MATCH[ST.notes];
-    h = 'You are on <b>' + esc(NOTES[ST.notes] || '') + '</b>. Closest topic in Mathematics Roadmap: <button class="go" data-app="road" data-id="' + m + '">' + esc(ROAD[m]) + '</button>';
-  }
-  $('link').innerHTML = h;
+  const both = ST.view === 'both';
+  $('link').classList.toggle('two', both);
+  $('link').innerHTML = both ? '<div>' + notesLine() + '</div><div>' + roadLine() + '</div>' : ST.view === 'road' ? roadLine() : notesLine();
 }
 function go(app, id) {
   if (app === 'road') { ST.road = id; if (ST.roadReady) send('road', id); else ST.pending = id; if (ST.view !== 'both') show('road'); else paintLink(); }
@@ -87,10 +100,12 @@ addEventListener('message', e => {
   }
 });
 $('link').addEventListener('click', e => { const b = e.target.closest('.go'); if (b) go(b.dataset.app, b.dataset.id); });
+$('link').addEventListener('change', e => { if (e.target.tagName === 'SELECT' && e.target.value) go('notes', e.target.value); });
 $('tNotes').addEventListener('click', () => show('notes'));
 $('tRoad').addEventListener('click', () => show('road'));
 $('tBoth').addEventListener('click', () => show('both'));
-addEventListener('resize', () => { if (ST.view === 'both' && innerWidth < 1400) show('notes'); });
+let wasNarrow = narrow();
+addEventListener('resize', () => { if (ST.view === 'both' && innerWidth < 1400) show('notes'); else if (narrow() !== wasNarrow) paintLink(); wasNarrow = narrow(); });
 $('fNotes').srcdoc = JSON.parse($('srcNotes').textContent);
 show(ST.view);
 window.__MRF = { ST, MATCH, NOTES, ROAD, show, go };
