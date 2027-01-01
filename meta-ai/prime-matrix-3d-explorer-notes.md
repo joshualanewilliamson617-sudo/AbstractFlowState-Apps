@@ -202,3 +202,15 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - Added "Cells that play" in the Sound panel: only the lit cells (the start setting), every cell, or every other column.
 - While playing, the note under the buttons now says how many of the lines have lit cells, and what to do to hear them all.
 - Tested in headless Edge: with "every cell" all 8 lines give 16 notes each; with a grid pattern on, all 8 lines have lit cells. 0 script errors. Still not heard by anyone but Lane.
+
+## 2026-12-31, later: the sound was measured (nothing changed in the app)
+
+- Before this, only the sound's logic had been tested and nobody had heard it.
+- What was done: on a test copy, the app's own sound code played one loop of 16 steps into a silent recording (headless Edge), and the recording was measured. Four settings: lit cells, all cells, "each line has its own note", and "prime factors make a chord".
+- What it showed:
+  - There is real sound on every step that should sound. 0 silent steps in all four settings.
+  - It is not too loud to distort: the highest level was 0.27 of full scale. Steps sit at about the same level as each other (0.04 to 0.06).
+  - The pitch is right: a 110 note measured 111, a 137.5 note measured 133 (the short measuring window is only good to about 11).
+  - Notes run from 110 to about 733.
+  - 0 script errors.
+- Still not done: a person listening on real speakers, and a real phone (a phone needs a tap on "Play the lines" before it lets sound start).
