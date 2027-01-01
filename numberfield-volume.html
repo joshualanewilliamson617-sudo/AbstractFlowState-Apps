@@ -156,10 +156,10 @@
           <option value="torus">torus</option>
         </select>
       </div>
-      <div class="row">size <input type="range" id="vsize" min="12" max="56" value="40"><span class="val" id="v-vsize">40</span></div>
+      <div class="row">size <input type="range" id="vsize" min="12" max="96" value="40"><span class="val" id="v-vsize">40</span></div>
       <div class="row">scale <input type="range" id="scale" min="1" max="16" value="1"><span class="val" id="v-scale">1</span></div>
       <div class="row"><label><input type="checkbox" id="invert"> invert</label></div>
-      <div class="note">The shape is cut out of the lattice — a sphere or a torus leaves most of the cube unnumbered, which also makes it quicker. Size is the edge of that lattice, so 40 is 64,000 places at most. Scale spreads the numbering out, trading detail for reach.</div>
+      <div class="note">The shape is cut out of the lattice — a sphere or a torus leaves most of the cube unnumbered, which also makes it quicker. Size is the edge of that lattice, so 40 is 64,000 places at most. Scale spreads the numbering out, trading detail for reach. The largest size, 96, is 884,736 places and takes longer to build.</div>
     </div>
   </details>
 
@@ -194,6 +194,29 @@
       <div class="row">
         <select id="sign"><option value="1">attract</option><option value="-1">repel</option></select>
       </div>
+    </div>
+  </details>
+
+  <details class="sect" open>
+    <summary>still object</summary>
+    <div class="body">
+      <div class="row"><label><input type="checkbox" id="st-on"> place a still object</label></div>
+      <div class="row">
+        <select id="st-shape">
+          <option value="sphere">sphere</option>
+          <option value="cube">cube</option>
+          <option value="disc">disc</option>
+          <option value="cylinder">cylinder</option>
+          <option value="torus">torus</option>
+        </select>
+      </div>
+      <div class="row">size <input type="range" id="st-size" min="2" max="40" value="8"><span class="val" id="v-st-size">4.0</span></div>
+      <div class="row">mass <input type="range" id="st-mass" min="1" max="400" value="60"><span class="val" id="v-st-mass">6.0</span></div>
+      <div class="row">left right <input type="range" id="st-x" min="-100" max="100" value="0"><span class="val" id="v-st-x">0.0</span></div>
+      <div class="row">up down <input type="range" id="st-y" min="-100" max="100" value="0"><span class="val" id="v-st-y">0.0</span></div>
+      <div class="row">near far <input type="range" id="st-z" min="-100" max="100" value="0"><span class="val" id="v-st-z">0.0</span></div>
+      <div class="note" id="st-read" style="white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace">Tick the box to place the object.</div>
+      <div class="note">A solid shape that stays where you put it. Particles are pulled by it and slide round it. The readout adds up the pull of every particle on it, with the gravity dials above. A sphere pulls as if its mass sat at its centre. Any other shape is cut into 64 equal pieces and each piece pulls from where it is.</div>
     </div>
   </details>
 
@@ -1334,6 +1357,8 @@ function stepParticles() {
       ax += f * dx / d; ay += f * dy / d; az += f * dz / d;
     }
 
+    if (still.on) { stillPull(p); ax += _st[0]; ay += _st[1]; az += _st[2]; }
+
     const stalled = p.age > 1500 && Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(p.vz) < 0.0004;
     if (dead || stalled || p.age > MAXAGE ||
         Math.abs(p.x) > bound || Math.abs(p.y) > bound || Math.abs(p.z) > bound) {
@@ -1349,9 +1374,196 @@ function stepParticles() {
     if (sp > 1.4) { const c = 1.4 / sp; p.vx *= c; p.vy *= c; p.vz *= c; }
 
     p.x += p.vx; p.y += p.vy; p.z += p.vz;
+    if (still.on) stillKeepOut(p);
     p.age++;
   }
+  if (still.on) stillTally();
 }
+
+/* ---------------- the still object (added 2027-01-01, Lane's request) ----------------
+   A solid shape that is held still. It pulls on every particle by the same law the
+   nodes use (strength, falloff, reach, attract or repel), and every particle pulls
+   back on it just as hard. Those pulls are added up and shown, with the numbers. */
+
+const still = { on:false, shape:"sphere", size:4, mass:6, x:0, y:0, z:0,
+                F:[0,0,0], sumAbs:0, n:0, best:null };
+const _st = [0,0,0];
+let _stF = [0,0,0], _stAbs = 0, _stN = 0, _stBest = null;
+
+/* distance to the surface in the object's own space: below zero is inside */
+function stillSdf(x, y, z) {
+  const s = still.size;
+  if (still.shape === "cube") {
+    const qx = Math.abs(x)-s, qy = Math.abs(y)-s, qz = Math.abs(z)-s;
+    return Math.hypot(Math.max(qx,0), Math.max(qy,0), Math.max(qz,0)) + Math.min(Math.max(qx,qy,qz), 0);
+  }
+  if (still.shape === "disc" || still.shape === "cylinder") {
+    const hh = still.shape === "disc" ? s * 0.2 : s;
+    const qr = Math.hypot(x, z) - s, qy = Math.abs(y) - hh;
+    return Math.hypot(Math.max(qr,0), Math.max(qy,0)) + Math.min(Math.max(qr,qy), 0);
+  }
+  if (still.shape === "torus") return Math.hypot(Math.hypot(x, z) - s, y) - s * 0.35;
+  return Math.hypot(x, y, z) - s;
+}
+
+/* the pull of the object on one particle goes into _st; the equal pull back is tallied */
+function stillPull(p) {
+  _st[0] = _st[1] = _st[2] = 0;
+  const dx = still.x - p.x, dy = still.y - p.y, dz = still.z - p.z;
+  const d2 = dx*dx + dy*dy + dz*dz;
+  if (d2 > state.reach * state.reach) return;
+  let f;
+  if (still.shape === "sphere") {
+    /* a sphere pulls as if all its mass sat at its centre */
+    const d = Math.sqrt(d2) || 0.001;
+    f = state.G * state.sign * still.mass / Math.pow(Math.max(d2, 0.9), state.falloff / 2);
+    _st[0] = f * dx / d; _st[1] = f * dy / d; _st[2] = f * dz / d;
+  } else {
+    /* any other shape is cut into equal pieces, and each piece pulls from where it is */
+    const P = stillPieces(), k = state.G * state.sign * still.mass / P.length, s = still.size, hf = state.falloff / 2;
+    for (let i = 0; i < P.length; i++) {
+      const ex = still.x + P[i][0]*s - p.x, ey = still.y + P[i][1]*s - p.y, ez = still.z + P[i][2]*s - p.z;
+      const e2 = ex*ex + ey*ey + ez*ez, e = Math.sqrt(e2) || 0.001, g = k / Math.pow(Math.max(e2, 0.9), hf);
+      _st[0] += g * ex / e; _st[1] += g * ey / e; _st[2] += g * ez / e;
+    }
+    f = Math.hypot(_st[0], _st[1], _st[2]) * state.sign;
+  }
+  /* one particle counts as mass 1, so the force on the object is the same number, turned round */
+  _stF[0] -= _st[0]; _stF[1] -= _st[1]; _stF[2] -= _st[2];
+  _stAbs += Math.abs(f); _stN++;
+  if (!_stBest || Math.abs(f) > Math.abs(_stBest.f)) _stBest = { f, r: Math.sqrt(Math.max(d2, 0.9)) };
+}
+
+/* the pieces of a shape, for size 1: points spread evenly through its inside */
+const _pieces = {};
+function stillPieces() {
+  const key = still.shape;
+  if (_pieces[key]) return _pieces[key];
+  const keep = still.size, out = [];
+  still.size = 1;
+  for (let i = 0; i < 4000 && out.length < 64; i++) {        /* a fixed, even scatter: the same pieces every time */
+    const x = ((i * 0.7548776662) % 1) * 2.8 - 1.4, y = ((i * 0.5698402910) % 1) * 2.8 - 1.4, z = ((i * 0.4301597090) % 1) * 2.8 - 1.4;
+    if (stillSdf(x, y, z) < 0) out.push([x, y, z]);
+  }
+  still.size = keep;
+  return _pieces[key] = out;
+}
+
+/* nothing passes through the object: a particle that gets inside is set back on the surface and slides */
+function stillKeepOut(p) {
+  const x = p.x - still.x, y = p.y - still.y, z = p.z - still.z;
+  const d = stillSdf(x, y, z);
+  if (d >= 0) return;
+  const e = 0.05;
+  let nx = stillSdf(x+e, y, z) - stillSdf(x-e, y, z),
+      ny = stillSdf(x, y+e, z) - stillSdf(x, y-e, z),
+      nz = stillSdf(x, y, z+e) - stillSdf(x, y, z-e);
+  const nl = Math.hypot(nx, ny, nz);
+  if (nl < 1e-9) { nx = 0; ny = 1; nz = 0; } else { nx /= nl; ny /= nl; nz /= nl; }
+  p.x += nx * (0.02 - d); p.y += ny * (0.02 - d); p.z += nz * (0.02 - d);
+  const vn = p.vx*nx + p.vy*ny + p.vz*nz;
+  if (vn < 0) { p.vx -= vn*nx; p.vy -= vn*ny; p.vz -= vn*nz; }
+}
+
+function stillTally() {
+  still.F = _stF; still.sumAbs = _stAbs; still.n = _stN; still.best = _stBest;
+  _stF = [0,0,0]; _stAbs = 0; _stN = 0; _stBest = null;
+}
+
+function drawStill() {
+  const s = still.size, X = still.x, Y = still.y, Z = still.z;
+  const line = pts => {
+    ctx.beginPath(); let pen = false;
+    for (const q of pts) {
+      if (!pj(X + q[0], Y + q[1], Z + q[2])) { pen = false; continue; }
+      if (pen) ctx.lineTo(PX, PY); else { ctx.moveTo(PX, PY); pen = true; }
+    }
+    ctx.stroke();
+  };
+  const ring = (r, y, axis) => {           /* a circle round one axis */
+    const pts = [];
+    for (let i = 0; i <= 40; i++) {
+      const a = i / 40 * 6.28319, c = Math.cos(a) * r, d = Math.sin(a) * r;
+      pts.push(axis === "y" ? [c, y, d] : axis === "x" ? [y, c, d] : [c, d, y]);
+    }
+    line(pts);
+  };
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,214,140,0.9)"; ctx.lineWidth = 1.3;
+  if (still.shape === "cube") {
+    const c = [[-s,-s,-s],[s,-s,-s],[s,-s,s],[-s,-s,s],[-s,s,-s],[s,s,-s],[s,s,s],[-s,s,s]];
+    for (const [a, b] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]) line([c[a], c[b]]);
+  } else if (still.shape === "disc" || still.shape === "cylinder") {
+    const hh = still.shape === "disc" ? s * 0.2 : s;
+    ring(s, hh, "y"); ring(s, -hh, "y");
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28319; line([[Math.cos(a)*s, hh, Math.sin(a)*s], [Math.cos(a)*s, -hh, Math.sin(a)*s]]); }
+  } else if (still.shape === "torus") {
+    const t = s * 0.35;
+    ring(s + t, 0, "y"); ring(s - t, 0, "y"); ring(s, t, "y"); ring(s, -t, "y");
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * 6.28319, pts = [];
+      for (let k = 0; k <= 20; k++) { const b = k / 20 * 6.28319, rr = s + Math.cos(b) * t; pts.push([Math.cos(a)*rr, Math.sin(b)*t, Math.sin(a)*rr]); }
+      line(pts);
+    }
+  } else {
+    ring(s, 0, "y"); ring(s, 0, "x"); ring(s, 0, "z");
+    const r2 = s * 0.7071; ring(r2, r2, "y"); ring(r2, -r2, "y");
+  }
+  /* the arrow: which way the particles are pulling the object, all added up */
+  const F = still.F, fl = Math.hypot(F[0], F[1], F[2]);
+  if (fl > 1e-9 && pj(X, Y, Z)) {
+    const ax = PX, ay = PY, L = s + 3;
+    if (pj(X + F[0]/fl*L, Y + F[1]/fl*L, Z + F[2]/fl*L)) {
+      const bx = PX, by = PY, ang = Math.atan2(by - ay, bx - ax);
+      ctx.strokeStyle = ctx.fillStyle = "#ffffff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.lineTo(bx - 9*Math.cos(ang - 0.45), by - 9*Math.sin(ang - 0.45));
+      ctx.lineTo(bx - 9*Math.cos(ang + 0.45), by - 9*Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  if (state.labels && pj(X, Y + s + 1.2, Z)) {
+    ctx.fillStyle = "rgba(255,214,140,0.95)"; ctx.font = "11px ui-monospace,Menlo,Consolas,monospace"; ctx.textAlign = "center";
+    ctx.fillText("still " + still.shape, PX, PY);
+  }
+  ctx.restore();
+}
+
+function stillRead() {
+  const el = document.getElementById("st-read");
+  if (!still.on) { el.textContent = "Tick the box to place the object."; return; }
+  const n2 = v => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(3), F = still.F, fl = Math.hypot(F[0], F[1], F[2]);
+  const G = state.G, fall = state.falloff.toFixed(1), M = still.mass.toFixed(1), b = still.best;
+  el.textContent =
+    "Newton: F = G \u00b7 m \u00b7 M \u00f7 r^" + fall + "\n" +
+    "G = " + G.toFixed(1) + " (strength)\nm = 1 (one particle)\nM = " + M + " (the object)\n" +
+    (state.sign < 0 ? "set to repel, so each push points away\n" : "") +
+    "particles in reach: " + still.n + " of " + parts.length + "\n" +
+    (still.shape === "sphere"
+      ? (b ? "strongest one: " + G.toFixed(1) + " \u00d7 1 \u00d7 " + M + " \u00f7 " + b.r.toFixed(2) + "^" + fall + " = " + n2(Math.abs(b.f)) + "\n" : "")
+      : "the " + still.shape + " is cut into " + stillPieces().length + " equal pieces\nof mass " + (still.mass / stillPieces().length).toFixed(3) + " each, and each piece pulls\n" +
+        (b ? "strongest one particle: " + n2(Math.abs(b.f)) + "\n" : "")) +
+    "all added up (x, y, z):\n  (" + n2(F[0]) + ", " + n2(F[1]) + ", " + n2(F[2]) + ")\n" +
+    "size of that: \u221a(x\u00b2+y\u00b2+z\u00b2) = " + n2(fl) + "\n" +
+    "if none cancelled: " + n2(still.sumAbs) + "\n" +
+    "The object pulls back on the particles just as hard. It is held still, so it does not move.";
+}
+setInterval(stillRead, 300);
+
+(function () {
+  const $s = id => document.getElementById(id);
+  const place = () => {
+    const h = vol ? vol.h : 12;
+    still.x = $s("st-x").value / 100 * h; still.y = $s("st-y").value / 100 * h; still.z = $s("st-z").value / 100 * h;
+    still.size = $s("st-size").value / 2; still.mass = $s("st-mass").value / 10;
+    $s("v-st-x").textContent = still.x.toFixed(1); $s("v-st-y").textContent = still.y.toFixed(1); $s("v-st-z").textContent = still.z.toFixed(1);
+    $s("v-st-size").textContent = still.size.toFixed(1); $s("v-st-mass").textContent = still.mass.toFixed(1);
+  };
+  ["st-x","st-y","st-z","st-size","st-mass"].forEach(id => $s(id).addEventListener("input", place));
+  $s("st-shape").addEventListener("change", () => { still.shape = $s("st-shape").value; });
+  $s("st-on").addEventListener("change", () => { still.on = $s("st-on").checked; place(); still.F = [0,0,0]; still.n = 0; still.best = null; still.sumAbs = 0; stillRead(); });
+})();
 
 /* ---------------- camera and projection ---------------- */
 
@@ -1367,7 +1579,7 @@ function resize() {
 window.addEventListener("resize", resize);
 
 let yaw = 0.3, pitch = 0.32, dist = 78;
-const setDist = v => dist = Math.max(14, Math.min(240, v));
+const setDist = v => dist = Math.max(14, Math.min(420, v));
 
 /* curvature: below zero space bowls inward, above it domes away */
 function bend(wx, wy, wz, out) {
@@ -1661,6 +1873,7 @@ function draw() {
   drawPoints();
   drawNodes();
   drawParticles();
+  if (still.on) drawStill();
 }
 
 function frame() {
