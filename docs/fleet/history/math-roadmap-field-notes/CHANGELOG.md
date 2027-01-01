@@ -33,3 +33,8 @@
 - Lane asked to name the app Math Pro, not "Math Roadmap + Field Notes".
 - Changed the tab title and the heading at the top of the page, the home page button and the app list.
 - The file name stays `Math-Roadmap-Field-Notes.html`, so old links keep working. Nothing else changed. Nothing was removed.
+
+## 2026-12-31: rebuilt after the Mathematics Roadmap update
+
+- Mathematics Roadmap v2 got 117 equations with links between them and a "Shapes on grid" tab (see docs/fleet/history/meta-ai-mathematics-roadmap-v2-improved/CHANGELOG.md). This page was rebuilt to pick that up. Nothing else changed. The build script, the shell and the two bridges are untouched.
+- Tested inside Math Pro at 1440 and 390 px wide: the equation list and the grid tab work in the Mathematics Roadmap frame, a jump to another topic moves the link line, Field Notes still opens, 0 script errors.
