@@ -62,16 +62,20 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 <script id="srcSos" type="application/json">__SRC_SOS__</script>
 <script>
 'use strict';
-/* One page, four apps and a Math tab. Each app runs whole in its own frame. To add an app: one more entry in TABS, one frame, one button, one source block. */
+/* One page, four apps and a Math tab. Each app runs whole in its own frame. To add an app: one more entry in TABS, one frame, one button, one source block. Each source block holds every version of its app. */
 const $ = id => document.getElementById(id);
 const TABS = ['Math', 'Teleport', 'Volume', 'Whitehole', 'Sos'];
 const loaded = {};
+const SRC = {}, cur = {};      /* every version of each app, and the one that is open (the newest to begin with) */
 let jump = null, loading = true;
 
 function load(name) {
   if (loaded[name] || name === 'Math') return;
   loaded[name] = true;
-  $('f' + name).srcdoc = JSON.parse($('src' + name).textContent);
+  SRC[name] = JSON.parse($('src' + name).textContent);
+  const ids = Object.keys(SRC[name]);
+  cur[name] = ids[ids.length - 1];
+  $('f' + name).srcdoc = SRC[name][cur[name]];
 }
 function show(name) {
   load(name);
@@ -83,6 +87,15 @@ function show(name) {
   if (name === 'Math') renderMath();
 }
 TABS.forEach(t => $('t' + t).addEventListener('click', () => show(t)));
+
+/* the Updates menu inside an app asks for another version of that app */
+addEventListener('message', e => {
+  const d = e.data;
+  if (!d || d.wayg !== 'version' || !SRC[d.app] || !SRC[d.app][d.id]) return;
+  if (e.source !== $('f' + d.app).contentWindow) return;
+  cur[d.app] = d.id;
+  $('f' + d.app).srcdoc = SRC[d.app][d.id];
+});
 
 /* ---------- the loading screen: the Teleport animation, then the math of that jump ---------- */
 function endLoading() {

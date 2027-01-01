@@ -44,3 +44,20 @@ For the latest jump, in tile edges (one side of a floor tile is 1):
 ## 2027-01-01, later
 
 - Rebuilt: White Hole and Number Field Volume have a clear Hide button on their controls, and SOS Beacon has Radar Green, sideways. The file is now about 1.2 MB.
+
+## Added 2027-01-01 (Lane's request): the Updates menu and the base line
+
+- Inside this page only, each app has a lime green **Updates** button with indigo lettering.
+  - White Hole and Number Field Volume: it sits beside the button that hides the controls, and beside the Controls button when they are hidden.
+  - Teleport and SOS Beacon have no controls button, so it sits in the top right corner.
+- The menu lists that app's versions: **Base line** first, then each update. Picking one opens that whole version.
+- The page opens each app at its newest version.
+- **The base line never changes.** It is each app as it stood on 2027-01-01, kept in `docs/fleet/history/where-are-you-going/versions/<App>/base.html`.
+- The apps' own files and pages are not changed by this. The button is added by the build, only inside this page.
+
+### How to add an update (for the next session)
+
+1. Copy the app's newest version in `versions/<App>/` to a new file, for example `update-1.html`, and make the changes there. Never edit `base.html`.
+2. Add one line for it at the end of that app's list in `versions/versions.json` (id, name, date, file, note).
+3. Rebuild: `python docs/fleet/history/where-are-you-going/build/build.py`.
+4. Every version is carried whole inside the page, so each new SOS Beacon version adds about 1 MB.

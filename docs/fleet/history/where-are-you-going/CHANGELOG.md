@@ -17,3 +17,9 @@
 ## 2027-01-01, later: rebuilt for the Hide buttons and Radar Green
 
 - White Hole and Number Field Volume have a clear Hide button on their controls. SOS Beacon has Radar Green, sideways. This page was rebuilt to pick those up. It is now about 1.2 MB, because SOS Beacon carries Radar Green.
+
+## 2027-01-01, later: the Updates menu and the base line (Lane's request)
+
+- **Added:** a lime green Updates button with indigo lettering in each of the four apps, inside this page only. Its menu lists the app's versions and opens the one you pick.
+- **Added:** `versions/`: each app as it stood on 2027-01-01 is frozen as its base line. Updates are new files built on it, listed in `versions/versions.json`.
+- The build now reads the apps from `versions/`, not from their live files. No app file was changed. Nothing was removed.
