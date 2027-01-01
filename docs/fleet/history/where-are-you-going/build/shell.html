@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Where are you going?</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#07070b;color:#e8dfd0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#frames{flex:1;min-height:0;position:relative}
+#frames iframe,#math{position:absolute;inset:0;width:100%;height:100%;border:0}
+#frames iframe{background:#07070b}
+#frames [hidden]{display:none}
+#math{overflow:auto;padding:16px 14px 28px;-webkit-overflow-scrolling:touch}
+#math .wrap{max-width:860px;margin:0 auto}
+#math h1{font-size:21px;margin:0 0 4px;font-weight:600}
+#math h2{font-size:15px;margin:0 0 8px;color:#e8a87c;font-weight:600;letter-spacing:.02em}
+#math p{margin:0 0 8px;color:#b9b1a3}
+#math .card{border:1px solid #2a2620;background:#0d0d13;border-radius:10px;padding:13px 14px;margin:12px 0}
+#math .eq{font:14.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d8ecff;overflow-x:auto;white-space:pre;padding:2px 0}
+#math .eq b{color:#fff}
+#math .ans{color:#ffd9a8;font-weight:700}
+#math table{border-collapse:collapse;width:100%;font-size:14px}
+#math td,#math th{border-bottom:1px solid #22201b;padding:6px 8px 6px 0;text-align:left;vertical-align:top}
+#math th{color:#857e70;font-weight:500;white-space:nowrap}
+#math td{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d8ecff}
+#math svg{display:block;width:100%;height:auto;max-height:240px;margin:6px 0 2px}
+#math .act{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+#math button{font:inherit;color:#e8dfd0;background:transparent;border:1px solid #c07a45;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+#math button:focus-visible,#nav button:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+#nav{display:flex;flex:none;background:#0a0a10;border-top:1px solid #2a2620;padding-bottom:env(safe-area-inset-bottom)}
+#nav button{flex:1;min-width:0;font:inherit;font-size:13px;line-height:1.25;color:#a8a091;background:transparent;border:0;border-top:3px solid transparent;padding:9px 4px 10px;min-height:54px;cursor:pointer}
+#nav button[aria-pressed="true"]{color:#fff;border-top-color:#e8a87c;background:#15131a}
+#nav[hidden]{display:none}
+#load{position:absolute;left:0;right:0;bottom:0;top:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;z-index:5}
+#load[hidden]{display:none}
+#load div{margin:0 14px 22vh;padding:14px 22px;background:rgba(7,7,11,.82);border:1px solid #3a3229;border-radius:10px;font-size:clamp(20px,5vw,30px);color:#fff;text-align:center}
+@media (max-width:520px){#nav button{font-size:11.5px;padding:8px 2px 9px}}
+@media (max-width:700px){#math .eq{white-space:pre-wrap;word-break:break-word;font-size:13.5px}#math svg text{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="frames">
+  <iframe id="fTeleport" title="Teleport as Reprojection"></iframe>
+  <iframe id="fVolume" title="Number Field Volume" hidden></iframe>
+  <iframe id="fWhitehole" title="White Hole" hidden></iframe>
+  <iframe id="fSos" title="SOS Beacon" allow="geolocation; fullscreen" hidden></iframe>
+  <div id="math" hidden tabindex="-1"><div class="wrap" id="mathBody"></div></div>
+  <div id="load" aria-live="polite"><div>Where are you going?</div></div>
+</div>
+<nav id="nav" hidden aria-label="Apps">
+  <button id="tMath" aria-pressed="false">Math</button>
+  <button id="tTeleport" aria-pressed="false">Teleport</button>
+  <button id="tVolume" aria-pressed="false">Number Field Volume</button>
+  <button id="tWhitehole" aria-pressed="false">White Hole</button>
+  <button id="tSos" aria-pressed="false">SOS Beacon</button>
+</nav>
+<script id="srcTeleport" type="application/json">__SRC_TELEPORT__</script>
+<script id="srcVolume" type="application/json">__SRC_VOLUME__</script>
+<script id="srcWhitehole" type="application/json">__SRC_WHITEHOLE__</script>
+<script id="srcSos" type="application/json">__SRC_SOS__</script>
+<script>
+'use strict';
+/* One page, four apps and a Math tab. Each app runs whole in its own frame. To add an app: one more entry in TABS, one frame, one button, one source block. */
+const $ = id => document.getElementById(id);
+const TABS = ['Math', 'Teleport', 'Volume', 'Whitehole', 'Sos'];
+const loaded = {};
+let jump = null, loading = true;
+
+function load(name) {
+  if (loaded[name] || name === 'Math') return;
+  loaded[name] = true;
+  $('f' + name).srcdoc = JSON.parse($('src' + name).textContent);
+}
+function show(name) {
+  load(name);
+  TABS.forEach(t => {
+    const el = t === 'Math' ? $('math') : $('f' + t);
+    el.hidden = t !== name;
+    $('t' + t).setAttribute('aria-pressed', t === name ? 'true' : 'false');
+  });
+  if (name === 'Math') renderMath();
+}
+TABS.forEach(t => $('t' + t).addEventListener('click', () => show(t)));
+
+/* ---------- the loading screen: the Teleport animation, then the math of that jump ---------- */
+function endLoading() {
+  if (!loading) return;
+  loading = false;
+  $('load').hidden = true;
+  $('nav').hidden = false;
+  show('Math');
+}
+addEventListener('message', e => {
+  const d = e.data;
+  if (!d || d.wayg !== 'teleport' || e.source !== $('fTeleport').contentWindow) return;
+  if (d.kind === 'ready' && loading) { e.source.postMessage({ wayg: 'go' }, '*'); return; }
+  if (d.kind === 'start' || d.kind === 'land') { jump = d; if (!$('math').hidden) renderMath(); }
+  if (d.kind === 'land' && loading) setTimeout(endLoading, 500);
+});
+setTimeout(endLoading, 9000);   /* never leave anyone on the loading screen */
+load('Teleport'); $('tTeleport').setAttribute('aria-pressed', 'true');
+
+/* ---------- the math of one jump ---------- */
+const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+const pt = (x, z) => '(' + f2(x) + ', ' + f2(z) + ')';
+const p3 = (x, y, z) => '(' + f2(x) + ', ' + f2(y) + ', ' + f2(z) + ')';
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+function measure(j) {
+  const A = j.A, B = j.B, dx = B.x - A.x, dz = B.z - A.z;
+  const d = Math.hypot(dx, dz);
+  const top = j.latticeY - 0.4, rise = top - 0.1, bump = 1.6;
+  /* the crossing inside the lattice: straight across, with a rise of 1.6·sin(πe) in the middle */
+  let arc = 0; const N = 400;
+  for (let i = 0; i < N; i++) {
+    const e0 = i / N, e1 = (i + 1) / N;
+    arc += Math.hypot(d / N, bump * (Math.sin(Math.PI * e1) - Math.sin(Math.PI * e0)));
+  }
+  const total = rise + arc + rise;
+  let bearing = Math.atan2(dz, dx) * 180 / Math.PI; if (bearing < 0) bearing += 360;
+  const near = p => { let best = null; j.cubes.forEach((c, i) => { const r = Math.hypot(c.x - p[0], c.y - p[1], c.z - p[2]); if (!best || r < best.r) best = { i: i + 1, r, c }; }); return best; };
+  /* the joining lines: each cube corner (vx, vy, vz) is joined to the floor point (2.15·vx, 0, 2.15·vz ± 3.4) */
+  const h = j.side / 2, feet = [];
+  j.cubes.forEach((c, ci) => { [-h, h].forEach(sy => { [[-h, -h], [h, -h], [h, h], [-h, h]].forEach(s => {
+    const vx = c.x + s[0], vy = c.y + sy, vz = c.z + s[1];
+    feet.push({ cube: ci + 1, v: [vx, vy, vz], fx: vx * 2.15, fz: vz * 2.15 + (vz >= 0 ? 3.4 : -3.4) });
+  }); }); });
+  const foot = (x, z) => { let best = null; feet.forEach(f => { const r = Math.hypot(f.fx - x, f.fz - z); if (!best || r < best.r) best = { r, f }; }); return best; };
+  const dK = A.K.map((k, i) => B.K[i] - k);
+  return { A, B, dx, dz, d, top, rise, bump, arc, total, bearing, dK, steps: dK.reduce((s, k) => s + Math.abs(k), 0),
+    cubeA: near([A.x, top, A.z]), cubeB: near([B.x, top, B.z]), footA: foot(A.x, A.z), footB: foot(B.x, B.z) };
+}
+
+function sketch(m) {
+  /* side view, to scale: up, across, down, and the direct line along the floor */
+  const W = 640, pad = 34, span = Math.max(m.d, 1), sc = Math.min((W - pad * 2) / span, 150 / (m.top + m.bump));
+  const H = Math.round((m.top + m.bump) * sc + pad * 2), x0 = pad, x1 = pad + m.d * sc, y0 = H - pad, yT = y0 - m.rise * sc;
+  let path = 'M' + x0 + ' ' + y0 + ' L' + x0 + ' ' + yT.toFixed(1);
+  for (let i = 1; i <= 40; i++) { const e = i / 40; path += ' L' + (x0 + m.d * sc * e).toFixed(1) + ' ' + (yT - m.bump * sc * Math.sin(Math.PI * e)).toFixed(1); }
+  path += ' L' + x1.toFixed(1) + ' ' + y0;
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Side view of the jump: straight up, across inside the lattice, straight down">' +
+    '<line x1="8" y1="' + y0 + '" x2="' + (W - 8) + '" y2="' + y0 + '" stroke="#5a4a3a"/>' +
+    '<line x1="8" y1="' + yT.toFixed(1) + '" x2="' + (W - 8) + '" y2="' + yT.toFixed(1) + '" stroke="#3b4a66" stroke-dasharray="4 5"/>' +
+    '<line x1="' + x0 + '" y1="' + (y0 + 9) + '" x2="' + x1.toFixed(1) + '" y2="' + (y0 + 9) + '" stroke="#ffd9a8" stroke-width="2"/>' +
+    '<path d="' + path + '" fill="none" stroke="#d8ecff" stroke-width="2"/>' +
+    '<circle cx="' + x0 + '" cy="' + y0 + '" r="4.5" fill="#d8ecff"/><circle cx="' + x1.toFixed(1) + '" cy="' + y0 + '" r="4.5" fill="#e8a87c"/>' +
+    '<text x="' + x0 + '" y="' + (y0 + 27) + '" fill="#d8ecff" font-size="13" text-anchor="middle">A</text>' +
+    '<text x="' + x1.toFixed(1) + '" y="' + (y0 + 27) + '" fill="#e8a87c" font-size="13" text-anchor="middle">B</text>' +
+    '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (y0 + 27) + '" fill="#ffd9a8" font-size="13" text-anchor="middle">direct ' + f2(m.d) + '</text>' +
+    '<text x="' + (W - 10) + '" y="' + (yT - 6).toFixed(1) + '" fill="#7f93b8" font-size="12" text-anchor="end">the lattice, height ' + f2(m.top) + '</text>' +
+    '<text x="' + (W - 10) + '" y="' + (y0 - 6) + '" fill="#8a7a66" font-size="12" text-anchor="end">the floor (the slice)</text></svg>';
+}
+
+function renderMath() {
+  const box = $('mathBody');
+  if (!jump) {
+    box.innerHTML = '<h1>The math of the jump</h1><p>No jump has been made yet. Open the Teleport tab and press Teleport, or press the button here.</p>' +
+      '<div class="act"><button id="mGo">Teleport again</button></div>';
+    $('mGo').onclick = again; return;
+  }
+  const m = measure(jump), A = m.A, B = m.B, K = k => '(' + k.join(', ') + ')';
+  const kind = t => t.fat ? 'fat tile (72° and 108° corners)' : 'thin tile (36° and 144° corners)';
+  const moving = jump.kind === 'start';
+  box.innerHTML =
+    '<h1>The math of the jump</h1>' +
+    '<p>' + (moving ? 'The body is in flight now. ' : 'The body has landed. ') + 'All lengths are in tile edges: one side of a floor tile is 1.</p>' +
+    '<div class="card"><h2>1. Direct movement to the location</h2>' +
+    '<p>The straight line along the floor from the start A to the end B.</p>' +
+    '<div class="eq">A = ' + pt(A.x, A.z) + '     B = ' + pt(B.x, B.z) + '\n' +
+    'move = B − A = ' + pt(m.dx, m.dz) + '\n' +
+    'd = √(Δx² + Δz²) = √(' + f2(m.dx) + '² + ' + f2(m.dz) + '²) = <span class="ans">' + f2(m.d) + '</span>\n' +
+    'direction = atan2(Δz, Δx) = <span class="ans">' + f2(m.bearing) + '°</span></div></div>' +
+    '<div class="card"><h2>2. Length of the set movement</h2>' +
+    '<p>The body does not go along the floor. It always takes the same three legs: straight up into the lattice, across inside it, straight down.</p>' +
+    sketch(m) +
+    '<div class="eq">up      = ' + f2(m.top) + ' − 0.10 = ' + f2(m.rise) + '\n' +
+    'across  = ∫₀¹ √( d² + (1.6·π·cos πe)² ) de = ' + f2(m.arc) + '     (d = ' + f2(m.d) + ', it rises 1.60 in the middle)\n' +
+    'down    = ' + f2(m.rise) + '\n' +
+    'total   = ' + f2(m.rise) + ' + ' + f2(m.arc) + ' + ' + f2(m.rise) + ' = <span class="ans">' + f2(m.total) + '</span>\n' +
+    'total ÷ direct = ' + f2(m.total) + ' ÷ ' + f2(m.d) + ' = <span class="ans">' + (m.d > 0.005 ? f2(m.total / m.d) : '—') + '</span> times as far as the straight line\n' +
+    'time    = ' + f2(jump.dur / 1000) + ' s  (32% up, 34% across, 34% down)     mean speed = ' + f2(m.total / (jump.dur / 1000)) + ' per second</div></div>' +
+    '<div class="card"><h2>3. The point in each of the three parts</h2>' +
+    '<table><tr><th></th><th>Start A</th><th>End B</th></tr>' +
+    '<tr><th>Floor (the slice): place</th><td>' + pt(A.x, A.z) + '</td><td>' + pt(B.x, B.z) + '</td></tr>' +
+    '<tr><th>Floor: address</th><td>' + K(A.K) + '</td><td>' + K(B.K) + '</td></tr>' +
+    '<tr><th>Floor: tile</th><td>' + kind(A) + '</td><td>' + kind(B) + '</td></tr>' +
+    '<tr><th>Lattice: point reached</th><td>' + p3(A.x, m.top, A.z) + '</td><td>' + p3(B.x, m.top, B.z) + '</td></tr>' +
+    '<tr><th>Lattice: nearest cube</th><td>cube ' + m.cubeA.i + ' at ' + p3(m.cubeA.c.x, m.cubeA.c.y, m.cubeA.c.z) + ', ' + f2(m.cubeA.r) + ' away</td><td>cube ' + m.cubeB.i + ' at ' + p3(m.cubeB.c.x, m.cubeB.c.y, m.cubeB.c.z) + ', ' + f2(m.cubeB.r) + ' away</td></tr>' +
+    '<tr><th>Lines: nearest foot</th><td>' + pt(m.footA.f.fx, m.footA.f.fz) + ' from cube ' + m.footA.f.cube + ', ' + f2(m.footA.r) + ' away</td><td>' + pt(m.footB.f.fx, m.footB.f.fz) + ' from cube ' + m.footB.f.cube + ', ' + f2(m.footB.r) + ' away</td></tr></table>' +
+    '<p style="margin-top:10px">How an address becomes a place. The floor has five directions, 72° apart. The five numbers of the address say how many steps to take in each one, and that lands on a corner of the tile:</p>' +
+    '<div class="eq">corner = Σ Kₖ · (cos 72k°, sin 72k°),  k = 0…4\n' +
+    'A: ' + K(A.K) + ' → ' + pt(A.c0[0], A.c0[1]) + '     B: ' + K(B.K) + ' → ' + pt(B.c0[0], B.c0[1]) + '\n' +
+    'change of address = B − A = ' + K(m.dK) + ' = <span class="ans">' + m.steps + '</span> steps in all</div>' +
+    '<p>How a line joins the lattice to the floor. Each cube corner (x, y, z) drops to the floor point:</p>' +
+    '<div class="eq">foot = (2.15·x, 2.15·z + 3.4)  when z ≥ 0,   (2.15·x, 2.15·z − 3.4)  when z &lt; 0</div>' +
+    '<p>Slice angle ' + f2(jump.slice) + ' radians. ' + jump.tiles + ' tiles on the floor, ' + jump.cubes.length + ' cubes in the lattice, ' + (jump.cubes.length * 8) + ' joining lines.</p></div>' +
+    '<div class="act"><button id="mGo">Teleport again</button><button id="mSee">Open the Teleport tab</button></div>';
+  $('mGo').onclick = again;
+  $('mSee').onclick = () => show('Teleport');
+}
+/* a jump needs the Teleport frame on screen, because a hidden frame does not animate */
+function again() { show('Teleport'); setTimeout(() => $('fTeleport').contentWindow.postMessage({ wayg: 'go' }, '*'), 250); }
+</script>
+</body>
+</html>
