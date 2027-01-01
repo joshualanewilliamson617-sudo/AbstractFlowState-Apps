@@ -1,4 +1,4 @@
-# Change log: Math-Roadmap-Field-Notes.html
+# Change log: Math-Roadmap-Field-Notes.html (Math Pro)
 
 ## 2026-12-31: first build
 
@@ -27,3 +27,9 @@
 ## 2026-12-31: rebuilt after the tutor fix
 
 - Field Notes' tutor was made ready for an API key (one fault fixed, see docs/fleet/history/math-roadmap/CHANGELOG.md). This page was rebuilt to pick that up. Nothing else changed.
+
+## 2026-12-31: named Math Pro
+
+- Lane asked to name the app Math Pro, not "Math Roadmap + Field Notes".
+- Changed the tab title and the heading at the top of the page, the home page button and the app list.
+- The file name stays `Math-Roadmap-Field-Notes.html`, so old links keep working. Nothing else changed. Nothing was removed.
