@@ -33,6 +33,8 @@
   a.app:hover, a.app:focus-visible { background: var(--card-hover); border-color: var(--accent); outline: none; }
   a.app:active { transform: scale(.98); }
   a.app small { display: block; color: var(--muted); font-weight: 400; font-size: .82rem; margin-top: 3px; }
+  h2.where { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--accent); font-size: .95rem; }
+  p.secnote { color: var(--muted); font-size: .88rem; margin: -4px 0 12px; }
   .none { color: var(--muted); display: none; padding: 20px 0; }
   footer { color: var(--muted); font-size: .8rem; margin-top: 32px; text-align: center; }
 </style>
@@ -43,6 +45,7 @@
   <p class="sub">Tap any button to open an app.</p>
   <div class="search"><input id="q" type="search" placeholder="Search apps…" autocomplete="off" aria-label="Search apps"></div>
   <div id="list"></div>
+  <div id="status"></div>
   <p class="none" id="none">No apps match that search.</p>
   <footer><span id="count"></span></footer>
 </div>
@@ -189,6 +192,82 @@ const SECTIONS = [
   ]],
 ];
 
+/* ---- Where each app stands (asked for by Lane, 2027-01-01) ----
+   Every app above is also shown once more at the bottom of the page, in one of four sections:
+   Clone, Merge projects, Updated, No update yet. Nothing is moved: these are extra lists of the same links.
+   Rules for every session:
+   - A NEW app needs no line here. It shows under "No update yet" by itself.
+   - After a normal update to an app, add its link to UPDATED (once).
+   - A new merge project: add it to MERGE with what it is made from, and add each app inside it to CLONE.
+   - An old app replaced by a newer one: add it to CLONE and say which app replaced it.
+   - An app is in only one list. When it goes into CLONE or MERGE, take it out of UPDATED.
+   - Never delete or move an app's file for this. The links must match the links in SECTIONS exactly. */
+const CLONE = [
+  ["math-roadmap.html", "Now inside Math Pro"],
+  ["meta-ai/mathematics-roadmap-v2-improved.html", "Now inside Math Pro"],
+  ["math-field.html", "Now inside Math Pro"],
+  ["learning-apps/bio-lab.html", "Now inside Bio Lab + 3D Lab Works"],
+  ["learning-apps/3d-lab-works.html", "Now inside Bio Lab + 3D Lab Works"],
+  ["meta-ai/multiplicative-cubic-node-lattice.html", "Now inside 3D Node Matrix"],
+  ["meta-ai/orbital-node-matrix.html", "Now inside 3D Node Matrix"],
+  ["node-games/build-the-shape.html", "Now inside 3D Node Matrix"],
+  ["node-games/chain-pop.html", "Now inside 3D Node Matrix"],
+  ["node-games/link-the-nodes.html", "Now inside 3D Node Matrix"],
+  ["node-games/number-pop.html", "Now inside 3D Node Matrix"],
+  ["Lattice-Cipher-Field-Lite.html", "Now inside Lattice Cypher Field"],
+  ["Lattice-Cipher-Field-and-Bit-Tape.html", "Now inside Lattice Cypher Field"],
+  ["Lattice-Cipher-Field.html", "Older version. Its newer forms are inside Lattice Cypher Field"],
+  ["bit-tape.html", "Now inside Lattice Cipher Field + Bit Tape"],
+  ["biology-and-dna.html", "Now inside Biology and DNA 2"],
+  ["dna-rna-explorer.html", "Now inside Biology and DNA 2"],
+  ["learning-apps/human-genetics-course.html", "Now inside Biology and DNA 2"],
+  ["Byte-Pyramid.html", "Now inside Prism Byte"],
+  ["Exact-Ledger.html", "Now inside Number Field"]
+];
+const MERGE = [
+  ["Math-Roadmap-Field-Notes.html", "Made from Field Notes, Mathematics Roadmap v2 and Math Field"],
+  ["Bio-Lab-3D-Lab-Works.html", "Made from Bio Lab and 3D Lab Works"],
+  ["3D-Node-Matrix.html", "Made from Cube Lattice, Orbital Matrix and four node games"],
+  ["Lattice-Cypher-Field.html", "Made from Lattice Cipher Field Lite and Lattice Cipher Field + Bit Tape"],
+  ["biology-and-dna-2.html", "Made from Biology and DNA, DNA and RNA and Human Genetics Course"],
+  ["Apex-Prism.html", "Made from Apex Prism and Byte Pyramid"],
+  ["number-field.html", "Number Field with Exact Ledger inside"]
+];
+const UPDATED = [
+  "3D-Anatomy/",
+  "Analyzer.html",
+  "Burn-Out.html",
+  "CP3.html",
+  "Core-83.html",
+  "Dead-Block-AR.html",
+  "Dirt-Derby.html",
+  "Draft-Line-Racer.html",
+  "Earth-Scope/",
+  "Geometry-Battle.html",
+  "Gift-Box-Unblocker.html",
+  "Local-File-Organizer.html",
+  "Photo-bench.html",
+  "Soul-System/",
+  "Vextrix-Nexus.html",
+  "burn-out-pwa/",
+  "canvas-drop.html",
+  "deal-time.html",
+  "electricity-guide/index.html",
+  "fighter-jet-cockpit.html",
+  "lapse-369.html",
+  "learning-apps/chips-robotics-foundations.html",
+  "meta-ai/prime-matrix-3d-explorer.html",
+  "meta-ai/ring-stack-numerical-rotator.html",
+  "paint-lapse.html",
+  "root-field-colony/root-field-colony-latest.html",
+  "star-atlas-pwa/",
+  "tools/cube-center-lines.html",
+  "tools/ladder-count.html",
+  "tools/nokia-6111.html",
+  "tools/power-and-signal.html",
+  "https://github.com/joshualanewilliamson617-sudo/AbstractFlowState-Apps/blob/main/airdraw/airdraw.py"
+];
+
 const list = document.getElementById("list");
 const q = document.getElementById("q");
 const none = document.getElementById("none");
@@ -208,10 +287,46 @@ for (const [title, apps] of SECTIONS) {
 }
 document.getElementById("count").textContent = total + " apps";
 
+/* the four status sections, built from the lists above */
+const statusBox = document.getElementById("status");
+{
+  const byHref = new Map();
+  for (const [title, apps] of SECTIONS) {
+    if (title === "Information") continue;
+    for (const [name, href, note] of apps) if (!byHref.has(href)) byHref.set(href, { name: name + (title.indexOf("Installable") === 0 ? " (installable)" : ""), note: note || "" });
+  }
+  const taken = new Set();
+  const pick = (pairs) => pairs.filter(([href]) => byHref.has(href) && !taken.has(href)).map(([href, why]) => { taken.add(href); const a = byHref.get(href); return [a.name, href, why || a.note]; });
+  const clone = pick(CLONE), merge = pick(MERGE), updated = pick(UPDATED.map(h => [h, ""]));
+  const fresh = [...byHref.keys()].filter(h => !taken.has(h)).map(h => [byHref.get(h).name, h, byHref.get(h).note]);
+  const byName = (a, b) => a[0].localeCompare(b[0]);
+  const STATUS = [
+    ["Clone", "Old apps that a newer app replaced, and apps that now live inside a merge project. They still open.", clone],
+    ["Merge projects", "Pages made by joining two or more apps.", merge],
+    ["Updated", "Apps that have been changed since they were first added.", updated],
+    ["No update yet", "Apps that are still as they were when first added. Every new app starts here.", fresh],
+  ];
+  const top = document.createElement("h2"); top.className = "where"; top.textContent = "Where each app stands"; statusBox.appendChild(top);
+  const lead = document.createElement("p"); lead.className = "secnote"; lead.textContent = "Every app above is listed once more below, under Clone, Merge projects, Updated or No update yet."; statusBox.appendChild(lead);
+  for (const [title, about, apps] of STATUS) {
+    const sec = document.createElement("section"); sec.dataset.status = title;
+    const h = document.createElement("h2"); h.textContent = title + " (" + apps.length + ")"; sec.appendChild(h);
+    const p = document.createElement("p"); p.className = "secnote"; p.textContent = about; sec.appendChild(p);
+    const grid = document.createElement("div"); grid.className = "grid";
+    for (const [name, href, note] of apps.sort(byName)) {
+      const a = document.createElement("a"); a.className = "app"; a.href = href; a.textContent = name;
+      a.dataset.search = (name + " " + (note || "") + " " + title).toLowerCase();
+      if (note) { const s = document.createElement("small"); s.textContent = note; a.appendChild(s); }
+      grid.appendChild(a);
+    }
+    sec.appendChild(grid); statusBox.appendChild(sec);
+  }
+}
+
 q.addEventListener("input", () => {
   const term = q.value.trim().toLowerCase();
   let shown = 0;
-  for (const sec of list.children) {
+  for (const sec of [...list.children, ...statusBox.querySelectorAll("section")]) {
     let any = 0;
     for (const a of sec.querySelectorAll("a.app")) {
       const hit = !term || a.dataset.search.includes(term);
@@ -220,6 +335,7 @@ q.addEventListener("input", () => {
     sec.style.display = any ? "" : "none";
   }
   none.style.display = shown ? "none" : "block";
+  for (const el of statusBox.querySelectorAll(":scope > h2, :scope > p")) el.style.display = term ? "none" : "";
 });
 </script>
 </body>
