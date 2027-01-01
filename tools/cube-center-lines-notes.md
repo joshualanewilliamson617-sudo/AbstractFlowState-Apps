@@ -1,9 +1,9 @@
 # Cube center lines: notes
 
-- **File:** `cube-center-lines.html` (59057 bytes)
+- **File:** `tools/cube-center-lines.html` (59057 bytes)
 - **Original:** `docs/fleet/history/cube-center-lines/original/` (untouched), change log beside it.
 - **Built:** in Claude chat. Filed in the repo 2026-12-31 at Lane's request.
-- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/cube-center-lines.html
+- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/tools/cube-center-lines.html
 - **Home page:** Tools
 
 ## What it is

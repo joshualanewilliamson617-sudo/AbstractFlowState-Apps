@@ -1,10 +1,10 @@
 # Nokia 6111: notes
 
-- **File:** `nokia-6111.html` (119321 bytes)
+- **File:** `tools/nokia-6111.html` (119321 bytes)
 - **Original:** `docs/fleet/history/nokia-6111/original/` (untouched), change log beside it.
 - **Built:** in Claude chat. Filed in the repo 2026-12-31 at Lane's request.
-- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/nokia-6111.html
-- **Home page:** Games
+- **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/tools/nokia-6111.html
+- **Home page:** Tools (moved from Games 2026-12-31)
 
 ## What it is
 
