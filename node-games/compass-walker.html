@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Compass Walker</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05070a;color:#e6f6ff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:rgba(5,7,10,.86);border-bottom:1px solid #1d2c40}
+#hud h1{margin:0;font:600 12px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.2em;color:#a5f3fc}
+.stat{font:12px/1.2 ui-monospace,Consolas,Menlo,monospace;color:#8fa6bb;white-space:nowrap}
+.stat b{color:#fff;font-size:15px;margin-left:3px}
+.sp{flex:1}
+.btn{font:600 12px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.06em;color:#e6f6ff;background:#13233a;border:1px solid #2f5b8a;border-radius:11px;padding:8px 12px;min-height:44px;min-width:44px;cursor:pointer}
+.btn.pri{color:#04121a;background:#22d3ee;border-color:#a5f3fc}
+.btn:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+#msg{position:fixed;left:0;right:0;z-index:2;text-align:center;font:600 14px/1.3 ui-monospace,Consolas,Menlo,monospace;color:#fde68a;padding:6px 10px;pointer-events:none;text-shadow:0 1px 6px #000}
+#ov{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(5,7,10,.8);padding:14px}
+#ov[hidden]{display:none}
+#card{width:100%;max-width:460px;max-height:100%;overflow:auto;background:#0c1422;border:1px solid #24405f;border-radius:16px;padding:18px 18px 16px;box-shadow:0 20px 60px #000}
+#card h2{margin:0 0 8px;font:600 16px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.14em;color:#a5f3fc}
+#card p{margin:0 0 8px}
+#card ul{margin:0 0 10px;padding-left:20px}
+#card li{margin:4px 0}
+#card .btn{margin-top:6px;min-width:140px}
+@media (max-width:520px){#hud h1{width:100%}.btn{padding:8px 10px}}
+@media (max-height:520px){#hud{padding-top:4px;padding-bottom:4px}#hud h1{width:auto}.btn{min-height:40px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><h1>COMPASS WALKER</h1><span class="stat">Steps<b id="sScore">0</b></span><span class="stat">Longest walk<b id="sBest">0</b></span><span class="sp"></span><button class="btn" id="bSnd" aria-pressed="true">Sound: on</button><button class="btn" id="bHelp">Help</button><button class="btn" id="bNew">New</button></div>
+<div id="msg" aria-live="polite"></div>
+<div id="ov"><div id="card" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT"></h2><div id="ovB"></div><button class="btn pri" id="ovGo"></button></div></div>
+<script>
+'use strict';
+/* Compass Walker: a node system: mathematics to observe, not a game. One file, no outside parts. Made for Lane, 2027-01-01. */
+const $ = id => document.getElementById(id);
+const ID = 'walk', cv = $('c'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, PT = 0, S = 1;          /* screen size, top of the play area, and a size scale */
+function fit() {
+  DPR = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const hb = $('hud').getBoundingClientRect().bottom; $('msg').style.top = hb + 'px'; PT = hb + 34;
+  S = Math.max(0.6, Math.min(1.5, Math.min(W, H - PT) / 520));
+  if (typeof onFit === 'function') onFit();
+}
+/* ---- saved: best score and the sound switch ---- */
+const KEY = 'node_games_v1';
+function store() { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } }
+const SV = store();
+let best = (typeof SV['best_' + ID] === 'number' && isFinite(SV['best_' + ID]) && SV['best_' + ID] > 0) ? Math.floor(SV['best_' + ID]) : 0;
+let soundOn = SV.sound !== false;
+function saveAll() { try { const o = store(); o['best_' + ID] = best; o.sound = soundOn; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+/* ---- bubble sound with an echo (the same sound as 3D Node Matrix) ---- */
+const SND = { ctx: null, chain: null, count: 0, set: null, at: 0 };
+function buildChain(ctx, vol, echo) {
+  const input = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain(), delay = ctx.createDelay(1), fb = ctx.createGain(),
+        lp = ctx.createBiquadFilter(), master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+  delay.delayTime.value = 0.27; lp.type = 'lowpass'; lp.frequency.value = 1900;
+  input.connect(dry); dry.connect(master);
+  input.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(master);
+  master.connect(comp); comp.connect(ctx.destination);
+  const c = { input, fb, wet, master, set(v, e) { master.gain.value = Math.pow(v / 100, 1.5) * 0.9; fb.gain.value = 0.62 * e / 100; wet.gain.value = e > 0 ? 0.25 + 0.55 * e / 100 : 0; } };
+  c.set(vol, echo); return c;
+}
+function bloop(ctx, chain, t, freq, level) {
+  const o = ctx.createOscillator(), a = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(freq * 0.55, t); o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 0.075);
+  a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(level, t + 0.008); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+  o.connect(a); a.connect(chain.input); o.start(t); o.stop(t + 0.2);
+}
+/* inside 3D Node Matrix the game follows that page's Sound, Volume and Echo settings */
+function shellSet() {
+  const now = Date.now(); if (SND.set && now - SND.at < 1000) return SND.set;
+  let o = {}; try { const p = JSON.parse(localStorage.getItem('node_matrix_v1') || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) o = p; } catch (e) {}
+  const n = (v, d) => (typeof v === 'number' && isFinite(v)) ? Math.min(100, Math.max(0, v)) : d;
+  SND.set = { sound: o.sound !== false, vol: n(o.vol, 70), echo: n(o.echo, 55) }; SND.at = now; return SND.set;
+}
+function audio() {
+  const s = shellSet(); if (!soundOn || !s.sound) return null;
+  try {
+    if (!SND.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; SND.ctx = new AC(); SND.chain = buildChain(SND.ctx, s.vol, s.echo); }
+    SND.chain.set(s.vol, s.echo); if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx;
+  } catch (e) { return null; }
+}
+const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
+const note = i => { i = Math.round(Number(i)) || 0; return 330 * Math.pow(2, (SCALE[((i % SCALE.length) + SCALE.length) % SCALE.length] + (i < 0 ? -24 : 0)) / 12); };   /* below 0 gives a low "no" bubble */
+function bubble(i, when, level) { const ctx = audio(); if (!ctx) return false; bloop(ctx, SND.chain, ctx.currentTime + 0.02 + (when || 0), note(i), level || 0.45); SND.count++; return true; }
+/* ---- drawing helpers ---- */
+function ball(x, y, r, col, a) {
+  if (r <= 0.2) return; g.globalAlpha = a == null ? 1 : a;
+  g.shadowColor = col; g.shadowBlur = r * 1.1; g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); g.shadowBlur = 0;
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(x - r * 0.32, y - r * 0.32, r * 0.26, 0, 6.2832); g.fill(); g.globalAlpha = 1;
+}
+function ring(x, y, r, a, col, w) { if (r <= 0 || a <= 0) return; g.globalAlpha = Math.min(1, a); g.strokeStyle = col || '#a5f3fc'; g.lineWidth = w || 1.5; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); g.globalAlpha = 1; }
+const pop = t => { t = Math.min(1, Math.max(0, t)); return 1 + 2.1 * Math.pow(t - 1, 3) + 1.1 * Math.pow(t - 1, 2); };   /* a bubble swelling into place */
+function backdrop() {
+  g.fillStyle = 'rgba(120,150,180,.13)'; const st = Math.max(34, 46 * S);
+  for (let x = st / 2; x < W; x += st) for (let y = PT + st / 2; y < H; y += st) g.fillRect(x - 1, y - 1, 2, 2);
+}
+const rnd = (a, b) => a + Math.random() * (b - a), irnd = (a, b) => Math.floor(rnd(a, b + 1));
+const COLS = [{ c: '#22d3ee', n: 1, name: 'blue' }, { c: '#f472b6', n: 2, name: 'pink' }, { c: '#a3e635', n: 3, name: 'green' }, { c: '#fbbf24', n: 4, name: 'gold' }];
+/* small dark dots on a node, so a colour can also be told by its count of dots */
+function pips(x, y, r, n) { g.fillStyle = 'rgba(4,18,26,.85)'; for (let i = 0; i < n; i++) { const a = n === 1 ? 0 : i / n * 6.2832 - 1.5708, d = n === 1 ? 0 : r * 0.42; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(1.6, r * 0.17), 0, 6.2832); g.fill(); } }
+/* ---- panel, buttons, pointer, loop ---- */
+let running = false, ovGo = null;
+function panel(title, html, btn, go) { running = false; $('ovT').textContent = title; $('ovB').innerHTML = html; $('ovGo').textContent = btn; ovGo = go; $('ov').hidden = false; $('ovGo').focus(); }
+$('ovGo').addEventListener('click', () => { $('ov').hidden = true; audio(); const f = ovGo; ovGo = null; running = true; if (f) f(); });
+function setScore(v) { score = Math.max(0, Math.round(v)); $('sScore').textContent = score; if (score > best) { best = score; saveAll(); } $('sBest').textContent = best; }
+let score = 0;
+$('bSnd').addEventListener('click', () => { soundOn = !soundOn; saveAll(); syncSnd(); if (soundOn) bubble(4); });
+function syncSnd() { $('bSnd').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); $('bSnd').setAttribute('aria-pressed', soundOn ? 'true' : 'false'); }
+$('bHelp').addEventListener('click', () => { const was = running, keep = ovGo, t = $('ovT').textContent, b = $('ovB').innerHTML, k = $('ovGo').textContent, open = !$('ov').hidden;
+  panel('HOW IT WORKS', HELP, open ? 'Back' : 'Carry on', () => { if (open) { panel(t, b, k, keep); } else running = was; }); });
+$('bNew').addEventListener('click', () => newGame());
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener('pointerdown', e => { if (!running) return; audio(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (typeof onDown === 'function') onDown(pos(e), e); e.preventDefault(); });
+cv.addEventListener('pointermove', e => { if (running && typeof onMove === 'function') onMove(pos(e), e); });
+const up = e => { if (running && typeof onUp === 'function') onUp(pos(e), e); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)) || 0; last = t;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); backdrop();
+  if (running) update(dt); draw(dt);
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', fit);
+/* ================= COMPASS WALKER =================
+   Lane's idea (2027-01-01): two endless lines that cross, standing on a floor grid in 3D. The pair walks the way
+   a drawing compass walks: it stands on one foot, spins, and swings the other foot to a new spot, always forward
+   on a path it picks at random. Each step makes the pair again at a random size, crossing angle and lean, so the
+   two legs are different lengths. A third line fires from the crossing to infinity, the way the compass points.
+   The camera follows along the x axis, a little lower than the crossing. Mathematics to observe, not a game. */
+const HELP = '<ul><li><b>Two lines cross</b> and stand on the floor grid. Each foot is a node on the floor. The top of each line never ends.</li><li>The pair <b>walks like a drawing compass</b>: it stands on one foot (gold ring), spins, and swings the other foot round to a new spot.</li><li>It always goes <b>forward</b>, but it picks its direction at random, and it sometimes spins the long way round.</li><li>Each step makes the pair again: a random <b>size</b>, a random <b>crossing angle</b> (38° up to just under 90°) and a random <b>lean</b>. So the two legs are different lengths.</li><li>When a foot lands, a <b>third line</b> (violet) fires from the crossing to infinity, the way the compass is pointed. Its scale is new every time.</li><li>The camera follows along the x axis (the bright line on the floor), a little lower than the crossing. Drag to look round.</li><li>The <b>readout</b> records every step. Nothing is scored.</li></ul>';
+const D2R = Math.PI / 180, TAU = Math.PI * 2, SETKEY = 'compass_walker_v1', TURN = 60, NEAR = 0.2;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len3 = a => Math.hypot(a[0], a[1], a[2]), unit = a => mul(a, 1 / len3(a));
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* where the two lines cross, for feet at A and B: the angle at the crossing is exactly th, and beta slides the
+   crossing to one side so the two legs are different lengths. lean tips the pair over sideways. */
+function stance(A, B, thDeg, beta, leanDeg) {
+  const AB = sub(B, A), d = len3(AB), u = mul(AB, 1 / d), w = unit(sub([0, 1, 0], mul(u, u[1]))), side = cross(u, w), l = leanDeg * D2R, v = add(mul(w, Math.cos(l)), mul(side, Math.sin(l)));
+  const th = thDeg * D2R, R = d / (2 * Math.sin(th)), C = add(A, add(mul(u, d / 2 + R * Math.sin(beta)), mul(v, R * Math.cos(th) + R * Math.cos(beta))));
+  return { C, legA: len3(sub(C, A)), legB: len3(sub(C, B)), d };
+}
+function rndParams() { const th = 38 + Math.random() * 51.9; let bf = rnd(-0.55, 0.55); if (Math.abs(bf) < 0.1) bf = bf < 0 ? -0.1 : 0.1; return { th, lean: rnd(-24, 24), beta: bf * (Math.PI - th * D2R), d: rnd(1.3, 3.0) }; }
+let T = 0, count = 0, all = [], shots = [], arcs = [], prints = [], st = null, P = null, paused = false, seam = 0, speed = 3, zoom = 1, shut = false, yaw = 0, pit = 0, drag = null, PB = 0, landT = 9;
+const foc = [0, 1.5];
+/* one step: the foot at A stays; the other foot spins round A from where it is to the new direction h */
+function makeStep(n, A, other, p0) {
+  const phi0 = Math.atan2(other[2] - A[2], other[0] - A[0]), h = clamp(rnd(-TURN, TURN) - clamp(A[2] * 10, -35, 35), -TURN, TURN);
+  let delta = (((h * D2R - phi0) % TAU) + TAU) % TAU; if (delta < 1e-9) delta = TAU; if (Math.random() < 0.5) delta -= TAU;
+  return { n, A: A.slice(), phi0, delta, h, p0, p1: rndParams(), t: 0, dur: 1.0 + Math.abs(delta) / TAU * 1.6 };
+}
+function pose(s, t) {
+  const e = t * t * (3 - 2 * t), phi = s.phi0 + s.delta * e, d = lerp(s.p0.d, s.p1.d, e), lift = Math.sin(Math.PI * t) * 0.45, Bf = [s.A[0] + d * Math.cos(phi), 0, s.A[2] + d * Math.sin(phi)], B = [Bf[0], lift, Bf[2]];
+  const th = lerp(s.p0.th, s.p1.th, e), lean = lerp(s.p0.lean, s.p1.lean, e), r = stance(s.A, B, th, lerp(s.p0.beta, s.p1.beta, e), lean);
+  return { A: s.A, B, Bf, C: r.C, legA: r.legA, legB: r.legB, th, lean, d, phi, lift };
+}
+function loadSet(raw) { const o = { speed: 3, shut: false }; try { const p = JSON.parse(raw || 'null'); if (p && typeof p === 'object' && !Array.isArray(p)) { if (Number.isFinite(p.speed)) o.speed = clamp(Math.round(p.speed), 1, 10); o.shut = p.shut === true; } } catch (e) {} return o; }
+function saveSet() { try { localStorage.setItem(SETKEY, JSON.stringify({ speed, shut })); } catch (e) {} }
+const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+const sideText = h => Math.abs(h) < 0.05 ? 'straight ahead' : Math.abs(h).toFixed(1) + '° ' + (h < 0 ? 'left' : 'right') + ' of straight ahead';
+const spinText = s => Math.abs(s).toFixed(0) + '° ' + (s > 0 ? 'clockwise' : 'the other way');
+function say() {
+  $('msg').textContent = paused ? 'Paused' : 'Step ' + st.n + ': standing on one foot and spinning ' + spinText(st.delta / D2R) + ' to point ' + sideText(st.h);
+  $('bPause').textContent = paused ? 'Run' : 'Pause'; $('lSpd').textContent = speed; $('lZoom').textContent = Math.round(zoom * 100) + '%';
+}
+function lineOf(r) {
+  return '<div class="rec"><b>Step ' + r.n + '</b> · the two lines cross at ' + r.th.toFixed(1) + '° · legs ' + r.legA.toFixed(2) + ' and ' + r.legB.toFixed(2) + ' long · feet ' + r.d.toFixed(2) + ' apart · lean ' + f2(r.lean) + '° · crossing at (' + f2(r.C[0]) + ', ' + f2(r.C[2]) + '), ' + r.C[1].toFixed(2) + ' high' +
+    '<br><span>compass pointed ' + sideText(r.h) + ' · spun ' + spinText(r.spin) + ' · third line fired that way, ' + r.shot.el.toFixed(0) + '° up, scale ' + r.shot.scale.toFixed(2) + '</span></div>';
+}
+function record() {
+  const out = []; for (let i = all.length - 1; i >= 0 && out.length < 30; i--) out.push(lineOf(all[i]));
+  if (!out.length) out.push('<div class="rec"><span>Nothing recorded yet. Points on the floor are shown as (forward, across), starting from (0, 0).</span></div>');
+  $('readB').innerHTML = out.join(''); $('readN').textContent = count + (count === 1 ? ' step recorded' : ' steps recorded'); say(); fitPB();
+}
+function reset() { seam = 0; T = 0; count = 0; all = []; shots = []; arcs = []; prints = [[0, 0, 0]]; paused = false; landT = 9; yaw = 0; pit = 0; setScore(0); const p = rndParams(); st = makeStep(1, [0, 0, 0], [-p.d, 0, 0], p); P = pose(st, 0); foc[0] = P.C[0]; foc[1] = P.C[1]; record(); }
+let booted = false;
+function newGame() { reset(); panel('COMPASS WALKER', (booted ? '' : '<p>Two endless lines that cross, walking across a grid the way a drawing compass walks.</p>') + HELP, 'Start', () => { [2, 6].forEach((n, i) => bubble(n, i * 0.1, 0.4)); }); booted = true; }
+function land() {
+  const L = pose(st, 1), h = st.h * D2R, el = rnd(5, 50), scale = rnd(0.6, 2.6), dir = [Math.cos(h) * Math.cos(el * D2R), Math.sin(el * D2R), Math.sin(h) * Math.cos(el * D2R)];
+  const rec = { n: st.n, A: st.A.slice(), B: L.Bf.slice(), C: L.C.slice(), th: L.th, legA: L.legA, legB: L.legB, lean: L.lean, d: L.d, h: st.h, spin: st.delta / D2R, shot: { o: L.C.slice(), dir, el, scale, born: T } };
+  all.push(rec); if (all.length > 500) all.shift(); shots.push(rec.shot); if (shots.length > 8) shots.shift(); arcs.push({ A: st.A, d0: st.p0.d, d1: st.p1.d, phi0: st.phi0, delta: st.delta }); if (arcs.length > 12) arcs.shift(); prints.push(L.Bf.slice()); if (prints.length > 60) prints.shift();
+  count++; setScore(count); landT = 0; [1 + (st.n % 5), 5 + (st.n % 5)].forEach((n, i) => bubble(n, i * 0.09, 0.4)); bubble(-3, 0.2, 0.3);
+  st = makeStep(st.n + 1, L.Bf, st.A, { th: st.p1.th, d: st.p1.d, beta: -st.p1.beta, lean: -st.p1.lean }); P = pose(st, 0); seam = Math.max(seam, len3(sub(P.C, L.C))); record();
+}
+function update(dt) {
+  const k = Math.min(1, dt * 2.5); foc[0] += (P.C[0] - foc[0]) * k; foc[1] += (P.C[1] - foc[1]) * k; landT += dt;
+  if (paused) return; const sf = speed / 3; T += dt * sf; st.t += dt * sf / st.dur; if (st.t >= 1) land(); else P = pose(st, st.t);
+}
+/* the camera: it follows along the x axis, a little lower than the crossing */
+function camera() {
+  const dist = 8 / zoom, look = [foc[0], Math.max(0.3, foc[1] - 0.5), 0], pos = [look[0] + dist * Math.sin(yaw) * Math.cos(pit), Math.max(0.15, look[1] + dist * Math.sin(pit)), look[2] - dist * Math.cos(yaw) * Math.cos(pit)];
+  const fwd = unit(sub(look, pos)), right = unit(cross([0, 1, 0], fwd)), up = cross(fwd, right); return { pos, look, fwd, right, up, f: Math.min(W, PB - PT) * 0.95 };
+}
+let CAM = null;
+const depth = p => dot(sub(p, CAM.pos), CAM.fwd);
+function proj(p) { const r = sub(p, CAM.pos), z = dot(r, CAM.fwd); if (z < NEAR) return null; return { x: W / 2 + CAM.f * dot(r, CAM.right) / z, y: (PT + PB) / 2 - CAM.f * dot(r, CAM.up) / z, z }; }
+function line3(a, b, col, w, al, dash) {
+  const N = NEAR * 1.5; let za = depth(a), zb = depth(b); if (za < N && zb < N) return; if (za < N) a = add(a, mul(sub(b, a), (N - za) / (zb - za))); else if (zb < N) b = add(b, mul(sub(a, b), (N - zb) / (za - zb)));
+  const A = proj(a), B = proj(b); if (!A || !B) return; g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+}
+function label(t, x, y, col) { g.font = '600 12px ui-monospace,Consolas,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 8; g.fillStyle = 'rgba(5,7,10,.8)'; g.fillRect(x - w / 2, y - 9, w, 18); g.fillStyle = col || '#ffffff'; g.fillText(t, x, y + 1); }
+function node(p, r, col, al) { const q = proj(p); if (q) ball(q.x, q.y, Math.max(2.5, r * CAM.f / q.z), col, al); return q; }
+function draw() {
+  CAM = camera(); g.save(); g.beginPath(); g.rect(0, PT - 34, W, PB - PT + 34); g.clip();
+  const x0 = Math.floor(foc[0]);
+  for (let k = -16; k <= 16; k++) line3([x0 + k, 0, -14], [x0 + k, 0, 14], '#7896b4', 1, 0.2);
+  for (let k = -14; k <= 14; k++) if (k) line3([x0 - 16, 0, k], [x0 + 16, 0, k], '#7896b4', 1, 0.2);
+  line3([x0 - 16, 0, 0], [x0 + 16, 0, 0], '#22d3ee', 2, 0.75);                       /* the x axis */
+  for (let i = 1; i < prints.length; i++) line3(prints[i - 1], prints[i], '#ffffff', 1.5, 0.45, [3, 5]);
+  arcs.forEach((a, i) => { const al = 0.12 + 0.5 * (i + 1) / arcs.length; for (let j = 0; j < 28; j++) { const e0 = j / 28, e1 = (j + 1) / 28, p = e => { const ph = a.phi0 + a.delta * e, d = lerp(a.d0, a.d1, e); return [a.A[0] + d * Math.cos(ph), 0, a.A[2] + d * Math.sin(ph)]; }; line3(p(e0), p(e1), '#fbbf24', 1.5, al); } });
+  { const e = st.t * st.t * (3 - 2 * st.t); for (let j = 0; j < 28; j++) { const e0 = e * j / 28, e1 = e * (j + 1) / 28, p = x => { const ph = st.phi0 + st.delta * x, d = lerp(st.p0.d, st.p1.d, x); return [st.A[0] + d * Math.cos(ph), 0, st.A[2] + d * Math.sin(ph)]; }; line3(p(e0), p(e1), '#fbbf24', 2.5, 0.95); } }
+  prints.forEach((p, i) => { const q = proj(p); if (q) ring(q.x, q.y, Math.max(2, 0.09 * CAM.f / q.z), 0.25 + 0.5 * i / prints.length, '#a5f3fc', 1.5); });
+  shots.forEach((s, i) => { const L = Math.max(0, (T - s.born) * 7 * s.scale), al = 0.15 + 0.75 * (i + 1) / shots.length; line3(s.o, add(s.o, mul(s.dir, L)), '#c4b5fd', 0.8 + s.scale * 0.8, al * 0.85); });
+  const hd = [Math.cos(st.h * D2R), 0, Math.sin(st.h * D2R)]; line3(st.A, add(st.A, mul(hd, 1.1)), '#fbbf24', 2.5, 0.9, [5, 4]);      /* where the compass is turning to point */
+  for (const [F, col] of [[P.A, '#22d3ee'], [P.B, '#f472b6']]) { const u = unit(sub(P.C, F)); g.shadowColor = col; g.shadowBlur = 10; line3(F, add(P.C, mul(u, 300)), col, 3, 1); g.shadowBlur = 0; }
+  if (P.lift > 0.02) line3(P.B, P.Bf, '#f472b6', 1, 0.5, [2, 4]);
+  const qa = node(P.A, 0.11, '#22d3ee'); if (qa) ring(qa.x, qa.y, Math.max(7, 0.24 * CAM.f / qa.z), 0.95, '#fbbf24', 2.5); node(P.B, 0.11, '#f472b6');
+  const qc = node(P.C, 0.12, '#fbbf24'); if (qc) { if (landT < 0.7) ring(qc.x, qc.y, (0.15 + landT * 1.4) * CAM.f / qc.z, 1 - landT / 0.7, '#fbbf24', 2.5); label(P.th.toFixed(1) + '°', qc.x, qc.y - 24, '#fbbf24'); }
+  g.restore();
+  const cx = W - 44, cy = PT + 36, R = 26; g.fillStyle = 'rgba(8,13,22,.85)'; g.strokeStyle = 'rgba(120,150,180,.6)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill(); g.stroke();   /* the compass dial: up is straight ahead */
+  g.strokeStyle = 'rgba(34,211,238,.8)'; g.beginPath(); g.moveTo(cx, cy + R - 4); g.lineTo(cx, cy - R + 4); g.stroke(); const a = (P.phi - Math.PI / 2); g.strokeStyle = '#fbbf24'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (R - 3), cy + Math.sin(a) * (R - 3)); g.stroke();
+}
+function onDown(p) { drag = { x: p.x, y: p.y }; }
+function onMove(p) { if (!drag) return; yaw = clamp(yaw + (p.x - drag.x) * 0.008, -1.4, 1.4); pit = clamp(pit + (p.y - drag.y) * 0.006, -0.12, 1.1); drag.x = p.x; drag.y = p.y; }
+function onUp() { drag = null; }
+{ const sty = document.createElement('style'); sty.textContent = '#read{position:fixed;left:0;right:0;bottom:0;z-index:2;background:rgba(8,13,22,.95);border-top:1px solid #24405f;max-height:46%;display:flex;flex-direction:column}#readH{display:flex;align-items:center;gap:8px;padding:4px 10px}#readH b{font:600 11px ui-monospace,Consolas,Menlo,monospace;letter-spacing:.18em;color:#a5f3fc}#readN{font:12px ui-monospace,Consolas,monospace;color:#8fa6bb;flex:1}#fold{display:flex;flex-direction:column;min-height:0}#fold[hidden]{display:none}#ctl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2px 10px 6px}#ctl label{display:flex;align-items:center;gap:6px;font-size:13px;color:#cfe3f5;flex:1 1 220px;min-height:44px}#ctl label span{font:12px ui-monospace,Consolas,monospace;color:#fbbf24;min-width:24px}#ctl input[type=range]{flex:1;min-width:90px;height:44px;accent-color:#22d3ee}#ctl i{font-style:normal;font:12px ui-monospace,Consolas,monospace;color:#8fa6bb;min-width:40px;text-align:center}#readB{overflow:auto;padding:0 10px 8px;font-size:13px;line-height:1.35;min-height:44px;max-height:124px}@media (max-width:560px){#readB{max-height:64px}#ctl{gap:4px 8px}}.rec{padding:5px 0;border-top:1px solid #16263a}.rec span{color:#9fb6cb;font:12px ui-monospace,Consolas,Menlo,monospace}';
+  document.head.appendChild(sty); const d = document.createElement('div'); d.id = 'read';
+  d.innerHTML = '<div id="readH"><b>READOUT</b><span id="readN"></span><button class="btn pri" id="bPause">Pause</button><button class="btn" id="bRead" aria-expanded="true">Hide</button></div><div id="fold"><div id="ctl"><button class="btn" id="bZoomOut" aria-label="Zoom out">−</button><i id="lZoom">100%</i><button class="btn" id="bZoomIn" aria-label="Zoom in">+</button><button class="btn" id="bView">Centre view</button><label>Speed <input type="range" id="rSpd" min="1" max="10" step="1" value="3" aria-label="Speed"><span id="lSpd"></span></label></div><div id="readB" aria-live="off"></div></div>';
+  document.body.appendChild(d);
+  $('bRead').addEventListener('click', () => { shut = !shut; syncFold(); saveSet(); });
+  $('bPause').addEventListener('click', () => { paused = !paused; say(); });
+  $('bZoomOut').addEventListener('click', () => { zoom = Math.max(0.4, zoom / 1.25); say(); }); $('bZoomIn').addEventListener('click', () => { zoom = Math.min(2.5, zoom * 1.25); say(); });
+  $('bView').addEventListener('click', () => { yaw = 0; pit = 0; zoom = 1; say(); });
+  $('rSpd').addEventListener('input', () => { speed = loadSet(JSON.stringify({ speed: Number($('rSpd').value) })).speed; saveSet(); say(); }); }
+function syncFold() { $('fold').hidden = shut; $('bRead').textContent = shut ? 'Show' : 'Hide'; $('bRead').setAttribute('aria-expanded', shut ? 'false' : 'true'); fitPB(); }
+function fitPB() { PB = $('read').getBoundingClientRect().top || H; }
+function onFit() { fitPB(); }
+{ let raw = null; try { raw = localStorage.getItem(SETKEY); } catch (e) {} const o = loadSet(raw); speed = o.speed; shut = o.shut; $('rSpd').value = speed; $('fold').hidden = shut; $('bRead').textContent = shut ? 'Show' : 'Hide'; $('bRead').setAttribute('aria-expanded', shut ? 'false' : 'true'); }
+window.__G = { get s() { const c = camera(); return { count, T, paused, speed, zoom, shut, yaw, pit, step: { n: st.n, t: st.t, h: st.h, spin: st.delta / D2R, A: st.A.slice() }, pose: { A: P.A.slice(), B: P.B.slice(), C: P.C.slice(), th: P.th, legA: P.legA, legB: P.legB, lift: P.lift }, cam: { pos: c.pos, look: c.look }, shots: shots.length, seam, msg: $('msg').textContent, read: $('readB').textContent, readN: $('readN').textContent, score, best, running, W, H, PT, PB, snd: SND.count }; },
+  get all() { return all.map(r => JSON.parse(JSON.stringify(r))); }, stance, loadSet, TURN, advance(sec) { for (let i = 0, n = Math.round(sec / 0.05); i < n; i++) if (running) update(0.05); } };
+syncSnd(); $('sBest').textContent = best; fit(); requestAnimationFrame(frame); newGame();
+</script>
+</body>
+</html>

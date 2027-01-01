@@ -25,3 +25,8 @@
 ## 2027-01-01 (Line Link)
 
 - Lane named the Acute Line Nodes tab: it is now **Line Link**. The file name did not change. Rebuilt.
+
+## 2027-01-01 (Compass Walker tab)
+
+- New tab: Compass Walker (`node-games/compass-walker.html`), Lane's idea. One line added to APPS in build.py, then rebuilt.
+- The Line Link tab was rebuilt too: its crossing angle now tops out at 89.9 degrees, so the label can never round up to "90.0".
