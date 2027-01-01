@@ -18,7 +18,23 @@ The untouched original is in `original/math-field.html`.
   - Lesson h1, "An Ancient Egyptian Mathematical Photo Album" (MAA): same reason, same fix.
 - Nothing was removed. No lesson text, problem, lab or quiz was changed.
 
-### Left for Lane
+## 2026-12-31, later: Lane said "all of it"
+
+- **Facts check.** Every lesson, lab, quiz and the whole map were read by seven checkers. No wrong answer and no wrong quiz key was found. 25 small slips in wording, history and hints were fixed. The full list, and what was left alone, is in `FACTS-CHECK.md`.
+- **Quiz XP.**
+  **What was broken:** "Try the quiz again" paid 3 XP again for every right answer, so XP could be earned over and over.
+  **What I changed:** a quiz question now pays its 3 XP only the first time it is got right. A question missed before still pays when it is got right later. The quiz line now says "+3 XP the first time you get each one right."
+- **Tour (new).** A one-minute, 8-card tour opens on the first visit to the home screen. It has Next, Back and Skip, and the arrow keys and Escape work. It can be played again from the Progress screen ("Play the tour again"). It does not open over a lesson reached by a direct link. "Reset my progress" does not bring it back.
+- **Math Pro.** Math Field is now also the third tab of Math Pro (see that app's change log). Math Field itself was not changed for this.
+- Nothing was removed.
+
+### Left for Lane (updated)
+
+- The Heath / Euclid I.47 source link at maths.tcd.ie was tried again and still did not answer. Left as it is.
+- The items under "Looked at and left as they are" in `FACTS-CHECK.md`.
+- No Lite/Desktop switch. Not added; Lane decides.
+
+### Left for Lane (first pass, kept for the record)
 
 - One more source link could not be reached from this laptop: lesson h1, Heath's commentary on Euclid I.47 at maths.tcd.ie (the whole site did not answer, which may be for a short time only). The Internet Archive has no copy. Left as it is.
 - "Try the quiz again" gives XP again for every right answer, so XP can be earned over and over from one quiz. It may be meant that way. Not changed.

@@ -38,3 +38,14 @@
 
 - Mathematics Roadmap v2 got 117 equations with links between them and a "Shapes on grid" tab (see docs/fleet/history/meta-ai-mathematics-roadmap-v2-improved/CHANGELOG.md). This page was rebuilt to pick that up. Nothing else changed. The build script, the shell and the two bridges are untouched.
 - Tested inside Math Pro at 1440 and 390 px wide: the equation list and the grid tab work in the Mathematics Roadmap frame, a jump to another topic moves the link line, Field Notes still opens, 0 script errors.
+
+## 2026-12-31: Math Field added as a third tab
+
+- Lane said "all of it" to a list that had this as one choice: add Math Field to Math Pro.
+- Math Pro now has three tabs: Field Notes, Mathematics Roadmap, Math Field. Math Field runs whole in its own frame, like the other two, and is not loaded until its tab is opened.
+- The link line now also names the closest Math Field lesson. On the Math Field tab it names the matching Field Notes lessons and Roadmap topic. On a phone, two or more matches sit in one drop menu, so the line stays 98 px tall.
+- The matches to Math Field are Claude's choice (in `build/shell.html`, `NF` and `RF`). Lane can change them. Vectors, Parametric surfaces and Fields have no Math Field match.
+- "Both side by side" is unchanged: it still shows Field Notes and Mathematics Roadmap.
+- The page is now about 2.7 MB (it was about 1.1 MB).
+- Tested at 1300x900 and in a true 390x800 frame: the tab loads Math Field only when opened, jumps work in all directions, the line follows the open Math Field lesson, the last tab is remembered, 0 script errors, no sideways scroll.
+- Nothing was removed.

@@ -36,63 +36,88 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
   <h1>Math Pro</h1>
   <button class="tab" id="tNotes" aria-pressed="true">Field Notes</button>
   <button class="tab" id="tRoad" aria-pressed="false">Mathematics Roadmap</button>
+  <button class="tab" id="tField" aria-pressed="false">Math Field</button>
   <button class="tab" id="tBoth" aria-pressed="false">Both side by side</button>
 </div>
 <div id="link" aria-live="polite"></div>
 <div id="frames">
   <iframe id="fNotes" title="Field Notes"></iframe>
   <iframe id="fRoad" title="Mathematics Roadmap" hidden></iframe>
+  <iframe id="fField" title="Math Field" hidden></iframe>
 </div>
 <script id="srcNotes" type="application/json">__SRC_NOTES__</script>
 <script id="srcRoad" type="application/json">__SRC_ROAD__</script>
+<script id="srcField" type="application/json">__SRC_FIELD__</script>
 <script>
 'use strict';
-/* One page, two apps. Each app runs whole in its own frame. This page only adds the tabs and the links between matching topics. */
+/* One page, three apps. Each app runs whole in its own frame. This page only adds the tabs and the links between matching topics. */
 const $ = id => document.getElementById(id);
 const NOTES = { arithmetic: 'Operations and order', multiples: 'Factors, multiples, primes', mod: 'Remainders and wrapping', expressions: 'Variables and solving', functions: 'Functions and transformations', powers: 'Powers, roots and logs', coords2d: 'Coordinates and distance', trig: 'Angles and the unit circle', waves: 'The wave equation', interference: 'Superposition and interference', complex: 'Complex numbers as rotation', space3d: 'Three dimensions', vectors: 'Vectors', matrices: 'Matrices and transformation', parametric: 'Parametric surfaces', derivatives: 'Rates of change', integrals: 'Accumulation', fields: 'Fields, gradients and wells' };
 const ROAD = { arithmetic: 'Basic Arithmetic', prealgebra: 'Pre-Algebra', algebra1: 'Algebra I', geometry2d: 'Euclidean Geometry 2D', geometry3d: 'Euclidean Geometry 3D', trig: 'Trigonometry', linear: 'Linear Algebra', calculus: 'Calculus', discrete: 'Discrete & Logic' };
 /* the closest Mathematics Roadmap topic for each Field Notes lesson */
 const MATCH = { arithmetic: 'arithmetic', multiples: 'arithmetic', mod: 'discrete', expressions: 'prealgebra', functions: 'algebra1', powers: 'algebra1', coords2d: 'geometry2d', trig: 'trig', waves: 'trig', interference: 'trig', complex: 'trig', space3d: 'geometry3d', vectors: 'linear', matrices: 'linear', parametric: 'geometry3d', derivatives: 'calculus', integrals: 'calculus', fields: 'calculus' };
-const ST = { view: 'notes', notes: 'arithmetic', road: 'algebra1', roadLoaded: false, roadReady: false, pending: null };
-try { const v = localStorage.getItem('mathRoadmapFieldNotes.view'); if (v === 'notes' || v === 'road') ST.view = v; } catch (e) {}
+/* Math Field lesson titles (filled in by build.py), and the closest Math Field lesson for each Field Notes lesson and each Roadmap topic */
+const FIELD = __FIELD_TITLES__;
+const NF = { arithmetic: 'a1', multiples: 'a5', mod: 'a6', expressions: 'b1', functions: 'b10', powers: 'b6', coords2d: 'd2', trig: 'e2', waves: 'e3', interference: 'e3', complex: 'e6', space3d: 'd6', matrices: 'e6', derivatives: 'f2', integrals: 'f4' };
+const RF = { arithmetic: 'a1', prealgebra: 'a2', algebra1: 'b1', geometry2d: 'd1', geometry3d: 'd6', trig: 'e1', linear: 'e6', calculus: 'f1', discrete: 'a6' };
+const ST = { view: 'notes', notes: 'arithmetic', road: 'algebra1', field: '', roadLoaded: false, roadReady: false, pending: null, fieldLoaded: false, fieldReady: false, pendingF: null };
+try { const v = localStorage.getItem('mathRoadmapFieldNotes.view'); if (v === 'notes' || v === 'road' || v === 'field') ST.view = v; } catch (e) {}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function loadRoad() { if (ST.roadLoaded) return; ST.roadLoaded = true; $('fRoad').srcdoc = JSON.parse($('srcRoad').textContent); }
-function send(app, id) { const f = app === 'notes' ? $('fNotes') : $('fRoad'); if (f.contentWindow) f.contentWindow.postMessage({ mrfGo: id, app }, '*'); }
+function loadField() { if (ST.fieldLoaded) return; ST.fieldLoaded = true; $('fField').srcdoc = JSON.parse($('srcField').textContent); }
+function send(app, id) { const f = app === 'notes' ? $('fNotes') : app === 'field' ? $('fField') : $('fRoad'); if (f.contentWindow) f.contentWindow.postMessage({ mrfGo: id, app }, '*'); }
 function show(view) {
   if (view === 'both' && innerWidth < 1400) view = 'notes';
-  ST.view = view; if (view !== 'notes') loadRoad();
-  $('fNotes').hidden = view === 'road'; $('fRoad').hidden = view === 'notes'; $('frames').classList.toggle('both', view === 'both');
-  $('tNotes').setAttribute('aria-pressed', String(view === 'notes')); $('tRoad').setAttribute('aria-pressed', String(view === 'road')); $('tBoth').setAttribute('aria-pressed', String(view === 'both'));
+  ST.view = view; if (view === 'road' || view === 'both') loadRoad(); if (view === 'field') loadField();
+  $('fNotes').hidden = view === 'road' || view === 'field'; $('fRoad').hidden = view === 'notes' || view === 'field'; $('fField').hidden = view !== 'field'; $('frames').classList.toggle('both', view === 'both');
+  $('tNotes').setAttribute('aria-pressed', String(view === 'notes')); $('tRoad').setAttribute('aria-pressed', String(view === 'road')); $('tBoth').setAttribute('aria-pressed', String(view === 'both')); $('tField').setAttribute('aria-pressed', String(view === 'field'));
   try { localStorage.setItem('mathRoadmapFieldNotes.view', view === 'both' ? 'notes' : view); } catch (e) {}
   paintLink();
 }
 /* the link line. One app showing: that app's line. Both showing: one line under each app. */
 const narrow = () => innerWidth <= 560;
+const btn = (app, id, text) => '<button class="go" data-app="' + app + '" data-id="' + id + '">' + esc(text) + '</button>';
+const menu = (label, items) => '<select aria-label="' + esc(label) + '"><option value="">' + esc(label) + ' (' + items.length + ')</option>' + items.map(i => '<option value="' + i[0] + ':' + i[1] + '">' + esc(i[2]) + '</option>').join('') + '</select>';
 function notesLine() {
-  const m = MATCH[ST.notes];
-  return 'You are on <b>' + esc(NOTES[ST.notes] || '') + '</b>. Closest topic in Mathematics Roadmap: <button class="go" data-app="road" data-id="' + m + '">' + esc(ROAD[m]) + '</button>';
+  const m = MATCH[ST.notes], f = NF[ST.notes], head = 'You are on <b>' + esc(NOTES[ST.notes] || '') + '</b>. ';
+  if (!f) return head + 'Closest topic in Mathematics Roadmap: ' + btn('road', m, ROAD[m]);
+  /* on a phone, two buttons made the line tall: one drop menu holds them instead */
+  if (narrow()) return head + menu('Open the match', [['road', m, 'Mathematics Roadmap: ' + ROAD[m]], ['field', f, 'Math Field: ' + FIELD[f]]]);
+  return head + 'Closest topic in Mathematics Roadmap: ' + btn('road', m, ROAD[m]) + ' Math Field lesson: ' + btn('field', f, FIELD[f]);
 }
 function roadLine() {
-  const ids = Object.keys(MATCH).filter(k => MATCH[k] === ST.road);
-  let list;
-  if (!ids.length) list = 'none yet.';
+  const ids = Object.keys(MATCH).filter(k => MATCH[k] === ST.road), f = RF[ST.road], head = 'You are on <b>' + esc(ROAD[ST.road] || '') + '</b>. ';
+  const items = ids.map(k => ['notes', k, NOTES[k]]).concat(f ? [['field', f, 'Math Field: ' + FIELD[f]]] : []);
   /* on a phone, two or more lesson buttons made the line very tall: one drop menu holds them instead */
-  else if (narrow() && ids.length > 1) list = '<select aria-label="Open a Field Notes lesson on this topic"><option value="">Pick a lesson (' + ids.length + ')</option>' + ids.map(k => '<option value="' + k + '">' + esc(NOTES[k]) + '</option>').join('') + '</select>';
-  else list = ids.map(k => '<button class="go" data-app="notes" data-id="' + k + '">' + esc(NOTES[k]) + '</button>').join(' ');
-  return 'You are on <b>' + esc(ROAD[ST.road] || '') + '</b>. Field Notes lessons on this: ' + list;
+  if (narrow() && items.length > 1) return head + 'Lessons on this: ' + menu('Pick a lesson', items);
+  return head + 'Field Notes lessons on this: ' + (ids.length ? ids.map(k => btn('notes', k, NOTES[k])).join(' ') : 'none yet.') + (f ? ' Math Field lesson: ' + btn('field', f, FIELD[f]) : '');
+}
+function fieldLine() {
+  if (!ST.field || !FIELD[ST.field]) return '<b>Math Field.</b> Open a lesson to see the matching Field Notes lessons and Roadmap topic.';
+  const items = Object.keys(NF).filter(k => NF[k] === ST.field).map(k => ['notes', k, 'Field Notes: ' + NOTES[k]]).concat(Object.keys(RF).filter(k => RF[k] === ST.field).map(k => ['road', k, 'Mathematics Roadmap: ' + ROAD[k]]));
+  const head = 'You are on <b>' + esc(FIELD[ST.field]) + '</b>. ';
+  if (!items.length) return head + 'No matching lesson in the other two apps yet.';
+  if (narrow() && items.length > 1) return head + menu('Open the match', items);
+  return head + 'Matches: ' + items.map(i => btn(i[0], i[1], i[2])).join(' ');
 }
 function paintLink() {
   const both = ST.view === 'both';
   $('link').classList.toggle('two', both);
-  $('link').innerHTML = both ? '<div>' + notesLine() + '</div><div>' + roadLine() + '</div>' : ST.view === 'road' ? roadLine() : notesLine();
+  $('link').innerHTML = both ? '<div>' + notesLine() + '</div><div>' + roadLine() + '</div>' : ST.view === 'road' ? roadLine() : ST.view === 'field' ? fieldLine() : notesLine();
 }
 function go(app, id) {
+  if (app === 'field') { ST.field = id; if (ST.fieldReady) send('field', id); else ST.pendingF = id; show('field'); return; }
   if (app === 'road') { ST.road = id; if (ST.roadReady) send('road', id); else ST.pending = id; if (ST.view !== 'both') show('road'); else paintLink(); }
   else { ST.notes = id; send('notes', id); if (ST.view !== 'both') show('notes'); else paintLink(); }
 }
 addEventListener('message', e => {
   const d = e.data; if (!d || !d.mrf) return;
   if (d.mrf === 'notes' && NOTES[d.topic]) { ST.notes = d.topic; paintLink(); }
+  if (d.mrf === 'field') {
+    const first = !ST.fieldReady; ST.fieldReady = true;
+    if (first && ST.pendingF && ST.pendingF !== d.topic) { const p = ST.pendingF; ST.pendingF = null; send('field', p); return; }
+    ST.pendingF = null; ST.field = FIELD[d.topic] ? d.topic : ''; paintLink();
+  }
   if (d.mrf === 'road' && ROAD[d.topic]) {
     const first = !ST.roadReady; ST.roadReady = true;
     if (first && ST.pending && ST.pending !== d.topic) { const p = ST.pending; ST.pending = null; send('road', p); return; }
@@ -100,15 +125,16 @@ addEventListener('message', e => {
   }
 });
 $('link').addEventListener('click', e => { const b = e.target.closest('.go'); if (b) go(b.dataset.app, b.dataset.id); });
-$('link').addEventListener('change', e => { if (e.target.tagName === 'SELECT' && e.target.value) go('notes', e.target.value); });
+$('link').addEventListener('change', e => { if (e.target.tagName === 'SELECT' && e.target.value) { const p = e.target.value.split(':'); go(p[0], p[1]); } });
 $('tNotes').addEventListener('click', () => show('notes'));
 $('tRoad').addEventListener('click', () => show('road'));
 $('tBoth').addEventListener('click', () => show('both'));
+$('tField').addEventListener('click', () => show('field'));
 let wasNarrow = narrow();
 addEventListener('resize', () => { if (ST.view === 'both' && innerWidth < 1400) show('notes'); else if (narrow() !== wasNarrow) paintLink(); wasNarrow = narrow(); });
 $('fNotes').srcdoc = JSON.parse($('srcNotes').textContent);
 show(ST.view);
-window.__MRF = { ST, MATCH, NOTES, ROAD, show, go };
+window.__MRF = { ST, MATCH, NOTES, ROAD, FIELD, NF, RF, show, go };
 </script>
 </body>
 </html>
