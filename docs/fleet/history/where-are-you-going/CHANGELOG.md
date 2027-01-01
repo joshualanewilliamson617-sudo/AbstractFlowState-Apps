@@ -9,3 +9,7 @@
 ## 2027-01-01, later: rebuilt after the Number Field Volume update
 
 - Number Field Volume got a still object with the force on it and a larger space (see docs/fleet/history/numberfield-volume/CHANGELOG.md). This page was rebuilt to pick that up. Nothing else changed.
+
+## 2027-01-01, later: rebuilt after the White Hole update
+
+- White Hole got a Build mode (see docs/fleet/history/entangle3d/CHANGELOG.md). This page was rebuilt to pick that up. Nothing else changed.

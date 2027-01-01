@@ -126,8 +126,15 @@
   </div>
   <div id="body">
 
+    <div class="grp" id="gMode">
+      <div class="r2">
+        <button class="btn go" id="modeMatch">Match</button>
+        <button class="btn" id="modeBuild">Build</button>
+      </div>
+    </div>
+
     <div class="grp" id="gSetup">
-      <h2>Your spiral</h2>
+      <h2 id="hSetup">Your spiral</h2>
 
       <div class="sl">
         <div class="lab"><span>Band curvature</span><b id="vWind">0.55</b></div>
@@ -164,6 +171,56 @@
       <p class="hint" id="placeHint">Drag on the field to reposition your disk. The rival reads your build and answers it.</p>
     </div>
 
+    <div class="grp" id="gBuild" style="display:none">
+      <h2>The space</h2>
+      <div class="sl">
+        <div class="lab"><span>Space across</span><b id="vSpace">1,200,000 ly</b></div>
+        <input type="range" id="sSpace" min="400000" max="4000000" step="100000" value="1200000">
+      </div>
+      <div class="sl">
+        <div class="lab"><span>Shape of the space</span></div>
+        <select id="sShape" class="btn" aria-label="Shape of the space">
+          <option value="circle">circle</option>
+          <option value="square">square</option>
+          <option value="oval">oval</option>
+          <option value="ring">ring</option>
+          <option value="open">open, no edge</option>
+        </select>
+        <div class="note">Matter that reaches the edge turns back. "Open" has no edge.</div>
+      </div>
+
+      <h2 style="margin-top:14px">What a tap adds</h2>
+      <div class="r2">
+        <button class="btn go" id="tGalaxy" data-tool="galaxy">Galaxy</button>
+        <button class="btn" id="tCloud" data-tool="cloud">Gas cloud</button>
+      </div>
+      <div class="r2" style="margin-top:6px">
+        <button class="btn" id="tStar" data-tool="star">Star</button>
+        <button class="btn" id="tHole" data-tool="hole">Black hole</button>
+      </div>
+      <div class="sl" id="bCloudRow" style="display:none;margin-top:10px">
+        <div class="lab"><span>Cloud radius</span><b id="vCloud">12,000 ly</b></div>
+        <input type="range" id="sCloud" min="1000" max="30000" step="500" value="12000">
+      </div>
+      <div class="sl" id="bStarRow" style="display:none;margin-top:10px">
+        <div class="lab"><span>Star mass</span><b id="vStar">20 Suns</b></div>
+        <input type="range" id="sStar" min="1" max="130" step="1" value="20">
+      </div>
+      <div class="sl" id="bHoleRow" style="display:none;margin-top:10px">
+        <div class="lab"><span>Black hole mass</span><b id="vHole">1 billion Suns</b></div>
+        <input type="range" id="sHole" min="600" max="1082" step="1" value="900">
+      </div>
+      <p class="hint" id="bTool"></p>
+      <button class="btn go" id="bGo" style="margin-top:10px">Release gravity</button>
+      <button class="btn" id="bPause">Pause</button>
+      <div class="r2" style="margin-top:6px">
+        <button class="btn" id="bUndo">Undo last</button>
+        <button class="btn" id="bClear">Clear space</button>
+      </div>
+      <p class="hint" id="bInfo"></p>
+      <p class="hint">True scale: 1 step of the field is 100 light-years, and 1 second of its clock is 1.14 million years. That comes from the flat spin speed of a galaxy like ours, 220 km/s. Not to scale: the dots (each stands for many stars), and how close a star must pass a centre to be swallowed.</p>
+    </div>
+
     <div class="grp" id="gRun" style="display:none">
       <button class="btn" id="pauseBtn">Pause</button>
       <button class="btn" id="resetBtn">New match</button>
@@ -180,7 +237,7 @@
       <p class="hint">Scroll to zoom, drag to pan, Q and E to spin. The camera cuts to impacts on its own. H hides this panel.</p>
     </div>
 
-    <div class="grp">
+    <div class="grp" id="gMatch">
       <h2>Match</h2>
       <div class="r2">
         <button class="btn" id="saveBtn">Save</button>
@@ -190,7 +247,7 @@
       <p class="hint" id="aiLine">The rival has no record on you yet.</p>
     </div>
 
-    <div class="grp">
+    <div class="grp" id="gHow">
       <h2>How mass changes hands</h2>
       <p class="hint">Two bodies meeting slowly merge — the heavier keeps its identity and takes the lighter one's mass. Meeting fast, both shatter and the debris scatters to whoever is closer. Gas slows everything down, so a gas-rich disk wins exchanges it would otherwise lose.</p>
       <p class="hint">When one side holds 68% of all mass, the scales tip and its core ignites.</p>
@@ -272,7 +329,8 @@ function buildGalaxy(owner, o){
   };
   S.cores.push(core);
 
-  const nStar = 150, nDust = 900, nGas = Math.round(520*(o.gas/0.4+0.25));
+  const den = o.den || 1;
+  const nStar = Math.round(150*den), nDust = Math.round(900*den), nGas = Math.round(520*(o.gas/0.4+0.25)*den);
   const turns = 1.9;
 
   function spawn(kind, count, spread){
@@ -297,7 +355,7 @@ function buildGalaxy(owner, o){
       const v2halo = V0*V0*r*r/(r*r + RH*RH);
       const vflat = Math.sqrt(v2core + v2halo);
       const dirx = -Math.sin(ang), diry = Math.cos(ang);
-      const spinDir = owner===MINE ? 1 : -1;
+      const spinDir = o.spin || (owner===MINE ? 1 : -1);
 
       let m;
       if (kind===KIND.STAR)       m = 0.5 + Math.pow(srand(),2.2)*34;
@@ -322,7 +380,7 @@ function buildGalaxy(owner, o){
   spawn(KIND.DUST, nDust, 0.42);
   spawn(KIND.GAS,  nGas,  0.60);
   // a few planets riding with the stars, mostly for the collision flavour
-  spawn(KIND.PLANET, 90, 0.35);
+  spawn(KIND.PLANET, Math.round(90*den), 0.35);
 }
 
 /* ===================== the rival ===================== */
@@ -452,7 +510,8 @@ function substep(dt){
   // dynamical friction: as the halos overlap, each core drags on the other's
   // wake and loses orbital energy. Without it they would swing past forever
   // and never merge — this is what actually makes galaxies settle.
-  if (S.cores.length===2){
+  if (B.on) buildFriction(dt);
+  else if (S.cores.length===2){
     const a=S.cores[0], b=S.cores[1];
     const sep = Math.hypot(b.x-a.x, b.y-a.y, b.z-a.z);
     if (sep < 1100){
@@ -479,6 +538,8 @@ function substep(dt){
     p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt;
   }
 
+  if (B.on) buildEdge();
+
   accrete(dt);
   collide(dt);
 
@@ -489,7 +550,7 @@ function substep(dt){
   if (S.ignite){
     S.ignite.t += dt;
     if (S.ignite.t > 2.6 && !S.ignite.done){ S.ignite.done = true; endMatch(); }
-  } else {
+  } else if (!B.on) {
     checkTip();
   }
 }
@@ -734,6 +795,7 @@ function cutTo(x,y,z,owner,big){
 let cutTimer=null;
 
 function frameBoth(){
+  if (B.on) { frameBuild(); return; }
   if (!S.cores.length) return;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for (const c of S.cores){
@@ -893,7 +955,8 @@ function draw(){
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";
 
-  if (S.phase==="setup") drawSetupGuide();
+  if (B.on) drawBuild();
+  else if (S.phase==="setup") drawSetupGuide();
 }
 
 function drawIgnition(sx, sy, sc){
@@ -989,6 +1052,7 @@ function paintScale(){
 
 function paintUI(){
   document.getElementById("sub").textContent =
+    B.on ? (S.phase==="setup" ? "Build your space, then let go" : "Gravity has it now") :
     S.phase==="setup" ? "Wind your spiral, then let go" :
     S.phase==="run" ? "Gravity has it now" : "Match over";
 }
@@ -1010,7 +1074,7 @@ addEventListener("mousemove", e=>{
   }
   drag.x=e.clientX; drag.y=e.clientY;
 });
-addEventListener("mouseup", ()=>{ drag=null; });
+addEventListener("mouseup", ()=>{ B.moved = !!(drag && drag.moved); drag=null; });
 
 cv.addEventListener("wheel", e=>{
   e.preventDefault();
@@ -1048,7 +1112,7 @@ function bindSlider(id, valId, key, fmtF, after){
     cfg[key] = parseFloat(el.value);
     document.getElementById(valId).textContent = fmtF(cfg[key]);
     if (after) after();
-    if (S.phase==="setup") rebuildMine();
+    if (S.phase==="setup" && !B.on) rebuildMine();
   };
 }
 
@@ -1133,6 +1197,259 @@ document.getElementById("fileIn").onchange = e=>{
   };
   rd.readAsText(f); e.target.value="";
 };
+
+/* ===================== build mode (added 2027-01-01, Lane's request) =====================
+   A free space with no winner. You set how wide the space is and what shape it has,
+   tap to drop in galaxies, gas clouds, stars and black holes, then release gravity.
+   The match is untouched: everything here is skipped unless B.on is true.
+
+   True scale. The field's own numbers fix it: a galaxy like ours spins at a flat
+   220 km/s, and here that speed is V0 = 8.4. With 1 step = 100 light-years:
+     1 second of the clock = 8.4 x 100 ly / 220 km/s = 1.14 million years
+     a centre of "40M" pulls like GRAV x m x (those units) = about 82 billion Suns,
+     which is the inner mass of a galaxy like ours. */
+const B = { on:false, tool:"galaxy", R:6000, shape:"circle", cloud:120, star:20, hole:1e9,
+            next:1, log:[], moved:false };
+const LY = 100, MYR = 1.1447, SUNS = 2053;
+const MAX_GALAXIES = 8, MAX_CENTRES = 14, MAX_PARTS = 22000;
+
+function inSpace(x, y){
+  const R = B.R;
+  if (B.shape==="open") return true;
+  if (B.shape==="square") return Math.abs(x) < R && Math.abs(y) < R;
+  if (B.shape==="oval") return (x*x)/(R*R) + (y*y)/(0.36*R*R) < 1;
+  const r = Math.hypot(x, y);
+  if (B.shape==="ring") return r < R && r > 0.4*R;
+  return r < R;
+}
+
+/* anything that crosses the edge is set back on it and turns round, losing half its speed across the edge */
+function turnBack(o){
+  const R = B.R * 0.9999;      /* just inside, so it is not caught again next step */
+  if (B.shape==="square"){
+    if (o.x >  R){ o.x =  R; if (o.vx > 0) o.vx *= -0.5; }
+    if (o.x < -R){ o.x = -R; if (o.vx < 0) o.vx *= -0.5; }
+    if (o.y >  R){ o.y =  R; if (o.vy > 0) o.vy *= -0.5; }
+    if (o.y < -R){ o.y = -R; if (o.vy < 0) o.vy *= -0.5; }
+    return;
+  }
+  let nx, ny, k;
+  if (B.shape==="oval"){
+    const q = Math.sqrt((o.x*o.x)/(R*R) + (o.y*o.y)/(0.36*R*R));
+    nx = o.x/(R*R); ny = o.y/(0.36*R*R); k = 1/q;
+  } else {
+    const r = Math.hypot(o.x, o.y) || 1;
+    if (B.shape==="ring" && r < 0.4*R){ nx = -o.x/r; ny = -o.y/r; k = 0.4002*B.R/r; if (r < 1){ o.x = 1; o.y = 0; k = 0.4002*B.R; nx = -1; ny = 0; } }
+    else { nx = o.x/r; ny = o.y/r; k = R/r; }
+  }
+  const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+  o.x *= k; o.y *= k;
+  const vn = o.vx*nx + o.vy*ny;
+  if (vn > 0){ o.vx -= 1.5*vn*nx; o.vy -= 1.5*vn*ny; }
+}
+function buildEdge(){
+  if (B.shape==="open") return;
+  for (const c of S.cores) if (!inSpace(c.x, c.y)) turnBack(c);
+  for (const p of S.parts) if (p.alive && !inSpace(p.x, p.y)) turnBack(p);
+}
+
+/* the same drag the match uses between its two centres, for every pair that comes close */
+function buildFriction(dt){
+  for (let i=0;i<S.cores.length;i++) for (let j=i+1;j<S.cores.length;j++){
+    const a=S.cores[i], b=S.cores[j];
+    const sep = Math.hypot(b.x-a.x, b.y-a.y, b.z-a.z);
+    if (sep < 1100){
+      const drag = 0.085 * (1 - sep/1100) * dt;
+      a.vx-=a.vx*drag; a.vy-=a.vy*drag; a.vz-=a.vz*drag;
+      b.vx-=b.vx*drag; b.vy-=b.vy*drag; b.vz-=b.vz*drag;
+    }
+  }
+}
+
+function buildCount(){
+  const n = { galaxy:0, cloud:0, star:0, hole:0 };
+  for (const e of B.log) n[e.type]++;
+  return n;
+}
+function big(v){
+  if (v >= 1e9) return (v/1e9).toFixed(v >= 1e10 ? 0 : 1).replace(/\.0$/,"") + " billion";
+  if (v >= 1e6) return (v/1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/,"") + " million";
+  return Math.round(v).toLocaleString("en-US");
+}
+
+/* where on the flat of the field a point of the screen lies */
+function screenToField(sx, sy){
+  const ct = Math.cos(cam.tilt), st = Math.sin(cam.tilt), u = sx - W/2, v = sy - H/2;
+  const den = ct*cam.z*FOCAL - v*st*cam.z*1.6;
+  if (den <= 0) return null;
+  const ry = v*(FOCAL + 260)/den;
+  const persp = FOCAL/(FOCAL + ry*st*cam.z*1.6 + 260);
+  const rx = u/(cam.z*persp);
+  const cs = Math.cos(cam.spin), sn = Math.sin(cam.spin);
+  return { x: cam.x + rx*cs + ry*sn, y: cam.y - rx*sn + ry*cs };
+}
+
+function buildAdd(x, y){
+  if (!inSpace(x, y)){ toast("That spot is outside the space."); return; }
+  const n = buildCount(), id = B.next++, at0 = S.parts.length;
+  const live = S.parts.reduce((k, p) => k + (p.alive ? 1 : 0), 0);
+  if (B.tool==="galaxy"){
+    if (n.galaxy >= MAX_GALAXIES){ toast("The space holds " + MAX_GALAXIES + " galaxies at most."); return; }
+    if (S.cores.length >= MAX_CENTRES){ toast("No room for another centre."); return; }
+    const den = n.galaxy < 3 ? 1 : 0.55;
+    if (live + 2300*den > MAX_PARTS){ toast("The space is full. Undo something first."); return; }
+    setSeed((Date.now() & 0x7fffffff) ^ (id*7919));
+    buildGalaxy(n.galaxy % 2, { cx:x, cy:y, wind:cfg.wind, arms:cfg.arms, rad:cfg.rad, core:cfg.core, gas:cfg.gas,
+                                vx:0, vy:0, den, spin: n.galaxy % 2 ? -1 : 1 });
+    S.cores[S.cores.length-1].bid = id;
+  } else if (B.tool==="hole"){
+    if (S.cores.length >= MAX_CENTRES){ toast("No room for another centre."); return; }
+    S.cores.push({ owner: n.hole % 2, x, y, z:0, vx:0, vy:0, vz:0, m: B.hole/SUNS, alive:true, ignited:0, lone:true, bid:id });
+  } else if (B.tool==="cloud"){
+    const count = Math.max(60, Math.min(420, Math.round(40 + B.cloud*1.25)));
+    if (live + count > MAX_PARTS){ toast("The space is full. Undo something first."); return; }
+    for (let i=0;i<count;i++){
+      const a = srand()*TAU, r = B.cloud*Math.sqrt(srand());
+      S.parts.push({ owner: n.cloud % 2, kind:KIND.GAS, m:0.9 + srand()*3, alive:true,
+        x: x + Math.cos(a)*r, y: y + Math.sin(a)*r, z:(srand()-0.5)*B.cloud*0.5,
+        vx:0, vy:0, vz:0, r:3.4, hot:0, born:S.t });
+    }
+  } else {
+    if (live + 1 > MAX_PARTS){ toast("The space is full. Undo something first."); return; }
+    S.parts.push({ owner: n.star % 2, kind:KIND.STAR, m:B.star, alive:true, x, y, z:0, vx:0, vy:0, vz:0,
+      r: 1.0 + Math.log(1+B.star)*0.5, hot: Math.min(1, B.star/26), born:S.t });
+  }
+  for (let i=at0;i<S.parts.length;i++) S.parts[i].bid = id;
+  B.log.push({ type:B.tool, id });
+  tallyMass(); buildInfo();
+}
+function buildUndo(){
+  const e = B.log.pop();
+  if (!e){ toast("Nothing to undo."); return; }
+  S.parts = S.parts.filter(p => p.bid !== e.id);
+  S.cores = S.cores.filter(c => c.bid !== e.id);
+  tallyMass(); buildInfo();
+}
+function buildClear(){
+  S.parts = []; S.cores = []; S.flashes = []; B.log = [];
+  S.t = 0; S.phase = "setup"; S.paused = false; S.ignite = null; S.winner = null; S.scaleT = 1; S.slowUntil = -1;
+  document.getElementById("bPause").textContent = "Pause";
+  document.getElementById("bGo").disabled = false;
+  tallyMass(); buildInfo(); paintUI(); frameBuild();
+}
+function frameBuild(){
+  const R = B.R;
+  cam.tx = 0; cam.ty = 0; cam.ttilt = 0; cam.hold = 0;
+  cam.tz = Math.max(0.02, Math.min(1.3, Math.min((W - (W > 760 ? 360 : 20))/(2*R), (H - 120)/(2*R*(B.shape==="oval" ? 0.6 : 1)))*0.92));
+}
+function buildInfo(){
+  const n = buildCount(), one = (k, w, ws) => k + " " + (k===1 ? w : ws);
+  document.getElementById("bInfo").textContent =
+    one(n.galaxy,"galaxy","galaxies") + " · " + one(n.cloud,"gas cloud","gas clouds") + " · " + one(n.star,"star","stars") +
+    " · " + one(n.hole,"black hole","black holes") + ". Time: " + big(S.t*MYR*1e6) + " years.";
+  const t = document.getElementById("bTool");
+  if (B.tool==="galaxy") t.textContent = "Tap the field to add a galaxy with the spiral set above: " + (cfg.rad*2*LY).toLocaleString("en-US") +
+    " light-years across, with a centre that pulls like " + big(cfg.core*1e6*SUNS) + " Suns. Ours is about 100,000 light-years across.";
+  else if (B.tool==="cloud") t.textContent = "Tap the field to add a gas cloud " + (B.cloud*2*LY).toLocaleString("en-US") +
+    " light-years across, like the great clouds that drift between galaxies. Gas slows what passes through it.";
+  else if (B.tool==="star") t.textContent = "Tap the field to add one star of " + B.star + " Suns. The Sun is 1. Stars above about 140 blow themselves apart.";
+  else t.textContent = "Tap the field to add a black hole of " + big(B.hole) + " Suns. The one at the centre of our galaxy is 4.3 million. The largest found is about 66 billion.";
+}
+
+function drawBuild(){
+  const R = B.R;
+  if (B.shape!=="open"){
+    ctx.strokeStyle = "rgba(235,225,255,.42)"; ctx.lineWidth = 1.2; ctx.setLineDash([6,7]);
+    const edge = (f) => {
+      ctx.beginPath(); let pen = false;
+      for (let i=0;i<=120;i++){
+        const q = f(i/120);
+        project(q[0], q[1], 0);
+        if (pen) ctx.lineTo(_sx,_sy); else { ctx.moveTo(_sx,_sy); pen = true; }
+      }
+      ctx.stroke();
+    };
+    if (B.shape==="square") edge(t => { const a = t*4, s = Math.floor(a) % 4, u = (a - Math.floor(a))*2 - 1;
+      return s===0 ? [u*R,-R] : s===1 ? [R,u*R] : s===2 ? [-u*R,R] : [-R,-u*R]; });
+    else {
+      const ky = B.shape==="oval" ? 0.6 : 1;
+      edge(t => [Math.cos(t*TAU)*R, Math.sin(t*TAU)*R*ky]);
+      if (B.shape==="ring") edge(t => [Math.cos(t*TAU)*R*0.4, Math.sin(t*TAU)*R*0.4]);
+    }
+    ctx.setLineDash([]);
+  }
+  /* a lone black hole: a dark disc with a bright rim, so it can be found */
+  for (const c of S.cores){
+    if (!c.lone || !project(c.x, c.y, c.z)) continue;
+    const r = Math.max(4, (5 + Math.log10(c.m*SUNS)*0.9) * Math.min(1.6, Math.max(0.5, _sc)));
+    ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(_sx,_sy, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(255,235,200,.95)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(_sx,_sy, r, 0, TAU); ctx.stroke();
+  }
+  /* the scale bar: a round number of light-years, about a fifth of the screen wide */
+  const ppu = cam.z * FOCAL/(FOCAL + 260), want = Math.max(60, Math.min(180, W*0.22)) / ppu * LY;
+  const p10 = Math.pow(10, Math.floor(Math.log10(want))), lead = want/p10;
+  const ly = (lead >= 5 ? 5 : lead >= 2 ? 2 : 1) * p10, px = ly/LY*ppu, x0 = 16, y0 = H - 26;
+  ctx.strokeStyle = ctx.fillStyle = "rgba(240,235,255,.9)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x0, y0-5); ctx.lineTo(x0, y0); ctx.lineTo(x0+px, y0); ctx.lineTo(x0+px, y0-5); ctx.stroke();
+  ctx.font = "12px system-ui"; ctx.textAlign = "left";
+  ctx.fillText(ly.toLocaleString("en-US") + " light-years", x0, y0 - 9);
+  ctx.fillText(big(S.t*MYR*1e6) + " years", x0, y0 + 16);
+}
+
+function setMode(build){
+  B.on = build;
+  const show = (id, on) => { document.getElementById(id).style.display = on ? "" : "none"; };
+  document.getElementById("modeBuild").classList.toggle("go", build);
+  document.getElementById("modeMatch").classList.toggle("go", !build);
+  show("gBuild", build); show("scale", !build); show("gMatch", !build); show("gHow", !build);
+  show("placeBtn", !build); show("goBtn", !build); show("placeHint", !build);
+  document.getElementById("hSetup").textContent = build ? "The galaxy a tap adds" : "Your spiral";
+  document.getElementById("modal").classList.remove("on");
+  S.placing = false; document.getElementById("placeBtn").textContent = "Move my galaxy";
+  if (build){ show("gSetup", true); show("gRun", false); buildClear(); }
+  else newMatch();
+}
+document.getElementById("modeBuild").onclick = () => { if (!B.on) setMode(true); };
+document.getElementById("modeMatch").onclick = () => { if (B.on) setMode(false); };
+document.getElementById("sSpace").oninput = e => {
+  B.R = e.target.value / LY / 2;
+  document.getElementById("vSpace").textContent = Number(e.target.value).toLocaleString("en-US") + " ly";
+  frameBuild();
+};
+document.getElementById("sShape").onchange = e => { B.shape = e.target.value; frameBuild(); };
+for (const id of ["tGalaxy","tCloud","tStar","tHole"]) document.getElementById(id).onclick = e => {
+  B.tool = e.currentTarget.dataset.tool;
+  for (const k of ["tGalaxy","tCloud","tStar","tHole"]) document.getElementById(k).classList.toggle("go", k===id);
+  document.getElementById("bCloudRow").style.display = B.tool==="cloud" ? "" : "none";
+  document.getElementById("bStarRow").style.display = B.tool==="star" ? "" : "none";
+  document.getElementById("bHoleRow").style.display = B.tool==="hole" ? "" : "none";
+  buildInfo();
+};
+document.getElementById("sCloud").oninput = e => { B.cloud = e.target.value / LY; document.getElementById("vCloud").textContent = Number(e.target.value).toLocaleString("en-US") + " ly"; buildInfo(); };
+document.getElementById("sStar").oninput = e => { B.star = +e.target.value; document.getElementById("vStar").textContent = B.star + " Suns"; buildInfo(); };
+document.getElementById("sHole").oninput = e => {        /* the dial is the power of ten, so one dial spans a million to 66 billion */
+  const v = Math.pow(10, e.target.value/100), lead = Math.pow(10, Math.floor(Math.log10(v)));
+  B.hole = Math.min(6.6e10, Math.round(v/lead*10)/10*lead);
+  document.getElementById("vHole").textContent = big(B.hole) + " Suns"; buildInfo();
+};
+for (const id of ["sWind","sArms","sRad","sCore","sGas"]) document.getElementById(id).addEventListener("input", () => { if (B.on) buildInfo(); });
+document.getElementById("bGo").onclick = () => {
+  if (!S.parts.length && !S.cores.length){ toast("Tap the field to add something first."); return; }
+  S.phase = "run"; S.paused = false; document.getElementById("bPause").textContent = "Pause";
+  document.getElementById("bGo").disabled = true; paintUI();
+};
+document.getElementById("bPause").onclick = () => {
+  if (S.phase!=="run"){ toast("Release gravity first."); return; }
+  S.paused = !S.paused; document.getElementById("bPause").textContent = S.paused ? "Resume" : "Pause";
+};
+document.getElementById("bUndo").onclick = buildUndo;
+document.getElementById("bClear").onclick = buildClear;
+cv.addEventListener("click", e => {
+  if (!B.on || B.moved) return;
+  const q = screenToField(e.clientX, e.clientY);
+  if (q) buildAdd(q.x, q.y);
+});
+setInterval(() => { if (B.on) buildInfo(); }, 500);
 
 /* ===================== boot ===================== */
 resize();
