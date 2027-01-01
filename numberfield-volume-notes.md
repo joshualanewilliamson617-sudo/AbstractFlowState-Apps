@@ -1,6 +1,6 @@
 # Number Field Volume: notes
 
-- **File:** `numberfield-volume.html` (93181 bytes)
+- **File:** `numberfield-volume.html` (93306 bytes)
 - **Live link:** https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/numberfield-volume.html
 - **Home page:** Science & math. It is also a tab in "Where are you going?" (`where-are-you-going.html`).
 - **History:** `docs/fleet/history/numberfield-volume/`. `before-2027-01-01.html` is the page before the update below.
@@ -34,3 +34,7 @@ Number Field as a solid: a lattice of numbers cut into a shape, with the cells t
 
 - Cloud browser at 1440 and 390 px wide. The total force was worked out again by the test from the live particles and agrees with the app. The strongest pull matches G × m × M ÷ r². For every shape, no particle was found inside. Moving, sizing, mass and repel work. Size 96 builds in about 0.3 s and runs at 60 frames a second there. 0 script errors.
 - Not tried on a real phone. Size 96 may be slower on the 4 GB laptop or a phone.
+
+## Added 2027-01-01, later: clearer Hide button
+
+- The small x at the top of the controls is now a clear **Hide ×** button. The **controls** button brings the panel back. The H key still works.

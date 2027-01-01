@@ -13,3 +13,7 @@
 ## 2027-01-01, later: rebuilt after the White Hole update
 
 - White Hole got a Build mode (see docs/fleet/history/entangle3d/CHANGELOG.md). This page was rebuilt to pick that up. Nothing else changed.
+
+## 2027-01-01, later: rebuilt for the Hide buttons and Radar Green
+
+- White Hole and Number Field Volume have a clear Hide button on their controls. SOS Beacon has Radar Green, sideways. This page was rebuilt to pick those up. It is now about 1.2 MB, because SOS Beacon carries Radar Green.

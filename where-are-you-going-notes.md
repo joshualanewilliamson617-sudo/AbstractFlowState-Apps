@@ -40,3 +40,7 @@ For the latest jump, in tile edges (one side of a floor tile is 1):
 - Cloud browser at 1440, 820 and 390 px wide: the loading words show over the animation, the menu is hidden until the jump lands, the Math tab opens by itself, all five tabs open their app, one menu only, no sideways scroll, 0 script errors.
 - The distance, the length across and the total were worked out again by the test from A and B and match what the page shows. The address-to-corner sum matches too.
 - Not tried on a real phone or tablet. SOS Beacon's GPS, flash and sound were not tried inside the frame on a real phone.
+
+## 2027-01-01, later
+
+- Rebuilt: White Hole and Number Field Volume have a clear Hide button on their controls, and SOS Beacon has Radar Green, sideways. The file is now about 1.2 MB.
