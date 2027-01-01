@@ -1120,7 +1120,7 @@ const GKINDS = {
   sum: { name: 'Sums: top number + side number', axis: 'Count by', def: 1 },
   rows: { name: 'Counting, in rows', axis: 'Row width', def: 12 },
   mult: { name: 'Multiples of n, in rows of 12', axis: 'n', def: 72 },
-  ulam: { name: 'Ulam spiral', axis: 'Rings', def: 8 },
+  ulam: { name: 'Ulam spiral', axis: 'Centre, in cells from the corner', def: 8 },
   pmerid: { name: 'Prime meridian: primes on both edges, prime × prime', axis: 'Start at prime #', def: 1 },
   plist: { name: 'The primes, in rows', axis: 'Row width', def: 12 },
   diag: { name: 'Diagonal counting', axis: 'Count by', def: 1 },
@@ -1144,11 +1144,14 @@ const FIB = [0, 1, 1]; while (FIB[FIB.length - 1] + FIB[FIB.length - 2] <= Numbe
 const FIBSET = new Set(FIB);
 const gcd2 = (a, b) => { while (b) { const t = a % b; a = b; b = t; } return a; };
 const safe = v => Number.isSafeInteger(v) ? v : null;
+/* a number too large to hold exactly is still shown, as a rough size, so the grid has no holes; patterns skip it */
+const big = v => Number.isSafeInteger(v) ? v : (v > 0 ? v : null);
+const fibAt = k => FIB[k] !== undefined ? FIB[k] : Math.pow(1.618033988749895, k) / Math.sqrt(5);
 /* what an axis can count, for "Your own axes" */
 const AXES = {
   count: ['counting 1, 2, 3', k => k], odd: ['odd numbers', k => 2 * k - 1], even: ['even numbers', k => 2 * k], prime: ['primes', k => ALLP[k - 1] || null],
-  square: ['square numbers', k => k * k], tri: ['triangle numbers', k => k * (k + 1) / 2], fib: ['Fibonacci numbers', k => FIB[k] || null],
-  pow2: ['powers of 2', k => k <= 52 ? Math.pow(2, k) : null], mult: ['multiples of the slider number', k => k * GR.axis]
+  square: ['square numbers', k => k * k], tri: ['triangle numbers', k => k * (k + 1) / 2], fib: ['Fibonacci numbers', k => fibAt(k)],
+  pow2: ['powers of 2', k => Math.pow(2, k)], mult: ['multiples of the slider number', k => k * GR.axis]
 };
 const OPS = {
   times: ['×', (a, b) => a * b], plus: ['+', (a, b) => a + b], minus: ['difference', (a, b) => Math.abs(a - b)], sumsq: ['a² + b²', (a, b) => a * a + b * b],
@@ -1193,26 +1196,26 @@ function gridValue(x, y) {
     case 'sum': return x * A + y * A;
     case 'square': return x * A * x * A + y * A * y * A;
     case 'diff': return Math.abs(x - y) * A;
-    case 'rows': return x > A ? null : (y - 1) * A + x;
-    case 'mult': return x > 12 ? null : A * ((y - 1) * 12 + x);
-    case 'plist': return x > A ? null : (ALLP[(y - 1) * A + x - 1] || null);
+    case 'rows': return (y - 1) * A + x;   /* past the row width the count carries on to the left */
+    case 'mult': return A * ((y - 1) * 12 + x);
+    case 'plist': return ALLP[(y - 1) * A + x - 1] || null;
     case 'pmerid': { const p = ALLP[x + A - 2], q = ALLP[y + A - 2]; return p && q ? p * q : null; }
     case 'diag': { const d = x + y - 2; return (d * (d + 1) / 2 + y) * A; }
-    case 'own': { const a = AXES[GR.xa][1](x), b = AXES[GR.ya][1](y); return a === null || b === null ? null : safe(OPS[GR.op][1](a, b)); }
-    case 'snake': return x > A ? null : (y - 1) * A + (y % 2 ? x : A + 1 - x);
+    case 'own': { const a = AXES[GR.xa][1](x), b = AXES[GR.ya][1](y); return a === null || b === null ? null : big(OPS[GR.op][1](a, b)); }
+    case 'snake': return x > A ? (y - 1) * A + x : (y - 1) * A + (y % 2 ? x : A + 1 - x);
     case 'lshell': { const m = Math.max(x, y); return ((m - 1) * (m - 1) + (x === m ? y : 2 * m - x)) * A; }
     case 'gcd': return gcd2(x, y) * A;
-    case 'lcm': return safe(x / gcd2(x, y) * y * A);
+    case 'lcm': return big(x / gcd2(x, y) * y * A);
     case 'modtimes': return (x * y) % A;
-    case 'pascal': { let c = 1; const n = x + y - 2, k = Math.min(x, y) - 1; for (let i = 1; i <= k; i++) { c = c * (n - k + i) / i; if (c > Number.MAX_SAFE_INTEGER) return null; } return safe(Math.round(c) * A); }
-    case 'pow': return safe(Math.pow(x * A, y));
-    case 'sqrows': { if (x > A) return null; const k = (y - 1) * A + x; return safe(k * k); }
-    case 'trirows': { if (x > A) return null; const k = (y - 1) * A + x; return safe(k * (k + 1) / 2); }
-    case 'fibrows': return x > A ? null : (FIB[(y - 1) * A + x] || null);
-    case 'evenrows': return x > A ? null : 2 * ((y - 1) * A + x);
-    case 'oddrows': return x > A ? null : 2 * ((y - 1) * A + x) - 1;
+    case 'pascal': { let c = 1; const n = x + y - 2, k = Math.min(x, y) - 1; for (let i = 1; i <= k; i++) { c = c * (n - k + i) / i; if (c === Infinity) break; } return big(c <= Number.MAX_SAFE_INTEGER ? Math.round(c) * A : c * A); }
+    case 'pow': return big(Math.pow(x * A, y));
+    case 'sqrows': { const k = (y - 1) * A + x; return big(k * k); }
+    case 'trirows': { const k = (y - 1) * A + x; return big(k * (k + 1) / 2); }
+    case 'fibrows': return fibAt((y - 1) * A + x);
+    case 'evenrows': return 2 * ((y - 1) * A + x);
+    case 'oddrows': return 2 * ((y - 1) * A + x) - 1;
     case 'ulam': {
-      const a = x - (A + 1), b = y - (A + 1), k = Math.max(Math.abs(a), Math.abs(b)); if (k > A) return null; if (!k) return 1;
+      const a = x - (A + 1), b = y - (A + 1), k = Math.max(Math.abs(a), Math.abs(b)); if (!k) return 1;   /* the spiral runs on past its first rings and fills the grid */
       const m = (2 * k + 1) * (2 * k + 1);
       if (b === k) return m - (k - a); if (a === -k) return m - 2 * k - (k - b); if (b === -k) return m - 4 * k - (k + a); return m - 6 * k - (k + b);
     }
@@ -1253,10 +1256,11 @@ function gridFacts(x, y, pats) {
   let f = key >= 0 ? GR.cache.get(key) : undefined;
   if (f === undefined) {
     const v = gridValue(x, y); let bits = 0;
-    if (v !== null) for (let k = 0; k < pats.length; k++) if (gridHit(pats[k], v, x, y)) bits |= 1 << k;
-    let gp = false, zh = false;
-    if (v !== null) { gp = gBits(v); zh = GR.kind === 'own' && !!ZR[GR.zr][1](zOf(x, y, v), GR.zk); }
-    f = v === null ? null : [v, isPrime(v), bits, gp, zh];
+    if (v !== null && Number.isSafeInteger(v)) for (let k = 0; k < pats.length; k++) if (gridHit(pats[k], v, x, y)) bits |= 1 << k;
+    let gp = false, zh = false; const ok = Number.isSafeInteger(v);
+    if (!ok) bits = 0;
+    if (ok) { gp = gBits(v); zh = GR.kind === 'own' && !!ZR[GR.zr][1](zOf(x, y, v), GR.zk); }
+    f = v === null ? null : [v, ok && isPrime(v), bits, gp, zh];
     if (key >= 0) { if (GR.cache.size > 250000) GR.cache.clear(); GR.cache.set(key, f); }
   }
   return f;
@@ -1285,9 +1289,9 @@ function gridFar(W, H, cs, pats, liveBits, st, zOn, zLit, ownZ, hasG) {
       if (v !== null) {
         let any = false, col = null;
         for (let i = 0; i < np; i++) if (gridHit(pats[i], v, x, y)) { any = true; st.per[i]++; if (liveBits[i]) col = pcols[i]; }
-        const gp = gN ? gBits(v) : 0, pr = v <= LIMIT ? !sieve[v] && v > 1 : false, zh = ownZ && !!zfn(zOf(x, y, v), GR.zk);
+        const ok = Number.isSafeInteger(v), gp = gN && ok ? gBits(v) : 0, pr = v <= LIMIT ? !sieve[v] && v > 1 : false, zh = ownZ && ok && !!zfn(zOf(x, y, v), GR.zk);
         const hit = np || hasG ? any || gp : pr;
-        st.cells++; if (pr) st.primes++; if (hit) st.hits++; if (gp) st.gp++; if (zh) st.zh++; if (v > st.max) st.max = v; st.sum += v;
+        st.cells++; if (pr) st.primes++; if (hit) st.hits++; if (gp) st.gp++; if (zh) st.zh++; if (ok) { if (v > st.max) st.max = v; st.sum += v; } else st.huge = true;
         if (ownZ ? zLit && zh : zOn && hit) { r = 0; g = 224; b = 90; } else if (col) { r = col[0]; g = col[1]; b = col[2]; } else if (gp) { const gc = rgbOf(gColOf(gp)); r = gc[0]; g = gc[1]; b = gc[2]; }
         else if (pr && showP) { r = 143; g = 0; b = 22; } else { r = 58; g = 0; b = 9; }
       }
@@ -1320,7 +1324,7 @@ function gridDraw() {
       if (any) for (let k = 0; k < pats.length; k++) if (bits & (1 << k)) { st.per[k]++; if (liveBits[k]) col = pats[k].color; }
       const gp = f[3], zh = f[4]; if (gp) st.gp++; if (zh) st.zh++;
       const hit = pats.length || hasG ? any || gp : pr;
-      st.cells++; if (pr) st.primes++; if (hit) st.hits++; if (v > st.max) st.max = v; st.sum += v;
+      st.cells++; if (pr) st.primes++; if (hit) st.hits++; if (Number.isSafeInteger(v)) { if (v > st.max) st.max = v; st.sum += v; } else st.huge = true;
       if (lc < 32) { line += hit ? '●' : '·'; lc++; } if (hit) lh++;
       const sel = GR.sel && GR.sel.x === x && GR.sel.y === y;
       const green = ownZ ? zLit && zh : zOn && hit;   /* on the other grids Z does what it always did: every lit cell goes green */
@@ -1350,12 +1354,12 @@ function gridDraw() {
   /* while Z runs the read-outs are refreshed four times a second, not on every frame */
   const now = performance.now(); if (!zOn || now - GR.lastStats > 250) { GR.lastStats = now; paintGridStats(); }
 }
-const fmtShort = v => v < 1e6 ? String(v) : v < 1e9 ? (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M' : v < 1e12 ? (v / 1e9).toFixed(v < 1e10 ? 1 : 0) + 'B' : v.toExponential(1);
+const fmtShort = v => v === Infinity ? '∞' : v < 1e6 ? String(v) : v < 1e9 ? (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M' : v < 1e12 ? (v / 1e9).toFixed(v < 1e10 ? 1 : 0) + 'B' : v.toExponential(1);
 function paintGridStats() {
   const st = GR.stats, pats = GR.pats || []; if (!st) return;
   paintGridSkip();
   const pc = k => st.cells ? (100 * k / st.cells).toFixed(1) + '%' : '0%';
-  $('gStats').innerHTML = kv([[st.far ? 'Cells sampled (far view)' : 'Cells on screen', fmt(st.cells)], ['Primes among them', fmt(st.primes) + ' (' + pc(st.primes) + ')'], ['Largest number', fmt(st.max)], ['Sum of them all', fmt(st.sum)],
+  $('gStats').innerHTML = kv([[st.far ? 'Cells sampled (far view)' : 'Cells on screen', fmt(st.cells)], ['Primes among them', fmt(st.primes) + ' (' + pc(st.primes) + ')'], ['Largest number', fmt(st.max) + (st.huge ? ' (and some too large to hold exactly)' : '')], ['Sum of them all', fmt(st.sum)],
     ['Average', st.cells ? fmt(Math.round(st.sum / st.cells)) : '0'], [pats.length || GR.gpats.length ? 'In any pattern' : 'Lit (primes)', fmt(st.hits) + ' (' + pc(st.hits) + ')'], ['Grid patterns', GR.gpats.length ? GR.gpats.map(p => GPATS[p.k][0]).join(', ') + ': ' + fmt(st.gp) + ' (' + pc(st.gp) + ')' : 'none'],
     ...(GR.kind === 'own' ? [['Z pattern', fmt(st.zh) + ' (' + pc(st.zh) + ')']] : []), ['Cell size', (GR.cell < 5 ? GR.cell.toFixed(1) : Math.round(GR.cell)) + ' px'], ['Corner at', 'x ' + (Math.floor(GR.px) + 1) + ', y ' + (Math.floor(GR.py) + 1)]]) +
     (pats.length ? bars(pats.map((pt, k) => [gridLabel(pt), st.per[k], fmt(st.per[k]) + ' · ' + pc(st.per[k])])) : (!GR.gpats.length ? '<p class="note">No patterns are on here, so the primes are lit. Choose a grid pattern, or add a number pattern above.</p>' : ''));
@@ -1389,6 +1393,7 @@ function gridPick(mx, my) {
   const x = Math.floor((GR.W - G_ER - mx) / GR.cell + GR.px) + 1, y = Math.floor((my - G_ET) / GR.cell + GR.py) + 1, v = gridValue(x, y);
   if (v === null) { GR.sel = null; $('gRead').textContent = 'That cell is empty in this grid.'; GR.dirty = true; return; }
   GR.sel = { x, y }; GR.dirty = true;
+  if (!Number.isSafeInteger(v)) { $('gRead').innerHTML = '<b>about ' + fmtShort(v) + '</b> · x ' + x + ', y ' + y + ' · This number is too large to hold exactly, so it is shown as a rough size and the patterns skip it.'; return; }
   const f = v > 1 && Number.isSafeInteger(v) ? factor(v) : [], inP = (GR.pats || []).filter(pt => gridHit(pt, v, x, y)).map(gridLabel);
   $('gRead').innerHTML = '<b>' + fmt(v) + '</b> · x ' + x + ' (edge ' + fmt(gEdge(x)) + '), y ' + y + ' (edge ' + fmt(gEdge(y, true)) + ') · ' + (isPrime(v) ? 'PRIME' : v < 2 ? 'not prime' : 'factors ' + f.join(' × ')) +
     ' · digit sum ' + digitSum(v) + (GR.kind === 'own' ? ' · z ' + fmt(zOf(x, y, v)) + (ZR[GR.zr][1](zOf(x, y, v), GR.zk) ? ' (in the Z pattern)' : '') : '') + (gBits(v) ? ' · grid patterns: ' + GR.gpats.filter(p => GPATS[p.k][1](v)).map(p => GPATS[p.k][0]).join(', ') : '') + (inP.length ? ' · in: ' + inP.join(', ') : '');

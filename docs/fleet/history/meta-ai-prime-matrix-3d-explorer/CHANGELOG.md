@@ -82,3 +82,7 @@ Checked with python: every prime in all four cubes (64, 216, 512, 1000), TOTAL, 
 - Added the "Numbering" menu: the same cube can hold 11 different lists of numbers. The primes are still the start.
 - Added 14 "is one of" kinds of number pattern, for the cube and the grid.
 - Number grid: up to 8 grid patterns at once, with "Add to grid". Nothing was removed.
+
+## 2026-12-31: number grid filled everywhere
+
+- Every grid layout now fills the whole endless grid. Very large numbers are shown as rough sizes. Nothing was removed.

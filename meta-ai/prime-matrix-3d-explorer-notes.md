@@ -169,3 +169,14 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - Number grid: the grid pattern menu now has an "Add to grid" button. Up to 8 grid patterns can be on at once, each in its own colour, shown as buttons; tap one to remove it. Where two fit a cell, the one added last gives the colour.
 - Tested in headless Edge at 1300x900: all 11 numberings, same layout as the prime cube, patterns, add from the box, locate, the door, 14 cubed of cube numbers, three grid patterns at once with the right colours, remove, far view, earlier cube and grid checks, 0 script errors, one picture.
 - Not checked: phone size, a real phone.
+
+## Number grid filled everywhere (2026-12-31)
+
+- Lane asked why the endless grid was not full of grid. Cause: several layouts stopped on purpose and left empty cells.
+  - The "in rows" layouts stopped at the row width.
+  - The Ulam spiral stopped after its rings.
+  - Pascal's triangle, powers, Fibonacci and others went empty once a number got too large to hold exactly.
+- Now: the "in rows" layouts carry the count on to the left past the row width; the Ulam spiral runs on and fills the grid (the slider now sets where its centre is); a number too large to hold exactly is still drawn, as a rough size such as 1.0e+30 or the infinity sign, and patterns skip it.
+- Checked 300 by 300 cells of all 23 layouts: 0 empty cells.
+- Still empty by choice: anything past the edge when the size menu is on 72 by 72 or 144 by 144.
+- Tested in headless Edge at 1300x900, 0 script errors. Not tried on a real phone.
