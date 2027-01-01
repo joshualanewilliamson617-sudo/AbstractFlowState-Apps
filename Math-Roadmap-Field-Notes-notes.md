@@ -12,6 +12,8 @@
 - The page adds:
   - Tabs: Field Notes, Mathematics Roadmap, and "Both side by side" (only on screens 1400 px wide or more).
   - A link line under the tabs. On a Field Notes lesson it names the closest Mathematics Roadmap topic. On a Mathematics Roadmap topic it lists the Field Notes lessons on it. Tap one to jump there.
+  - In "Both side by side" there are two link lines, one under each app.
+  - On a phone (560 px wide or less), a topic with two or more lessons shows them in one drop menu, not as a row of buttons.
 - Mathematics Roadmap only loads when first opened, to go easy on memory.
 - The page remembers which tab was open.
 
@@ -53,4 +55,15 @@
 - Things seen, not changed:
   - In "Both side by side" the link line only follows Field Notes. Picking a topic in Mathematics Roadmap does not change the line there.
   - On a phone the link line for Trigonometry is tall (4 lesson buttons, about 183 px). The app below it still has about 530 px.
+- Still not checked: a real phone with real fingers, and the Field Notes tutor with a key.
+
+## 2026-12-31, later: the two things seen in the checks were corrected (Lane said to)
+
+- "Both side by side": the link line now has two halves, one under each app. The right half follows the topic picked in Mathematics Roadmap. Before, the line only followed Field Notes.
+- Phone: on a topic with two or more Field Notes lessons, the lesson buttons are now one drop menu ("Pick a lesson"). The link line is 98 px tall on every topic. Trigonometry was 183 px.
+- On wider screens the lesson buttons are the same as before. Nothing was removed.
+- The change is in shell.html (the link line code). The page was rebuilt.
+- Tested in headless Edge, 0 script errors:
+  - 1500 wide: two halves show, the right half changed when a topic was picked in Mathematics Roadmap, a button in the right half opened the lesson on the left and the view stayed side by side. Each single tab still shows its one line.
+  - True 390 wide frame: all 18 lessons there and back, using the drop menu where there is one. Nothing off the screen, menu and buttons at least 40 px tall.
 - Still not checked: a real phone with real fingers, and the Field Notes tutor with a key.

@@ -15,3 +15,11 @@
 
 - Ran the checks left open: reopen on the last topic, "Both side by side" at 1500 wide, and all 18 lessons stepped through at a true 390 wide. All passed with 0 script errors. Details are in Math-Roadmap-Field-Notes-notes.md.
 - The page itself was not changed.
+
+## 2026-12-31: link line corrected in two places
+
+- **What was wrong:** in "Both side by side", the link line only followed Field Notes. Picking a topic in Mathematics Roadmap did not change it.
+  **What I changed:** the line now has two halves, one under each app, and each half follows its own app.
+- **What was wrong:** on a phone, a topic with several lessons made the link line very tall (Trigonometry: about 183 px).
+  **What I changed:** on a phone, two or more lessons now sit in one drop menu. The line is 98 px tall on every topic.
+- Nothing was removed. Wider screens still show the lesson buttons.

@@ -84,7 +84,6 @@ Lane asked for: an auto run on both rotors that unlocks each character by siftin
 - Free view: the screen cover lets touches through so the field can be dragged, and the field canvas is told not to scroll the page.
 - Circle view: camera target eases to the centre, distance eases out to show the whole lattice, and the angle turns steadily.
 - Lane asked for the lines in the right field to be orange instead of yellow. The message thread there is now #ff7a1a at 0.9 strength (it was #ffc95c at 0.5). Set through the bridge; the app code is unchanged.
-- Not done yet: "transition lines to make everything pop". Asked Lane what he means.
 - Nothing removed.
 
 ## 2026-12-31: thread colour pickers; Bit tape in the left field
