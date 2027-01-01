@@ -1,8 +1,8 @@
-# Compass Walker: notes
+# Compass Step: notes
 
 ## What it is
 
-- A node system from Lane's own idea (2027-01-01). "Compass Walker" is Claude's working name. Lane has not named it.
+- A node system from Lane's own idea (2027-01-01). Lane named it **Compass Step** on 2027-01-01. Claude's working name was "Compass Walker", which is why the file is called `compass-walker.html`. The file name stays so the link keeps working.
 - It is not a game. It is mathematics to observe. Nothing is scored. Do not call it a game.
 - File: `node-games/compass-walker.html` (the folder name is old; it is not a game)
 - Live link: https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/node-games/compass-walker.html
