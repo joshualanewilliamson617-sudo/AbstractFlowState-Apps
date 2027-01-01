@@ -38,3 +38,8 @@
 - Headless Edge at 1300x900 on 2026-12-31: both apps start, picking a lesson updates the link line, the link opens the right topic in the other app, picking a topic inside Mathematics Roadmap updates the link line, jumping back works, tabs work, no sideways scroll, 0 script errors.
 - Phone size (390x800): one still picture only. It showed the tabs, the link line and Field Notes fitting the screen. The link line wrapped badly in that picture and was fixed after it. Tapping through the topics at phone size was not run.
 - Not checked: the "Both side by side" view (the test window was too narrow), and a real phone.
+
+## 2026-12-31: Field Notes changed, page rebuilt
+
+- Field Notes now saves "marked learned", the last topic, the level and right answers (see docs/fleet/history/math-roadmap/CHANGELOG.md). This page was rebuilt to pick that up. The line above saying Field Notes does not save is out of date.
+- The merged page and the stand-alone Field Notes share the same saved progress.
