@@ -30,7 +30,7 @@
 ## Things to know
 
 - Progress in Mathematics Roadmap (ticks and XP) is shared with the stand-alone Mathematics Roadmap page, because both save under the same names.
-- Field Notes does not save "marked learned" between visits. It never did. Not changed.
+- Field Notes saves "marked learned", the last topic, the level and right answers on this device (since 2026-12-31). The stand-alone Field Notes page shares the same saved progress.
 - Built by `docs/fleet/history/math-roadmap-field-notes/build/build.py`. Never edit the page by hand. Run the build again after a change to either app.
 
 ## Tested
@@ -41,5 +41,16 @@
 
 ## 2026-12-31: Field Notes changed, page rebuilt
 
-- Field Notes now saves "marked learned", the last topic, the level and right answers (see docs/fleet/history/math-roadmap/CHANGELOG.md). This page was rebuilt to pick that up. The line above saying Field Notes does not save is out of date.
+- Field Notes now saves "marked learned", the last topic, the level and right answers (see docs/fleet/history/math-roadmap/CHANGELOG.md). This page was rebuilt to pick that up.
 - The merged page and the stand-alone Field Notes share the same saved progress.
+
+## 2026-12-31, later: the open checks were run
+
+- Nothing in the page was changed. The page was rebuilt and is the same as the one on GitHub.
+- Reopen on the last topic: works. Picked Vectors, closed and reopened. It came back on Vectors, in the stand-alone Field Notes and in this page. The mark and the level came back too.
+- "Both side by side" (headless Edge, 1500 wide): the tab shows, both apps sit side by side at half the screen each, no sideways scroll. The link button opens the matching topic on the right and the view stays side by side. 0 script errors.
+- Phone size (a true 390 wide frame): all 18 lessons were stepped through. For each one: the link line named the lesson, the button opened the right Mathematics Roadmap topic, and the button back returned to the lesson. Nothing ran off the screen, every button is at least 40 px tall, no sideways scroll. 0 script errors.
+- Things seen, not changed:
+  - In "Both side by side" the link line only follows Field Notes. Picking a topic in Mathematics Roadmap does not change the line there.
+  - On a phone the link line for Trigonometry is tall (4 lesson buttons, about 183 px). The app below it still has about 530 px.
+- Still not checked: a real phone with real fingers, and the Field Notes tutor with a key.
