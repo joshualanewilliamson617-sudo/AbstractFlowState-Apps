@@ -21,3 +21,8 @@
 - Problem 3 (a very long calculation cannot be stopped): not fixed. It could not be timed on this laptop, and a time limit would also stop honest long sums on a slow phone. How long to wait is Lane's choice.
 - Other leftovers in the report (two lines in `addHistory` that do nothing, unused arguments, test exports, Claude host tags) were left alone: they are harmless and some touch saved data.
 - Inside Claude, when the host has no download helper, the "Downloads aren't available here" message is still replaced by "Copied" a moment later. Left as it was so the Claude path is unchanged.
+
+## 2027-01-01: also carried inside Number Field
+
+- Lane asked for Exact Ledger to be joined to the Board cursor in Number Field. A copy of this page is now carried inside `number-field.html` and opened by a button there. This page itself is not changed.
+- **If this page changes, the copy inside Number Field must be put in again** (see `number-field-notes.md`).
