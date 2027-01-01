@@ -7,3 +7,9 @@
 - **Added:** a "Turn phone sideways: Radar Green" button at the bottom. It opens Radar Green across the long side of the screen, with a "Back to SOS Beacon" button.
 - The whole of Radar-Green.html is carried inside the file. Size 20889 bytes before, 1030298 after.
 - Nothing was removed. The "high depth lidar" option is not built yet.
+
+## 2027-01-01, later: the newer Radar Green (Lane's request)
+
+- The copy of Radar Green inside was put in again: six layers from other frequencies, and the Signals sheet.
+- The radar frame is allowed the microphone and camera.
+- The page before this change is `before-2027-01-01-layers.html`. Size 1030298 bytes before, 1049490 after.

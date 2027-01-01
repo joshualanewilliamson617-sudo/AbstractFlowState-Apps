@@ -69,3 +69,10 @@ For the latest jump, in tile edges (one side of a floor tile is 1):
 - At the first step it is greyed out. Pressing the tab you are already on does not add a step.
 - Going back does not load an app again. It is shown as you left it.
 - It lives in `build/shell.html` (the `trail` list and `go()`).
+
+## Added 2027-01-01 (Lane's request): SOS Beacon, Update 1
+
+- The first update on the base line. SOS Beacon's Updates menu now lists **Base line** and **Update 1**. The page opens Update 1.
+- Update 1 is SOS Beacon with the newer Radar Green: six layers from other frequencies, and the Signals sheet (microphone and camera).
+- The SOS Beacon frame is now allowed the microphone and camera.
+- The page is now about 2.3 MB, because it carries both SOS Beacon versions.
