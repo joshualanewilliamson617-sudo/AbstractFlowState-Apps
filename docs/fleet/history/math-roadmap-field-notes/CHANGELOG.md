@@ -33,3 +33,14 @@
 - Lane asked to name the app Math Pro, not "Math Roadmap + Field Notes".
 - Changed the tab title and the heading at the top of the page, the home page button and the app list.
 - The file name stays `Math-Roadmap-Field-Notes.html`, so old links keep working. Nothing else changed. Nothing was removed.
+
+## 2026-12-31: Math Field added as a third tab
+
+- Lane said "all of it" to a list that had this as one choice: add Math Field to Math Pro.
+- Math Pro now has three tabs: Field Notes, Mathematics Roadmap, Math Field. Math Field runs whole in its own frame, like the other two, and is not loaded until its tab is opened.
+- The link line now also names the closest Math Field lesson. On the Math Field tab it names the matching Field Notes lessons and Roadmap topic. On a phone, two or more matches sit in one drop menu, so the line stays 98 px tall.
+- The matches to Math Field are Claude's choice (in `build/shell.html`, `NF` and `RF`). Lane can change them. Vectors, Parametric surfaces and Fields have no Math Field match.
+- "Both side by side" is unchanged: it still shows Field Notes and Mathematics Roadmap.
+- The page is now about 2.7 MB (it was about 1.1 MB).
+- Tested at 1300x900 and in a true 390x800 frame: the tab loads Math Field only when opened, jumps work in all directions, the line follows the open Math Field lesson, the last tab is remembered, 0 script errors, no sideways scroll.
+- Nothing was removed.

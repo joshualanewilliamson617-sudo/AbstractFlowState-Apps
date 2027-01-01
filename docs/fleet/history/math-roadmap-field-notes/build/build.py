@@ -1,12 +1,12 @@
-"""Builds Math-Roadmap-Field-Notes.html: Field Notes and Mathematics Roadmap v2 in one page.
+"""Builds Math-Roadmap-Field-Notes.html (Math Pro): Field Notes, Mathematics Roadmap v2 and Math Field in one page.
 
-The two apps are read from their own live files and are never edited by this script.
+The three apps are read from their own live files and are never edited by this script.
 Each is stored whole inside the shell page (shell.html) and runs in its own frame.
 Each copy gets a small bridge so the shell knows which topic is open and can open one.
 
 Run from anywhere:  python docs/fleet/history/math-roadmap-field-notes/build/build.py
 """
-import json, os, sys
+import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
@@ -37,9 +37,17 @@ def main():
     road = road.replace(state, state + ',__mrf=(window.__MR={set:N,cur:W},window.parent!==window&&window.__mrfLast!==W&&(window.__mrfLast=W,window.parent.postMessage({mrf:"road",topic:W},"*")))')
     once(road, '</body>', 'Mathematics Roadmap')
     road = road.replace('</body>', read(os.path.join(HERE, 'bridge-road.js')) + '</body>')
-    for mark in ('__SRC_NOTES__', '__SRC_ROAD__'):
+    # Math Field: the bridge goes just before the end of the page; its lesson titles are handed to the shell
+    field = read(os.path.join(ROOT, 'math-field.html'))
+    once(field, '</body>', 'Math Field')
+    data = re.search(r'<script[^>]*id="mfdata"[^>]*>(.*?)</script>', field, re.S)
+    if not data: sys.exit('STOP: no mfdata block in Math Field')
+    titles = {l['id']: l['title'] for l in json.loads(data.group(1))['lessons']}
+    field = field.replace('</body>', read(os.path.join(HERE, 'bridge-field.js')) + '</body>')
+    for mark in ('__SRC_NOTES__', '__SRC_ROAD__', '__SRC_FIELD__', '__FIELD_TITLES__'):
         once(shell, mark, 'shell.html')
-    page = shell.replace('__SRC_NOTES__', as_json(notes)).replace('__SRC_ROAD__', as_json(road))
+    page = (shell.replace('__FIELD_TITLES__', json.dumps(titles, ensure_ascii=False)).replace('__SRC_NOTES__', as_json(notes))
+            .replace('__SRC_ROAD__', as_json(road)).replace('__SRC_FIELD__', as_json(field)))
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(page)
     print('built', OUT, len(page.encode('utf-8')), 'bytes')

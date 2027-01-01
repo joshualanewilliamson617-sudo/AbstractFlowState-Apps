@@ -82,3 +82,12 @@
 
 - Lane asked for the name Math Pro. Changed: the tab title, the heading at the top of the page, the home page button and the app list.
 - Not changed: the file name, the two apps inside, and anything saved on the device.
+
+## 2026-12-31, later: Math Field added as a third tab
+
+- Three tabs now: Field Notes, Mathematics Roadmap, Math Field (`math-field.html`, embedded whole by `build.py` with `bridge-field.js`).
+- Math Field is not loaded until its tab is opened, to go easy on memory.
+- The link line names the closest Math Field lesson, and on the Math Field tab it names the matches back. Matches are in `shell.html` (`NF`: Field Notes to Math Field, `RF`: Roadmap to Math Field). They are Claude's choice.
+- Math Field's progress is shared with its stand-alone page.
+- "Both side by side" still shows only Field Notes and Mathematics Roadmap.
+- Tested at 1300x900 and true 390x800: all jumps work, line 58 px on desktop and 98 px on the phone, 0 script errors. Not tried on a real phone. Side by side was tested again at 1500 wide: two halves, both link lines, and a Math Field button opens the Math Field tab; 0 script errors.

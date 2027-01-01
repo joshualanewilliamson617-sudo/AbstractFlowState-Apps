@@ -51,10 +51,19 @@ It has no price, payment step, login or outside AI call.
 - **Source links:** 212 addresses tried. 191 opened. 16 answered "not allowed" to a robot (Britannica and a few others), which is normal and does not mean the page is gone. 3 were truly dead and were fixed. 1 could not be reached (see "Left for Lane" in the change log).
 - The math word "undefined" shows in six places (division by zero, a vertical line's slope). That is correct use, not a fault.
 
+## Later on 2026-12-31: facts check, quiz XP, tour, Math Pro
+
+- **Facts check:** all 40 lessons and the 57-branch map were read in full by seven checkers, who recomputed every worked example, quiz answer and about 940 sample problems. No wrong answer or quiz key. 25 small slips fixed. List: `docs/fleet/history/math-field/FACTS-CHECK.md`.
+- **Quiz XP:** each quiz question pays XP once. Tested: 3 of 4 right gave 9 XP; the retry gave 3 XP for the one missed before; a third try gave 0.
+- **Tour:** 8 cards. Tested at 1300x900 and in a true 390x800 frame: the ring sits on each target, the card is fully on screen and never covers the target, Back, Skip, Escape, arrow keys and replay all work, it does not show on a second visit, and 0 script errors.
+- **After all changes, every earlier check was run again:** 26,640 problems, 11,100 wrong answers, all screens at both sizes, 10 damaged saves. All pass.
+- **New saved items** (same key): `tour` (tour seen) and, in each lesson, `qr` (quiz questions already paid).
+- **Also inside Math Pro** as its third tab. Progress is shared with this stand-alone page.
+
 ## Not checked
 
 - A real phone with real fingers.
-- Whether each lesson's facts and history are right. The problems were checked against their own answers, not against a textbook.
+- The facts check was done by AI checkers, mostly from memory with a few web look-ups. It is not a review by a math teacher or historian.
 - Dragging inside the labs by hand. The test pressed their buttons and sliders; it did not drag points.
 
 ## Things to know
