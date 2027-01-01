@@ -96,3 +96,8 @@
 - Math Field's progress is shared with its stand-alone page.
 - "Both side by side" still shows only Field Notes and Mathematics Roadmap.
 - Tested at 1300x900 and true 390x800: all jumps work, line 58 px on desktop and 98 px on the phone, 0 script errors. Not tried on a real phone. Side by side was tested again at 1500 wide: two halves, both link lines, and a Math Field button opens the Math Field tab; 0 script errors.
+
+## 2027-01-01: stacking top bar fixed
+
+- Tapping a link in the Math Field tab (first seen on the blinking star, on a tablet) loaded a second Math Pro inside the frame. Fixed in `build/bridge-field.js`. Details in the change log.
+- **For the next session:** any app put inside another page with `srcdoc` must not use plain "#..." links without this kind of catch.
