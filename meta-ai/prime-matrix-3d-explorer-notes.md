@@ -194,3 +194,11 @@ Cube size, patterns, nodes and the switches, on this device only (key `primeMatr
 - Tested in headless Edge at 1300x900: the right cells make notes, every note is a whole-number ratio of the base, play and stop, the marker, saving, 0 script errors.
 - NOT checked: nobody has heard it yet. The test browser has no speakers, so what it sounds like is untested. Not tried on a real phone.
 - Ideas not built yet: two patterns as two voices a fifth apart (rhythm to harmony), Euclidean rhythms as a rhythm kind, sound for the cube.
+
+## Sound: "only one line plays" (2026-12-31)
+
+- Lane heard only one line of numbers playing.
+- Cause, measured: only lit cells make a note. With no patterns on, the lit cells are the primes. On the times table the primes sit almost only in the first line (6 notes in line 1 of a 16 column loop; 0 or 1 in each other line). So it sounded like one line.
+- Added "Cells that play" in the Sound panel: only the lit cells (the start setting), every cell, or every other column.
+- While playing, the note under the buttons now says how many of the lines have lit cells, and what to do to hear them all.
+- Tested in headless Edge: with "every cell" all 8 lines give 16 notes each; with a grid pattern on, all 8 lines have lit cells. 0 script errors. Still not heard by anyone but Lane.

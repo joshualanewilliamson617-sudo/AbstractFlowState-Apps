@@ -256,6 +256,7 @@ details summary{cursor:pointer;color:var(--cy);font-size:12.5px;min-height:32px}
       <div class="row"><button class="btn" id="sOpen" aria-expanded="false" aria-controls="gSound">Sound ▾</button><button class="btn pri" id="sPlay" aria-pressed="false">Play the lines</button></div>
       <div id="gSound" class="sbox" hidden>
         <div class="row"><label class="note" style="margin:0" for="sMode">Note from</label><select id="sMode" aria-label="What picks each note"></select></div>
+        <div class="row"><label class="note" style="margin:0" for="sCells">Cells that play</label><select id="sCells" aria-label="Which cells make a note"><option value="lit">only the lit cells</option><option value="all">every cell</option><option value="odd">every other column</option></select></div>
         <div class="row"><label class="note" style="margin:0" for="sScale">Scale</label><select id="sScale" aria-label="Which notes are used"></select></div>
         <div class="row"><label class="note" style="margin:0" for="sRate">Speed</label><input type="range" id="sRate" min="1" max="14" step="1"><span class="note" id="sRateV" style="margin:0"></span></div>
         <div class="row"><label class="note" style="margin:0" for="sLines">Lines played</label><input type="range" id="sLines" min="1" max="12" step="1"><span class="note" id="sLinesV" style="margin:0"></span></div>
@@ -1486,9 +1487,9 @@ const SCALES = {
   fifths: ['Stacked fifths (1, 3/2, 9/8, 27/16)', [1, 9 / 8, 3 / 2, 27 / 16]]
 };
 const SMODES = { number: "the cell's number picks the note", line: 'each line has its own note', factors: "the number's prime factors make a chord" };
-const SND = { on: false, open: false, mode: 'number', scale: 'penta', rate: 6, lines: 8, loop: 16, wave: 'triangle', vol: 0.5, col: 0, show: -1, ctx: null, master: null, next: 0, timer: null, played: 0, err: '' };
-try { const o = JSON.parse(localStorage.getItem('primeMatrix3D.sound') || 'null'); if (o) ['mode', 'scale', 'rate', 'lines', 'loop', 'wave', 'vol', 'open'].forEach(k => { if (o[k] !== undefined) SND[k] = o[k]; }); if (!SCALES[SND.scale]) SND.scale = 'penta'; if (!SMODES[SND.mode]) SND.mode = 'number'; } catch (e) {}
-function sndSave() { try { localStorage.setItem('primeMatrix3D.sound', JSON.stringify({ mode: SND.mode, scale: SND.scale, rate: SND.rate, lines: SND.lines, loop: SND.loop, wave: SND.wave, vol: SND.vol, open: SND.open })); } catch (e) {} }
+const SND = { cells: 'lit', live: -1, on: false, open: false, mode: 'number', scale: 'penta', rate: 6, lines: 8, loop: 16, wave: 'triangle', vol: 0.5, col: 0, show: -1, ctx: null, master: null, next: 0, timer: null, played: 0, err: '' };
+try { const o = JSON.parse(localStorage.getItem('primeMatrix3D.sound') || 'null'); if (o) ['mode', 'scale', 'rate', 'lines', 'loop', 'wave', 'vol', 'open', 'cells'].forEach(k => { if (o[k] !== undefined) SND[k] = o[k]; }); if (!SCALES[SND.scale]) SND.scale = 'penta'; if (!SMODES[SND.mode]) SND.mode = 'number'; } catch (e) {}
+function sndSave() { try { localStorage.setItem('primeMatrix3D.sound', JSON.stringify({ mode: SND.mode, scale: SND.scale, rate: SND.rate, lines: SND.lines, loop: SND.loop, wave: SND.wave, vol: SND.vol, open: SND.open, cells: SND.cells })); } catch (e) {} }
 const SND_BASE = 110;
 function sndFreq(k) { const sc = SCALES[SND.scale][1], L = sc.length, span = L * 3; k = ((k % span) + span) % span; return SND_BASE * sc[k % L] * Math.pow(2, Math.floor(k / L)); }
 /* the notes for one column: one entry for each lit cell in the lines that are playing */
@@ -1496,7 +1497,7 @@ function sndNotes(col) {
   const pats = GR.pats || [], hasG = GR.gpats.length > 0, x = Math.floor(GR.px) + 1 + col, y0 = Math.floor(GR.py) + 1, out = new Set();
   for (let r = 0; r < SND.lines; r++) {
     const f = gridFacts(x, y0 + r, pats); if (!f) continue;
-    const hit = pats.length || hasG ? !!(f[2] || f[3]) : f[1]; if (!hit) continue;
+    const hit = SND.cells === 'all' ? true : SND.cells === 'odd' ? col % 2 === 0 : (pats.length || hasG ? !!(f[2] || f[3]) : f[1]); if (!hit) continue;
     const v = f[0], ok = Number.isSafeInteger(v);
     if (SND.mode === 'line' || !ok) out.add(sndFreq(r));
     else if (SND.mode === 'number') out.add(sndFreq(v));
@@ -1504,6 +1505,13 @@ function sndNotes(col) {
     if (out.size >= 10) break;
   }
   return [...out];
+}
+/* how many of the playing lines have at least one cell that sounds, in one loop */
+function sndLive() {
+  const pats = GR.pats || [], hasG = GR.gpats.length > 0, x0 = Math.floor(GR.px) + 1, y0 = Math.floor(GR.py) + 1; let n = 0;
+  if (SND.cells !== 'lit') return SND.lines;
+  for (let r = 0; r < SND.lines; r++) { for (let c = 0; c < SND.loop; c++) { const f = gridFacts(x0 + c, y0 + r, pats); if (f && (pats.length || hasG ? (f[2] || f[3]) : f[1])) { n++; break; } } }
+  return n;
 }
 function sndVoice(freq, t, n, dur) {
   const c = SND.ctx, o = c.createOscillator(), g = c.createGain(), peak = 0.26 / Math.sqrt(n);
@@ -1514,6 +1522,7 @@ function sndVoice(freq, t, n, dur) {
 function sndStep(t) {
   const notes = sndNotes(SND.col), dur = Math.min(0.9, Math.max(0.12, 1.6 / SND.rate));
   for (const f of notes) sndVoice(f, t, notes.length, dur);
+  if (SND.col === 0) { const lv = sndLive(); if (lv !== SND.live) { SND.live = lv; paintSound(); } }
   SND.show = SND.col; SND.last = notes; SND.col = (SND.col + 1) % SND.loop; GR.dirty = true;
 }
 function sndPump() { if (!SND.on || !SND.ctx) return; if (SND.ctx.state !== 'running') { SND.next = SND.ctx.currentTime + 0.06; return; }   /* the browser has not let the sound start yet */
@@ -1525,7 +1534,7 @@ function sndStart() {
       SND.ctx = new AC(); SND.master = SND.ctx.createGain(); const comp = SND.ctx.createDynamicsCompressor(); SND.master.connect(comp); comp.connect(SND.ctx.destination);
     }
     if (SND.ctx.state === 'suspended') { const pr = SND.ctx.resume(); if (pr && pr.then) pr.then(() => { SND.next = SND.ctx.currentTime + 0.06; }).catch(() => {}); }
-    SND.master.gain.value = SND.vol; SND.on = true; SND.col = 0; SND.err = ''; SND.next = SND.ctx.currentTime + 0.06;
+    SND.master.gain.value = SND.vol; SND.on = true; SND.col = 0; SND.live = -1; SND.err = ''; SND.next = SND.ctx.currentTime + 0.06;
     clearInterval(SND.timer); SND.timer = setInterval(sndPump, 30); sndPump();
   } catch (e) { SND.on = false; SND.err = 'Sound could not start: ' + e.message; }
   paintSound();
@@ -1536,7 +1545,10 @@ function paintSound() {
   $('sPlay').setAttribute('aria-pressed', String(SND.on)); $('sPlay').textContent = SND.on ? 'Stop' : 'Play the lines';
   $('sMode').value = SND.mode; $('sScale').value = SND.scale; $('sRate').value = SND.rate; $('sLines').value = SND.lines; $('sLoop').value = String(SND.loop); $('sWave').value = SND.wave; $('sVol').value = SND.vol;
   $('sRateV').textContent = SND.rate + ' steps a second'; $('sLinesV').textContent = SND.lines + (SND.lines === 1 ? ' line' : ' lines');
-  $('sNote').textContent = SND.err || (SND.on ? 'Playing. The white band on the grid is the column being played. Move the grid or change the patterns and the tune changes.'
+  $('sCells').value = SND.cells;
+  const few = SND.on && SND.cells === 'lit' && SND.live >= 0 && SND.live < SND.lines;
+  $('sNote').textContent = SND.err || (SND.on ? (few ? 'Playing, but only ' + SND.live + ' of the ' + SND.lines + ' lines have lit cells here, so only ' + (SND.live === 1 ? 'that line sounds' : 'those lines sound') + '. To hear every line, set "Cells that play" to "every cell", or add a grid pattern so more cells are lit.'
+      : 'Playing ' + SND.lines + (SND.lines === 1 ? ' line' : ' lines') + '. The white band on the grid is the column being played. Move the grid or change the patterns and the tune changes.')
     : 'Tap "Play the lines". The top lines of the grid are read from the right edge, one column a step. Every lit cell plays a note.');
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && SND.on) sndStop(); });
@@ -1544,7 +1556,7 @@ const fillKV = (id, obj, f) => { $(id).innerHTML = Object.keys(obj).map(k => '<o
 fillKV('sMode', SMODES, v => v); fillKV('sScale', SCALES, v => v[0]);
 $('sOpen').addEventListener('click', () => { SND.open = !SND.open; sndSave(); paintSound(); });
 $('sPlay').addEventListener('click', () => { if (SND.on) sndStop(); else { SND.open = true; sndStart(); } sndSave(); });
-[['sMode', 'mode'], ['sScale', 'scale'], ['sWave', 'wave']].forEach(p => $(p[0]).addEventListener('change', e => { SND[p[1]] = e.target.value; sndSave(); paintSound(); }));
+[['sMode', 'mode'], ['sScale', 'scale'], ['sWave', 'wave'], ['sCells', 'cells']].forEach(p => $(p[0]).addEventListener('change', e => { SND[p[1]] = e.target.value; sndSave(); paintSound(); }));
 $('sLoop').addEventListener('change', e => { SND.loop = +e.target.value || 16; SND.col = 0; sndSave(); });
 $('sRate').addEventListener('input', e => { SND.rate = +e.target.value || 6; sndSave(); paintSound(); });
 $('sLines').addEventListener('input', e => { SND.lines = +e.target.value || 8; GR.dirty = true; sndSave(); paintSound(); });
