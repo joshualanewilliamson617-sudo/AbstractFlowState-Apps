@@ -46,6 +46,18 @@
 - After every app and every step, update docs/fleet/fleet-progress.md so the next session can pick up where this one stopped.
 - **Lane said go on all phases at once (2026-12-22):** one full pass that lists, describes, tests, fixes and pushes. Branches made by other sessions or Grok are only checked and reported, never merged without Lane's OK.
 
+# Home page: where each app stands (Lane, 2027-01-01)
+
+- The home page (`index.html`) has four extra sections at the bottom: **Clone**, **Merge projects**, **Updated**, **No update yet**. Every app is in one of them. Lane uses them to see where he is.
+- They are extra lists of the same links. Never move or delete an app's file for this. Do not start a new repo.
+- The lists are `CLONE`, `MERGE` and `UPDATED` in `index.html`. The rules are also written there.
+- **A new app:** add it to its normal section only. It shows under "No update yet" by itself.
+- **A normal update to an app:** add its link to `UPDATED` (once).
+- **A new merge project:** add it to `MERGE` with what it is made from, and add each app inside it to `CLONE` ("Now inside ...").
+- **An old app replaced by a newer one:** add it to `CLONE` and say which app replaced it.
+- An app is in only one list. When it goes into `CLONE` or `MERGE`, take it out of `UPDATED`.
+- Do this in the same push as the app change, and say in your report which section the app is now in.
+
 # AbstractFlowState-apps
 
 - AirDraw lives at `airdraw/airdraw.py` (full path: `C:\Users\joshu\Documents\AbstractFlowState-apps\airdraw\airdraw.py`). Open it directly; do not search the drive for it.
