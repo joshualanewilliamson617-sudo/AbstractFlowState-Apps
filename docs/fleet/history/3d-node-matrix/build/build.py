@@ -22,6 +22,7 @@ APPS = [
     ('number', 'Number Pop', 'node-games/number-pop.html', 'game: pop the numbers that fit the rule', False),
     ('prism', 'Prism Pop-Up', 'node-games/prism-pop-up.html', 'pop up an equal-sided prism, then build the next one inside it', False),
     ('lines', 'Line Link', 'node-games/acute-line-nodes.html', 'endless lines that cross at a sharp angle, and a node that finds each crossing', False),
+    ('walk', 'Compass Walker', 'node-games/compass-walker.html', 'two endless crossed lines that walk across a 3D grid like a drawing compass', False),
     ('shape', 'Build the Shape', 'node-games/build-the-shape.html', 'game: copy a shape onto a 3D lattice', False),
 ]
 
