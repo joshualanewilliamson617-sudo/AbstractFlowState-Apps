@@ -248,3 +248,12 @@ New outside sites used by the app: www.gmrt.org (ship-sonar sea floor), api.gbif
 - Changed in `index.html` only, three lines: `factsLeft` (line 2195) and the seen count in `nextFact` (line 2203) now test the topic's own fact numbers; the Anthropic SDK import (line 2273) is pinned to `@anthropic-ai/sdk@1.25.0`. That was the newest version on cdn.jsdelivr.net on 2026-12-23; its file was checked to have the default export, `beta.messages.stream`, `messages.stream`, `finalMessage` and `models.list`. Ask AI has still never been run with a real key. When the SDK is updated on purpose, change the number on that line.
 - Not changed, waiting for Lane: the three outside sites not on the approved list (www.gmrt.org, api.gbif.org, api.inaturalist.org), and the one fun fact with the word "brain" (needs `facts/facts.json` and the packing script).
 - `embed.py` was not run; the packed data is untouched.
+
+## Animal photo pins (added 2027-01-02, Lane's request)
+
+- Round photos of 76 animals sit on the globe where each one lives: mammals, amphibians, fish and reptiles.
+- Press one to open its card: a large photo, its name, where it lives, and who took the photo.
+- The switch is in Controls, Layers, under "Animal photos". The four buttons beside it pick the group. One group shows at a time.
+- The photos are inside the app file, so they work offline.
+- To add or change animals, see `docs/fleet/history/earth-scope/animal-photos/README.md`. Never edit that part of `index.html` by hand.
+- Not in yet, no good free photo found: polar bear, blue poison dart frog, goliath frog, ocean sunfish.

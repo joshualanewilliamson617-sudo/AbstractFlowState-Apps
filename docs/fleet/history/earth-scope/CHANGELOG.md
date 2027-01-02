@@ -20,3 +20,9 @@
 - Problem 1: three sites are contacted that are not on the approved list (www.gmrt.org, api.gbif.org, api.inaturalist.org). Yes or no?
 - Problem 3: the fun fact "Dolphins sleep with one half of the brain at a time." Reword or keep? (Needs `facts/facts.json` and the packing script.)
 - Ask AI has never been run with a real key, before or after the pin.
+
+## 2027-01-02: animal photo pins (Lane's request)
+
+- 76 round photo pins of mammals, amphibians, fish and reptiles where they live, a card for each, and a switch and group buttons in Layers.
+- Built by `animal-photos/build.py` in this folder. Credits in `animal-photos/CREDITS.md`.
+- The version before this is commit 30ceaca.

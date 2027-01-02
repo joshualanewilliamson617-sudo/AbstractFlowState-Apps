@@ -1,5 +1,16 @@
 # Earth Scope changelog
 
+## 2027-01-02: animal photo pins
+- New: round photo pins of animals on the globe, each where it lives. 76 animals: 19 mammals, 18 amphibians, 19 fish and 20 reptiles.
+- Press a pin and a card opens with a large photo, the animal's name, where it lives, and the photo's author and licence.
+- In Controls, Layers, a new part called "Animal photos": a switch for the pins and four buttons to pick the group. One group shows at a time. Both are remembered.
+- The pins are on when the app first opens, showing mammals. They hide while the elephant button's spots are open, on the Moon, and in Drift.
+- Photos are from Wikimedia Commons. Every author and licence is on the card, in Settings, Sources, and in `docs/fleet/history/earth-scope/animal-photos/CREDITS.md`.
+- Four animals were left out because no good free photo was found yet: polar bear, blue poison dart frog, goliath frog and ocean sunfish.
+- The app file grew from 23.3 MB to 24.9 MB.
+- Nothing was removed. The version before this is commit 30ceaca.
+- Tested in a simulated page at phone and desktop size. Not yet seen on a real screen.
+
 ## 2027-01-02: animals around the world (elephant button)
 - New elephant button at the top of the controls: "Animals around the world". Press it again, or Esc, to close.
 - It opens on spots on the globe. The Layout row switches between four layouts: 1 Panel, 2 Spots, 3 Full, 4 Tour. Lane is comparing them and will say which to keep.
