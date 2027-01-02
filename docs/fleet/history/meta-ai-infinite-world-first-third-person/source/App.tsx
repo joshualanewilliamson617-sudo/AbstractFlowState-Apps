@@ -288,7 +288,7 @@ export default function App() {
       const sky = ctx.createLinearGradient(0, -H * 0.2, 0, horizon);
       if (day) { sky.addColorStop(0, "#7cc7ff"); sky.addColorStop(0.7, "#c9ecff"); sky.addColorStop(1, "#eaf7ff"); }
       else { sky.addColorStop(0, "#120a32"); sky.addColorStop(0.65, "#6b2f5e"); sky.addColorStop(1, "#f07a3a"); }
-      ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, horizon + H * 0.6);
+      ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, horizon + H * 1.6);
 
       const sunOff = Math.sin(1.8 - s.camYaw);
       const sunX = cx + sunOff * W * 0.42;

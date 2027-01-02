@@ -6,8 +6,13 @@
 
 ## 2027-01-02: on GitHub as a page you can open
 
-Lane asked for it to go up. The page is the December 15 build, byte for byte. Before this, only the source code was here, which a browser can't open.
+Lane asked for it to go up. The page is the December 15 build with one more fix, below. Before this, only the source code was here, which a browser can't open.
 Every button was pressed again in a stand-in browser at 1280 and 390 wide: 0 script errors. Not tried on a real phone.
+
+**Black patches in the sky.**
+   What was wrong: the sky was painted only part of the way down, so the strip above the ground was never painted and turned black as you moved. The original has the same fault.
+   What changed: the sky is painted all the way down past the ground line (`H * 0.6` is now `H * 1.6` in the sky's height).
+   Why: so you see sky, in day and at dusk, in both views.
 
 ## Dec 15, 2026: single-page build
 The original is React source code, which a browser can't open by itself. meta-ai/infinite-world-first-third-person.html is that same code built into one HTML file with everything inside it (React 18.3.1, Tailwind CSS 3.4.19, lucide-react icons, bundled with esbuild), so it opens on a phone with nothing else needed. The fixed source in `source/` is what the page is built from.
