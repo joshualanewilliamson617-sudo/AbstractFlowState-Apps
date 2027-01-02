@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube center lines</title>
+<meta name="claude:search" content="Four measuring lines in 3D that cross at one center point and run on without end, with ticks counting outward by fives. You turn it by dragging and zoom in on any spot. One count is one notch, a seventh of a meter, and a long dash crosses the lines every 7 decameters. Pale rung lines join the measuring lines at each count, and you place your own nodes on them by menu or by tapping, each with an address made of quadrant (Q, L, Y or R), count and position. Nodes show as tiny dots, can be joined with colored lines, and are listed so you can jump to them. Any node can grow lines of a set length aimed by typed angles, each ending in a new node. Any joining line can be made an axle with a turn-direction guide and a set angle, and pressing Play swings the joined form around it to that angle. Clicking a node opens a menu beside it for adding a swing or an endless straight-line slide. A rotatable, endlessly expandable node map in gray on white.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: a drafting sheet. Title strip on top; below it the node panel beside (or above, on a phone) the grid. */
+:root{
+  color-scheme:light; --paper:#ffffff; --ink:#5c4444; --muted:#7a6464; --edge:#c4a9a9; --line:#5c4444; --rule:#eadede;
+  --rung:#c4a9a9; --node:#5c4444; --panel:#f6efef;
+  --font-display:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-display);display:flex;flex-direction:column;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:10px 16px;border-bottom:1px solid var(--rule)}
+.strip h1{font-size:16px;font-weight:500;margin:0;text-wrap:balance}
+.strip p{font-family:var(--font-mono);font-size:12px;color:var(--muted);margin:0}
+.zoom{display:flex;gap:6px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{font:500 13px var(--font-display);height:32px;padding:0 10px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}
+.zoom button{font:500 16px var(--font-mono);width:40px;height:32px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+</style>
+<header class="strip">
+  <h1>Cube center lines</h1>
+  <p>Drag to turn. Scroll or pinch on a spot to zoom there. Click a node to open its menu: connect it to another node or add a movement. One count is one notch (a 7th of a meter). Zoom out to see a long dash every 7 decameters.</p>
+  <div class="tools"><button id="tbToggle" type="button" aria-controls="panel" aria-expanded="false">Show tool bar</button><button id="ladderOpen" type="button">Ladder count</button></div>
+  <div class="zoom"><button id="zout" type="button" aria-label="Zoom out">&minus;</button><button id="zin" type="button" aria-label="Zoom in">+</button></div>
+</header>
+
+<style>
+.work{flex:1;min-height:0;display:flex;flex-direction:column}
+#panel{background:var(--panel);border-bottom:1px solid var(--rule);max-height:46%;overflow:auto;font-size:13px}
+@media (min-width:760px){
+  .work{flex-direction:row}
+  #panel{width:300px;max-height:none;border-bottom:0;border-right:1px solid var(--rule)}
+}
+#panel[hidden]{display:none}
+#ladderLayer{position:fixed;inset:0;z-index:10;background:var(--paper);display:flex;flex-direction:column}
+#ladderLayer[hidden]{display:none}
+#ladderLayer .strip h1{font-size:16px}
+#ladderFrame{flex:1;min-height:0;width:100%;border:0;display:block}
+#panel details{border-bottom:1px solid var(--rule);padding:8px 16px}
+#panel summary{font-weight:500;font-size:14px;cursor:pointer;padding:2px 0}
+.form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:8px}
+.form label{color:var(--muted)}
+.form input,.form select{font:400 13px var(--font-mono);color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:5px 6px;min-width:0;width:100%;box-sizing:border-box}
+.form .wide{grid-column:1 / -1}
+.btn{font:500 13px var(--font-display);color:var(--paper);background:var(--ink);border:1px solid var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer}
+.mini{font:500 12px var(--font-display);color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:3px 8px;cursor:pointer}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.check input{width:auto}
+.hint{color:var(--muted);font-size:12px;margin:0}
+.msg{color:#a33a2a;font-size:12px;margin:0;min-height:1em}
+.rows{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rows li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rows .what{font-family:var(--font-mono);flex:1;min-width:120px;overflow-wrap:anywhere}
+.swatch{width:14px;height:3px;border-radius:2px;display:inline-block}
+.acts{display:flex;gap:8px;align-items:center;margin-top:8px}
+.check input.num{width:64px;font:400 13px var(--font-mono);color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:3px 6px}
+.stage{flex:1;min-height:0;min-width:0;position:relative}
+.menu{position:absolute;z-index:2;left:8px;top:8px;width:280px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;box-sizing:border-box;background:var(--paper);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px rgba(60,40,40,.16);font-size:13px}
+.menu[hidden]{display:none}
+.menuHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.menuHead strong{font-weight:500;font-size:15px;overflow-wrap:anywhere}
+.menu fieldset{border:1px solid var(--rule);border-radius:8px;margin:8px 0 0;padding:4px 10px 10px}
+.menu legend{font-weight:500;padding:0 4px}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#view.dragging{cursor:grabbing}
+#view:focus-visible{outline:2px solid var(--line);outline-offset:-4px}
+</style>
+<div class="work">
+  <aside id="panel" aria-label="Nodes" hidden>
+    <details open>
+      <summary>Place a node</summary>
+      <div class="form">
+        <label for="nq">Quadrant</label>
+        <select id="nq"><option>Q</option><option>L</option><option>Y</option><option>R</option></select>
+        <label for="nc">Count</label>
+        <input id="nc" type="number" min="5" step="5" value="5" inputmode="numeric" aria-describedby="placeMsg">
+        <label for="np">Position</label>
+        <input id="np" type="number" min="0" max="31" step="1" value="0" inputmode="numeric" aria-describedby="placeMsg">
+        <p class="hint wide">Position runs 0 to 31 around the quadrant's rung square, starting at its top left corner. 0, 8, 16 and 24 are the corners, which sit on the measuring lines.</p>
+        <label for="nn">Name</label>
+        <input id="nn" type="text" maxlength="24" placeholder="optional">
+        <button id="place" class="btn wide" type="button">Place node</button>
+        <label class="check wide" for="tapmode"><input id="tapmode" type="checkbox"> Tap the grid to place a node</label>
+        <p id="placeMsg" class="msg wide" aria-live="polite"></p>
+      </div>
+    </details>
+    <details open>
+      <summary>Connect two nodes</summary>
+      <div class="form">
+        <label for="ca">From</label>
+        <select id="ca" aria-describedby="connMsg"></select>
+        <label for="cb">To</label>
+        <select id="cb" aria-describedby="connMsg"></select>
+        <label for="cc">Color</label>
+        <select id="cc">
+          <option value="#d1495b">Red</option>
+          <option value="#2e6fd6">Blue</option>
+          <option value="#2f9e63">Green</option>
+          <option value="#e08a1e">Orange</option>
+          <option value="#8a4fd3">Purple</option>
+        </select>
+        <button id="connect" class="btn wide" type="button">Connect</button>
+        <p id="connMsg" class="msg wide" aria-live="polite"></p>
+      </div>
+    </details>
+    <details open>
+      <summary>Add a line from a node</summary>
+      <div class="form">
+        <label for="ef">From</label>
+        <select id="ef" aria-describedby="extMsg"></select>
+        <label for="el">Length</label>
+        <input id="el" type="number" min="1" step="1" value="10" inputmode="decimal" aria-describedby="extMsg">
+        <label for="et">Turn</label>
+        <input id="et" type="number" min="0" max="360" step="1" value="0" inputmode="decimal" aria-describedby="extMsg">
+        <label for="ei">Tilt</label>
+        <input id="ei" type="number" min="-90" max="90" step="1" value="0" inputmode="decimal" aria-describedby="extMsg">
+        <p class="hint wide">Length is in notches. Turn is degrees round the upright axis: 0 points toward Q, 90 toward L, 180 toward Y, 270 toward R. Tilt is degrees up or down: 0 is level, 90 is straight up, -90 is straight down. A new node is placed at the end of the line.</p>
+        <label for="ek">Color</label>
+        <select id="ek">
+          <option value="#d1495b">Red</option>
+          <option value="#2e6fd6">Blue</option>
+          <option value="#2f9e63">Green</option>
+          <option value="#e08a1e">Orange</option>
+          <option value="#8a4fd3">Purple</option>
+        </select>
+        <label for="en">Name</label>
+        <input id="en" type="text" maxlength="24" placeholder="optional, for the end node">
+        <button id="addLine" class="btn wide" type="button">Add line</button>
+        <p id="extMsg" class="msg wide" aria-live="polite"></p>
+      </div>
+    </details>
+    <details open>
+      <summary>Node list</summary>
+      <p id="nodeEmpty" class="hint">No nodes yet. Place one above.</p>
+      <ul id="nodeList" class="rows"></ul>
+    </details>
+    <details open>
+      <summary>Link list</summary>
+      <p class="hint">Tick Axle on a link, set its direction and its angle, then press Play. The form joined to that link swings around it to that angle and stops. Clockwise is as seen looking from the link's first node toward its second.</p>
+      <div class="acts"><button id="play" class="btn" type="button">Play motion</button><button id="resetMotion" class="mini" type="button">Reset motion</button></div>
+      <div class="form">
+        <label for="spd">Speed</label>
+        <input id="spd" type="number" min="1" max="720" step="1" value="35" inputmode="decimal" aria-describedby="motionMsg">
+        <label for="runFor">Run time</label>
+        <input id="runFor" type="number" min="0" max="86400" step="1" value="0" inputmode="decimal" aria-describedby="motionMsg">
+        <label class="check wide" for="loop"><input id="loop" type="checkbox"> Loop: swing to the angle, back to the start, and repeat</label>
+        <p class="hint wide">Speed is in degrees per second. Run time is in seconds: the motion stops itself when the time is up. Leave run time at 0 for no time limit.</p>
+      </div>
+      <p id="motionMsg" class="msg" aria-live="polite"></p>
+      <p id="linkEmpty" class="hint">No links yet.</p>
+      <ul id="linkList" class="rows"></ul>
+    </details>
+  </aside>
+  <main class="stage">
+    <canvas id="view" tabindex="0" role="img" aria-label="Four measuring lines crossing at one center point and running on without end, with ticks counting out from the center by fives. Pale rung lines join the measuring lines at each count. Your nodes show as small dots, joined by colored lines. Four quadrants around the center are named Q, L, Y and R. Drag or use the arrow keys to turn it; scroll, pinch or use plus and minus to zoom."></canvas>
+    <div id="nodeMenu" class="menu" role="dialog" aria-label="Node menu" hidden>
+      <div class="menuHead"><strong id="mTitle"></strong><button id="mClose" class="mini" type="button">Close</button></div>
+      <p id="mAddr" class="hint"></p>
+      <fieldset>
+        <legend>Connect this node</legend>
+        <div class="form">
+          <label for="mcTo">To</label>
+          <select id="mcTo" aria-describedby="mcMsg"></select>
+          <label for="mcCol">Color</label>
+          <select id="mcCol"><option value="#d1495b">Red</option><option value="#2e6fd6">Blue</option><option value="#2f9e63">Green</option><option value="#e08a1e">Orange</option><option value="#8a4fd3">Purple</option></select>
+          <p id="mcNone" class="hint wide">There is no other node yet. Place one more node first.</p>
+          <button id="mcConnect" class="btn wide" type="button">Connect</button>
+          <p id="mcMsg" class="msg wide" aria-live="polite"></p>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Connect two nodes</legend>
+        <div class="form">
+          <label for="m2a">From</label>
+          <select id="m2a" aria-describedby="m2Msg"></select>
+          <label for="m2b">To</label>
+          <select id="m2b" aria-describedby="m2Msg"></select>
+          <label for="m2Col">Color</label>
+          <select id="m2Col"><option value="#d1495b">Red</option><option value="#2e6fd6">Blue</option><option value="#2f9e63">Green</option><option value="#e08a1e">Orange</option><option value="#8a4fd3">Purple</option></select>
+          <button id="m2Connect" class="btn wide" type="button">Connect</button>
+          <p id="m2Msg" class="msg wide" aria-live="polite"></p>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Rotational movement</legend>
+        <div class="form">
+          <label for="mAx">Around</label>
+          <select id="mAx" aria-describedby="menuMsg"></select>
+          <label for="mDir">Direction</label>
+          <select id="mDir"><option value="1">Clockwise</option><option value="-1">Counterclockwise</option></select>
+          <label for="mAng">Angle</label>
+          <input id="mAng" type="number" min="0" max="3600" step="1" value="90" inputmode="decimal" aria-describedby="menuMsg">
+          <p id="mNoLine" class="hint wide">This node has no line yet. A swing needs a line to turn around.</p>
+          <p class="hint wide">The form swings around the chosen line. Clockwise is as seen from this node, looking along the line.</p>
+          <button id="mAddRot" class="btn wide" type="button">Add rotational movement</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Directional movement</legend>
+        <div class="form">
+          <label for="mTurn">Turn</label>
+          <input id="mTurn" type="number" min="0" max="360" step="1" value="0" inputmode="decimal" aria-describedby="menuMsg">
+          <label for="mTilt">Tilt</label>
+          <input id="mTilt" type="number" min="-90" max="90" step="1" value="0" inputmode="decimal" aria-describedby="menuMsg">
+          <label for="mRate">Speed</label>
+          <input id="mRate" type="number" min="0.1" step="0.1" value="5" inputmode="decimal" aria-describedby="menuMsg">
+          <p class="hint wide">The node slides in a straight line, taking its joined form with it, and keeps going with no end. Turn: 0 toward Q, 90 toward L, 180 toward Y, 270 toward R. Tilt: 90 is straight up, -90 straight down. Speed is notches a second.</p>
+          <button id="mAddDir" class="btn wide" type="button">Add directional movement</button>
+        </div>
+      </fieldset>
+      <p id="menuMsg" class="msg" aria-live="polite"></p>
+      <p class="hint">Movements on this node:</p>
+      <p id="mNone" class="hint">None yet.</p>
+      <ul id="mList" class="rows"></ul>
+      <div class="acts"><button id="mPlay" class="btn" type="button">Play motion</button><button id="mReset" class="mini" type="button">Reset motion</button></div>
+    </div>
+  </main>
+</div>
+
+<div id="ladderLayer" role="dialog" aria-label="Ladder count" hidden>
+  <header class="strip">
+    <h1>Ladder count</h1>
+    <div class="tools"><button id="ladderClose" type="button">Back to Cube center lines</button></div>
+  </header>
+  <iframe id="ladderFrame" title="Ladder count"></iframe>
+</div>
+
+<script>
+// The whole Ladder count app, kept inside this one file. It is loaded into the frame the first time its button is pressed.
+var LADDER_PAGE = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Ladder count<\/title>\n<meta name=\"claude:search\" content=\"An endless ladder drawn in dark indigo purple on white, 3 inches across with every rung split into 5 sections. Absolute 0 sits in the middle and the rungs count up above it and down below it. You type a number and press Go: a yellow flash climbs and descends the ladder as it counts, and the camera pulls back until the whole count is in view. One button hides the controls. A number line, counter or scale visualizer.\">\n<style>\n:root{color-scheme:light;--paper:#fff;--ladder:#33147a;--flash:#ffd60a;--soft:#efeaf9}\n*{box-sizing:border-box}\nhtml,body{height:100%;margin:0}\nbody{background:var(--paper);color:var(--ladder);font:16px/1.4 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;overflow:hidden}\n#view{position:fixed;inset:0;width:100%;height:100%;display:block}\n#controls{position:fixed;left:12px;top:12px;width:210px;max-width:calc(100% - 24px);display:grid;gap:8px;padding:12px;background:var(--soft);border-radius:10px}\n#controls[hidden],#show[hidden]{display:none}\nlabel{display:grid;gap:4px;font-weight:600;font-size:14px}\ninput,select,button{font:inherit;font-size:16px;min-height:44px;width:100%;border-radius:8px;border:1.5px solid var(--ladder);padding:6px 10px;color:var(--ladder);background:var(--paper)}\nbutton{font-weight:700;cursor:pointer}\n#go{background:var(--ladder);color:#fff}\n#show{position:fixed;left:12px;top:12px;width:auto}\n#msg{margin:0;font-size:14px;color:#a11235}\n#msg:empty{display:none}\n:focus-visible{outline:3px solid var(--flash);outline-offset:2px;box-shadow:0 0 0 2px var(--ladder)}\n@media(max-width:900px){\n  body{display:flex;flex-direction:column}\n  #view{position:static;flex:1;min-height:0}\n  #controls{position:static;width:100%;max-width:none;border-radius:0;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}\n  #msg{grid-column:1/-1}\n  #show{top:auto;bottom:12px}\n}\n@media(max-width:560px){#controls{grid-template-columns:repeat(2,minmax(0,1fr))}}\n<\/style>\n<\/head>\n<body>\n<canvas id=\"view\" role=\"img\" aria-label=\"An endless ladder with absolute 0 in the middle, counting up above and down below\"><\/canvas>\n<form id=\"controls\" autocomplete=\"off\">\n  <label for=\"num\">Number<input id=\"num\" inputmode=\"numeric\" value=\"100\" aria-describedby=\"msg\"><\/label>\n  <label for=\"dir\">Direction<select id=\"dir\"><option value=\"both\">Up and down<\/option><option value=\"up\">Up<\/option><option value=\"down\">Down<\/option><\/select><\/label>\n  <button id=\"go\" type=\"submit\">Go<\/button>\n  <button id=\"hide\" type=\"button\">Hide controls<\/button>\n  <p id=\"msg\" role=\"alert\"><\/p>\n<\/form>\n<button id=\"show\" type=\"button\" hidden>Show controls<\/button>\n\n<script>\n{\nconst $ = id => document.getElementById(id);\nconst canvas = $('view'), ctx = canvas.getContext('2d');\nconst LADDER = [51,20,122], FLASH = [255,214,10];\n\n// The ladder. One unit is one section: 3 inches / 5 sections = 0.6 inch.\nconst SECTIONS = 5;      // sections across, 3 inches in all\nconst FADE = 0.55;       // seconds a yellow flash takes to die down\nconst START = 2;         // counts per second at the start\nconst LONGEST = 30;      // seconds, however big the number is\n\nlet W = 1, H = 1, dpr = 1;\nlet run = null;          // {N, digits, dir, a, T, D, t0}\nlet raf = 0;\n\n// ----- Counting: starts slow, speeds up, eases to a stop on the number -----\nfunction makeRun(digits, dir){\n  const N = Number(digits);\n  const time = a => Math.log1p(N * a / START) / a;\n  let a = 0.35;\n  if (time(a) > LONGEST){\n    let lo = a, hi = 60;\n    for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; if (time(m) > LONGEST) lo = m; else hi = m; }\n    a = hi;\n  }\n  const T = N ? time(a) : 0, D = Math.min(1.5, T * 0.2);\n  return {N, digits, dir, a, T, D, t0: performance.now()};\n}\nconst endTime = r => r.T + r.D;\nfunction countAt(r, t){\n  if (t >= endTime(r)) return r.N;\n  let u = t;\n  if (t > r.T - r.D){ const s = t - (r.T - r.D); u = r.T - r.D + s - s * s / (4 * r.D); }\n  return Math.min(r.N, START / r.a * Math.expm1(r.a * u));\n}\n// The moment the count passed c\nfunction timeOf(r, c){\n  if (!r.N) return 0;\n  const u = Math.log1p(c * r.a / START) / r.a;\n  if (u <= r.T - r.D) return u;\n  const q = Math.min(1, (u - (r.T - r.D)) / r.D);\n  return r.T - r.D + 2 * r.D * (1 - Math.sqrt(1 - q));\n}\nconst goes = (r, sign) => sign === 0 || r.dir === 'both' || (r.dir === 'up') === (sign > 0);\n// How yellow the ladder is at count c (signed), 0 to 1\nfunction glow(c, n, t){\n  if (!run || !goes(run, Math.sign(c))) return 0;\n  const m = Math.abs(c);\n  if (m > n) return 0;\n  return Math.exp(-Math.max(0, t - timeOf(run, m)) / FADE);\n}\n\n// ----- Numbers -----\nconst SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';\nconst commas = s => s.replace(/\\B(?=(\\d{3})+$)/g, ',');\nfunction words(digits){                       // digits: a plain string of figures\n  if (digits.length <= 12) return commas(digits);\n  const f = digits.slice(1, 4).replace(/0+$/, '');\n  return digits[0] + (f ? '.' + f : '') + ' × 10' + [...String(digits.length - 1)].map(x => SUP[x]).join('');\n}\nconst signed = (s, sign) => s === '0' ? '0' : (sign < 0 ? '−' : '+') + s;\nfunction digitsOf(n){                         // whole number part of a count, as figures\n  if (n >= run.N) return run.digits;\n  if (n < 1e15) return String(Math.floor(n + 1e-9));\n  return BigInt(Math.floor(n)).toString();\n}\n\nconst mix = g => `rgb(${LADDER.map((v, i) => Math.round(v + (FLASH[i] - v) * g)).join()})`;\n\n// Rung steps 1, 5, 10, 50, 100, 500... each one lands on the next\nconst stepM = i => i % 2 ? 5 : 1, stepE = i => i >> 1;\nconst step = i => stepM(i) * Math.pow(10, stepE(i));\n\nfunction draw(){\n  const t = run ? (performance.now() - run.t0) / 1000 : 0;\n  const n = run ? countAt(run, t) : 0;\n  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);\n  ctx.clearRect(0, 0, W, H);\n\n  // Camera: pulls back as the count grows, keeping absolute 0 and the count in view\n  const rest = Math.max(6, SECTIONS * H / W);\n  const both = !run || run.dir === 'both';\n  const half = Math.hypot(rest, n * (both ? 1.2 : 0.62));\n  const mid = both ? 0 : (run.dir === 'up' ? 1 : -1) * n / 2;\n  const pu = H / 2 / half;                    // pixels per rung\n  const Y = c => H / 2 - (c - mid) * pu;\n  const narrow = Math.min(120, W * 0.26);\n  const wide = Math.hypot(SECTIONS * pu, narrow);\n  const x0 = W / 2 - wide / 2, x1 = W / 2 + wide / 2;\n  const heavy = Math.max(5, Math.min(12, wide / 26));\n\n  // Side rails, running on past the top and bottom with no end\n  const seg = 4;\n  for (let y = 0; y < H; y += seg){\n    const c = mid + (H / 2 - y - seg / 2) / pu;\n    const g = glow(c, n, t);\n    ctx.fillStyle = mix(0);\n    ctx.fillRect(x0 - heavy / 2, y, heavy, seg + 0.5);\n    ctx.fillRect(x1 - heavy / 2, y, heavy, seg + 0.5);\n    if (g > 0.05){\n      const fat = heavy + 6 * g, core = (fat - 3) * g;\n      ctx.fillRect(x0 - fat / 2, y, fat, seg + 0.5);\n      ctx.fillRect(x1 - fat / 2, y, fat, seg + 0.5);\n      ctx.fillStyle = mix(1);\n      ctx.fillRect(x0 - core / 2, y, core, seg + 0.5);\n      ctx.fillRect(x1 - core / 2, y, core, seg + 0.5);\n    }\n  }\n\n  // Rungs, each split into 5 sections\n  let i = 0;\n  while (step(i) * pu < 13) i++;\n  const S = step(i), up = step(i + 1) / S;\n  let li = i;\n  while (step(li) * pu < 30) li++;\n  const every = Math.round(step(li) / S);\n  const thin = Math.max(2.5, Math.min(heavy * 0.8, S * pu * 0.3));\n  function rung(c, g, alpha, thick){\n    const y = Y(c);\n    ctx.globalAlpha = alpha;\n    ctx.fillStyle = mix(0);\n    // A flash fattens the rung and fills it yellow from the middle out, then shrinks away\n    if (g > 0.05) thick += Math.min(8, Math.max(2, S * pu * 0.25)) * g;\n    ctx.fillRect(x0, y - thick / 2, wide, thick);\n    if (g > 0.05){\n      const core = Math.max(1, (thick - 2) * g);\n      ctx.fillStyle = mix(1);\n      ctx.fillRect(x0 + heavy / 2, y - core / 2, wide - heavy, core);\n    }\n    ctx.fillStyle = mix(0);\n    const tall = Math.min(thick * 2.4, S * pu * 0.7), w = Math.max(1.5, thick * 0.28);\n    for (let s = 1; s < SECTIONS; s++) ctx.fillRect(x0 + wide * s / SECTIONS - w / 2, y - tall / 2, w, tall);\n    ctx.globalAlpha = 1;\n  }\n  const heads = [];\n  if (run && run.N){ const d = digitsOf(n); if (d !== '0') for (const s of [1, -1]) if (goes(run, s)) heads.push({s, d, c: s * Number(d)}); }\n  const done = !!run && t >= endTime(run);\n  if (done) heads.push({s: 0, d: '0', c: 0});   // count finished: absolute 0 is highlighted with the number\n\n  const lo = Math.ceil((mid - half) / S) - 1, hi = Math.floor((mid + half) / S) + 1;\n  ctx.font = '600 14px ui-monospace,Menlo,Consolas,monospace';\n  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';\n  for (let k = lo; k <= hi; k++){\n    const c = k * S, y = Y(c);\n    const alpha = k % up === 0 ? 1 : Math.max(0, Math.min(1, (S * pu - 13) / 13));\n    rung(c, glow(c, n, t), alpha, k === 0 ? heavy * 1.15 : thin);\n    if (k % every === 0 && !heads.some(h => Math.abs(Y(h.c) - y) < 27)){\n      const m = Math.abs(k) * stepM(i);\n      ctx.fillStyle = mix(0);\n      ctx.fillText(signed(m ? words(String(m) + '0'.repeat(stepE(i))) : '0', Math.sign(k)), x1 + heavy + 8, y);\n    }\n  }\n\n  // The count itself: the rung it stands on is lit, with its number beside it\n  ctx.font = '700 18px ui-monospace,Menlo,Consolas,monospace';\n  for (const h of heads){\n    const y = Y(h.c), text = signed(words(h.d), h.s), w = ctx.measureText(text).width + 16;\n    rung(h.c, 1, 1, Math.max(done ? 8 : 5, thin));\n    const x = Math.max(4, Math.min(x1 + heavy + 2, W - w - 6));\n    ctx.fillStyle = mix(1); ctx.strokeStyle = mix(0); ctx.lineWidth = 1.5;\n    ctx.beginPath(); ctx.rect(x, y - 14, w, 28); ctx.fill(); ctx.stroke();\n    ctx.fillStyle = mix(0); ctx.fillText(text, x + 8, y + 1);\n  }\n\n  raf = run && t < endTime(run) + FADE * 5 ? requestAnimationFrame(draw) : 0;\n}\nfunction redraw(){ if (!raf) raf = requestAnimationFrame(draw); }\n\nfunction resize(){\n  dpr = Math.min(2, window.devicePixelRatio || 1);\n  W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight);\n  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);\n  redraw();\n}\n\nfunction hideControls(off){\n  $('controls').hidden = off; $('show').hidden = !off;\n  $(off ? 'show' : 'hide').focus();\n}\n\n$('controls').addEventListener('submit', e => {\n  e.preventDefault();\n  let s = $('num').value.replace(/[,\\s]/g, '');\n  const minus = /^[-−]/.test(s);\n  s = s.replace(/^[-+−]/, '');\n  if (!/^\\d+$/.test(s)){ $('msg').textContent = 'Type a whole number, like 100.'; return; }\n  s = s.replace(/^0+(?=\\d)/, '');\n  if (s.length > 300){ $('msg').textContent = 'That number is over 300 digits long.'; return; }\n  $('msg').textContent = '';\n  if (minus) $('dir').value = 'down';\n  $('num').blur();                            // puts a phone keyboard away\n  run = makeRun(s, $('dir').value);\n  redraw();\n});\n$('num').addEventListener('input', () => { $('msg').textContent = ''; });\n$('hide').addEventListener('click', () => hideControls(true));\n$('show').addEventListener('click', () => hideControls(false));\n\nconst hot = window.claude?.hot;\nhot?.snapshot?.(() => ({num: $('num').value, dir: $('dir').value}));\nfunction start(d){ if (d?.num != null) $('num').value = d.num; if (d?.dir) $('dir').value = d.dir; }\nif (hot?.ready) hot.ready(start); else start(hot?.data);\nconst watcher = new ResizeObserver(resize); watcher.observe(canvas);\nresize();\n}\n<\/script>\n<\/body>\n<\/html>\n";
+</script>
+
+<script>
+(function () {
+  var canvas = document.getElementById('view');
+  var ctx = canvas.getContext('2d');
+  function $(id){ return document.getElementById(id); }
+
+  // The eight arm directions (cube corners) and the twelve edges that join them.
+  // An arm is 20 counts long from the center to the corner, and keeps going past it.
+  // The rungs at any count are those same twelve edges, scaled to that count.
+  var V = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  var E = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+
+  // Four quadrants that lay inward: seen from above, the crossing lines make an X,
+  // and each quadrant is one of the four wedges between the lines, pointing in at the center.
+  // n is the way the quadrant faces; r is "right" when you look at it from outside.
+  var QUAD = {
+    Q:{n:[0,0,1],  r:[1,0,0]},
+    L:{n:[1,0,0],  r:[0,0,-1]},
+    Y:{n:[0,0,-1], r:[-1,0,0]},
+    R:{n:[-1,0,0], r:[0,0,1]}
+  };
+  var QNAMES = ['Q','L','Y','R'];
+
+  // Where a node address (quadrant, count, position 0-31) sits in space.
+  function nodePoint(q, c, p){
+    var d = QUAD[q], n = d.n, r = d.r, h = c / 20;
+    var corners = [
+      [n[0]-r[0], 1, n[2]-r[2]],
+      [n[0]+r[0], 1, n[2]+r[2]],
+      [n[0]+r[0], -1, n[2]+r[2]],
+      [n[0]-r[0], -1, n[2]-r[2]]
+    ];
+    var e = Math.floor(p / 8) % 4, f = (p % 8) / 8;
+    var a = corners[e], b = corners[(e + 1) % 4];
+    return [(a[0]+(b[0]-a[0])*f)*h, (a[1]+(b[1]-a[1])*f)*h, (a[2]+(b[2]-a[2])*f)*h];
+  }
+  // One notch along a measuring line, in the model's own units (a corner at 20 counts is one arm long)
+  var NOTCH = Math.sqrt(3) / 20;
+
+  // The way a typed aim points. Turn goes round the upright axis: 0 toward Q, 90 toward L, 180 toward Y, 270 toward R.
+  // Tilt lifts it: 0 is level, 90 straight up, -90 straight down.
+  function aim(turn, tilt){
+    var a = turn * Math.PI / 180, e = tilt * Math.PI / 180;
+    return [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+  }
+
+  function address(nd){
+    if (nd.from != null){
+      var par = findNode(nd.from);
+      return 'from ' + (par ? par.name : '?') + ', ' + nd.len + ' notches, turn ' + nd.turn + ', tilt ' + nd.tilt;
+    }
+    return nd.q + '-' + nd.c + '-' + nd.p;
+  }
+
+  // Where every node sits before any motion is played. A grid node sits at its address;
+  // a line-end node sits at the end of its line from the node it grew from.
+  function basePositions(){
+    var pos = {}, byId = {};
+    state.nodes.forEach(function(n){ byId[n.id] = n; });
+    function place(n, depth){
+      if (pos[n.id]) return pos[n.id];
+      if (n.from == null){ pos[n.id] = nodePoint(n.q, n.c, n.p); return pos[n.id]; }
+      var par = byId[n.from];
+      var o = (par && depth < 500) ? place(par, depth + 1) : [0,0,0];
+      var d = aim(n.turn, n.tilt), L = n.len * NOTCH;
+      pos[n.id] = [o[0] + d[0]*L, o[1] + d[1]*L, o[2] + d[2]*L];
+      return pos[n.id];
+    }
+    state.nodes.forEach(function(n){ place(n, 0); });
+    return pos;
+  }
+
+  function rotX(a){var c=Math.cos(a),s=Math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]];}
+  function rotY(a){var c=Math.cos(a),s=Math.sin(a);return [[c,0,s],[0,1,0],[-s,0,c]];}
+  function mul(A,B){
+    var M=[[0,0,0],[0,0,0],[0,0,0]];
+    for(var i=0;i<3;i++)for(var j=0;j<3;j++)M[i][j]=A[i][0]*B[0][j]+A[i][1]*B[1][j]+A[i][2]*B[2][j];
+    return M;
+  }
+
+  // Current orientation. Every drag multiplies onto it, so the grid turns freely on all axes.
+  var R = mul(rotX(0.45), rotY(-0.6));
+
+  var W = 0, H = 0, dpr = 1;
+  var zoom = 1, offX = 0, offY = 0;
+  var levels = [];
+  var lastSpots = {}, menuId = null;
+
+  // Saved nodes and links
+  var KEY = 'cube-center-lines.nodes.v1';
+  var state = {nodes:[], links:[], next:1, motion:{speed:35, runFor:0, loop:false}};
+  function clean(d){
+    var s = {nodes:[], links:[], next:1};
+    if (d && Array.isArray(d.nodes)){
+      var have = {};
+      d.nodes.slice().sort(function(x, y){ return ((x && x.id) || 0) - ((y && y.id) || 0); }).forEach(function(n){
+        if (!n) return;
+        var id = Number(n.id), name = String(n.name || '');
+        if (n.from != null){
+          var from = Number(n.from), len = Number(n.len), turn = Number(n.turn), tilt = Number(n.tilt);
+          if (have[from] && from < id && len > 0 && isFinite(len) && isFinite(turn) && isFinite(tilt)){
+            s.nodes.push(withMove({id:id, name:name, from:from, len:len, turn:turn, tilt:tilt}, n)); have[id] = true;
+          }
+        } else if (QUAD[n.q] && n.c >= 5 && n.p >= 0 && n.p <= 31){
+          s.nodes.push(withMove({id:id, name:name, q:n.q, c:Number(n.c), p:Number(n.p)}, n)); have[id] = true;
+        }
+      });
+    }
+    if (d && Array.isArray(d.links)) d.links.forEach(function(l){
+      if (l) s.links.push({a:Number(l.a), b:Number(l.b), color:String(l.color || '#d1495b'), axle:!!l.axle, dir:(l.dir === -1 ? -1 : 1), angle:(l.angle >= 0 && l.angle <= 3600 ? Number(l.angle) : 90)});
+    });
+    s.next = (d && d.next > 0) ? Number(d.next) : 1;
+    s.nodes.forEach(function(n){ if (n.id >= s.next) s.next = n.id + 1; });
+    var m = (d && d.motion) || {};
+    s.motion = {
+      speed: (m.speed >= 1 && m.speed <= 720) ? Number(m.speed) : 35,
+      runFor: (m.runFor >= 0 && m.runFor <= 86400) ? Number(m.runFor) : 0,
+      loop: !!m.loop
+    };
+    return s;
+  }
+  // A node's directional movement: it slides the way it is aimed, at a set number of notches per second, with no end
+  function withMove(o, n){
+    var m = n && n.move;
+    if (m && isFinite(Number(m.turn)) && isFinite(Number(m.tilt)) && Number(m.rate) > 0){
+      o.move = {turn:Number(m.turn), tilt:Number(m.tilt), rate:Number(m.rate)};
+    }
+    return o;
+  }
+  function exportState(){
+    return {
+      nodes: state.nodes.map(function(n){
+        var o = n.from != null ? {id:n.id, name:n.name, from:n.from, len:n.len, turn:n.turn, tilt:n.tilt}
+                               : {id:n.id, name:n.name, q:n.q, c:n.c, p:n.p};
+        return withMove(o, n);
+      }),
+      links: state.links.map(function(l){ return {a:l.a, b:l.b, color:l.color, axle:!!l.axle, dir:(l.dir === -1 ? -1 : 1), angle:(l.angle >= 0 ? l.angle : 90)}; }),
+      next: state.next,
+      motion: state.motion
+    };
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(exportState())); } catch (err) {} }
+
+  // Every node joined, through any chain of links, to the node you start from
+  function group(startId){
+    var seen = {}, todo = [startId], out = [];
+    seen[startId] = true;
+    while (todo.length){
+      var id = todo.pop(); out.push(id);
+      state.links.forEach(function(l){
+        var other = l.a === id ? l.b : (l.b === id ? l.a : null);
+        if (other !== null && !seen[other]){ seen[other] = true; todo.push(other); }
+      });
+    }
+    return out;
+  }
+
+  // Where each node is right now. A link ticked as an axle swings the whole form joined to it
+  // around the axle line, by however far its motion has played.
+  function livePositions(){
+    var pos = basePositions();
+    state.links.forEach(function(l){
+      if (!l.axle || !l._ang || !pos[l.a] || !pos[l.b]) return;
+      var a = pos[l.a], b = pos[l.b];
+      var kx = b[0]-a[0], ky = b[1]-a[1], kz = b[2]-a[2], kl = Math.sqrt(kx*kx + ky*ky + kz*kz);
+      if (kl < 1e-12) return;
+      kx /= kl; ky /= kl; kz /= kl;
+      var co = Math.cos(l._ang), si = Math.sin(l._ang);
+      group(l.a).forEach(function(id){
+        if (id === l.a || id === l.b || !pos[id]) return;
+        var p = pos[id], vx = p[0]-a[0], vy = p[1]-a[1], vz = p[2]-a[2];
+        var dot = kx*vx + ky*vy + kz*vz;
+        var cx = ky*vz - kz*vy, cy = kz*vx - kx*vz, cz = kx*vy - ky*vx;
+        pos[id] = [
+          a[0] + vx*co + cx*si + kx*dot*(1-co),
+          a[1] + vy*co + cy*si + ky*dot*(1-co),
+          a[2] + vz*co + cz*si + kz*dot*(1-co)
+        ];
+      });
+    });
+    // Directional movement: a node that slides takes the whole form joined to it along
+    state.nodes.forEach(function(n){
+      if (!n.move || !n._slide || !pos[n.id]) return;
+      var d = aim(n.move.turn, n.move.tilt), L = n._slide * NOTCH;
+      group(n.id).forEach(function(id){
+        if (pos[id]) pos[id] = [pos[id][0] + d[0]*L, pos[id][1] + d[1]*L, pos[id][2] + d[2]*L];
+      });
+    });
+    return pos;
+  }
+
+  // Direction guide: a small open ring around the middle of an axle, with an arrowhead showing which way it turns.
+  // Clockwise means clockwise as seen looking from the link's first node toward its second.
+  function drawGuide(a, b, dir, k){
+    var kx = b[0]-a[0], ky = b[1]-a[1], kz = b[2]-a[2], kl = Math.sqrt(kx*kx + ky*ky + kz*kz);
+    if (kl < 1e-12) return;
+    kx /= kl; ky /= kl; kz /= kl;
+    var hx = Math.abs(kx) < 0.9 ? 1 : 0, hy = hx ? 0 : 1, hz = 0;
+    var ux = ky*hz - kz*hy, uy = kz*hx - kx*hz, uz = kx*hy - ky*hx;
+    var ul = Math.sqrt(ux*ux + uy*uy + uz*uz);
+    ux /= ul; uy /= ul; uz /= ul;
+    var wx = ky*uz - kz*uy, wy = kz*ux - kx*uz, wz = kx*uy - ky*ux;
+    var mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2, mz = (a[2]+b[2])/2;
+    var r = 15 / k, steps = 28, sweep = dir * Math.PI * 1.6, pts = [];
+    for (var i = 0; i <= steps; i++){
+      var t = sweep * i / steps, c = Math.cos(t) * r, s = Math.sin(t) * r;
+      pts.push(project([mx + ux*c + wx*s, my + uy*c + wy*s, mz + uz*c + wz*s], k));
+    }
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    pts.forEach(function(p, n){ if (n === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+    ctx.stroke();
+    var end = pts[steps], prev = pts[steps - 2];
+    var dx = end[0]-prev[0], dy = end[1]-prev[1], dl = Math.sqrt(dx*dx + dy*dy);
+    if (dl < 0.5) return;
+    var ang = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(end[0], end[1]); ctx.lineTo(end[0] - 7*Math.cos(ang - 0.5), end[1] - 7*Math.sin(ang - 0.5));
+    ctx.moveTo(end[0], end[1]); ctx.lineTo(end[0] - 7*Math.cos(ang + 0.5), end[1] - 7*Math.sin(ang + 0.5));
+    ctx.stroke();
+  }
+  function findNode(id){ for (var i = 0; i < state.nodes.length; i++) if (state.nodes[i].id === id) return state.nodes[i]; return null; }
+
+  function resize(){
+    var r = canvas.getBoundingClientRect();
+    dpr = window.devicePixelRatio || 1;
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    draw();
+  }
+
+  // Flat (parallel) projection, so a line can run on forever without bending out of view.
+  function turned(p){
+    return [
+      R[0][0]*p[0] + R[0][1]*p[1] + R[0][2]*p[2],
+      R[1][0]*p[0] + R[1][1]*p[1] + R[1][2]*p[2],
+      R[2][0]*p[0] + R[2][1]*p[1] + R[2][2]*p[2]
+    ];
+  }
+  function scaleNow(){ return Math.min(W, H) * 0.27 * zoom; }
+  function project(p, k){
+    var t = turned(p);
+    return [W/2 + offX + t[0]*k, H/2 + offY - t[1]*k];
+  }
+
+  // The stretch of a ray (from o, moving d per step, steps >= 0) that is on screen.
+  function visibleSpan(o, d, m){
+    var t0 = 0, t1 = Infinity;
+    var lo = [-m, -m], hi = [W + m, H + m];
+    for (var a = 0; a < 2; a++){
+      if (Math.abs(d[a]) < 1e-12){
+        if (o[a] < lo[a] || o[a] > hi[a]) return null;
+      } else {
+        var ta = (lo[a] - o[a]) / d[a], tb = (hi[a] - o[a]) / d[a];
+        if (ta > tb){ var s = ta; ta = tb; tb = s; }
+        if (ta > t0) t0 = ta;
+        if (tb < t1) t1 = tb;
+        if (t0 > t1) return null;
+      }
+    }
+    if (t1 === Infinity) return null;
+    return [t0, t1];
+  }
+
+  // Smallest count step from 5, 10, 50, 100, 500... whose ticks sit at least minPx apart.
+  function stepFor(pxPerCount, minPx, start){
+    var s = 5, i = 0, floor = start || 5;
+    while (s * pxPerCount < minPx || s < floor){ s *= (i % 2 === 0 ? 2 : 5); i++; if (i > 80) break; }
+    return s;
+  }
+
+  // One count is one notch: a 7th of a 10th of a decameter (a 7th of a meter).
+  // A long dash crosses the lines every 7 decameters, which is 490 notches.
+  var DASH = 490;
+  function dashStep(pxPerCount, minPx, start){
+    var s = DASH, i = 0;
+    while (s * pxPerCount < minPx || s < start){ s *= (i % 2 === 0 ? 2 : 5); i++; if (i > 80) break; }
+    return s;
+  }
+
+  function draw(){
+    var cs = getComputedStyle(document.documentElement);
+    var line = cs.getPropertyValue('--line').trim();
+    var ink = cs.getPropertyValue('--ink').trim();
+    var rung = cs.getPropertyValue('--rung').trim();
+    var nodeColor = cs.getPropertyValue('--node').trim();
+
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    ctx.lineCap = 'round';
+
+    var k = scaleNow();
+    var base = Math.max(0.7, Math.min(W, H) / 620);
+    var u = base * Math.min(3, Math.max(0.6, Math.sqrt(zoom)));
+
+    var c0 = project([0,0,0], k);
+    var arms = [], major = [], minor = [], tiny = [], labels = [], dashes = [], dashLabels = [];
+    var ppcMax = 0, lo = Infinity, hi = 0;
+
+    V.forEach(function(v){
+      var end = project(v, k);
+      var d = [end[0]-c0[0], end[1]-c0[1]];
+      var len = Math.sqrt(d[0]*d[0] + d[1]*d[1]);
+      if (len / 20 > ppcMax) ppcMax = len / 20;
+      if (len < 1e-12) return;
+      var span = visibleSpan(c0, d, 30);
+      if (!span) return;
+      var t0 = span[0], t1 = span[1];
+      if (t0 * 20 < lo) lo = t0 * 20;
+      if (t1 * 20 > hi) hi = t1 * 20;
+      arms.push([c0[0]+d[0]*t0, c0[1]+d[1]*t0, c0[0]+d[0]*t1, c0[1]+d[1]*t1]);
+
+      var px = -d[1]/len, py = d[0]/len;
+      var ppc = len / 20;
+      function at(t){ return [c0[0]+d[0]*t, c0[1]+d[1]*t]; }
+
+      // Long ticks, thinning out as you zoom away so they stay readable
+      var S = stepFor(ppc, 12);
+      var LS = stepFor(ppc, 44, S);
+      var n, n0 = Math.max(1, Math.ceil(t0*20/S)), n1 = Math.floor(t1*20/S);
+      for (n = n0; n <= n1; n++){
+        var count = n * S, p = at(count/20);
+        major.push([p, px, py]);
+        if (count % LS === 0) labels.push([p[0] + px*18*u, p[1] + py*18*u, count.toLocaleString('en-US')]);
+      }
+      // Five shorter ticks between each pair of long ticks
+      if (ppc * 5/6 >= 3){
+        n0 = Math.max(1, Math.ceil(t0*24)); n1 = Math.floor(t1*24);
+        for (n = n0; n <= n1; n++){ if (n % 6 !== 0) minor.push([at(n/24), px, py]); }
+      }
+      // Three tiny ticks in every other gap
+      if (ppc * 5/24 >= 1.2){
+        var g0 = Math.max(0, Math.floor(t0*24)), g1 = Math.floor(t1*24);
+        for (var g = g0; g <= g1; g++){
+          if (g % 2 !== 0) continue;
+          for (var q = 1; q <= 3; q++) tiny.push([at((g + q/4)/24), px, py]);
+        }
+      }
+      // Long dashes across the line every 7 decameters. One count is one notch (a 7th of a meter),
+      // so 7 decameters is 490 notches. They thin out the same way when you zoom far away.
+      var DS = dashStep(ppc, 10, DASH);
+      var DLS = dashStep(ppc, 70, DS);
+      n0 = Math.max(1, Math.ceil(t0*20/DS)); n1 = Math.floor(t1*20/DS);
+      for (n = n0; n <= n1; n++){
+        var dc = n * DS, dp = at(dc/20);
+        dashes.push([dp, px, py]);
+        if (dc % DLS === 0) dashLabels.push([dp[0] - px*24*u, dp[1] - py*24*u, (dc/70).toLocaleString('en-US') + ' dam']);
+      }
+    });
+
+    // Rungs: cross lines that join neighboring measuring lines at the same count
+    levels = [];
+    if (ppcMax > 1e-12){
+      var SR = stepFor(ppcMax, 14);
+      if (lo === Infinity){
+        var ddx = Math.max(0, -c0[0], c0[0] - W), ddy = Math.max(0, -c0[1], c0[1] - H);
+        lo = Math.sqrt(ddx*ddx + ddy*ddy) / (k * Math.sqrt(3) / 20);
+        hi = lo + 200 * SR;
+      }
+      var first = Math.max(SR, Math.ceil(lo / SR) * SR);
+      var last = Math.min(hi, first + 200 * SR);
+      for (var c = first; c <= last; c += SR) levels.push(c);
+      ctx.strokeStyle = rung; ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      levels.forEach(function(lv){
+        var kk = k * lv / 20;
+        var pts = V.map(function(v){ return project(v, kk); });
+        E.forEach(function(e){
+          ctx.moveTo(pts[e[0]][0], pts[e[0]][1]); ctx.lineTo(pts[e[1]][0], pts[e[1]][1]);
+        });
+      });
+      ctx.stroke();
+    }
+
+    // The measuring lines, out to the edge of the view
+    ctx.strokeStyle = line; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    arms.forEach(function(a){ ctx.moveTo(a[0], a[1]); ctx.lineTo(a[2], a[3]); });
+    ctx.stroke();
+
+    function strokeTicks(list, half, width){
+      if (!list.length) return;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      list.forEach(function(t){
+        ctx.moveTo(t[0][0]-t[1]*half, t[0][1]-t[2]*half);
+        ctx.lineTo(t[0][0]+t[1]*half, t[0][1]+t[2]*half);
+      });
+      ctx.stroke();
+    }
+    ctx.strokeStyle = rung;
+    strokeTicks(tiny, 2.4*u, 0.8);
+    strokeTicks(minor, 5*u, 1.1);
+    ctx.strokeStyle = line;
+    strokeTicks(major, 9*u, 1.8);
+    ctx.strokeStyle = ink;
+    strokeTicks(dashes, 17*u, 2.6);
+
+    // Center point
+    ctx.fillStyle = line;
+    ctx.beginPath(); ctx.arc(c0[0], c0[1], 3.6*base, 0, Math.PI*2); ctx.fill();
+
+    // Links between nodes. An axle link is drawn heavier, with its direction guide.
+    var pos = livePositions(), spot = {};
+    state.nodes.forEach(function(nd){ spot[nd.id] = project(pos[nd.id], k); });
+    state.links.forEach(function(l){
+      var a = spot[l.a], b = spot[l.b];
+      if (!a || !b) return;
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = l.axle ? 2.8 : 1.8;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      if (l.axle) drawGuide(pos[l.a], pos[l.b], l.dir === -1 ? -1 : 1, k);
+    });
+
+    // Numbers on the long ticks
+    ctx.fillStyle = ink;
+    ctx.font = '500 ' + Math.max(11, Math.min(16, Math.round(12*u))) + 'px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    labels.forEach(function(l){ ctx.fillText(l[2], l[0], l[1]); });
+    dashLabels.forEach(function(l){ ctx.fillText(l[2], l[0], l[1]); });
+
+    // Nodes: tiny dots with their names
+    ctx.fillStyle = nodeColor;
+    ctx.font = '500 11px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    state.nodes.forEach(function(nd){
+      var s = spot[nd.id];
+      if (s[0] < -40 || s[0] > W + 40 || s[1] < -40 || s[1] > H + 40) return;
+      ctx.beginPath(); ctx.arc(s[0], s[1], 3, 0, Math.PI*2); ctx.fill();
+      ctx.fillText(nd.name, s[0] + 6, s[1] - 6);
+    });
+
+    // Remember where each node is on screen, so a click can find it
+    lastSpots = {};
+    state.nodes.forEach(function(nd){ lastSpots[nd.id] = [spot[nd.id][0], spot[nd.id][1], turned(pos[nd.id])[2]]; });
+
+    // Direction guide for a sliding node: an arrow pointing the way it goes
+    ctx.strokeStyle = nodeColor; ctx.lineWidth = 1.8;
+    state.nodes.forEach(function(nd){
+      if (!nd.move) return;
+      var s = spot[nd.id], p3 = pos[nd.id], d = aim(nd.move.turn, nd.move.tilt);
+      var e = project([p3[0] + d[0], p3[1] + d[1], p3[2] + d[2]], k);
+      var dx = e[0] - s[0], dy = e[1] - s[1], dl = Math.sqrt(dx*dx + dy*dy);
+      if (dl / k < 0.12){ ctx.beginPath(); ctx.arc(s[0], s[1], 7, 0, Math.PI*2); ctx.stroke(); return; }
+      dx /= dl; dy /= dl;
+      var x1 = s[0] + dx*34, y1 = s[1] + dy*34, ang = Math.atan2(dy, dx);
+      ctx.beginPath();
+      ctx.moveTo(s[0] + dx*6, s[1] + dy*6); ctx.lineTo(x1, y1);
+      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 8*Math.cos(ang - 0.45), y1 - 8*Math.sin(ang - 0.45));
+      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 8*Math.cos(ang + 0.45), y1 - 8*Math.sin(ang + 0.45));
+      ctx.stroke();
+    });
+
+    // Ring around the node whose menu is open
+    if (menuId !== null && spot[menuId]){
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(spot[menuId][0], spot[menuId][1], 8, 0, Math.PI*2); ctx.stroke();
+    }
+
+    // Quadrant names, between the lines, kept clear of the center when zoomed far out
+    ctx.fillStyle = ink;
+    ctx.font = '500 22px "IBM Plex Sans", system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    QNAMES.forEach(function(name){
+      var n = QUAD[name].n;
+      var p = project([n[0]*0.6, 0, n[2]*0.6], k);
+      var dx = p[0]-c0[0], dy = p[1]-c0[1], dl = Math.sqrt(dx*dx + dy*dy);
+      if (dl < 1e-9) return;
+      var r = Math.max(dl, 40);
+      ctx.fillText(name, c0[0] + dx/dl*r, c0[1] + dy/dl*r);
+    });
+  }
+
+  // ----- Nodes and links -----
+
+  function say(id, text){ $(id).textContent = text || ''; }
+
+  function addNode(q, c, p, name){
+    for (var i = 0; i < state.nodes.length; i++){
+      var n = state.nodes[i];
+      if (n.q === q && n.c === c && n.p === p){ return {error:'A node is already at ' + address(n) + ' (' + n.name + ').'}; }
+    }
+    var nd = {id: state.next, name: (name || '').trim() || ('N' + state.next), q:q, c:c, p:p};
+    state.next++;
+    state.nodes.push(nd);
+    save(); renderLists(); draw();
+    return {node: nd};
+  }
+
+  // Removing a node also removes every line-end node that grew from it, and their lines
+  function removeNode(id){
+    var gone = {}, more = true;
+    gone[id] = true;
+    while (more){
+      more = false;
+      state.nodes.forEach(function(n){
+        if (n.from != null && gone[n.from] && !gone[n.id]){ gone[n.id] = true; more = true; }
+      });
+    }
+    state.nodes = state.nodes.filter(function(n){ return !gone[n.id]; });
+    state.links = state.links.filter(function(l){ return !gone[l.a] && !gone[l.b]; });
+    if (!hasMotion()) setPlaying(false);
+    save(); renderLists(); draw();
+  }
+
+  // Jump to a node: put it in the middle of the view, zoomed in close enough to read its ticks
+  function goTo(nd){
+    var k0 = Math.min(W, H) * 0.27;
+    var p = livePositions()[nd.id] || [0,0,0];
+    var far = Math.sqrt(p[0]*p[0] + p[1]*p[1] + p[2]*p[2]) / NOTCH;
+    zoom = Math.max(1e-7, Math.min(400, 14 * 20 / (k0 * Math.sqrt(3))));
+    if (far > 400) zoom = Math.max(1e-7, zoom * 400 / far * 0.5);
+    var t = turned(p), k = scaleNow();
+    offX = -t[0] * k; offY = t[1] * k;
+    draw();
+  }
+
+  // Tap-to-place: snap to the nearest rung spot under the finger
+  function placeAt(mx, my){
+    var k = scaleNow(), best = null;
+    levels.forEach(function(c){
+      QNAMES.forEach(function(q){
+        for (var p = 0; p < 32; p++){
+          var pt = nodePoint(q, c, p), t = turned(pt);
+          var sx = W/2 + offX + t[0]*k, sy = H/2 + offY - t[1]*k;
+          var dx = sx - mx, dy = sy - my, dist = Math.sqrt(dx*dx + dy*dy);
+          if (dist > 24) continue;
+          if (!best || dist < best.dist - 4 || (Math.abs(dist - best.dist) <= 4 && t[2] > best.z)){
+            best = {dist:dist, z:t[2], q:q, c:c, p:p};
+          }
+        }
+      });
+    });
+    if (!best){ say('placeMsg', 'No rung spot near that tap. Zoom in and tap closer to a pale rung line.'); return; }
+    var res = addNode(best.q, best.c, best.p, '');
+    say('placeMsg', res.error || '');
+  }
+
+  function renderLists(){
+    var nl = $('nodeList'), ll = $('linkList'), ca = $('ca'), cb = $('cb'), ef = $('ef'), m2a = $('m2a'), m2b = $('m2b');
+    var keepA = ca.value, keepB = cb.value, keepF = ef.value, keep2A = m2a.value, keep2B = m2b.value;
+    nl.textContent = ''; ll.textContent = ''; ca.textContent = ''; cb.textContent = ''; ef.textContent = ''; m2a.textContent = ''; m2b.textContent = '';
+    $('nodeEmpty').hidden = state.nodes.length > 0;
+    $('linkEmpty').hidden = state.links.length > 0;
+
+    state.nodes.forEach(function(nd){
+      var li = document.createElement('li');
+      var what = document.createElement('span'); what.className = 'what';
+      what.textContent = nd.name + '  ' + address(nd);
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'mini'; go.textContent = 'Go';
+      go.setAttribute('aria-label', 'Go to ' + nd.name);
+      go.addEventListener('click', function(){ goTo(nd); });
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mini'; rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove ' + nd.name);
+      rm.addEventListener('click', function(){ removeNode(nd.id); });
+      li.appendChild(what); li.appendChild(go); li.appendChild(rm);
+      nl.appendChild(li);
+
+      [ca, cb, ef, m2a, m2b].forEach(function(sel){
+        var o = document.createElement('option');
+        o.value = String(nd.id); o.textContent = nd.name + ' (' + address(nd) + ')';
+        sel.appendChild(o);
+      });
+    });
+    if (keepA) ca.value = keepA;
+    if (keepB) cb.value = keepB;
+    if (keepF) ef.value = keepF;
+    if (keep2A) m2a.value = keep2A;
+    if (keep2B) m2b.value = keep2B;
+    if (state.nodes.length > 1 && m2a.value === m2b.value) m2b.selectedIndex = (m2a.selectedIndex + 1) % state.nodes.length;
+    if (state.nodes.length && ef.selectedIndex < 0) ef.selectedIndex = 0;
+    fillMenu();
+    if (state.nodes.length > 1 && ca.value === cb.value) cb.selectedIndex = (ca.selectedIndex + 1) % state.nodes.length;
+
+    state.links.forEach(function(l, i){
+      var a = findNode(l.a), b = findNode(l.b);
+      if (!a || !b) return;
+      var li = document.createElement('li');
+      var sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = l.color;
+      var what = document.createElement('span'); what.className = 'what';
+      what.textContent = a.name + ' to ' + b.name;
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mini'; rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove link ' + a.name + ' to ' + b.name);
+      rm.addEventListener('click', function(){ state.links.splice(i, 1); if (!hasMotion()) setPlaying(false); save(); renderLists(); draw(); });
+      var axl = document.createElement('label'); axl.className = 'check';
+      var ax = document.createElement('input'); ax.type = 'checkbox'; ax.id = 'ax' + i; ax.checked = !!l.axle;
+      axl.appendChild(ax); axl.appendChild(document.createTextNode('Axle'));
+      var dr = document.createElement('select'); dr.id = 'dir' + i; dr.className = 'mini';
+      dr.setAttribute('aria-label', 'Turn direction for ' + a.name + ' to ' + b.name);
+      [['1','Clockwise'],['-1','Counterclockwise']].forEach(function(o){
+        var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; dr.appendChild(op);
+      });
+      dr.value = String(l.dir === -1 ? -1 : 1);
+      dr.hidden = !l.axle;
+      var agl = document.createElement('label'); agl.className = 'check'; agl.hidden = !l.axle;
+      var ag = document.createElement('input'); ag.type = 'number'; ag.id = 'ang' + i; ag.className = 'num';
+      ag.min = '0'; ag.max = '3600'; ag.step = '1'; ag.value = String(l.angle >= 0 ? l.angle : 90);
+      ag.setAttribute('aria-describedby', 'motionMsg');
+      agl.appendChild(document.createTextNode('Angle')); agl.appendChild(ag); agl.appendChild(document.createTextNode('\u00b0'));
+      ag.addEventListener('change', function(){
+        var v = Number(ag.value);
+        if (ag.value === '' || !isFinite(v) || v < 0 || v > 3600){ say('motionMsg', 'Angle must be a number from 0 to 3600 degrees.'); return; }
+        say('motionMsg', '');
+        l.angle = v; save(); draw();
+      });
+      ag.addEventListener('input', function(){ say('motionMsg', ''); });
+      ax.addEventListener('change', function(){
+        l.axle = ax.checked;
+        if (l.axle && !(l.angle >= 0)) l.angle = 90;
+        if (!l.axle) l._ang = 0;
+        if (!hasMotion()) setPlaying(false);
+        say('motionMsg', '');
+        save(); renderLists(); draw();
+      });
+      dr.addEventListener('change', function(){ l.dir = Number(dr.value) === -1 ? -1 : 1; save(); draw(); });
+      li.appendChild(sw); li.appendChild(what); li.appendChild(axl); li.appendChild(dr); li.appendChild(agl); li.appendChild(rm);
+      ll.appendChild(li);
+    });
+  }
+
+  $('place').addEventListener('click', function(){
+    var q = $('nq').value;
+    var c = Number($('nc').value), p = Number($('np').value);
+    if (!isFinite(c) || c < 5){ say('placeMsg', 'Count must be 5 or more.'); return; }
+    if (c % 5 !== 0){ say('placeMsg', 'Count must be a multiple of 5, such as ' + (Math.round(c/5)*5 || 5) + '.'); return; }
+    if (c > 1e9){ say('placeMsg', 'Count can go up to 1,000,000,000.'); return; }
+    if (!isFinite(p) || p < 0 || p > 31 || Math.floor(p) !== p){ say('placeMsg', 'Position must be a whole number from 0 to 31.'); return; }
+    var res = addNode(q, c, p, $('nn').value);
+    if (res.error){ say('placeMsg', res.error); return; }
+    say('placeMsg', '');
+    $('nn').value = '';
+  });
+  ['nc','np','nq'].forEach(function(id){ $(id).addEventListener('input', function(){ say('placeMsg', ''); }); });
+
+  // Join two nodes with a colored line. Used by the side panel and by both connect sections in the node menu.
+  function connectNodes(a, b, color, msgId){
+    if (state.nodes.length < 2){ say(msgId, 'Place at least two nodes first.'); return; }
+    if (a === b){ say(msgId, 'Pick two different nodes.'); return; }
+    for (var i = 0; i < state.links.length; i++){
+      var l = state.links[i];
+      if ((l.a === a && l.b === b) || (l.a === b && l.b === a)){ say(msgId, 'Those two nodes are already connected.'); return; }
+    }
+    state.links.push({a:a, b:b, color:color});
+    say(msgId, '');
+    save(); renderLists(); draw();
+  }
+  $('connect').addEventListener('click', function(){
+    connectNodes(Number($('ca').value), Number($('cb').value), $('cc').value, 'connMsg');
+  });
+  ['ca','cb'].forEach(function(id){ $(id).addEventListener('change', function(){ say('connMsg', ''); }); });
+  // Node menu: connect the chosen node to another one
+  $('mcConnect').addEventListener('click', function(){
+    if (menuId === null) return;
+    if ($('mcTo').value === ''){ say('mcMsg', 'Place at least two nodes first.'); return; }
+    connectNodes(menuId, Number($('mcTo').value), $('mcCol').value, 'mcMsg');
+  });
+  $('mcTo').addEventListener('change', function(){ say('mcMsg', ''); });
+  // Node menu: connect any two nodes
+  $('m2Connect').addEventListener('click', function(){
+    connectNodes(Number($('m2a').value), Number($('m2b').value), $('m2Col').value, 'm2Msg');
+  });
+  ['m2a','m2b'].forEach(function(id){ $(id).addEventListener('change', function(){ say('m2Msg', ''); }); });
+
+  // ----- Node menu: click a node to add rotational or directional movements to it -----
+
+  // The node under a point on screen, if any (the nearest one in front wins)
+  function nodeAt(mx, my){
+    var best = null;
+    state.nodes.forEach(function(nd){
+      var s = lastSpots[nd.id];
+      if (!s) return;
+      var dx = s[0] - mx, dy = s[1] - my, dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist > 14) return;
+      if (!best || dist < best.dist - 3 || (Math.abs(dist - best.dist) <= 3 && s[2] > best.z)) best = {dist:dist, z:s[2], node:nd};
+    });
+    return best ? best.node : null;
+  }
+
+  function openMenu(nd){
+    menuId = nd.id;
+    say('menuMsg', ''); say('mcMsg', ''); say('m2Msg', '');
+    if (state.nodes.length > 1){
+      $('m2a').value = String(nd.id);
+      if ($('m2b').value === $('m2a').value) $('m2b').selectedIndex = ($('m2a').selectedIndex + 1) % state.nodes.length;
+    }
+    fillMenu();
+    var menu = $('nodeMenu');
+    menu.hidden = false;
+    var s = lastSpots[nd.id] || [W/2, H/2];
+    var left = Math.max(8, Math.min(s[0] + 14, W - menu.offsetWidth - 8));
+    var top = Math.max(8, Math.min(s[1] + 14, H - menu.offsetHeight - 8));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    draw();
+  }
+  function closeMenu(){
+    if (menuId === null) return;
+    menuId = null;
+    $('nodeMenu').hidden = true;
+    draw();
+  }
+
+  // Fill the open menu from the node's current lines and movements
+  function fillMenu(){
+    if (menuId === null) return;
+    var nd = findNode(menuId);
+    if (!nd){ menuId = null; $('nodeMenu').hidden = true; return; }
+    $('mTitle').textContent = nd.name;
+    $('mAddr').textContent = address(nd);
+
+    var to = $('mcTo'), keepTo = to.value;
+    to.textContent = '';
+    state.nodes.forEach(function(other){
+      if (other.id === nd.id) return;
+      var o = document.createElement('option');
+      o.value = String(other.id); o.textContent = other.name + ' (' + address(other) + ')';
+      to.appendChild(o);
+    });
+    if (keepTo) to.value = keepTo;
+    if (to.options.length && to.selectedIndex < 0) to.selectedIndex = 0;
+    $('mcNone').hidden = to.options.length > 0;
+
+    var sel = $('mAx'), keep = sel.value;
+    sel.textContent = '';
+    state.links.forEach(function(l, i){
+      if (l.a !== nd.id && l.b !== nd.id) return;
+      var other = findNode(l.a === nd.id ? l.b : l.a);
+      if (!other) return;
+      var o = document.createElement('option');
+      o.value = String(i); o.textContent = 'Line to ' + other.name;
+      sel.appendChild(o);
+    });
+    if (keep) sel.value = keep;
+    if (sel.options.length && sel.selectedIndex < 0) sel.selectedIndex = 0;
+    $('mNoLine').hidden = sel.options.length > 0;
+
+    var list = $('mList');
+    list.textContent = '';
+    state.links.forEach(function(l){
+      if (!l.axle || (l.a !== nd.id && l.b !== nd.id)) return;
+      var other = findNode(l.a === nd.id ? l.b : l.a);
+      if (!other) return;
+      var seen = (l.dir === -1 ? -1 : 1) * (l.a === nd.id ? 1 : -1);
+      var li = document.createElement('li');
+      var what = document.createElement('span'); what.className = 'what';
+      what.textContent = 'Swing around line to ' + other.name + ': ' + (seen === 1 ? 'clockwise' : 'counterclockwise') + ', ' + (l.angle >= 0 ? l.angle : 90) + '\u00b0';
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mini'; rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove swing around line to ' + other.name);
+      rm.addEventListener('click', function(){
+        l.axle = false; l._ang = 0; l._back = false;
+        if (!hasMotion()) setPlaying(false);
+        save(); renderLists(); draw();
+      });
+      li.appendChild(what); li.appendChild(rm); list.appendChild(li);
+    });
+    if (nd.move){
+      var li2 = document.createElement('li');
+      var what2 = document.createElement('span'); what2.className = 'what';
+      what2.textContent = 'Slide: turn ' + nd.move.turn + ', tilt ' + nd.move.tilt + ', ' + nd.move.rate + ' notches a second';
+      var rm2 = document.createElement('button'); rm2.type = 'button'; rm2.className = 'mini'; rm2.textContent = 'Remove';
+      rm2.setAttribute('aria-label', 'Remove slide from ' + nd.name);
+      rm2.addEventListener('click', function(){
+        delete nd.move; nd._slide = 0;
+        if (!hasMotion()) setPlaying(false);
+        save(); renderLists(); draw();
+      });
+      li2.appendChild(what2); li2.appendChild(rm2); list.appendChild(li2);
+    }
+    $('mNone').hidden = list.children.length > 0;
+  }
+
+  $('mClose').addEventListener('click', closeMenu);
+  // Play and Reset in the node menu do the same as the ones in the side panel
+  $('mPlay').addEventListener('click', function(){
+    if (!playing && !hasMotion()){ say('menuMsg', 'Add a rotational or directional movement first.'); return; }
+    say('menuMsg', '');
+    $('play').click();
+  });
+  $('mReset').addEventListener('click', function(){ say('menuMsg', ''); $('resetMotion').click(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeMenu(); });
+
+  $('mAddRot').addEventListener('click', function(){
+    var nd = findNode(menuId);
+    if (!nd) return;
+    var l = state.links[Number($('mAx').value)];
+    if ($('mAx').value === '' || !l || (l.a !== nd.id && l.b !== nd.id)){
+      say('menuMsg', 'This node has no line to turn around yet. Add a line from it or connect it to another node first.'); return;
+    }
+    var ang = Number($('mAng').value);
+    if ($('mAng').value === '' || !isFinite(ang) || ang < 0 || ang > 3600){ say('menuMsg', 'Angle must be from 0 to 3600 degrees.'); return; }
+    // Clockwise here is as seen from this node, looking along the line
+    var chosen = Number($('mDir').value) === -1 ? -1 : 1;
+    l.axle = true; l.angle = ang; l.dir = chosen * (l.a === nd.id ? 1 : -1);
+    l._ang = 0; l._back = false;
+    say('menuMsg', '');
+    save(); renderLists(); draw();
+  });
+
+  $('mAddDir').addEventListener('click', function(){
+    var nd = findNode(menuId);
+    if (!nd) return;
+    var turn = Number($('mTurn').value), tilt = Number($('mTilt').value), rate = Number($('mRate').value);
+    if ($('mTurn').value === '' || !isFinite(turn) || turn < 0 || turn > 360){ say('menuMsg', 'Turn must be from 0 to 360 degrees.'); return; }
+    if ($('mTilt').value === '' || !isFinite(tilt) || tilt < -90 || tilt > 90){ say('menuMsg', 'Tilt must be from -90 to 90 degrees.'); return; }
+    if ($('mRate').value === '' || !isFinite(rate) || rate <= 0 || rate > 1e6){ say('menuMsg', 'Speed must be more than 0 notches a second.'); return; }
+    nd.move = {turn:turn, tilt:tilt, rate:rate};
+    nd._slide = 0;
+    say('menuMsg', '');
+    save(); renderLists(); draw();
+  });
+  ['mAx','mAng','mTurn','mTilt','mRate'].forEach(function(id){ $(id).addEventListener('input', function(){ say('menuMsg', ''); }); });
+
+  // ----- Adding a line from a node: a set length, aimed by typed angles, ending in a new node -----
+
+  $('addLine').addEventListener('click', function(){
+    if (!state.nodes.length){ say('extMsg', 'Place a node first, then grow a line from it.'); return; }
+    var from = Number($('ef').value);
+    var len = Number($('el').value), turn = Number($('et').value), tilt = Number($('ei').value);
+    if (!findNode(from)){ say('extMsg', 'Pick the node the line starts from.'); return; }
+    if ($('el').value === '' || !isFinite(len) || len <= 0){ say('extMsg', 'Length must be more than 0 notches.'); return; }
+    if (len > 1e9){ say('extMsg', 'Length can go up to 1,000,000,000 notches.'); return; }
+    if ($('et').value === '' || !isFinite(turn) || turn < 0 || turn > 360){ say('extMsg', 'Turn must be from 0 to 360 degrees.'); return; }
+    if ($('ei').value === '' || !isFinite(tilt) || tilt < -90 || tilt > 90){ say('extMsg', 'Tilt must be from -90 to 90 degrees.'); return; }
+    var nd = {id: state.next, name: ($('en').value || '').trim() || ('N' + state.next), from: from, len: len, turn: turn, tilt: tilt};
+    state.next++;
+    state.nodes.push(nd);
+    state.links.push({a: from, b: nd.id, color: $('ek').value, axle: false, dir: 1, angle: 90});
+    say('extMsg', '');
+    $('en').value = '';
+    save(); renderLists(); draw();
+  });
+  ['ef','el','et','ei'].forEach(function(id){ $(id).addEventListener('input', function(){ say('extMsg', ''); }); });
+
+  // ----- Playing the motion -----
+
+  var playing = false, lastT = 0;
+  function hasMotion(){
+    return state.links.some(function(l){ return l.axle; }) || state.nodes.some(function(n){ return !!n.move; });
+  }
+  function frame(t){
+    if (!playing) return;
+    var dt = Math.min(0.1, Math.max(0, (t - lastT) / 1000));
+    lastT = t;
+    // Speed is degrees per second. With Loop on, an axle that reaches its angle heads back to the start, then out again.
+    var mo = state.motion, moving = false, step = mo.speed * Math.PI / 180 * dt;
+    state.links.forEach(function(l){
+      if (!l.axle) return;
+      var goal = l._back ? 0 : target(l), cur = l._ang || 0;
+      if (Math.abs(goal - cur) <= step){
+        l._ang = goal;
+        if (mo.loop && Math.abs(target(l)) > 1e-9){ l._back = !l._back; moving = true; }
+      } else {
+        l._ang = cur + (goal > cur ? step : -step); moving = true;
+      }
+    });
+    // Directional movements keep sliding with no end, at their own notches per second
+    state.nodes.forEach(function(n){
+      if (n.move){ n._slide = (n._slide || 0) + n.move.rate * dt; moving = true; }
+    });
+    elapsed += dt;
+    draw();
+    // Run time: the motion stops itself when the set number of seconds is up
+    if (mo.runFor > 0 && elapsed >= mo.runFor){ setPlaying(false); return; }
+    if (moving) requestAnimationFrame(frame); else setPlaying(false);
+  }
+  var elapsed = 0;
+  // How far an axle swings: its set angle, in its set direction
+  function target(l){ return (l.dir === -1 ? -1 : 1) * (l.angle >= 0 ? l.angle : 90) * Math.PI / 180; }
+  function allArrived(){
+    if (state.nodes.some(function(n){ return !!n.move; })) return false;
+    return state.links.every(function(l){ return !l.axle || (!l._back && Math.abs(target(l) - (l._ang || 0)) < 1e-9); });
+  }
+  function setPlaying(on){
+    if (playing === on) return;
+    playing = on;
+    $('play').textContent = on ? 'Pause motion' : 'Play motion';
+    $('mPlay').textContent = on ? 'Pause motion' : 'Play motion';
+    if (on){ lastT = performance.now(); requestAnimationFrame(frame); }
+  }
+  $('play').addEventListener('click', function(){
+    if (!playing && !hasMotion()){ say('motionMsg', 'Add a rotational or directional movement first. Click a node to open its menu.'); return; }
+    say('motionMsg', '');
+    if (!playing){
+      var mo = state.motion;
+      if (mo.runFor > 0 && elapsed >= mo.runFor) elapsed = 0;
+      if (!mo.loop && allArrived()){ state.links.forEach(function(l){ l._ang = 0; l._back = false; }); elapsed = 0; }
+    }
+    setPlaying(!playing);
+  });
+  $('resetMotion').addEventListener('click', function(){
+    setPlaying(false);
+    state.links.forEach(function(l){ l._ang = 0; l._back = false; });
+    state.nodes.forEach(function(n){ n._slide = 0; });
+    elapsed = 0;
+    say('motionMsg', '');
+    draw();
+  });
+
+  // Speed, run time and loop settings
+  $('spd').addEventListener('change', function(){
+    var v = Number($('spd').value);
+    if ($('spd').value === '' || !isFinite(v) || v < 1 || v > 720){ say('motionMsg', 'Speed must be from 1 to 720 degrees per second.'); return; }
+    say('motionMsg', ''); state.motion.speed = v; save();
+  });
+  $('runFor').addEventListener('change', function(){
+    var v = Number($('runFor').value);
+    if ($('runFor').value === '' || !isFinite(v) || v < 0 || v > 86400){ say('motionMsg', 'Run time must be from 0 to 86,400 seconds. Use 0 for no time limit.'); return; }
+    say('motionMsg', ''); state.motion.runFor = v; elapsed = 0; save();
+  });
+  $('loop').addEventListener('change', function(){ state.motion.loop = $('loop').checked; save(); });
+  ['spd','runFor'].forEach(function(id){ $(id).addEventListener('input', function(){ say('motionMsg', ''); }); });
+
+  // ----- Turning and zooming -----
+
+  // Zoom in or out while keeping the spot under the pointer in place
+  function zoomAt(mx, my, factor){
+    var nz = Math.max(1e-7, Math.min(400, zoom * factor));
+    var qx = (mx - W/2 - offX) / zoom, qy = (my - H/2 - offY) / zoom;
+    offX = mx - W/2 - qx * nz; offY = my - H/2 - qy * nz;
+    zoom = nz;
+    draw();
+  }
+  function local(e){ var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+  // One finger or the mouse turns the grid; two fingers pinch to zoom on the spot between them
+  var pts = {}, count = 0, lastX = 0, lastY = 0, pinchDist = 0, fresh = false;
+  var downX = 0, downY = 0, moved = 0, multi = false;
+  function two(){ var ks = Object.keys(pts); return [pts[ks[0]], pts[ks[1]]]; }
+  function gap(t){ var a = t[0][0]-t[1][0], b = t[0][1]-t[1][1]; return Math.sqrt(a*a + b*b); }
+  canvas.addEventListener('pointerdown', function(e){
+    canvas.style.cursor = '';
+    pts[e.pointerId] = local(e); count = Object.keys(pts).length;
+    lastX = e.clientX; lastY = e.clientY;
+    if (count === 1){ downX = e.clientX; downY = e.clientY; moved = 0; multi = false; }
+    else { multi = true; }
+    if (count === 2) pinchDist = gap(two());
+    canvas.classList.add('dragging');
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if (!pts[e.pointerId]){
+      // Hovering with the mouse: show a pointing hand over a node
+      var hp = local(e);
+      canvas.style.cursor = nodeAt(hp[0], hp[1]) ? 'pointer' : '';
+      return;
+    }
+    pts[e.pointerId] = local(e);
+    var mx = e.clientX - downX, my = e.clientY - downY;
+    moved = Math.max(moved, Math.sqrt(mx*mx + my*my));
+    if (count >= 2){
+      var t = two(), d = gap(t);
+      if (pinchDist > 0 && d > 0) zoomAt((t[0][0]+t[1][0])/2, (t[0][1]+t[1][1])/2, d / pinchDist);
+      pinchDist = d;
+      return;
+    }
+    if (fresh){ lastX = e.clientX; lastY = e.clientY; fresh = false; return; }
+    var dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    R = mul(mul(rotY(dx*0.008), rotX(dy*0.008)), R);
+    draw();
+  });
+  function stop(e){
+    var had = !!pts[e.pointerId];
+    delete pts[e.pointerId]; count = Object.keys(pts).length;
+    if (count === 1) fresh = true;
+    if (count === 0){
+      canvas.classList.remove('dragging');
+      // A click or tap that did not drag: on a node it opens that node's menu; elsewhere it places a node if that is switched on
+      if (had && e.type === 'pointerup' && !multi && moved < 6){
+        var p = local(e), hit = nodeAt(p[0], p[1]);
+        if (hit) openMenu(hit);
+        else if ($('tapmode').checked){ closeMenu(); placeAt(p[0], p[1]); }
+        else closeMenu();
+      }
+    }
+  }
+  canvas.addEventListener('pointerup', stop);
+  canvas.addEventListener('pointercancel', stop);
+
+  // Mouse wheel zooms on the spot under the pointer
+  canvas.addEventListener('wheel', function(e){
+    e.preventDefault();
+    var p = local(e);
+    zoomAt(p[0], p[1], Math.exp(-e.deltaY * 0.0015));
+  }, {passive:false});
+  $('zin').addEventListener('click', function(){ zoomAt(W/2, H/2, 1.4); });
+  $('zout').addEventListener('click', function(){ zoomAt(W/2, H/2, 1/1.4); });
+
+  // Arrow keys turn it; plus and minus zoom
+  canvas.addEventListener('keydown', function(e){
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(W/2, H/2, 1.25); return; }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomAt(W/2, H/2, 0.8); return; }
+    var s = 0.09, M = null;
+    if (e.key === 'ArrowLeft') M = rotY(-s);
+    else if (e.key === 'ArrowRight') M = rotY(s);
+    else if (e.key === 'ArrowUp') M = rotX(-s);
+    else if (e.key === 'ArrowDown') M = rotX(s);
+    if (!M) return;
+    e.preventDefault();
+    R = mul(M, R);
+    draw();
+  });
+
+  // Tool bar: hidden at the start; one button shows and hides it. The choice is kept for next time.
+  var BARKEY = 'cube-center-lines.toolbar.v1';
+  function setBar(show){
+    $('panel').hidden = !show;
+    $('tbToggle').textContent = show ? 'Hide tool bar' : 'Show tool bar';
+    $('tbToggle').setAttribute('aria-expanded', show ? 'true' : 'false');
+    try { localStorage.setItem(BARKEY, show ? 'shown' : 'hidden'); } catch (err) {}
+    resize();
+  }
+  $('tbToggle').addEventListener('click', function(){ setBar($('panel').hidden); });
+  var barSaved = null;
+  try { barSaved = localStorage.getItem(BARKEY); } catch (err) {}
+  if (barSaved === 'shown') setBar(true);
+
+  // Ladder count: the whole app opens over this one and closes back to it
+  var ladderLoaded = false;
+  $('ladderOpen').addEventListener('click', function(){
+    if (!ladderLoaded){ $('ladderFrame').srcdoc = LADDER_PAGE; ladderLoaded = true; }
+    $('ladderLayer').hidden = false;
+    $('ladderClose').focus();
+  });
+  function closeLadder(){ if ($('ladderLayer').hidden) return; $('ladderLayer').hidden = true; $('ladderOpen').focus(); resize(); }
+  $('ladderClose').addEventListener('click', closeLadder);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeLadder(); });
+
+  // Start: bring back saved nodes, then draw
+  var hot = window.claude && window.claude.hot;
+  function start(d){
+    var saved = null;
+    if (d && Array.isArray(d.nodes)) saved = d;
+    else { try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (err) { saved = null; } }
+    state = clean(saved);
+    $('spd').value = String(state.motion.speed);
+    $('runFor').value = String(state.motion.runFor);
+    $('loop').checked = state.motion.loop;
+    renderLists();
+    draw();
+  }
+  if (hot && hot.snapshot) hot.snapshot(function(){ return exportState(); });
+
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  resize();
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>

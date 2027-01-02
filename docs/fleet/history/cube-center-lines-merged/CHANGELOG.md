@@ -1,0 +1,20 @@
+# Change log: tools/cube-center-lines-merged.html
+
+**How it started:** `original/` holds untouched copies of the four apps it is made from, taken from main on January 1, 2027. `original/SHA256.txt` has their fingerprints.
+
+**Steps on the way:** `steps/1-first-version.html` and `steps/2-rhythm-readout.html`, made in Claude Duet and not on the home page.
+
+**What it is now:** `tools/cube-center-lines-merged.html`.
+
+## 2027-01-01, first version
+- Ladder count as the first screen, a round dial compass with many timed ladders in the Cube center lines grid, and Ring Stack.
+
+## 2027-01-01, second version
+- Each ladder runs a set number of times and records each run. Rhythm from Analyzer is the readout, with red, green and blue lines that draw slowly.
+
+## 2027-01-01, third version
+- Everything moved inside Cube center lines, which is now the first screen. Its Ladder count button opens the ladders; a Ring Stack button was added beside it.
+- Fixed: the Rhythm part could not scroll in the second version.
+
+## 2027-01-02, filed in the repo
+- It saves under its own names, so it can't change what the original Cube center lines and Ring Stack saved on the same address. It starts from their saves the first time.
