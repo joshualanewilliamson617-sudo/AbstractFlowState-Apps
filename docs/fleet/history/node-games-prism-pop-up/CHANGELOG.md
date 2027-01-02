@@ -19,3 +19,9 @@
 - Nothing was removed. Old saved builds still open.
 - The page before this change is `before-2027-01-02.html` in this folder.
 - 3D Node Matrix was rebuilt so its Prism Pop-Up tab has the same change.
+
+## 2027-01-02: tap to place a node, full location readout
+- Lane asked to remove the nodal location system (the matrix of 64 dots), to place a node where he touches, 7 units out, and to give the full measurement readouts for the prism's location.
+- A tap now places a node on the line of sight through the tap, 7 grid units from the eye. The readout gives each prism's centre, distance from the grid centre, turn, lowest and highest points, 4 points and sides.
+- Builds saved with the matrix still open.
+- The page before this change is `before-2027-01-02-tap-nodes.html`.
