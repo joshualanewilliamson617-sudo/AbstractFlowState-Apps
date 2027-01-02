@@ -53,7 +53,7 @@ None. Every one of the 65 entries in the SECTIONS list in index.html points to a
 | Lasers and Mirrors 2 | Games | `Lasers-and-Mirrors-2.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Lasers-and-Mirrors-2.html | single file | 482 KB | 2026-12-13 | no | yes (tutorial levels) | everything else |
 | Longbow Sortie | Games | `Longbow-Sortie.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Longbow-Sortie.html | single file | 126 KB | 2026-11-22 | no | no | everything else |
 | Oil Wheel | Games | `oil-wheel.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/oil-wheel.html | single file | 31 KB | 2026-11-22 | no | no | everything else |
-| Radar Green | Games | `Radar-Green.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Radar-Green.html | single file | 992 KB | 2027-01-01 | yes | yes | everything else |
+| Radar Green | Games | `Radar-Green.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Radar-Green.html | single file | 992 KB | 2027-01-02 | yes | yes | everything else |
 | Shell Lock | Games | `Shell-Lock.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Shell-Lock.html | single file | 22 KB | 2026-11-22 | no | no | everything else |
 | Spectre Gunship | Games | `Spectre-Gunship.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Spectre-Gunship.html | single file | 127 KB | 2026-11-22 | no | no | everything else |
 | Starlens Circle Seek | Games | `star-lens-seek.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/star-lens-seek.html | single file | 97 KB | 2026-11-22 | no | no | everything else |

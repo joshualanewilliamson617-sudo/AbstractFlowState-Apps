@@ -76,3 +76,9 @@ For the latest jump, in tile edges (one side of a floor tile is 1):
 - Update 1 is SOS Beacon with the newer Radar Green: six layers from other frequencies, and the Signals sheet (microphone and camera).
 - The SOS Beacon frame is now allowed the microphone and camera.
 - The page is now about 2.3 MB, because it carries both SOS Beacon versions.
+
+## Added 2027-01-02 (Lane's request): SOS Beacon, Update 2
+
+- SOS Beacon's Updates menu now lists **Base line**, **Update 1** and **Update 2**. The page opens Update 2.
+- Update 2 is SOS Beacon with Radar Green's Layers pop-up menu.
+- The page is now about 3.4 MB, because it carries three SOS Beacon versions.

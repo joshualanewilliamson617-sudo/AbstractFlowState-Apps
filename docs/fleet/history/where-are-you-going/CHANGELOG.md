@@ -33,3 +33,8 @@
 - Added `versions/Sos/update-1.html` (SOS Beacon with the newer Radar Green) and its line in `versions.json`. `base.html` is unchanged.
 - `build/shell.html`: the SOS Beacon frame is allowed the microphone and camera.
 - Rebuilt. Size 2335398 bytes.
+
+## 2027-01-02: SOS Beacon Update 2
+
+- Added `versions/Sos/update-2.html` and its line in `versions.json`. `base.html` and `update-1.html` are unchanged.
+- Rebuilt. Size 3413323 bytes.
