@@ -18,3 +18,9 @@
 
 ## 2027-01-02, filed in the repo
 - It saves under its own names, so it can't change what the original Cube center lines and Ring Stack saved on the same address. It starts from their saves the first time.
+
+## 2027-01-02, filing system
+- Lane asked for a filing system in Rhythm: a run to file that records three readouts for every step (time to the number, time back to 0, length), as red, green and blue lines he can assign, stepping up, down, up, down, up, with a random five step path in the cube grid, over a 10 minute run, with a file for each readout.
+- Changed in `build/`: `rhythm.js`, `rhythm.html`, `rhythm.css`, `ladders.js`, `ladders.html`. `build.py` and the four original apps are not changed.
+- The page before this change is `steps/3-before-filing-system.html`.
+- Nothing was removed. Play ladders records set, play and playback as before.

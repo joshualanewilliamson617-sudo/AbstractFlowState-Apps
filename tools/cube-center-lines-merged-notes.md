@@ -27,6 +27,31 @@ Cube center lines is the app: it opens the same, with the same tool bar and tool
 - What is saved after each setting is the end of the ladder that was set.
 - Lane said the three-number readout also hits another part, and that he will say which later. Nothing is built for it.
 
+## Filing system (added 2027-01-02, Lane's request)
+
+Lane's words: "the filing system would be a savable data entry for a metric catigory of rythem system in cube center lines i want the play model that starts timing and measuring to record the three random read outs of the timing of the absolute number then the time it takes to move to absolute 0 and the lingth as well these numbers will be saved in the filing system for them to go into rythem as a red blue green line you pick witch gets witch the lines will document a 10 minut run and give seperate files on each readout". Then: "steps are recorded in a up down up down up motion so it counts those numbers it steps those directions", "in the grid in rythem it steps a line in the cube grid in any direction in any path and it creates it itself", and "random always a 5 step in directional path".
+
+What was built:
+
+- **Where:** Rhythm, in a new panel named Filing system. The ladders panel also has a "Start the run to file" button.
+- **The run to file:** plays every ladder that has a timer, over and over, for the minutes in the box (10 to start, 0.1 to 120). Reset stops it early, and what was filed stays.
+- **Three readouts for every step:** the time to the number, the time back to 0, and the length.
+- **Three lines in Rhythm:** one for each readout. Three menus pick which one is red, green or blue. To start: time to the number is red, time back to 0 is blue, length is green.
+- **Up, down, up, down, up:** the lines step that way, five steps to a path, then the next five.
+- **In the cube grid:** each step is drawn from absolute 0 as a line as long as the ladder, aimed a random way the app picks (a turn and a tilt). Five steps make a path, then a new path starts at 0. The path being made is dark and the ones before it are faint.
+- **Files:** each run to file has three files, one for each readout. Each has a Download file button (a .csv file with every step, its way up or down, its number, and its turn and tilt in the cube grid). Show in Rhythm puts its lines on the grid. Delete these 3 files asks first.
+- **Saved:** in this browser, with the rest of Rhythm, under `ladderMerge.rhythms.v1`. Nothing new is sent anywhere.
+- **Nothing removed:** Play ladders still records set, play and playback times as before.
+
+Readings that are Claude's, not Lane's words (each is easy to change):
+
+- "You pick which gets which" is built as three menus Lane can change.
+- "Random" is the way each step goes in the cube grid. The times and the length are the ones set on the ladder.
+- After five steps a new path starts from absolute 0.
+- One square of a length line is 1 count (there is a box for it). A step is never drawn longer than 10,000 squares.
+- A run to file holds at most 5,000 steps.
+- "Separate files" is three files for each run, one for each readout, not one file for each step.
+
 ## What it loads, saves and needs
 
 - Loads Google fonts, and three.js from cdnjs only when 3D layers is opened.
@@ -40,4 +65,5 @@ Change the files in `docs/fleet/history/cube-center-lines-merged/build/`, then r
 ## Checks
 
 - 2027-01-02: simulated page with a controlled clock. Same pictures, saves and words as the original Cube center lines for the same steps (73 checks), 168 Ladder count pictures the same, 637 Rhythm pictures and texts the same as Analyzer, Ring Stack 21 checks, ladders 57, recording 66, 3D layers 5. 0 script errors.
+- 2027-01-02, filing system: windowless browser with a stepped clock, at 1300x900 and in a true 390x800 phone frame. A run to file filed all its steps; the three readouts, the up and down steps, the colour menus, the three files and their downloads, Show, Delete, stopping early, saving, damaged saved data and the old Play all checked. 0 script errors, no sideways scroll. Not timed against a real clock.
 - Not tried on a real phone.
