@@ -46,10 +46,10 @@
 - It scrolls sideways when there are more tabs than fit.
 - To add a tab: add one line to `APPS` in `docs/fleet/history/3d-node-matrix/build/build.py` and run it.
 
-## The Open Board (added 2027-01-01)
+## Wholulood, the open board (added 2027-01-01)
 
 - Lane's idea: the node systems "stacked" inside 3D Node Matrix, in an open framework like the canvas in CP3: "a move able view able scalable mode of a view", for "a platform to come". Claude read it back and Lane said "sounds good".
-- "Open Board" is Claude's working name for the tab. Lane has not named it.
+- Lane named the tab **Wholulood** on 2027-01-01 (spelled as he typed it). Claude's working name was "Open Board", and the code still calls it the board.
 - It is a tab in the bottom menu, before Options. It is one open work space:
   - Drag the dotted background to move the view. Pinch or scroll on the background to zoom (12% to 300%).
   - Each app on the board is a frame. Drag its title bar to move it. Drag its corner to resize it. The arrow keys move a frame when its title bar has the focus.

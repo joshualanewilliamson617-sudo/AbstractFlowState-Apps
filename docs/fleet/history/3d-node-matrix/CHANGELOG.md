@@ -43,3 +43,7 @@
 - Auto view: the board fits itself to the window until you move the view. A link ending in `#board` opens straight on the board.
 - Changed: `build/shell.html` only, then rebuilt. No app file was edited. Nothing was removed: every tab is still there.
 - "Open Board" is a working name.
+
+## 2027-01-01 (Wholulood)
+
+- Lane named the Open Board tab: it is now **Wholulood**. Name only. Rebuilt.
