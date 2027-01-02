@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prism Pop-Up</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05070a;color:#e6f6ff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:rgba(5,7,10,.86);border-bottom:1px solid #1d2c40}
+#hud h1{margin:0;font:600 12px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.2em;color:#a5f3fc}
+.stat{font:12px/1.2 ui-monospace,Consolas,Menlo,monospace;color:#8fa6bb;white-space:nowrap}
+.stat b{color:#fff;font-size:15px;margin-left:3px}
+.sp{flex:1}
+.btn{font:600 12px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.06em;color:#e6f6ff;background:#13233a;border:1px solid #2f5b8a;border-radius:11px;padding:8px 12px;min-height:44px;min-width:44px;cursor:pointer}
+.btn.pri{color:#04121a;background:#22d3ee;border-color:#a5f3fc}
+.btn:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+#msg{position:fixed;left:0;right:0;z-index:2;text-align:center;font:600 14px/1.3 ui-monospace,Consolas,Menlo,monospace;color:#fde68a;padding:6px 10px;pointer-events:none;text-shadow:0 1px 6px #000}
+#ov{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(5,7,10,.8);padding:14px}
+#ov[hidden]{display:none}
+#card{width:100%;max-width:460px;max-height:100%;overflow:auto;background:#0c1422;border:1px solid #24405f;border-radius:16px;padding:18px 18px 16px;box-shadow:0 20px 60px #000}
+#card h2{margin:0 0 8px;font:600 16px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.14em;color:#a5f3fc}
+#card p{margin:0 0 8px}
+#card ul{margin:0 0 10px;padding-left:20px}
+#card li{margin:4px 0}
+#card .btn{margin-top:6px;min-width:140px}
+@media (max-width:520px){#hud h1{width:100%}.btn{padding:8px 10px}}
+@media (max-height:520px){#hud{padding-top:4px;padding-bottom:4px}#hud h1{width:auto}.btn{min-height:40px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><h1>PRISM POP-UP</h1><span class="stat">Prisms<b id="sScore">0</b></span><span class="stat">Most<b id="sBest">0</b></span><span class="sp"></span><button class="btn" id="bMeasure">Measure</button><button class="btn pri" id="bNext">Next prism</button><button class="btn" id="bSnd" aria-pressed="true">Sound: on</button><button class="btn" id="bHelp">Help</button><button class="btn" id="bNew">New</button></div>
+<div id="msg" aria-live="polite"></div>
+<div id="ov"><div id="card" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT"></h2><div id="ovB"></div><button class="btn pri" id="ovGo"></button></div></div>
+<script>
+'use strict';
+/* Prism Pop-Up: a node system: mathematics to observe, not a game. One file, no outside parts. Made for Lane, 2027-01-01. */
+const $ = id => document.getElementById(id);
+const ID = 'prism', cv = $('c'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, PT = 0, S = 1;          /* screen size, top of the play area, and a size scale */
+function fit() {
+  DPR = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const hb = $('hud').getBoundingClientRect().bottom; $('msg').style.top = hb + 'px'; PT = hb + 34;
+  S = Math.max(0.6, Math.min(1.5, Math.min(W, H - PT) / 520));
+  if (typeof onFit === 'function') onFit();
+}
+/* ---- saved: best score and the sound switch ---- */
+const KEY = 'node_games_v1';
+function store() { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } }
+const SV = store();
+let best = (typeof SV['best_' + ID] === 'number' && isFinite(SV['best_' + ID]) && SV['best_' + ID] > 0) ? Math.floor(SV['best_' + ID]) : 0;
+let soundOn = SV.sound !== false;
+function saveAll() { try { const o = store(); o['best_' + ID] = best; o.sound = soundOn; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+/* ---- bubble sound with an echo (the same sound as 3D Node Matrix) ---- */
+const SND = { ctx: null, chain: null, count: 0, set: null, at: 0 };
+function buildChain(ctx, vol, echo) {
+  const input = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain(), delay = ctx.createDelay(1), fb = ctx.createGain(),
+        lp = ctx.createBiquadFilter(), master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+  delay.delayTime.value = 0.27; lp.type = 'lowpass'; lp.frequency.value = 1900;
+  input.connect(dry); dry.connect(master);
+  input.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(master);
+  master.connect(comp); comp.connect(ctx.destination);
+  const c = { input, fb, wet, master, set(v, e) { master.gain.value = Math.pow(v / 100, 1.5) * 0.9; fb.gain.value = 0.62 * e / 100; wet.gain.value = e > 0 ? 0.25 + 0.55 * e / 100 : 0; } };
+  c.set(vol, echo); return c;
+}
+function bloop(ctx, chain, t, freq, level) {
+  const o = ctx.createOscillator(), a = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(freq * 0.55, t); o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 0.075);
+  a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(level, t + 0.008); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+  o.connect(a); a.connect(chain.input); o.start(t); o.stop(t + 0.2);
+}
+/* inside 3D Node Matrix the game follows that page's Sound, Volume and Echo settings */
+function shellSet() {
+  const now = Date.now(); if (SND.set && now - SND.at < 1000) return SND.set;
+  let o = {}; try { const p = JSON.parse(localStorage.getItem('node_matrix_v1') || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) o = p; } catch (e) {}
+  const n = (v, d) => (typeof v === 'number' && isFinite(v)) ? Math.min(100, Math.max(0, v)) : d;
+  SND.set = { sound: o.sound !== false, vol: n(o.vol, 70), echo: n(o.echo, 55) }; SND.at = now; return SND.set;
+}
+function audio() {
+  const s = shellSet(); if (!soundOn || !s.sound) return null;
+  try {
+    if (!SND.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; SND.ctx = new AC(); SND.chain = buildChain(SND.ctx, s.vol, s.echo); }
+    SND.chain.set(s.vol, s.echo); if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx;
+  } catch (e) { return null; }
+}
+const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
+const note = i => { i = Math.round(Number(i)) || 0; return 330 * Math.pow(2, (SCALE[((i % SCALE.length) + SCALE.length) % SCALE.length] + (i < 0 ? -24 : 0)) / 12); };   /* below 0 gives a low "no" bubble */
+function bubble(i, when, level) { const ctx = audio(); if (!ctx) return false; bloop(ctx, SND.chain, ctx.currentTime + 0.02 + (when || 0), note(i), level || 0.45); SND.count++; return true; }
+/* ---- drawing helpers ---- */
+function ball(x, y, r, col, a) {
+  if (r <= 0.2) return; g.globalAlpha = a == null ? 1 : a;
+  g.shadowColor = col; g.shadowBlur = r * 1.1; g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); g.shadowBlur = 0;
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(x - r * 0.32, y - r * 0.32, r * 0.26, 0, 6.2832); g.fill(); g.globalAlpha = 1;
+}
+function ring(x, y, r, a, col, w) { if (r <= 0 || a <= 0) return; g.globalAlpha = Math.min(1, a); g.strokeStyle = col || '#a5f3fc'; g.lineWidth = w || 1.5; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); g.globalAlpha = 1; }
+const pop = t => { t = Math.min(1, Math.max(0, t)); return 1 + 2.1 * Math.pow(t - 1, 3) + 1.1 * Math.pow(t - 1, 2); };   /* a bubble swelling into place */
+function backdrop() {
+  g.fillStyle = 'rgba(120,150,180,.13)'; const st = Math.max(34, 46 * S);
+  for (let x = st / 2; x < W; x += st) for (let y = PT + st / 2; y < H; y += st) g.fillRect(x - 1, y - 1, 2, 2);
+}
+const rnd = (a, b) => a + Math.random() * (b - a), irnd = (a, b) => Math.floor(rnd(a, b + 1));
+const COLS = [{ c: '#22d3ee', n: 1, name: 'blue' }, { c: '#f472b6', n: 2, name: 'pink' }, { c: '#a3e635', n: 3, name: 'green' }, { c: '#fbbf24', n: 4, name: 'gold' }];
+/* small dark dots on a node, so a colour can also be told by its count of dots */
+function pips(x, y, r, n) { g.fillStyle = 'rgba(4,18,26,.85)'; for (let i = 0; i < n; i++) { const a = n === 1 ? 0 : i / n * 6.2832 - 1.5708, d = n === 1 ? 0 : r * 0.42; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(1.6, r * 0.17), 0, 6.2832); g.fill(); } }
+/* ---- panel, buttons, pointer, loop ---- */
+let running = false, ovGo = null;
+function panel(title, html, btn, go) { running = false; $('ovT').textContent = title; $('ovB').innerHTML = html; $('ovGo').textContent = btn; ovGo = go; $('ov').hidden = false; $('ovGo').focus(); }
+$('ovGo').addEventListener('click', () => { $('ov').hidden = true; audio(); const f = ovGo; ovGo = null; running = true; if (f) f(); });
+function setScore(v) { score = Math.max(0, Math.round(v)); $('sScore').textContent = score; if (score > best) { best = score; saveAll(); } $('sBest').textContent = best; }
+let score = 0;
+$('bSnd').addEventListener('click', () => { soundOn = !soundOn; saveAll(); syncSnd(); if (soundOn) bubble(4); });
+function syncSnd() { $('bSnd').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); $('bSnd').setAttribute('aria-pressed', soundOn ? 'true' : 'false'); }
+$('bHelp').addEventListener('click', () => { const was = running, keep = ovGo, t = $('ovT').textContent, b = $('ovB').innerHTML, k = $('ovGo').textContent, open = !$('ov').hidden;
+  panel('HOW IT WORKS', HELP, open ? 'Back' : 'Carry on', () => { if (open) { panel(t, b, k, keep); } else running = was; }); });
+$('bNew').addEventListener('click', () => newGame());
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener('pointerdown', e => { if (!running) return; audio(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (typeof onDown === 'function') onDown(pos(e), e); e.preventDefault(); });
+cv.addEventListener('pointermove', e => { if (running && typeof onMove === 'function') onMove(pos(e), e); });
+const up = e => { if (running && typeof onUp === 'function') onUp(pos(e), e); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)) || 0; last = t;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); backdrop();
+  if (running) update(dt); draw(dt);
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', fit);
+/* ================= PRISM POP-UP =================
+   Lane's idea (2027-01-01): pick 3 spots and a final one in the matrix, then a point-down node on the centre line.
+   The equal-sided prism forms with an echoing outline. The point-down node is where the next prism goes:
+   upside down, inside the first. After a prism is measured, the place of the next one can be picked. */
+const HELP = '<ul><li><b>Pick 3 spots</b> in the matrix. A node pops up at each. They make the triangle.</li><li><b>Pick the final spot.</b> It is the point of the prism.</li><li>To move a node, tap it, then tap a new spot. All 4 can be moved until the prism forms.</li><li>A gold <b>centre line</b> runs down from the point. Tap a gold ring on it. That is the <b>point-down node</b>.</li><li>The prism then forms with every side equal, and its outline echoes.</li><li>The point-down node is where the <b>next prism</b> goes: upside down, inside this one. Its 4 points are mapped in the readout.</li><li>Press <b>Measure</b>. After that you can pick the place of the next prism and press <b>Next prism</b>.</li><li>Every prism after the first sits inside the one before it. Up to 6.</li><li>Drag to turn the matrix.</li></ul>';
+const HK = Math.sqrt(2 / 3), MARKS = [0, 0.2, 0.4, 0.6], MAXP = 6, EDGES = [[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]];
+const DOTS = []; for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) for (let z = 0; z < 4; z++) DOTS.push([x - 1.5, y - 1.5, z - 1.5]);
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/* a prism is kept as: centre of its triangle, side length, turn about the upright line, and which way its point goes (1 up, -1 down) */
+function corners(P) { const R = P.a / Math.sqrt(3), o = []; for (let i = 0; i < 3; i++) { const t = P.th + i * 2.0943951023931953; o.push([P.c[0] + R * Math.cos(t), P.c[1], P.c[2] + R * Math.sin(t)]); } o.push([P.c[0], P.c[1] + P.up * P.a * HK, P.c[2]]); return o; }
+/* the equal-sided prism that best fits 4 picked spots: same middle, the average side, flat to the grid */
+function fitPrism(ix) {
+  const p = ix.map(i => DOTS[i]), c = [0, 1, 2].map(k => (p[0][k] + p[1][k] + p[2][k]) / 3), u = [0, 1, 2].map(k => p[1][k] - p[0][k]), v = [0, 1, 2].map(k => p[2][k] - p[0][k]);
+  const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; if (area < 0.2) return null;
+  const a = (dist(p[0], p[1]) + dist(p[1], p[2]) + dist(p[2], p[0])) / 3, dx = p[0][0] - c[0], dz = p[0][2] - c[2];
+  return { c, a, th: Math.hypot(dx, dz) < 1e-6 ? 0 : Math.atan2(dz, dx), up: p[3][1] < c[1] ? -1 : 1 };
+}
+const axisPoint = (P, h) => [P.c[0], P.c[1] + P.up * h, P.c[2]];
+/* the next prism: upside down, its point on the centre line at ring k, as big as will fit inside */
+function childOf(P, k) { const h = MARKS[k] * P.a * HK, s = (P.a - h / HK) / 3; return { c: [P.c[0], P.c[1] + P.up * (h + s * HK), P.c[2]], a: s, th: P.th + Math.PI, up: -P.up }; }
+const dirOf = P => P.up > 0 ? 'point up' : 'point down';
+let picks = [], sel = -1, cand = null, chain = [], aims = [], meas = [], phase = 'place', yaw = 0.62, pitch = 0.4, drag = null, PB = 0;
+let formT = 9, popT = 9, measT = -1, echoT = 0, booted = false;
+const cam = { c: [0, 0, 0], z: 1 }, tgt = { c: [0, 0, 0], z: 1 };
+const cur = () => chain[chain.length - 1];
+const marksOn = () => (phase === 'place' && cand) || (phase === 'formed' && chain.length < MAXP && measT < 0 && (chain.length === 1 || meas[chain.length - 1]));
+const ghost = () => (phase === 'formed' && aims[chain.length - 1] >= 0 && chain.length < MAXP) ? childOf(cur(), aims[chain.length - 1]) : null;
+function proj(p) {
+  const q = [p[0] - cam.c[0], p[1] - cam.c[1], p[2] - cam.c[2]], ca = Math.cos(yaw), sa = Math.sin(yaw), ct = Math.cos(pitch), st = Math.sin(pitch);
+  const x = q[0] * ca + q[2] * sa, z0 = -q[0] * sa + q[2] * ca, y = q[1] * ct - z0 * st, z = q[1] * st + z0 * ct, D = 7 / cam.z, f = D / (D + z), sc = Math.min(W, PB - PT) * 0.19 * cam.z;
+  return { x: W / 2 + x * sc * f, y: (PT + PB) / 2 - y * sc * f, f, sc };
+}
+function dotAt(p) { let b = -1, bd = 1e9, bf = 0; const lim = Math.max(20, proj(cam.c).sc * 0.2); DOTS.forEach((d, i) => { const s = proj(d), dd = Math.hypot(s.x - p.x, s.y - p.y); if (dd > lim) return; if (dd < bd - 4 || (Math.abs(dd - bd) <= 4 && s.f > bf)) { b = i; bd = dd; bf = s.f; } }); return b; }
+const markPos = k => { const P = phase === 'place' ? cand : cur(); return axisPoint(P, MARKS[k] * P.a * HK); };
+function markAt(p) { if (!marksOn()) return -1; let b = -1, bd = 26; MARKS.forEach((m, k) => { const s = proj(markPos(k)), d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { b = k; bd = d; } }); return b; }
+const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2), pt = p => '(' + f2(p[0] + 1.5) + ', ' + f2(p[1] + 1.5) + ', ' + f2(p[2] + 1.5) + ')';
+function lengths(P) { const c = corners(P); return EDGES.map(e => dist(c[e[0]], c[e[1]])); }
+/* the readout: every prism of this build, mapped and recorded, and kept on the device */
+function record() {
+  const out = [];
+  chain.forEach((P, i) => {
+    const c = corners(P), L = lengths(P), same = Math.max(...L) - Math.min(...L) < 1e-9;
+    out.push('<div class="rec"><b>Prism ' + (i + 1) + '</b> · ' + dirOf(P) + ' · side ' + P.a.toFixed(3) + ' · height ' + (P.a * HK).toFixed(3) + ' · ' + (meas[i] ? 'measured: ' + (same ? 'all 6 sides are ' + L[0].toFixed(3) : 'sides differ') : 'not measured yet') + '<br><span>triangle ' + pt(c[0]) + ' ' + pt(c[1]) + ' ' + pt(c[2]) + ' · point ' + pt(c[3]) + '</span></div>');
+  });
+  const G = ghost(); if (G) { const c = corners(G); out.push('<div class="rec next"><b>Next prism, mapped</b> · ' + dirOf(G) + ' · side ' + G.a.toFixed(3) + ' · height ' + (G.a * HK).toFixed(3) + '<br><span>triangle ' + pt(c[0]) + ' ' + pt(c[1]) + ' ' + pt(c[2]) + ' · point ' + pt(c[3]) + '</span></div>'); }
+  if (!chain.length) out.push('<div class="rec"><span>' + (picks.length ? 'Picked so far: ' + picks.map(i => pt(DOTS[i])).join(' ') : 'Nothing mapped yet. Each spot is shown as (across, up, deep), from 0 to 3.') + '</span></div>');
+  $('readB').innerHTML = out.join(''); $('readN').textContent = chain.length ? chain.length + (chain.length === 1 ? ' prism' : ' prisms') + ' recorded' : 'empty';
+  try { localStorage.setItem('prism_pop_v1', JSON.stringify({ picks, aims, meas, n: chain.length })); } catch (e) {}
+  say(); fitPB();
+}
+function say() {
+  const n = chain.length, last = n - 1; let t;
+  if (phase === 'place') t = picks.length < 3 ? 'Pick spot ' + (picks.length + 1) + ' of 3 for the triangle' : picks.length === 3 ? 'Pick the final spot: the point' : !cand ? 'Those 3 triangle spots are in a line. Tap one, then tap a new spot.' : sel >= 0 ? 'Now tap the new spot for that node' : 'Tap a gold ring on the centre line: the point-down node';
+  else if (measT >= 0) t = 'Measuring prism ' + n + '…';
+  else if (!meas[last]) t = 'Prism ' + n + ' is formed. Press Measure.';
+  else if (n >= MAXP) t = 'Prism ' + MAXP + ' is the smallest. Press New to build again.';
+  else if (aims[last] < 0) t = 'Measured. Tap a gold ring: where the next prism goes.';
+  else t = 'Next prism is mapped. Press Next prism, or tap another ring.';
+  $('msg').textContent = t; $('bMeasure').disabled = !(phase === 'formed' && measT < 0 && !meas[last]); $('bNext').disabled = !(phase === 'formed' && measT < 0 && meas[last] && aims[last] >= 0 && n < MAXP);
+  if (sel >= 0 && phase === 'place' && cand) $('msg').textContent = 'Now tap the new spot for that node';
+}
+function aimCam() { if (phase === 'place') { tgt.c = [0, 0, 0]; tgt.z = 1; } else { const P = cur(); tgt.c = [P.c[0], P.c[1] + P.up * P.a * HK * 0.3, P.c[2]]; tgt.z = Math.min(600, 2.5 / P.a); } }
+function reset() { picks = []; sel = -1; cand = null; chain = []; aims = []; meas = []; phase = 'place'; measT = -1; formT = popT = 9; setScore(0); aimCam(); record(); }
+function restore() {
+  try {
+    const o = JSON.parse(localStorage.getItem('prism_pop_v1') || 'null'); if (!o || typeof o !== 'object' || !Array.isArray(o.picks) || !Array.isArray(o.aims) || !Array.isArray(o.meas)) return false;
+    const ok = o.picks.length === 4 && new Set(o.picks).size === 4 && o.picks.every(i => Number.isInteger(i) && i >= 0 && i < 64), n = o.n;
+    if (!ok || !Number.isInteger(n) || n < 1 || n > MAXP || o.aims.length !== n || o.meas.length !== n || !o.aims.every(k => Number.isInteger(k) && k >= -1 && k < MARKS.length) || o.aims.slice(0, n - 1).some(k => k < 0)) return false;
+    const first = fitPrism(o.picks); if (!first) return false;
+    picks = o.picks.slice(); chain = [first]; for (let i = 1; i < n; i++) chain.push(childOf(chain[i - 1], o.aims[i - 1]));
+    aims = o.aims.slice(); meas = o.meas.map((m, i) => i < n - 1 ? true : !!m); if (aims[0] < 0) return false; if (n > 1 && !meas[n - 1]) aims[n - 1] = -1;
+    phase = 'formed'; cand = first; sel = -1; measT = -1; setScore(n); aimCam(); cam.c = tgt.c.slice(); cam.z = tgt.z; record(); return true;
+  } catch (e) { return false; }
+}
+function newGame() {
+  if (!booted) { booted = true; if (restore()) { panel('PRISM POP-UP', '<p>Your last build is back, as it was recorded.</p>' + HELP, 'Carry on', () => {}); return; } }
+  reset(); panel('PRISM POP-UP', '<p>Pop up a prism in the matrix, then build the next one inside it.</p>' + HELP, 'Start', () => {});
+}
+function form(k) { chain = [cand]; aims = [k]; meas = [false]; phase = 'formed'; sel = -1; formT = 0; echoT = 0; setScore(1); aimCam(); [2, 5, 7, 10].forEach((n, i) => bubble(n, i * 0.09, 0.45)); record(); }
+function update(dt) {
+  echoT += dt; formT += dt; popT += dt;
+  const k = Math.min(1, dt * 3.5); for (let i = 0; i < 3; i++) cam.c[i] += (tgt.c[i] - cam.c[i]) * k; cam.z *= Math.pow(tgt.z / cam.z, k);
+  if (measT >= 0) { const before = Math.floor(measT / 0.24); measT += dt; const now = Math.floor(measT / 0.24); if (now !== before && now < 6) bubble(4, 0, 0.4); if (measT >= 6 * 0.24) { measT = -1; meas[chain.length - 1] = true; bubble(9, 0.05, 0.45); record(); } }
+}
+function line(a, b, col, w, al, dash) { const A = proj(a), B = proj(b); g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+function outline(c, col, w, al, dash) { for (const e of EDGES) line(c[e[0]], c[e[1]], col, w, al, dash); }
+function draw() {
+  /* the floor of the matrix and its dots */
+  const F = -1.95, fl = [[-1.95, F, -1.95], [1.95, F, -1.95], [1.95, F, 1.95], [-1.95, F, 1.95]].map(proj);
+  g.fillStyle = 'rgba(34,211,238,.06)'; g.strokeStyle = 'rgba(34,211,238,.28)'; g.lineWidth = 1; g.beginPath(); fl.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fill(); g.stroke();
+  const fade = Math.max(0.12, Math.min(1, 1.6 / cam.z));
+  DOTS.forEach((d, i) => { if (phase === 'place' && picks.includes(i)) return; const s = proj(d); g.fillStyle = 'rgba(170,195,220,' + (0.62 * fade).toFixed(3) + ')'; g.beginPath(); g.arc(s.x, s.y, Math.max(1.6, 3 * s.f * S), 0, 6.2832); g.fill(); });
+  if (phase === 'place') {
+    const p = picks.map(i => DOTS[i]);
+    for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) line(p[i], p[j], '#e6f6ff', 1.5, 0.55);
+    if (cand) outline(corners(cand), '#fbbf24', 1, 0.35, [5, 5]);
+    p.forEach((q, i) => { const s = proj(q), r = Math.max(6, 8 * S) * s.f; ball(s.x, s.y, r, i === 3 ? '#fbbf24' : '#22d3ee'); if (i === sel) ring(s.x, s.y, r * 1.8, 0.95, '#ffffff', 2.5); });
+  }
+  chain.forEach((P, i) => {
+    const last = i === chain.length - 1, col = COLS[i % 4].c; let c = corners(P);
+    if (i === 0 && formT < 0.6) { const t = formT / 0.6, e = t * t * (3 - 2 * t); c = c.map((q, n) => q.map((v, k) => DOTS[picks[n]][k] + (v - DOTS[picks[n]][k]) * e)); }   /* the picked nodes slide into the equal-sided shape */
+    if (last) for (let k = 0; k < 3; k++) { const u = ((echoT * 0.45 + k / 3) % 1), sc = 1 + 0.42 * u, m = [P.c[0], P.c[1] + P.up * P.a * HK / 4, P.c[2]]; outline(c.map(q => q.map((v, n) => m[n] + (v - m[n]) * sc)), col, 1.5, 0.5 * (1 - u)); }   /* the echo: the outline rings outward and fades */
+    g.shadowColor = col; g.shadowBlur = last ? 14 : 0; outline(c, col, last ? 3 : 1.5, last ? 1 : 0.5); g.shadowBlur = 0;
+    if (last && measT >= 0) { const e = EDGES[Math.min(5, Math.floor(measT / 0.24))]; line(c[e[0]], c[e[1]], '#ffffff', 6, 0.95); }
+    const sz = proj(P.c).sc * P.a, r = Math.max(3, Math.min(9, sz * 0.045)) * (last ? pop(Math.min(1, (i ? popT : 9) / 0.28)) : 0.8);
+    c.forEach((q, n) => { const s = proj(q); ball(s.x, s.y, r * s.f, n === 3 ? '#fbbf24' : col, last ? 1 : 0.6); });
+    if (last && meas[i] && sz > 150) { g.font = '600 12px ui-monospace,Consolas,Menlo,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const e of EDGES) { const A = proj(c[e[0]]), B = proj(c[e[1]]), x = (A.x + B.x) / 2, y = (A.y + B.y) / 2, t = P.a.toFixed(2); g.fillStyle = 'rgba(5,7,10,.8)'; g.fillRect(x - 17, y - 8, 34, 16); g.fillStyle = '#ffffff'; g.fillText(t, x, y + 1); } }
+  });
+  const G = ghost(); if (G) { const c = corners(G); outline(c, '#ffffff', 1.5, 0.8, [4, 4]); c.forEach(q => { const s = proj(q); ring(s.x, s.y, 4, 0.9, '#ffffff', 1.5); }); }
+  if (marksOn()) {
+    const P = phase === 'place' ? cand : cur(), H = P.a * HK; line(axisPoint(P, -0.18 * H), axisPoint(P, H), '#fbbf24', 1.5, 0.85, [6, 5]);
+    const chosen = phase === 'formed' ? aims[chain.length - 1] : -1;
+    MARKS.forEach((m, k) => { const s = proj(markPos(k)); if (k === chosen) ball(s.x, s.y, 8, '#fbbf24'); ring(s.x, s.y, 10 + 2 * Math.sin(echoT * 4 + k), 0.95, '#fbbf24', 2.5); });
+  }
+}
+function onDown(p) { drag = { x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; }
+function onMove(p) { if (!drag) return; if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 8) drag.moved = true; if (drag.moved) { yaw += (p.x - drag.x) * 0.009; pitch = Math.min(1.35, Math.max(-1.35, pitch + (p.y - drag.y) * 0.009)); } drag.x = p.x; drag.y = p.y; }
+function onUp(p) {
+  const d = drag; drag = null; if (!d || d.moved || p.y < PT || p.y > PB) return;
+  const k = markAt(p);
+  if (phase === 'place') {
+    if (k >= 0 && sel < 0) { form(k); return; }
+    const i = dotAt(p); if (i < 0) return; const j = picks.indexOf(i);
+    if (sel >= 0) { if (j < 0) { picks[sel] = i; sel = -1; bubble(3, 0, 0.4); } else sel = j === sel ? -1 : j; }
+    else if (j >= 0) { sel = j; bubble(1, 0, 0.25); }
+    else if (picks.length < 4) { picks.push(i); bubble(picks.length * 2, 0, 0.45); }
+    cand = picks.length === 4 ? fitPrism(picks) : null; record(); return;
+  }
+  if (k >= 0) { aims[chain.length - 1] = k; bubble(6 - k, 0, 0.4); record(); }
+}
+$('bMeasure').addEventListener('click', () => { if ($('bMeasure').disabled || !running) return; measT = 0; bubble(4, 0, 0.4); say(); });
+$('bNext').addEventListener('click', () => { if ($('bNext').disabled || !running) return; chain.push(childOf(cur(), aims[chain.length - 1])); aims.push(-1); meas.push(false); popT = 0; echoT = 0; setScore(chain.length); aimCam(); [3, 7, 10].forEach((n, i) => bubble(n + chain.length, i * 0.08, 0.45)); record(); });
+/* the readout panel */
+{ const st = document.createElement('style'); st.textContent = '#read{position:fixed;left:0;right:0;bottom:0;z-index:2;background:rgba(8,13,22,.95);border-top:1px solid #24405f;max-height:34%;display:flex;flex-direction:column}#readH{display:flex;align-items:center;gap:10px;padding:4px 10px}#readH b{font:600 11px ui-monospace,Consolas,Menlo,monospace;letter-spacing:.18em;color:#a5f3fc}#readN{font:12px ui-monospace,Consolas,monospace;color:#8fa6bb;flex:1}#readB{overflow:auto;padding:0 10px 8px;font-size:13px;line-height:1.35}#readB[hidden]{display:none}.rec{padding:5px 0;border-top:1px solid #16263a}.rec span{color:#9fb6cb;font:12px ui-monospace,Consolas,Menlo,monospace}.rec.next b{color:#fbbf24}.btn:disabled{opacity:.4;cursor:default}';
+  document.head.appendChild(st); const d = document.createElement('div'); d.id = 'read'; d.innerHTML = '<div id="readH"><b>READOUT</b><span id="readN"></span><button class="btn" id="bRead" aria-expanded="true">Hide</button></div><div id="readB" aria-live="polite"></div>'; document.body.appendChild(d);
+  $('bRead').addEventListener('click', () => { const h = !$('readB').hidden; $('readB').hidden = h; $('bRead').textContent = h ? 'Show' : 'Hide'; $('bRead').setAttribute('aria-expanded', h ? 'false' : 'true'); fitPB(); }); }
+function fitPB() { PB = $('read').getBoundingClientRect().top || H; }
+function onFit() { fitPB(); }
+window.__G = { get s() { const G = ghost(); return { phase, picks: picks.slice(), sel, cand: cand && corners(cand), n: chain.length, chain: chain.map(P => ({ a: P.a, up: P.up, c: P.c.slice(), pts: corners(P) })), aims: aims.slice(), meas: meas.slice(), ghost: G && { a: G.a, up: G.up, pts: corners(G) }, measuring: measT >= 0, marks: !!marksOn(), msg: $('msg').textContent, read: $('readB').textContent, readN: $('readN').textContent, bMeasure: !$('bMeasure').disabled, bNext: !$('bNext').disabled, score, best, running, W, H, PT, PB, yaw, pitch, camZ: cam.z, snd: SND.count }; },
+  DOTS, MARKS, HK, MAXP, fitPrism, corners, childOf, lengths, screenOfDot: i => proj(DOTS[i]), screenOfMark: k => proj(markPos(k)), dotAt, markAt, setView(y, p) { yaw = y; pitch = p; }, tryRestore: () => restore(), snapCam() { cam.c = tgt.c.slice(); cam.z = tgt.z; } };
+syncSnd(); $('sBest').textContent = best; fit(); requestAnimationFrame(frame); newGame();
+</script>
+</body>
+</html>
