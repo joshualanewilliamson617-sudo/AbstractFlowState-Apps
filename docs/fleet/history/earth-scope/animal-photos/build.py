@@ -19,18 +19,18 @@ CSS = r'''
 .lbl.aph:hover,.lbl.aph:focus-visible,.lbl.aph.sel{border-color:var(--teal-glow);z-index:2;outline:none}
 @media (min-width:721px) and (min-height:501px){.lbl.aph{width:56px;height:56px}}
 .aphbig{display:block;width:100%;height:auto;border-radius:8px;margin:0 0 8px}
-.aphrow{margin:0 0 12px}.aphrow .mseg{margin-top:6px}
+.aphrow{margin:0 0 12px}.aphrow .mseg{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}.aphrow .mseg button,.aphrow .mseg button:first-child,.aphrow .mseg button:last-child,.aphrow .mseg button:not(:first-child){flex:1 1 30%;min-width:0;white-space:nowrap;border-radius:8px}
 /* APH-CSS-END */
 '''
 SHEET = r'''<!--APH-SHEET-START--><p class="sect">Animal photos</p><div class="aphrow"><div class="layers"><button data-aph="1" aria-pressed="${APH.on}">Animal photo pins</button></div>
   <div class="seg mseg" role="group" aria-label="Animal group shown">${APH.groups.map((t,i)=>`<button data-aphg="${i}" aria-pressed="${i===APH.g}">${t}</button>`).join("")}</div></div><!--APH-SHEET-END-->'''
-WIRE = r'''/*APH-WIRE-START*/$("ly-body").querySelectorAll("[data-aph]").forEach(b=>b.onclick=()=>aphSet(!APH.on,APH.g));$("ly-body").querySelectorAll("[data-aphg]").forEach(b=>b.onclick=()=>aphSet(true,+b.dataset.aphg));/*APH-WIRE-END*/
+WIRE = r'''/*APH-WIRE-START*/$("ly-body").querySelectorAll("[data-aph]").forEach(b=>b.onclick=()=>aphSet(!APH.on,APH.g));$("ly-body").querySelectorAll("[data-aphg]").forEach(b=>{b.style.borderLeft=getComputedStyle(b).borderTop;b.onclick=()=>aphSet(true,+b.dataset.aphg);});/*APH-WIRE-END*/
   '''
 JS = r'''
 /* APH-JS-START animal photo pins (added 2027-01-02, Lane's request): animals as round photos where they live.
    Mammals, amphibians, fish and reptiles. One group shows at a time. The switch and the group buttons are in Layers.
    Photos are from Wikimedia Commons; each card names the photographer and the licence. Built in by animal-photos/build.py. */
-const APH={on:recall("aph")!=="0",g:Math.max(0,Math.min(3,+(recall("aphG")||0)||0)),made:false,list:null,groups:["Mammals","Amphibians","Fish","Reptiles"]};
+const APH={on:recall("aph")!=="0",g:Math.max(0,Math.min(4,+(recall("aphG")||0)||0)),made:false,list:null,groups:["Mammals","Amphibians","Fish","Reptiles","Ocean"]};
 function aphData(){return APH.list||(APH.list=JSON.parse($("aphData").textContent));}
 function aphMake(){if(APH.made)return;APH.made=true;
   aphData().forEach((a,i)=>{const L=mkLabel("","aph",a.lat,a.lon,0,99,()=>aphOpen(i)),e=L.e;a.L=L;

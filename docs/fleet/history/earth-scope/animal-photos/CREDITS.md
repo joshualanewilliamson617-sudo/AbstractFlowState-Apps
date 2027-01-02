@@ -99,3 +99,27 @@
 | Black mamba | Rolf Dietrich Brecher from Germany | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Schwarze_Mamba_(37187257195).jpg |
 | Emerald tree boa | Benjamint444 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Emerald_tree_boa444.jpg |
 | Desert tortoise | Lake Mead NRA Public Affairs | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Desert_Tortoise_(8981478591).jpg |
+
+## Ocean
+
+| Animal | Photo by | Licence | Photo page |
+|---|---|---|---|
+| Blue whale | Carina Gsottbauer | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2023-08-04_Blue_whale_Isfjord_Svalbard_01.jpg |
+| Orca | NOAA Photo Library | Public domain | https://commons.wikimedia.org/wiki/File:Anim1102_-_Flickr_-_NOAA_Photo_Library.jpg |
+| Common bottlenose dolphin | Giles Laurent | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:010_Atlantic_bottlenose_dolphin_jumping_at_Pelican_point_Photo_by_Giles_Laurent.jpg |
+| Sperm whale | Buiobuione | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Buiobuione-Norway_-Vesteralen_-Andenes_-_Physeter_macrocephalus_-_Capodoglio.jpg |
+| Narwhal | Dr. Kristin Laidre, Polar Science Center, UW NOAA/OAR/OER | Public domain | https://commons.wikimedia.org/wiki/File:Pod_Monodon_monoceros.jpg |
+| Beluga whale | daryl_mitchell | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Beluga_5_(32453588256).jpg |
+| Sea otter | Jami430 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Otter_in_Seward,_Alaska,_April_2017.jpg |
+| Dugong | Kora27 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dugong._Seekuh._%D0%94%D1%8E%D0%B3%D0%BE%D0%BD%D1%8C._Rotes_Meer.._DSCF1086WI.jpg |
+| West Indian manatee | Sam Farkas (NOAA Photo Library) | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Mother_manatee_and_calf.jpg |
+| Emperor penguin | Denis Luyten | Public domain | https://commons.wikimedia.org/wiki/File:2007_Snow-Hill-Island_Luyten-De-Hauwere-Emperor-Penguin-03.jpg |
+| Giant Pacific octopus | Cliff from Arlington, Virginia, USA | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Giant_Pacific_Octopus_(Octopus_dofleini)_(7007259144).jpg |
+| Common cuttlefish | Olivier Dugornay (Ifremer) | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Seiche_(Sepia_officinalis)_(Ifremer_00568-68009_-_25131).jpg |
+| Chambered nautilus | Bill Abbott | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Nautilus_pompilius_at_Monterey_Bay_Aquarium_2014-2.jpg |
+| Moon jellyfish | André Karwath aka Aka | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Aurelia_aurita_(aka).jpg |
+| Portuguese man o' war | Ronaldo Morgado Segundo | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Praia_do_Mar_Grosso_-_S%C3%A3o_Jos%C3%A9_do_Norte_-_2.jpg |
+| Hawksbill sea turtle | Daria | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Coco_Island,_sea_turtle_-_panoramio.jpg |
+| Great hammerhead | Stevelaycock21 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Great_hammerhead_feeding,_Bimini.jpg |
+| Japanese spider crab | Takashi Hososhima from Tokyo, Japan | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Japanese_spider_crab_(15340536895).jpg |
+| Giant clam | Charles J. Sharp | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Giant_clam_(Tridacna_gigas)_Michaelmas_Cay.jpg |
