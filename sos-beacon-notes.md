@@ -42,3 +42,9 @@ It is not an emergency service.
 - The radar frame is now allowed the microphone and camera, for Signals.
 - The page before this change is `docs/fleet/history/sos-beacon/before-2027-01-01-layers.html`.
 - Inside "Where are you going?" this is **Update 1** in the Updates menu. The base line there is unchanged.
+
+## Changed 2027-01-02 (Lane's request): Radar Green's Layers menu
+
+- The copy of Radar Green inside was put in again. It now has the Layers pop-up menu. See `Radar-Green-notes.md`.
+- The page before this change is `docs/fleet/history/sos-beacon/before-2027-01-02-menu.html`.
+- Inside "Where are you going?" this is **Update 2**.

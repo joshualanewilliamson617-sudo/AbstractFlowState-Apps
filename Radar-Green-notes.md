@@ -57,3 +57,13 @@ Open **Go**, then **Signals: microphone and camera**.
 - Sweep, ATC and the old buttons still work. No errors.
 - The live aircraft feeds cannot be reached from the cloud browser, so planes were simulated in the test.
 - Not tried on a real phone or tablet, and not with a real microphone or camera.
+
+## Changed 2027-01-02 (Lane's request): the Layers pop-up menu
+
+- Radar Green opens as the main view, as before. Nothing else shows until asked for.
+- A new **Layers** button on the bottom bar opens a pop-up menu with the rest: every layer's switch, its frequency, what it shows, how it weakens, and a colour key.
+- The menu also has **Signals: microphone and camera** and **All layers off**.
+- The switches used to be under Go. Go now has an "Open the Layers menu" button in their place.
+- The bottom bar has eight buttons now. Each is sized by its own word so none is cut off.
+- The colour keys are a guide. The weather radar and lightning keys were not checked against the sources number by number.
+- Checked in a cloud browser at 320, 390, 844 and 1440 wide with real layer pictures. Not tried on a real phone.

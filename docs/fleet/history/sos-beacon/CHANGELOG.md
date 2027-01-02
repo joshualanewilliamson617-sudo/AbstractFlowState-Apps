@@ -13,3 +13,8 @@
 - The copy of Radar Green inside was put in again: six layers from other frequencies, and the Signals sheet.
 - The radar frame is allowed the microphone and camera.
 - The page before this change is `before-2027-01-01-layers.html`. Size 1030298 bytes before, 1049490 after.
+
+## 2027-01-02: Radar Green's Layers menu (Lane's request)
+
+- The copy of Radar Green inside was put in again, with the Layers pop-up menu.
+- The page before this change is `before-2027-01-02-menu.html`.

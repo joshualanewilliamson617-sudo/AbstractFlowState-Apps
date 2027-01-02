@@ -80,10 +80,22 @@ button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:v
 #layers img.on{display:block}
 #layers img.tint{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.6)}
 :root[data-mode="atc"] #layers img.tint{filter:grayscale(1)}
-.lyr{display:grid;grid-template-columns:minmax(118px,auto) 1fr;gap:4px 10px;align-items:start;margin:0 0 8px}
+.lyr{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;align-items:start;margin:0 0 8px}
 .lyr button{width:100%}
 .lyr p{margin:0;font-size:calc(var(--fs) * .8);color:var(--ink-dim);line-height:1.2}
 .lyr p b{color:var(--ink);font-weight:normal}
+.lyr button:disabled{opacity:1;cursor:default}
+/* eight buttons on the bar: size each by its own word so none is cut off */
+#bar button{flex:1 1 auto}
+#bar .seg{flex:2 1 auto}
+#bar .seg button{flex:1 1 auto}
+#bar #zout,#bar #zin,#bar #b-places,#bar #locate{min-width:34px}
+@media (max-width:360px){#bar{gap:3px;padding-left:5px;padding-right:5px} #bar button{font-size:12px;padding:0 1px} #bar #zout,#bar #zin,#bar #b-places,#bar #locate{min-width:28px}}
+.lyr .key{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;margin-top:5px}
+.lyr .key i{grid-column:1/3;grid-row:1;height:9px;border:1px solid var(--ink-faint)}
+.lyr .key span:last-child{text-align:right}
+.sheet .x{flex:none;overflow:visible}
+@media (max-width:480px){.lyr{grid-template-columns:1fr}}
 #sig-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 #signals canvas{width:100%;height:90px;display:block;border:1px solid var(--ink-faint)}
 #signals video{width:96px;height:72px;object-fit:cover;border:1px solid var(--ink-faint);background:#000}
@@ -123,9 +135,7 @@ button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:v
     <button id="t-sound" aria-pressed="false">Ping sound</button>
   </div>
   <h3>Other frequencies</h3>
-  <div id="lyr-list"></div>
-  <div class="grid"><button id="b-signals">Signals: microphone and camera</button></div>
-  <p class="hint">Each layer is another band of the spectrum laid over the same map. They come over the internet from public US sources. Nothing is sent out.</p>
+  <div class="grid"><button id="go-freq">Open the Layers menu</button></div>
   <h3>Aircraft</h3>
   <div class="legend" id="legend"></div>
   <h3>Radar site</h3>
@@ -142,6 +152,14 @@ button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:v
     <button type="submit">Find</button>
   </form>
   <p class="hint">Searches every plane on screen first, then the worldwide feed.</p>
+</section>
+
+<section class="sheet" id="freq">
+  <h2>Layers<button class="x" data-close="freq">Close</button></h2>
+  <div class="lyr"><button disabled aria-pressed="true">Aircraft</button><p><b>1,090 MHz and 978 MHz.</b> The main view. Each plane radios its own position, and it is drawn at that spot. Always on.</p></div>
+  <div id="lyr-list"></div>
+  <div class="grid"><button id="b-signals">Signals: microphone and camera</button><button id="lyr-off">All layers off</button></div>
+  <p class="hint">Each layer is another band of the spectrum laid over the same map, under the planes. They come over the internet from public US sources. Nothing is sent out. The colour keys are a guide.</p>
 </section>
 
 <section class="sheet" id="signals">
@@ -172,6 +190,7 @@ button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:v
   </div>
   <button id="zout" aria-label="Zoom out">−</button>
   <button id="zin" aria-label="Zoom in">+</button>
+  <button id="b-freq">Layers</button>
   <button id="b-places">Go</button>
   <button id="b-find">Find</button>
   <button id="locate" aria-pressed="false">Me</button>
@@ -1088,28 +1107,28 @@ tick();
     "&STYLES=&SRS=EPSG:3857&BBOX=" + bb.join(",") + "&WIDTH=" + w + "&HEIGHT=" + h + "&FORMAT=image/png&TRANSPARENT=true" + (extra || "");
   const day = back => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
   const LAYERS = [
-    { id: "radar", name: "Weather radar", band: "2.7 to 3 GHz", fresh: 300, alpha: 0.85,
+    { id: "radar", key: ["light rain","heavy rain","linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#d40000,#f800fd)"], name: "Weather radar", band: "2.7 to 3 GHz", fresh: 300, alpha: 0.85,
       what: "Rain and storms now, from US weather radars.",
       weak: "The beam climbs as it travels, so far from a radar it passes over low rain.",
       url: (bb, w, h) => [wms(IEM + "nexrad/n0q.cgi", "nexrad-n0q-900913", bb, w, h)] },
-    { id: "satv", name: "Satellite light", band: "469 THz, red light", fresh: 300, alpha: 0.7, tint: true,
+    { id: "satv", key: ["dark: water, night","bright: cloud",null], name: "Satellite light", band: "469 THz, red light", fresh: 300, alpha: 0.7, tint: true,
       what: "Cloud and land by day, from the GOES East weather satellite.",
       weak: "Cloud blocks the ground. At night it is black.",
       url: (bb, w, h) => [wms(IEM + "goes_east.cgi", "conus_ch02", bb, w, h)] },
-    { id: "satir", name: "Satellite heat", band: "29 THz, infrared", fresh: 300, alpha: 0.7, tint: true,
+    { id: "satir", key: ["dark: warm","bright: cold, high cloud",null], name: "Satellite heat", band: "29 THz, infrared", fresh: 300, alpha: 0.7, tint: true,
       what: "Cloud tops by their heat, day and night, from GOES East.",
       weak: "It sees the top of the cloud, not what is under it.",
       url: (bb, w, h) => [wms(IEM + "goes_east.cgi", "conus_ch13", bb, w, h)] },
-    { id: "lidar", name: "Lidar ground", band: "282 THz, laser", fresh: 0, alpha: 0.8, tint: true,
+    { id: "lidar", key: ["shadow side","sunlit side",null], name: "Lidar ground", band: "282 THz, laser", fresh: 0, alpha: 0.8, tint: true,
       what: "The shape of the ground in fine depth, from the US 3D Elevation Program. US only.",
       weak: "It was flown once, not live. Older survey in places, and the laser does not pass cloud or deep water.",
       url: (bb, w, h) => ["https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?f=image&format=png&bboxSR=3857&imageSR=3857&bbox=" +
         bb.join(",") + "&size=" + w + "," + h + "&renderingRule=" + encodeURIComponent('{"rasterFunction":"Hillshade Multidirectional"}')] },
-    { id: "sar", name: "Radar from orbit", band: "5.4 GHz", fresh: 0, alpha: 0.8, tint: true,
+    { id: "sar", key: ["smooth: water","rough: buildings",null], name: "Radar from orbit", band: "5.4 GHz", fresh: 0, alpha: 0.8, tint: true,
       what: "The ground by radar from the Sentinel-1 satellites: the last 12 days of passes.",
       weak: "It passes cloud and dark, but each spot is seen only every few days, and the picture is grainy.",
       url: (bb, w, h) => Array.from({ length: 12 }, (_, i) => wms(GIBS, "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1", bb, w, h, "&TIME=" + day(12 - i))) },
-    { id: "ltg", name: "Lightning average", band: "386 THz, flash light", fresh: 0, alpha: 0.5,
+    { id: "ltg", key: ["few flashes","many flashes","linear-gradient(90deg,#d8cdea,#b48ad0,#e06aa0,#e02020)"], name: "Lightning average", band: "386 THz, flash light", fresh: 0, alpha: 0.5,
       what: "Where lightning strikes most, averaged over years of satellite counts. Not live.",
       weak: "An average, so it shows the usual places, not today's storms.",
       url: (bb, w, h) => [wms(GIBS, "LIS_Very_High_Resolution_Lightning_Full_Climatology_LIS_Mean_Flash_Rate", bb, w, h)] },
@@ -1121,6 +1140,10 @@ tick();
     const b = document.createElement("button"); b.id = "ly-" + L.id; b.textContent = L.name; b.setAttribute("aria-pressed", !!prefs.layers[L.id]);
     const p = document.createElement("p");
     p.innerHTML = "<b>" + L.band + ".</b> " + L.what + " <b>How it weakens:</b> " + L.weak + " <span id='ls-" + L.id + "'></span>";
+    const k = document.createElement("div"); k.className = "key";
+    k.innerHTML = "<span></span><i></i><span></span>"; k.firstChild.textContent = L.key[0]; k.lastChild.textContent = L.key[1];
+    k.children[1].style.background = L.key[2] || "linear-gradient(90deg,#000,var(--ink))";
+    p.append(k);
     row.append(b, p); list.append(row);
     st[L.id] = { imgs: [], key: "", at: 0, busy: false };
     b.onclick = () => { prefs.layers[L.id] = !prefs.layers[L.id]; savePrefs(); b.setAttribute("aria-pressed", !!prefs.layers[L.id]); sync(true); };
@@ -1284,6 +1307,9 @@ tick();
     media.getUserMedia({ video: { facingMode: "environment" } }).then(startLight, () => { $("sig-lgt").textContent = "The camera was not allowed."; });
   };
   $("b-signals").onclick = () => openSheet("signals");
+  $("b-freq").onclick = () => openSheet($("freq").style.display === "block" ? null : "freq");
+  $("go-freq").onclick = () => openSheet("freq");
+  $("lyr-off").onclick = () => { for (const L of LAYERS) { prefs.layers[L.id] = false; $("ly-" + L.id).setAttribute("aria-pressed", "false"); } savePrefs(); sync(true); };
   $("sig-close").addEventListener("click", () => { stopSound(); stopLight(); });
   window.RG_EXTRA = { LAYERS, st, viewBox, startSound, startLight, stopSound, stopLight, hueToNm, readColor, sync };
 })();
