@@ -21,6 +21,9 @@ export const PAGE_TEMPLATES = {
   faq: { name: 'FAQ', about: 'Common questions and answers.', blocks: ['pagehead', 'faq', 'band'] },
   offers: { name: 'Specials', about: 'A coupon or special offer and upcoming events. Both hide by themselves when they end.', blocks: ['pagehead', 'coupon', 'events', 'band'] },
   privacy: { name: 'Privacy', about: 'A plain privacy policy to start from. Linked in the footer. Check it before you publish.', blocks: ['pagehead', 'text'], kind: 'privacy' },
+  shop: { name: 'Shop', about: 'Your store items with an order cart. Orders come to you by email or text. Online payment can be hooked up later.', blocks: ['pagehead', 'store', 'band'] },
+  book: { name: 'Book', about: 'Appointment booking: customers pick a day and a time and send you the request.', blocks: ['pagehead', 'booking', 'hours'] },
+  blog: { name: 'Blog', about: 'Your blog posts, newest first.', blocks: ['pagehead', 'blog', 'band'] },
   blank: { name: 'New page', about: 'A page title and a text section. Add any sections you want.', blocks: ['pagehead', 'text'] },
 };
 

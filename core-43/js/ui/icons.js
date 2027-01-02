@@ -52,6 +52,22 @@ const P = {
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 3',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  // Core 12 (Glyphora) and Core 17 (Print Press) tools
+  pointer: 'M5 3l13 8-6 1.5L9 19z',
+  pen: 'M12 3l6 9-6 9-6-9zM12 3v7M12 14a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  brush: 'M20 3 10 13M10 13c-3 0-5 2-5.5 7 3.5 0 5.5-1.5 6.5-4.5z',
+  squares: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z',
+  eraser: 'M4 15l8-8 8 8-4 4H8zM9 19h11',
+  hand: 'M8 13V5a1.5 1.5 0 0 1 3 0v6M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-3 0-4.5-1.5-6-4l-2-3.5a1.5 1.5 0 0 1 2.6-1.5L8 14',
+  ruler: 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+  type: 'M5 5h14M12 5v15M9 20h6',
+  zoomin: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5M8 11h6M11 8v6',
+  zoomout: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5M8 11h6',
+  fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  fliph: 'M12 3v18M9 7 4 12l5 5zM15 7l5 5-5 5z',
+  flipv: 'M3 12h18M7 9l5-5 5 5zM7 15l5 5 5-5z',
+  shirt: 'M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3c0 2-2 3-4 3S8 5 8 3z',
+  swirl: 'M12 12a2 2 0 1 1 2-2c0 3-3 5-6 4s-4-5-2-8 7-4 10-1 3 9-1 12-11 2-12-4',
 };
 
 /** Return an inline SVG icon string. Decorative unless a label is given. */

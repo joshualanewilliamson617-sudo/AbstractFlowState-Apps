@@ -42,12 +42,12 @@ export async function ask({ system, prompt, maxTokens = 1500 }) {
   return text;
 }
 
-const SYSTEM = `You write website copy for small local businesses in Spartanburg, South Carolina, for a web studio called AbstractFlowState.
+export const SYSTEM = `You write website copy for small local businesses in Spartanburg, South Carolina, for a web studio called AbstractFlowState.
 Rules: plain, warm, direct language a busy owner would say out loud. Short sentences. No hype words like "elevate", "unleash", "seamless", "world-class".
 Never invent facts: no made-up years in business, awards, prices, reviews, ratings, guarantees, licenses or claims. Use only the facts given.
 Return only the requested text, with no preamble, quotes or markdown unless asked.`;
 
-function facts(p) {
+export function facts(p) {
   const b = p.business, cat = catById(p.category);
   return [`Business: ${b.name || '(no name yet)'}`, `Type: ${cat.label}`, b.tagline && `Current tagline: ${b.tagline}`,
     `Location: ${[b.address.city, b.address.state].filter(Boolean).join(', ')}`, b.serviceArea.length && `Serves: ${b.serviceArea.join(', ')}`,

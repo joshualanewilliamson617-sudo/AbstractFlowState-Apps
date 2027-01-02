@@ -2,7 +2,7 @@
 // Views call these; these call db.js. Writes go through the save queue (autosave).
 import * as db from './db.js';
 import { state, queueSave, emit, on } from './store.js';
-import { newProject, normalizeProject, duplicateProject, defaultProfile, defaultSettings } from './models.js';
+import { newProject, normalizeProject, duplicateProject, mapPhase4Assets, defaultProfile, defaultSettings } from './models.js';
 import { STARTER_KITS } from '../kits/starter-kits.js';
 import { PACKAGE_DEFAULTS } from '../profile/package-defaults.js';
 import { copyAssets, gcAssets } from './assets.js';
@@ -53,6 +53,7 @@ export async function duplicate(p, name) {
   c.logoAssetId = remap(c.logoAssetId); c.heroAssetId = remap(c.heroAssetId); c.gallery = c.gallery.map(remap);
   c.services.forEach(s => { s.photoAssetId = remap(s.photoAssetId); }); c.business.team.forEach(m => { m.photoAssetId = remap(m.photoAssetId); });
   for (const pg of c.pages) for (const s of pg.sections) if (s.data?.photoAssetId) s.data.photoAssetId = remap(s.data.photoAssetId);
+  mapPhase4Assets(c, remap);
   cache.set(c.id, c); await db.put('projects', c); emit('projects'); return c;
 }
 export async function setArchived(p, archived) { p.archived = archived; await db.put('projects', p); emit('projects'); }

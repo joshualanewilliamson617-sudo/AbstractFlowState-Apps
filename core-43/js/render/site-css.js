@@ -322,6 +322,40 @@ section.pad-l{padding:calc(var(--sp-s) * 1.5) 0}
 .ta-c .btns{justify-content:center}
 @media(max-width:639px){.hide-sm{display:none!important}}
 @media(min-width:960px){.hide-lg{display:none!important}}
+/* Phase 4: store, booking, blog, cookie notice */
+.shop-grid{display:grid;gap:24px}
+@media(min-width:960px){.shop-grid{grid-template-columns:1fr 340px;align-items:start}.shop-grid .prods{grid-template-columns:repeat(2,1fr)}.cart{position:sticky;top:96px}}
+.prod img,.post img{border-radius:calc(var(--r) * .6);aspect-ratio:4/3;object-fit:cover;width:100%;height:auto;margin-bottom:8px}
+.prod .opt{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:600}
+.prod select,.slot{min-height:44px;border-radius:var(--r-btn);border:1px solid var(--c-border);background:var(--c-bg);color:var(--c-text);font:inherit;padding:0 10px}
+.prod .btn{margin-top:auto}
+.prod .added{min-height:1.2em;margin:0;font-size:.85rem;font-weight:700}
+.soldout{margin-top:auto;font-weight:800;color:var(--c-muted);text-transform:uppercase;letter-spacing:.06em;font-size:.85rem}
+.cart h3{margin:0}
+.cart-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cart-list li{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;font-size:.95rem}
+.cart-list .cq{width:36px;height:36px;border-radius:50%;border:1px solid var(--c-border);background:var(--c-bg);color:var(--c-text);font:inherit;font-weight:800;cursor:pointer}
+.cart-total{display:flex;justify-content:space-between;font-size:1.05rem;border-top:1px solid var(--c-border);padding-top:10px;margin:4px 0}
+.cart .fgrid{grid-template-columns:1fr}
+.cart .how{font-size:.85rem;margin:6px 0 0}
+.paylink{margin:8px 0 0}.paylink .btn{width:100%}
+.slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.slots p{margin:0}
+.slot{cursor:pointer;font-weight:700}
+.slot[aria-pressed="true"]{background:var(--c-primary);color:var(--c-on-primary);border-color:var(--c-primary)}
+.lbl{display:block;font-weight:700;margin-bottom:6px}
+.booking .g2{align-items:start}
+.post time,.post-row time{font-size:.85rem}
+.post h3,.post-row h3{margin:2px 0 4px}
+.post details summary,.post-row details summary{cursor:pointer;font-weight:700;color:var(--c-link)}
+.posts-list{display:grid;gap:22px;max-width:760px}
+.post-row{border-bottom:1px solid var(--c-border);padding-bottom:18px}
+.ckb{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:60;padding:0 10px}
+.ckb .wrap{display:flex;gap:12px;align-items:center;background:var(--c-secondary);color:var(--c-on-secondary);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);font-size:.9rem}
+.ckb p{margin:0;flex:1}.ckb a{color:inherit;text-decoration:underline}
+.ckb .btn{min-height:40px;padding:.4em 1.2em;flex:none}
+@media(min-width:960px){.ckb{bottom:16px}}
+.ckb[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 ${customCss || ''}`;
 }

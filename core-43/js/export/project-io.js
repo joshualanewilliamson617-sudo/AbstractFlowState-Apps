@@ -1,7 +1,7 @@
 // One project in and out: JSON (complete, with its images and custom style kit) and CSV (readable table).
 import * as db from '../core/db.js';
 import { uid, now, clone, blobToDataURL, dataURLToBlob, money, DAYS, fmtTime } from '../core/util.js';
-import { catById, referencedAssetIds } from '../core/models.js';
+import { catById, referencedAssetIds, keptAssetIds, mapPhase4Assets } from '../core/models.js';
 import { projectAssets } from '../core/assets.js';
 import { getKit } from '../core/repo.js';
 import { emit } from '../core/store.js';
@@ -14,7 +14,7 @@ export const PROJECT_FORMAT = 1;
 
 export async function exportProjectJson(p) {
   const kit = await getKit(p.kitId);
-  const used = referencedAssetIds(p); // removed images are left out
+  const used = keptAssetIds(p); // removed images are left out; Library photos go along
   const assets = await Promise.all((await projectAssets(p.id)).filter(a => used.has(a.id)).map(async a => ({ ...a, blob: undefined, dataUrl: a.blob ? await blobToDataURL(a.blob) : null })));
   return { app: 'core43', kind: 'project', format: PROJECT_FORMAT, exportedAt: now(), project: clone(p), kit: kit.builtIn ? null : kit, assets };
 }
@@ -44,6 +44,7 @@ export async function importProjectJson(json) {
   for (const m of p.business.team) if (m.photoAssetId) m.photoAssetId = remap(m.photoAssetId);
   for (const s of p.services) if (s.photoAssetId) s.photoAssetId = remap(s.photoAssetId);
   for (const pg of p.pages) for (const sec of pg.sections) if (sec.data?.photoAssetId) sec.data.photoAssetId = remap(sec.data.photoAssetId);
+  mapPhase4Assets(p, remap);
   if (json.kit && typeof json.kit === 'object') {
     const kit = sanitizeKit(json.kit);
     if (kit.id && !STARTER_IDS.has(kit.id)) {

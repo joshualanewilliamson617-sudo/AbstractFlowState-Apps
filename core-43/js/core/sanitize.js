@@ -1,7 +1,7 @@
 // Cleans data that comes from outside the app (imported kits, projects and backups) so a crafted
 // file can never inject code into Core 43 or into an exported client site. The renderer also
 // guards its own output (defense in depth); this module makes stored data well-formed.
-import { FONTS } from '../kits/fonts.js';
+import { FONTS, CUSTOM_FONT_RE } from '../kits/fonts.js';
 import { normHex } from '../kits/color.js';
 import { normalizeProject, fixSlugs } from './models.js';
 import { BLOCKS } from '../templates/blocks.js';
@@ -25,7 +25,8 @@ const KIT_DEFAULTS = { button: 'solid', spacing: 'normal', headingCase: 'none', 
 const PALETTE_KEYS = ['primary', 'secondary', 'accent', 'bg', 'surface', 'text', 'muted'];
 
 /** A font family Core 43 actually ships, or the fallback. */
-export const safeFont = (f, fallback = 'Inter') => (typeof f === 'string' && Object.hasOwn(FONTS, f) ? f : fallback);
+// Lane's own Core 12 font names are kept too, even before that font has loaded on this device.
+export const safeFont = (f, fallback = 'Inter') => (typeof f === 'string' && (Object.hasOwn(FONTS, f) || CUSTOM_FONT_RE.test(f)) ? f : fallback);
 
 function cleanPalette(p = {}) {
   const out = {};
@@ -98,6 +99,18 @@ export function sanitizeProject(p) {
   out.site.footerNote = str(out.site.footerNote, 300);
   out.site.header = { sticky: out.site.header?.sticky !== false, showCall: out.site.header?.showCall !== false };
   delete out.site.formsEndpoint;
+  // Phase 4: Library, store items, blog posts, booking rules, store settings, cookie notice.
+  out.library = [...new Set((out.library || []).filter(g => safeId(g)))].slice(0, 500);
+  out.products = (out.products || []).filter(x => x && typeof x === 'object').slice(0, 200).map(x => ({ id: safeId(x.id, '') || `pr${Math.random().toString(36).slice(2, 10)}`, name: str(x.name, 120), priceCents: x.priceCents === '' || x.priceCents == null ? '' : int(x.priceCents, 0, 1e9, 0),
+    description: str(x.description, 1000), options: str(x.options, 600), photoAssetId: safeId(x.photoAssetId, '') || null, inStock: x.inStock !== false }));
+  out.posts = (out.posts || []).filter(x => x && typeof x === 'object').slice(0, 200).map(x => ({ id: safeId(x.id, '') || `po${Math.random().toString(36).slice(2, 10)}`, title: str(x.title, 160),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : '', body: str(x.body, 20000), coverAssetId: safeId(x.coverAssetId, '') || null }));
+  const br = out.bookingRules;
+  out.bookingRules = { mode: pick(br.mode, ['request', 'slots'], 'request'), slotMinutes: pick(int(br.slotMinutes, 5, 480, 30), [15, 20, 30, 45, 60, 90, 120], 30), leadTimeHours: int(br.leadTimeHours, 0, 720, 12),
+    daysAhead: int(br.daysAhead, 1, 365, 30), blackoutDates: str(br.blackoutDates, 2000).replace(/[^0-9,\s-]/g, ''), useHours: br.useHours !== false,
+    days: [0, 1, 2, 3, 4, 5, 6].map(d => { const h = (Array.isArray(br.days) ? br.days : []).find(x => x && int(x.day, 0, 6, -1) === d) || {}; return { day: d, open: cleanTime(h.open, '09:00'), close: cleanTime(h.close, '17:00'), closed: h.closed === undefined ? d >= 5 : !!h.closed }; }) };
+  out.site.cookieNotice = !!out.site.cookieNotice;
+  out.site.store = { orderBy: pick(out.site.store?.orderBy, ['email', 'text'], 'email'), payLink: /^https:\/\/[^\s<>"]{3,300}$/i.test(out.site.store?.payLink || '') ? out.site.store.payLink : '', note: str(out.site.store?.note, 300) };
   out.leadId = safeId(out.leadId, '') || null;
   out.leadInfo = cleanLeadInfo(out.leadInfo);
   return out;

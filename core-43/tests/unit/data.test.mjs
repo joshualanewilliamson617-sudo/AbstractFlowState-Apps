@@ -132,7 +132,7 @@ test('backup import cleans every record (no code can ride along)', async () => {
     packages: [], snapshots: [] } };
   await applyImport(evil, 'merge');
   const k = await db.get('kits', 'kit-evil'); assert.equal(k.fonts.heading, 'Inter'); assert.equal(k.headingWeight, 700);
-  const p = await db.get('projects', 'p-evil'); assert.equal(p.site.customCss, ''); assert.equal(p.site.formsEndpoint, undefined);
+  const p = await db.get('projects', 'p-evil'); assert.ok(!/<\/style|<script/i.test(p.site.customCss)); assert.equal(p.site.customCssReview, true); assert.equal(p.site.formsEndpoint, undefined);
   assert.equal(await db.get('assets', 'a-evil'), undefined);
   assert.ok(!(await db.kvGet('weird'))); assert.ok(!(await db.kvGet('secrets')));
 });

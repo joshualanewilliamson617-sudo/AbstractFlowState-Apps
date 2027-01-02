@@ -4,6 +4,7 @@ import * as db from './db.js';
 import { uid, now, blobToDataURL, dataURLToBlob } from './util.js';
 import { gcAssets } from './assets.js';
 import { emit } from './store.js';
+import { cleanFont, KEY_PREFIX as CORE12_PREFIX } from '../core12/store12.js';
 import { sanitizeProject, sanitizeKit, sanitizeAsset, isSafeImageDataUrl, safeId, sanitizeLead } from './sanitize.js';
 
 export const FORMAT = 1;
@@ -124,7 +125,15 @@ async function cleanRows(store, rows) {
     for (const r of rows) { const a = sanitizeAsset(r); if (a && isSafeImageDataUrl(r?.dataUrl)) { const blob = await dataURLToBlob(r.dataUrl); out.push({ ...a, mime: blob.type, blob }); } }
     return out;
   }
-  if (store === 'kv') return rows.filter(r => r && KV_KEYS.has(r.key) && !SECRET_KV.has(r.key));
+  if (store === 'kv') {
+    const out = rows.filter(r => r && KV_KEYS.has(r.key) && !SECRET_KV.has(r.key));
+    // Core 12 font sets ride along in backups; each one is rebuilt clean, under its own key.
+    for (const r of rows) {
+      if (!r || typeof r.key !== 'string' || !r.key.startsWith(CORE12_PREFIX)) continue;
+      try { const f = cleanFont(r.value); const id = safeId(r.key.slice(CORE12_PREFIX.length)); if (!id) continue; f.id = id; f.createdAt = String(r.value?.createdAt || f.createdAt).slice(0, 40); f.updatedAt = String(r.value?.updatedAt || f.updatedAt).slice(0, 40); out.push({ key: CORE12_PREFIX + id, value: f, updatedAt: String(r.updatedAt || f.updatedAt).slice(0, 40) }); } catch { }
+    }
+    return out;
+  }
   if (store === 'leads') return rows.map(r => { try { return sanitizeLead(r); } catch { return null; } }).filter(Boolean);
   if (store === 'packages') return rows.filter(r => r && safeId(r.id)).map(r => JSON.parse(JSON.stringify(r)));
   return rows;

@@ -95,7 +95,7 @@ None. Every one of the 65 entries in the SECTIONS list in index.html points to a
 | Analyzer | Tools | `Analyzer.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Analyzer.html | single file | 176 KB | 2026-11-22 | no | yes (called Tutorial) | ask Lane |
 | Choice | Tools | `choice.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/choice.html | single file | 84 KB | 2026-12-14 | no | no | everything else |
 | CP3 | Tools | `CP3.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/CP3.html | single file | 452 KB | 2026-12-14 | no | no ("Walkthrough" there is a video maker) | ask Lane |
-| Core 83 | Tools | `Core-83.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Core-83.html | single file | 1.2 MB | 2026-12-14 | no | no | Core 83 group |
+| Core 83 | Tools | `Core-83.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Core-83.html | single file | 1.2 MB | 2027-01-02 | yes: docs/fleet/history/core-83/CHANGELOG.md | no | Core 83 group |
 | Deal Time | Tools | `deal-time.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/deal-time.html | single file | 145 KB | 2026-12-14 | no | no | ask Lane |
 | Exact Ledger | Tools | `Exact-Ledger.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Exact-Ledger.html | single file | 68 KB | 2026-11-22 | no | no | ask Lane |
 | File Organizer | Tools | `Local-File-Organizer.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Local-File-Organizer.html | single file | 75 KB | 2026-11-22 | no | no | ask Lane |
@@ -121,7 +121,7 @@ None. Every one of the 65 entries in the SECTIONS list in index.html points to a
 | Number Field — gravity | Science & math (not on home page) | `Number-Field-Gravity.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Number-Field-Gravity.html | single file | 51 KB | 2026-12-13 | no | no | everything else |
 | Print Prep | Tools (not on home page) | `Print-Prep.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Print-Prep.html | single file | 24 KB | 2026-12-13 | no | no | ask Lane |
 | Prism Byte (the copy Core 83 opens) | Games (not on home page) | `apex-prism/index.html` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/apex-prism/index.html | single file (in a folder) | 111 KB | 2026-12-17 | yes: apex-prism/CHANGELOG.md | no | Core 83 group |
-| Core 43 | Tools (not on home page) | `core-43/` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/core-43/index.html | folder app | 2.6 MB folder, 163 files (2 KB index.html) | 2026-12-14 | yes: core-43/PROGRESS.md (and PLAN.md, SPEC.md, SERVICES.md) | no | Core 83 group |
+| Core 43 | Tools (not on home page) | `core-43/` | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/core-43/index.html | folder app | 2.9 MB folder, 182 files (3 KB index.html) | 2027-01-02 | yes: core-43/PROGRESS.md (and PLAN.md, SPEC.md, SERVICES.md) | no | Core 83 group |
 
 ## c) Desktop tools
 

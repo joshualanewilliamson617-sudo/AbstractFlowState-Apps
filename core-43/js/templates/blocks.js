@@ -3,6 +3,7 @@
 // Text a section shows can be overridden per section in section.data (used by inline editing).
 import { esc, money, formatPhone, telHref, fmtTime, DAYS, safeHref, isEmail, midSentence, slugify } from '../core/util.js';
 import { catById } from '../core/models.js';
+import { PHASE4_BLOCKS } from './blocks-phase4.js';
 
 // ---------- Small inline icons for client sites (original, 24px line) ----------
 const I = {
@@ -65,7 +66,10 @@ export function mainAction(ctx) {
   const b = ctx.biz, tel = telHref(b.phone);
   if (b.ctaLabel) return { label: b.ctaLabel, href: b.needs.booking && b.bookingUrl ? safeHref(b.bookingUrl) : '#contact', kind: 'custom' };
   if (b.needs.ordering) return b.orderUrl ? { label: 'Order online', href: safeHref(b.orderUrl), kind: 'order', ext: true } : { label: 'See the menu', href: '#menu', kind: 'menu' };
-  if (b.needs.booking) return b.bookingUrl ? { label: 'Book online', href: safeHref(b.bookingUrl), kind: 'book', ext: true } : { label: 'Book an appointment', href: '#contact', kind: 'book' };
+  // A booking or store section on the site takes the main button there (any page; cross-page links are fixed by the renderer).
+  const onSite = type => (ctx.project.pages || []).some(pg => (pg.sections || []).some(s => s.type === type && !s.hidden));
+  if (b.needs.booking) return b.bookingUrl ? { label: 'Book online', href: safeHref(b.bookingUrl), kind: 'book', ext: true } : { label: 'Book an appointment', href: onSite('booking') ? '#book' : '#contact', kind: 'book' };
+  if (b.needs.store && onSite('store') && (ctx.project.products || []).some(p => p?.name)) return { label: 'Shop now', href: '#shop', kind: 'shop' };
   if (b.needs.quotes) return { label: 'Get a free quote', href: '#contact', kind: 'quote' };
   if (tel) return { label: 'Call ' + formatPhone(b.phone), href: 'tel:' + tel, kind: 'call' };
   return { label: 'Contact us', href: '#contact', kind: 'contact' };
@@ -378,6 +382,8 @@ export const BLOCKS = {
     },
   },
 };
+// Store, booking and blog (Phase 4, Dec 15).
+Object.assign(BLOCKS, PHASE4_BLOCKS);
 export const BLOCK_TYPES = Object.keys(BLOCKS);
 
 /** Extra form questions Lane adds to a contact form (form builder). */

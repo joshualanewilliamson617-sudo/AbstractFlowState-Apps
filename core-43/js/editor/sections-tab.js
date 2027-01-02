@@ -16,6 +16,7 @@ const BLK = (s) => (Object.hasOwn(BLOCKS, s.type) ? BLOCKS[s.type] : null);
 const OPEN_AFTER_ADD = new Set(['text', 'imagetext', 'features', 'video', 'coupon', 'events', 'notice', 'html']);
 const GROUPS = [
   ['Your own content', ['text', 'imagetext', 'features', 'video', 'coupon', 'events', 'notice', 'pagehead', 'html', 'divider']],
+  ['Store, booking and blog', ['store', 'booking', 'blog']],
   ['From the business info', ['hero', 'services', 'menu', 'about', 'team', 'gallery', 'testimonials', 'area', 'faq', 'hours', 'contact', 'social', 'proof', 'band', 'emergency']],
 ];
 
@@ -198,6 +199,7 @@ export function settingsHtml(s, B) {
     more.push(d.review ? `<p class="note full">This HTML came from an imported file. Read it before you approve it: it runs on the live site as written. <button class="btn sm" type="button" data-approve>${icon('check')}Approve it</button></p>` : '',
       areaField({ label: 'HTML', path: 'data.code', value: d.code || '', rows: 10, max: 50000, placeholder: '<p>Booking widget, form or embed code</p>', help: 'Paste code from a service you trust, like a booking widget. It goes on the site exactly as written, scripts included.' }));
   }
+  if (s.type === 'store' || s.type === 'booking' || s.type === 'blog') more.push(`<p class="help full">${s.type === 'store' ? 'Store items' : s.type === 'booking' ? 'Booking times' : 'Blog posts'} are set in the Store &amp; booking tab. Photos can come from the Library tab.</p>`);
   if (more.length) out.push(`<h3 class="h3" style="margin-top:20px">Content</h3><div class="fields">${more.join('')}</div>`);
 
   if (B.styleable !== false && !B.chrome) {

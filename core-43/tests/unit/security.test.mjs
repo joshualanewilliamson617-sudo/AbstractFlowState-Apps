@@ -80,7 +80,7 @@ test('sanitizeProject drops hidden fields, bad ids, unknown section types and ba
   raw.pages[0].sections.push({ id: 'ok1', type: 'constructor' }, { id: 'ok2', type: '__proto__' });
   raw.gallery = ['good-id', '<x>', 5];
   const p = sanitizeProject(raw);
-  assert.equal(p.site.customCss, ''); assert.equal(p.site.formsEndpoint, undefined);
+  assert.ok(!/<\/style|<script/i.test(p.site.customCss)); assert.equal(p.site.customCssReview, true); assert.equal(p.site.formsEndpoint, undefined);
   assert.ok(p.pages[0].sections.every(s => /^[A-Za-z0-9_-]+$/.test(s.id)));
   assert.ok(!p.pages[0].sections.some(s => s.type === 'constructor' || s.type === '__proto__'));
   assert.deepEqual(p.gallery, ['good-id']);

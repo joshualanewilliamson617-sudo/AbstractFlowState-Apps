@@ -18,6 +18,10 @@ import { settingsView } from './profile/settings.js';
 import { leadsView, leadView, leadBadgeCount } from './leads/leads.js';
 import { purgeOldLeads } from './leads/leads-repo.js';
 import { initHost, isArtifact } from './core/host.js';
+import { generateStartView } from './generate/generate.js';
+import { core12ListView, core12FontView } from './core12/core12.js';
+import { registerAllFonts } from './core12/store12.js';
+import { core17View } from './core17/core17.js';
 
 async function boot() {
   initHost(); // claude.ai page: downloads + Claude light up when the host answers
@@ -46,6 +50,12 @@ async function boot() {
   route('/kits/:id', kitEditorView);
   route('/profile/:tab?', profileView);
   route('/settings/:tab?', settingsView);
+  route('/generate', generateStartView); // # Generate website from Core 83's chat: makes the project, then the ideas
+  // Editor tools (they open from Home and from a project's Editor tools tab, not the main menu)
+  route('/core12', core12ListView);       // Core 12 · Glyphora: fonts and symbols
+  route('/core12/:id', core12FontView);
+  route('/core17', core17View);           // Core 17 · Print Press: print-ready merch
+  await registerAllFonts();               // Lane's Core 12 fonts join the style kit font lists
   await start();
 
   // Follow-ups due (overdue + today) show as a count on the Leads nav item.

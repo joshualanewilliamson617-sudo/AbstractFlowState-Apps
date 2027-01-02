@@ -26,7 +26,7 @@ export async function dashboardView(_, { dir }) {
   const v = mount(`
     <div class="page-head layer"><div><p class="label slash">Core 43 · AbstractFlowState</p><h1>${name ? `Welcome back, ${esc(name)}` : 'Welcome to Core 43'}</h1>
       <p>Put a business's information in, pick a style, and Core 43 lays out a finished website.</p></div>
-      <div class="actions"><button class="btn silver" type="button" data-new>${icon('plus')}New project</button></div></div>
+      <div class="actions"><button class="btn" type="button" data-gen>${icon('wand')}# Generate website</button><button class="btn silver" type="button" data-new>${icon('plus')}New project</button></div></div>
     <div class="grid">
       <section class="panel s12 layer" aria-labelledby="dfu"><span class="br"></span><header><h2 id="dfu">Follow-ups</h2><div class="actions">
         ${remHtml ? `<button class="btn sm" type="button" data-ics-all>Add all to calendar</button>` : ''}<a class="btn sm" href="#/leads">All leads</a></div></header>
@@ -41,9 +41,15 @@ export async function dashboardView(_, { dir }) {
           <div class="card"><div class="k">Style kits</div><div class="v num">${kits.length}</div><div class="rule"></div><p>${kits.filter(k => !k.builtIn).length} of your own</p></div>
           <div class="card"><div class="k">Packages</div><div class="v num">${pkgs.length}</div><div class="rule"></div><p>From your research pricing. <a href="#/profile/packages">Edit</a></p></div>
         </div></section>
+      <section class="panel s12 layer" aria-labelledby="dtools"><span class="br"></span><h2 id="dtools">Editor tools</h2>
+        <div class="tool-cards">
+          <a class="card tool-card" href="#/core12"><div class="k">Core 12</div><div class="v">Glyphora</div><div class="rule"></div><p>Draw your own fonts and the symbols of your own language on a measured grid. Use them on the websites you build, see them in 3D, put them on merch.</p></a>
+          <a class="card tool-card" href="#/core17"><div class="k">Core 17</div><div class="v">Print Press</div><div class="rule"></div><p>Print-ready design files for shirts, mugs, keychains, stickers and more, with mockups, batch prep and a tie-dye maker.</p></a>
+        </div></section>
       ${!profileDone ? `<section class="panel s12 layer"><span class="br"></span><h2>Finish setting up</h2><div class="row"><p style="margin:0;flex:1;min-width:220px">Add your name, phone and email so they appear on proposals, invoices and decks.</p><a class="btn" href="#/profile">${icon('user')}Open my profile</a></div></section>` : ''}
     </div>`, { dir });
-  v.querySelector('[data-new]').addEventListener('click', newProjectDialog);
+  v.querySelector('[data-new]').addEventListener('click', () => newProjectDialog());
+  v.querySelector('[data-gen]').addEventListener('click', () => newProjectDialog({}, { to: 'generate' }));
   v.querySelector('[data-ics-all]')?.addEventListener('click', () => downloadIcs([...rem.overdue, ...rem.today, ...rem.week], 'core43-follow-ups-this-week.ics'));
   v.querySelector('[data-empty-new]')?.addEventListener('click', newProjectDialog);
   paintThumbs(v, recent);
@@ -67,7 +73,7 @@ async function paintThumbs(root, projects) {
 }
 
 // ---------- New project ----------
-export async function newProjectDialog(prefill = {}) {
+export async function newProjectDialog(prefill = {}, { to = 'info' } = {}) {
   const body = `<div class="fields">${textField({ label: 'Business name', path: 'name', value: prefill.name || '', required: true, placeholder: 'e.g. Smith Lawn Care' })}
     ${selectField({ label: 'Category', path: 'category', value: prefill.category || 'hvac', options: CATEGORIES.map(c => [c.id, c.label]) })}</div>
     <p class="help dim" style="margin-top:12px">The category picks a starting layout and style kit. You can change both later.</p>`;
@@ -85,7 +91,7 @@ export async function newProjectDialog(prefill = {}) {
   });
   if (!ok || !vals) return null;
   const p = await createProject(vals);
-  go(`/projects/${p.id}/info`);
+  go(to === 'generate' ? `/projects/${p.id}/generate?auto=1` : `/projects/${p.id}/info`);
   return p;
 }
 
@@ -95,7 +101,7 @@ export async function projectsView(_, { dir }) {
   const ui = { q: '', cat: '', show: 'active', sort: 'updated' };
   const v = mount(`
     <div class="page-head layer"><div><p class="label slash">Client work</p><h1>Projects</h1><p>Every business you're building for. Duplicate one to start the next faster.</p></div>
-      <div class="actions"><button class="btn" type="button" data-import>${icon('upload')}Import project</button><button class="btn silver" type="button" data-new>${icon('plus')}New project</button></div></div>
+      <div class="actions"><button class="btn" type="button" data-import>${icon('upload')}Import project</button><button class="btn" type="button" data-gen>${icon('wand')}# Generate website</button><button class="btn silver" type="button" data-new>${icon('plus')}New project</button></div></div>
     <div class="panel layer"><span class="br"></span>
       <div class="row" style="margin-bottom:16px">
         <div class="field" style="flex:2;min-width:200px"><label for="pq">Search</label><input class="input" id="pq" type="search" placeholder="Name, city, phone" autocomplete="off"></div>
@@ -106,6 +112,7 @@ export async function projectsView(_, { dir }) {
         <button type="button" data-show="active" aria-pressed="true">Active</button><button type="button" data-show="archived" aria-pressed="false">Archived</button><button type="button" data-show="trash" aria-pressed="false">Trash</button></div>
       <div id="plist"></div></div>`, { dir });
   v.querySelector('[data-new]').addEventListener('click', () => newProjectDialog());
+  v.querySelector('[data-gen]').addEventListener('click', () => newProjectDialog({}, { to: 'generate' }));
   v.querySelector('[data-import]').addEventListener('click', importProjectFile);
   $('#pq', v).addEventListener('input', e => { ui.q = e.target.value.toLowerCase(); paint(); });
   $('#pc', v).addEventListener('change', e => { ui.cat = e.target.value; paint(); });

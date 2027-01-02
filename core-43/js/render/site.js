@@ -6,6 +6,7 @@ import { BLOCKS, mainAction, socialLinks } from '../templates/blocks.js';
 import { siteCss } from './site-css.js';
 import { resolvePalette } from '../kits/color.js';
 import { RUNTIME_JS } from './runtime.js';
+import { cookieBar } from '../templates/blocks-phase4.js';
 
 // ---------- Output guards: whatever is stored, only safe values reach the HTML ----------
 const isTime = (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -75,7 +76,7 @@ ${concept}${header}
 ${parts.join('\n')}
 </main>
 ${chrome.footer}
-${chrome.callbar}
+${cookieBar(project)}${chrome.callbar}
 <script>${RUNTIME_JS}</script>
 </body>
 </html>`;

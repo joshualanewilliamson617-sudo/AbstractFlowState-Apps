@@ -31,7 +31,7 @@ export function categoryFromText(t) {
   const rules = [[/^retail/, 'retail'], [/^(church|ministr)/, 'church'], [/hvac|heating|air cond/, 'hvac'], [/plumb|drain|septic/, 'plumbing'], [/electric/, 'electrical'],
     [/lawn|landscap|tree|mow/, 'lawn'], [/pressure|power wash|soft wash/, 'pressure'], [/clean|maid|janitor/, 'cleaning'],
     [/food truck/, 'foodtruck'], [/restaurant|grill|bbq|cafe|diner|pizza|bakery|food|kitchen|seafood/, 'restaurant'],
-    [/barber|salon|nail|hair|beauty|spa|lash/, 'salon'], [/auto|detail|body shop|tire|mechanic|car /, 'auto'],
+    [/barber|salon|\bnails?\b|hair|beauty|\bspas?\b|\blash/, 'salon'], [/auto|detail|body shop|tire|mechanic|car /, 'auto'],
     [/church|ministr|nonprofit|non-profit|charity/, 'church'], [/retail|boutique|thrift|resale|shop|store/, 'retail'],
     [/contract|remodel|roof|construct|handyman|paint/, 'contractor'], [/fitness|gym|yoga|crossfit|trainer/, 'fitness'],
     [/law|account|insur|real estate|consult|tax|dental|clinic/, 'professional']];
@@ -84,6 +84,7 @@ export function newProject({ name = '', category = 'other', kitId = null, leadId
     name: name || 'Untitled project', category, kitId: kitId || cat.kit, leadId, clientId: null,
     format: 'single', status: 'draft', business: b,
     services: [], menu: [], gallery: [], logoAssetId: null, heroAssetId: null,
+    library: [], products: [], posts: [], bookingRules: defaultBookingRules(),
     pages: [{ id: uid(), name: 'Home', slug: 'index', inNav: true, seo: { title: '', description: '' }, sections: defaultSections(category) }],
     site: { showCredit: true, customCss: '', chat: { mode: 'rules', greeting: '' }, darkMode: false, domain: '' },
     notes: '',
@@ -95,13 +96,27 @@ export function normalizeProject(p) {
   const base = emptyBusiness();
   p.business = deepFill(p.business || {}, base);
   p.services ||= []; p.menu ||= []; p.gallery ||= []; p.pages ||= [];
+  // Phase 4 (Dec 15): photo Library, store items, blog posts, booking rules.
+  p.library = Array.isArray(p.library) ? p.library : []; p.products = Array.isArray(p.products) ? p.products : []; p.posts = Array.isArray(p.posts) ? p.posts : [];
+  p.bookingRules = deepFill(p.bookingRules && typeof p.bookingRules === 'object' ? p.bookingRules : {}, defaultBookingRules());
   if (!p.pages.length) p.pages.push({ id: uid(), name: 'Home', slug: 'index', inNav: true, seo: { title: '', description: '' }, sections: defaultSections(p.category) });
   for (const pg of p.pages) { pg.seo ||= { title: '', description: '' }; pg.sections ||= []; pg.inNav ??= true; pg.name ||= 'Page'; for (const s of pg.sections) { s.data ||= {}; s.style ||= {}; s.variant ||= 'a'; } }
   fixSlugs(p.pages);
-  p.site = deepFill(p.site || {}, { showCredit: true, customCss: '', chat: { mode: 'rules', greeting: '' }, darkMode: false, domain: '', header: { sticky: true, showCall: true }, footerNote: '' });
+  p.site = deepFill(p.site || {}, { showCredit: true, customCss: '', chat: { mode: 'rules', greeting: '' }, darkMode: false, domain: '', header: { sticky: true, showCall: true }, footerNote: '',
+    cookieNotice: false, store: { orderBy: 'email', payLink: '', note: '' } });
   p.archived ??= false; p.deletedAt ??= null; p.notes ??= ''; p.leadId ??= null; p.leadInfo ??= null;
   return p;
 }
+/** Booking page rules. Request mode: the visitor suggests a time and the business confirms. Slots mode: open times from these hours. */
+export function defaultBookingRules() {
+  return { mode: 'request', slotMinutes: 30, leadTimeHours: 12, daysAhead: 30, blackoutDates: '', useHours: true,
+    days: [0, 1, 2, 3, 4, 5, 6].map(d => ({ day: d, open: '09:00', close: '17:00', closed: d >= 5 })) };
+}
+/** A new store item. Prices are whole cents. */
+export const newProduct = (o = {}) => ({ id: uid(), name: '', priceCents: '', description: '', options: '', photoAssetId: null, inStock: true, ...o });
+/** A new blog or news post. */
+export const newPost = (o = {}) => ({ id: uid(), title: '', date: new Date().toISOString().slice(0, 10), body: '', coverAssetId: null, ...o });
+
 /** Home is always index.html; every other page gets a unique, web-safe file name. */
 export const RESERVED_SLUGS = ['index', '404', 'sitemap', 'robots'];
 export function fixSlugs(pages) {
@@ -132,14 +147,28 @@ export function referencedAssetIds(p) {
   for (const m of p?.business?.team || []) ids.add(m?.photoAssetId);
   for (const s of p?.services || []) ids.add(s?.photoAssetId);
   for (const pg of p?.pages || []) for (const sec of pg?.sections || []) ids.add(sec?.data?.photoAssetId);
+  for (const it of p?.products || []) ids.add(it?.photoAssetId);
+  for (const po of p?.posts || []) ids.add(po?.coverAssetId);
   ids.delete(undefined); ids.delete(null); ids.delete('');
   return ids;
+}
+/** Every image a project keeps: the ones the site uses plus photos waiting in its Library. */
+export function keptAssetIds(p) {
+  const ids = referencedAssetIds(p);
+  for (const id of p?.library || []) if (id) ids.add(id);
+  return ids;
+}
+/** Point the Phase 4 image fields (Library, store items, blog posts) at new ids. Used by Duplicate and Import. */
+export function mapPhase4Assets(p, remap) {
+  p.library = (p.library || []).map(remap).filter(Boolean);
+  for (const it of p.products || []) if (it.photoAssetId) it.photoAssetId = remap(it.photoAssetId) || null;
+  for (const po of p.posts || []) if (po.coverAssetId) po.coverAssetId = remap(po.coverAssetId) || null;
 }
 export function duplicateProject(p, newName) {
   const c = clone(p); const t = now();
   Object.assign(c, { id: uid(), name: newName || p.name + ' (copy)', createdAt: t, updatedAt: t, rev: 0, deletedAt: null, archived: false, leadId: p.leadId, clientId: null, status: 'draft' });
   for (const pg of c.pages) { pg.id = uid(); for (const s of pg.sections) s.id = uid(); }
-  for (const list of [c.services, c.business.team, c.business.faqs, c.business.testimonials, c.menu]) for (const it of list || []) if (it && typeof it === 'object') it.id = uid();
+  for (const list of [c.services, c.business.team, c.business.faqs, c.business.testimonials, c.menu, c.products, c.posts]) for (const it of list || []) if (it && typeof it === 'object') it.id = uid();
   return c;
 }
 

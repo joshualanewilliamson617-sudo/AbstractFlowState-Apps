@@ -5,14 +5,24 @@
 // Everything here degrades quietly: when a capability is missing, the normal web path is used.
 import { toast } from '../ui/dom.js';
 
-const inArtifact = () => typeof window !== 'undefined' && !!window.claude && typeof window.claude.use === 'function';
-let downloadsP = null, sampleP = null, sampleFn = null;
+//  3. Inside Core 83: Core 83 opens this page in a frame of its own claude.ai page, so the capabilities come
+//     from Core 83's window (same site). Files saved that way are built with that window's Blob.
+const usable = w => { try { return !!w && !!w.claude && typeof w.claude.use === 'function'; } catch (e) { return false; } };
+function hostWindow() {
+  if (typeof window === 'undefined') return null;
+  try { if (window.parent && window.parent !== window && usable(window.parent)) return window.parent; } catch (e) { }
+  return usable(window) ? window : null;
+}
+const inArtifact = () => !!hostWindow();
+let downloadsP = null, sampleP = null, sampleFn = null, hostWin = null;
 
 /** Start looking for host capabilities. Never blocks the app; features light up when ready. */
 export function initHost() {
-  if (!inArtifact()) return;
-  downloadsP = window.claude.use('downloads').catch(() => null);
-  sampleP = window.claude.use('sample').then(s => { sampleFn = s || null; if (s) dispatchEvent(new Event('core43-host')); return s; }).catch(() => null);
+  hostWin = hostWindow();
+  if (!hostWin) return;
+  const c = hostWin.claude;
+  downloadsP = Promise.resolve().then(() => c.use('downloads')).catch(() => null);
+  sampleP = Promise.resolve().then(() => c.use('sample')).then(s => { sampleFn = s || null; if (s) dispatchEvent(new Event('core43-host')); return s; }).catch(() => null);
 }
 export const isArtifact = inArtifact;
 /** True once Claude (via the claude.ai page) can be asked for writing help without a key. */
@@ -27,18 +37,23 @@ const MSG = {
   extension_not_enabled: 'That file type can\'t be saved here.',
 };
 
+/** Why the last saveFile() didn't save, e.g. 'rejected_extension' ('' after a save that worked). */
+export let lastSaveCode = '';
 /** Save a file. Uses the host's download prompt inside claude.ai, a normal download elsewhere. */
-export async function saveFile(name, data, type = 'application/octet-stream') {
+export async function saveFile(name, data, type = 'application/octet-stream', { quietExt = false } = {}) {
+  lastSaveCode = '';
   const dl = downloadsP ? await downloadsP : null;
   if (dl) {
     try {
-      const blob = data instanceof Blob ? data : new Blob([data], { type });
+      const B = (hostWin && hostWin.Blob) || Blob;
+      let blob = data instanceof Blob ? data : new B([data], { type });
+      if (B !== Blob && blob instanceof Blob) blob = new B([await blob.arrayBuffer()], { type: blob.type || type });
       await dl.save({ filename: name, data: blob });
       toast(`Saved ${name}`);
       return true;
     } catch (e) {
       const code = e?.code || 'unavailable';
-      if (MSG[code]) { toast(MSG[code]); return false; }
+      if (MSG[code]) { lastSaveCode = code; if (!(quietExt && /extension/.test(code))) toast(MSG[code]); return false; }
       // Unknown or lifecycle errors: fall through to the browser's own download.
     }
   }
@@ -48,6 +63,18 @@ export async function saveFile(name, data, type = 'application/octet-stream') {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast(`Downloaded ${name}`);
   return true;
+}
+
+/**
+ * Save a file; when this page won't take that kind of file (a .ttf or .stl inside claude.ai, for
+ * example), save it inside a .zip of the same name instead, so the file still reaches Lane.
+ */
+export async function saveFileOrZip(name, data, type = 'application/octet-stream') {
+  if (await saveFile(name, data, type, { quietExt: true })) return true;
+  if (!/extension/.test(lastSaveCode)) return false;
+  const { zipBlob } = await import('../export/zip.js');
+  const zip = await zipBlob([{ name: name.replace(/[^A-Za-z0-9._-]/g, '-'), data: data instanceof Blob ? data : (typeof data === 'string' ? data : new Uint8Array(data)) }]);
+  return saveFile(name.replace(/\.[A-Za-z0-9]+$/, '') + '.zip', zip, 'application/zip');
 }
 
 /** Ask Claude through the claude.ai page. Returns text. Throws a friendly Error. */

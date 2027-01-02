@@ -3,7 +3,7 @@
 import * as db from './db.js';
 import { uid, now, blobToDataURL } from './util.js';
 import { processImage } from '../intake/images.js';
-import { referencedAssetIds } from './models.js';
+import { referencedAssetIds, keptAssetIds } from './models.js';
 
 const urlCache = new Map();
 
@@ -64,8 +64,8 @@ export async function copyAssets(fromProjectId, toProjectId) {
  */
 export async function gcAssets({ graceMs = 86400e3 } = {}) {
   const keep = new Set();
-  for (const p of await db.all('projects')) referencedAssetIds(p).forEach(id => keep.add(id));
-  for (const snap of await db.all('snapshots')) for (const p of snap.data?.projects || []) referencedAssetIds(p).forEach(id => keep.add(id));
+  for (const p of await db.all('projects')) keptAssetIds(p).forEach(id => keep.add(id));
+  for (const snap of await db.all('snapshots')) for (const p of snap.data?.projects || []) keptAssetIds(p).forEach(id => keep.add(id));
   const profile = await db.kvGet('profile');
   for (const id of [profile?.logoAssetId, profile?.signature?.assetId]) if (id) keep.add(id);
   let removed = 0;

@@ -10,7 +10,7 @@ import { CATEGORIES, catById } from '../core/models.js';
 import { listKits, getKit, saveKit, createKit, deleteKit, resetStarterKit, listProjects, getProject, saveProject } from '../core/repo.js';
 import { starterById } from './starter-kits.js';
 import { go } from '../core/router.js';
-import { HEADING_FONTS, BODY_FONTS, embeddedFontCss } from './fonts.js';
+import { kitFontOptions, embeddedFontCss } from './fonts.js';
 import { contrastReport, darkFrom, normHex, resolvePalette } from './color.js';
 import { dominantColors, suggestPalette, pixelsFromBlob } from './extract.js';
 import { kitCard, kitSample } from './style-tab.js';
@@ -101,8 +101,8 @@ export async function kitEditorView({ id }, { dir, query = {} }) {
           <div style="margin-top:14px"><label class="switch" for="cdark"><input type="checkbox" role="switch" id="cdark" data-cdark${k.palette.dark ? ' checked' : ''}><span>Set my own dark-mode colors (otherwise made automatically)</span></label></div>
           <div class="fields" data-darkfields style="margin-top:12px"></div></section>
         <section class="panel"><span class="br"></span><h2>Type</h2><div class="fields">
-          ${selectField({ label: 'Heading font', path: 'fonts.heading', value: k.fonts.heading, options: HEADING_FONTS })}
-          ${selectField({ label: 'Body font', path: 'fonts.body', value: k.fonts.body, options: BODY_FONTS })}
+          ${selectField({ label: 'Heading font', path: 'fonts.heading', value: k.fonts.heading, options: kitFontOptions('heading') })}
+          ${selectField({ label: 'Body font', path: 'fonts.body', value: k.fonts.body, options: kitFontOptions('body') })}
           ${selectField({ label: 'Heading weight', path: 'headingWeight', value: k.headingWeight || 700, options: [[400, 'Regular'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extra bold'], [900, 'Black']] })}
           ${selectField({ label: 'Heading case', path: 'headingCase', value: k.headingCase || 'none', options: [['none', 'As typed'], ['upper', 'ALL CAPS']] })}</div></section>
         <section class="panel"><span class="br"></span><h2>Shape and space</h2><div class="fields">

@@ -13,6 +13,26 @@
 
 No built bundle: Core 43 has no build step (see `package.json` and `PLAN.md`); the files in `core-43/` are the app itself. Nothing to rebuild.
 
+## 2027-01-02 (the newer build from Claude goes up, for Lane)
+
+Every file changed here is kept as it was in `before-2027-01-02/`.
+
+**What's new:**
+
+- **Core 12 (Glyphora):** the font and symbol maker, with a glyph editor, type test and 3D. Saves a real .ttf font and an .stl.
+- **Core 17 (Print Press):** print files for 23 products plus your own size, batches, and the tie-dye maker.
+- **# Generate website:** 3 or 6 ideas at a press, each with its own colors, words and fonts.
+- **Library** tab: take or pick photos, then tap where each one goes.
+- **Store & booking** tab: store with a cart, booking calendar, blog and cookie notice. Orders and bookings go by email or text. No live payment is set up.
+
+**All 4 fixes from 2026-12-23 are kept:** the emergency banner words, taps that save nothing when nothing was typed, the Choices box, and the Menu fold-out.
+
+**Kept from GitHub's copy:** the strict security line and the install file link in `index.html`, and the pictures in `assets/`.
+
+**Offline copy:** the cache name in `sw.js` changed, so a browser that kept the old Core 43 drops it. The first open after this can still show the old one; open it once more.
+
+**Checked:** 63 of its own tests pass. The `data` and `security` tests were not run here, because they need a package that is not installed. Every page and project tab was opened in a stand-in browser at 1280 and 390 wide and the buttons pressed, 0 script errors.
+
 ## Left for Lane
 
 - Nothing in the report needed Lane.
