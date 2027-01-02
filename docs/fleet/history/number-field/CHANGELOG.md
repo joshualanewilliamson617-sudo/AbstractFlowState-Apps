@@ -8,3 +8,8 @@
 - **How:** one button in the Board part of the Controls, and one block at the end of the page (a layer, a frame, and the Exact Ledger page kept as text).
 - Size 175748 bytes before, 250140 after.
 - Nothing was removed. No other part of Number Field was changed. `Exact-Ledger.html` is unchanged.
+
+## 2027-01-02: Exact Ledger in the cursor
+- Lane said Exact Ledger did not make it into the cursor. It was only a button far down the Controls.
+- Now a tap on the ringed middle cell of the Board cursor opens Exact Ledger on that number, and the cell says LEDGER. The pad's CENTRE square opens it too. The button is full width under the pad.
+- The page before this change is `before-2027-01-02.html`.
