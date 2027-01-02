@@ -10,6 +10,13 @@ Read this first in every Earth Scope session; update it at the end.
 - Memory (2026-12-20, tablet crash fix): `SMALLMEM` is true on phones and tablets and picks smaller maps in `QUAL` and smaller caches. To drop a zoom picture, first point its uniform at `blankTex`, then call `freeTex`; a disposed texture still plugged into a uniform is loaded again and leaks. Picture caches are trimmed by `trimCache`.
 - Tutorial (2026-12-20, Lane asked for it): `TUT_STEPS` holds the 12 steps. If a button it points at is renamed or removed, change that step's `hi`. Its card (#tutcard) is one more allowed exception to "no controls over the globe". First visit is remembered as `earthscope.tut` in the browser.
 
+- Animals around the world (2027-01-02, Lane asked for it): the elephant button `#aniBtn`. State is in `ANI` (`lay` 0 panel, 1 spots, 2 full page, 3 tour), figures in the `AN_` lists just above the "glue" part of the script. All four layouts share `AN_VIEW`. Lane will say which layout to keep.
+  - **No IUCN Red List figure, or anything worked out from one, may go in this repo** until IUCN gives written permission: no at-risk shares, threatened or assessed counts, threat percentages or species trends by group.
+  - Living Planet Index: only its published world, system and region trends may be shown (CC BY-SA 4.0). Its data itself may not be used to make money.
+  - Species counts are the Catalogue of Life Base list COL26 (Dec 4, 2026), accepted species minus those marked extinct. It covers about 80% to 85% of named living species. Fishes are four classes added together.
+  - Sighting counts are GBIF facets read on Jan 1 and 2, 2027. They go out of date as records are added.
+  - `aniView()` moves the picture beside the card with `camera.setViewOffset`; `anDist()` picks a distance where the whole Earth fits. `#anicard`, `#anitour`, the spots and `#aniboard` are allowed over the globe only while the button is on.
+
 ## Files
 - `index.html`: the whole app. It's about 9 MB because the Earth day/night/seafloor pictures, the height map and the country borders are embedded in it as `IMG`, `BORDERS`, `VOLC`, `NOTABLE` and `TERRAIN` on lines ~176–181. Never open those lines whole.
 - `terrain/`: Earth height tiles, pre-made from the AWS Terrain Tiles (s3.amazonaws.com):

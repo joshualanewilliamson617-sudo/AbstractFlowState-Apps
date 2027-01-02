@@ -1,5 +1,11 @@
 # Change log: Earth-Scope/index.html
 
+## 2027-01-02 (animals around the world)
+
+- **What Lane asked for:** put the animal layouts he was shown into Earth Scope.
+- **What I changed:** added the elephant button, four layouts to compare, and seven rows in Sources. Ten older lines were changed to know about the new cards (tabs, controller menu, Esc, fun fact pop-up, volcano tour, tutorial, place names); nothing was removed. Details: `Earth-Scope/CHANGELOG.md`.
+- The version before this is commit f6f320f. `embed.py` was not run, and `Earth-Scope/originals/` is not touched.
+
 ## 2026-12-23 (fleet fix pass)
 
 - **What was broken:** seen fun facts are stored by their place number in the whole list, but "any left?" only compared how many numbers were stored with how many facts the topic has. After a change to the facts file, old numbers could make a topic say "you have seen all" while none were shown, or show a count like "5 of 2 seen".
