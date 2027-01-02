@@ -1,5 +1,14 @@
 # Earth Scope changelog
 
+## 2027-01-02: ocean animal photo pins
+- New group of photo pins: **Ocean**. 19 sea animals, each where it lives: blue whale, orca, bottlenose dolphin, sperm whale, narwhal, beluga, sea otter, dugong, manatee, emperor penguin, giant Pacific octopus, cuttlefish, nautilus, moon jellyfish, Portuguese man o' war, hawksbill turtle, great hammerhead, Japanese spider crab and giant clam.
+- In Controls, Layers, "Animal photos" now has five group buttons: Mammals, Amphibians, Fish, Reptiles, Ocean. They sit on two rows so every word fits.
+- There are now 95 animal photo pins in all.
+- Left out: walrus. No good free photo was found yet.
+- The app file grew from 24.9 MB to 25.3 MB.
+- Nothing was removed. The version before this is commit f9a9dcb.
+- Tested in a simulated page at phone and desktop size. Not yet seen on a real screen.
+
 ## 2027-01-02: animal photo pins
 - New: round photo pins of animals on the globe, each where it lives. 76 animals: 19 mammals, 18 amphibians, 19 fish and 20 reptiles.
 - Press a pin and a card opens with a large photo, the animal's name, where it lives, and the photo's author and licence.

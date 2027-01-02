@@ -1,6 +1,7 @@
 # Animal photo pins: how they are built
 
 - `species.py`: the list of animals, with each one's group, names, place on the globe and where it lives.
+- `ocean.py`: the same list for the Ocean group.
 - `animals.json`: the animals that have a photo, with the photo's author, licence and page.
 - `photos/`: the photos, 400 pixels on the long side.
 - `CREDITS.md`: every photo's author and licence.
@@ -10,3 +11,4 @@ To add or change an animal: put its photo in `photos/`, add it to `animals.json`
 `python docs/fleet/history/earth-scope/animal-photos/build.py` from the repo folder.
 
 Four animals in `species.py` have no photo yet, so they are not in `animals.json`: polar bear, blue poison dart frog, goliath frog and ocean sunfish.
+One animal in `ocean.py` has no photo yet: walrus.

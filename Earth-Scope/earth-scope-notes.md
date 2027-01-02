@@ -251,9 +251,10 @@ New outside sites used by the app: www.gmrt.org (ship-sonar sea floor), api.gbif
 
 ## Animal photo pins (added 2027-01-02, Lane's request)
 
-- Round photos of 76 animals sit on the globe where each one lives: mammals, amphibians, fish and reptiles.
+- Round photos of 95 animals sit on the globe where each one lives: mammals, amphibians, fish, reptiles and ocean animals.
 - Press one to open its card: a large photo, its name, where it lives, and who took the photo.
-- The switch is in Controls, Layers, under "Animal photos". The four buttons beside it pick the group. One group shows at a time.
+- The switch is in Controls, Layers, under "Animal photos". The five buttons under it pick the group. One group shows at a time.
 - The photos are inside the app file, so they work offline.
 - To add or change animals, see `docs/fleet/history/earth-scope/animal-photos/README.md`. Never edit that part of `index.html` by hand.
-- Not in yet, no good free photo found: polar bear, blue poison dart frog, goliath frog, ocean sunfish.
+- Not in yet, no good free photo found: polar bear, blue poison dart frog, goliath frog, ocean sunfish, walrus.
+- The Ocean group was added 2027-01-02 (Lane's request).

@@ -26,3 +26,10 @@
 - 76 round photo pins of mammals, amphibians, fish and reptiles where they live, a card for each, and a switch and group buttons in Layers.
 - Built by `animal-photos/build.py` in this folder. Credits in `animal-photos/CREDITS.md`.
 - The version before this is commit 30ceaca.
+
+## 2027-01-02: ocean animal photo pins (Lane's request)
+
+- A fifth group of photo pins, Ocean, with 19 sea animals. 95 pins in all.
+- The five group buttons now wrap onto two rows.
+- List in `animal-photos/ocean.py`. Credits in `animal-photos/CREDITS.md`.
+- The version before this is commit f9a9dcb.
