@@ -387,7 +387,7 @@ input[type=range]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft)}
       <h4>Honest limits</h4>
       <dl>
         <dt>Grid scale</dt><dd>The sandbox holds about twenty to forty wavelengths. A real optical bench spans about two million, which is why the closed-form modules exist alongside it.</dd>
-        <dt>Grid anisotropy</dt><dd>Waves travel about 1% faster along the axes than diagonally. Keep ten or more cells per wavelength and it stays negligible — the panel warns you when you drop below that.</dd>
+        <dt>Grid anisotropy</dt><dd>Waves travel slightly slower along the grid axes than diagonally. At ten cells per wavelength the axis speed is about 1.3% low; keep twelve or more cells per wavelength and it stays under 1% — the panel warns you when you drop below that.</dd>
         <dt>Two dimensions</dt><dd>Amplitude falls off as one over the square root of distance, not one over distance. Fringe geometry is right; brightness falloff is not.</dd>
         <dt>Scalar field</dt><dd>One number per cell, so there is no polarization anywhere in the sandbox.</dd>
         <dt>3D preview</dt><dd>Deliberately coarse so it never steals the frame budget from the physics. The export carries the full-resolution field for an offline render.</dd>
@@ -482,7 +482,7 @@ const S = {
   doubleslit: { lambda: 600, d: 24, a: 6, L: 1200, white: false },
   grating:    { lambda: 600, d: 12, a: 3, N: 6, L: 1200, white: false },
   ripple:     { lambda: 42, sep: 150, n: 2, phase: 0, damp: 1 },
-  film:       { lambda: 550, t: 380, n: 1.34, ang: 20, white: true, tmax: 900 },
+  film:       { lambda: 550, t: 380, n: 1.34, ns: 1.00, ang: 20, white: true, tmax: 900 },
   openfield:  { lambda: 20, medium: "water", tintnm: 520, marks: true, speed: 2,
                 srcMode: "cw", brush: 4, snap: 0, surfSrc: "int", hscale: 0.8, wire: true,
                 cam: { azim: -35, elev: 30, dist: 3.1 } }
@@ -490,6 +490,10 @@ const S = {
 
 /* ---------- ripple tank sources (module 3) ---------- */
 const rippleSources = [];
+function ofLambda(){
+  const e = world.emitters.find(q => q.on);
+  return e ? e.lam : S.openfield.lambda;
+}
 function rippleSpacing(){
   const st = S.ripple;
   return Math.min(st.sep, (GH - 34) / Math.max(st.n - 1, 1));
@@ -988,7 +992,7 @@ MODULES.doubleslit = {
       cap: "Single-slit envelope, first zero",
       sym: `<i>a</i> <span class="op">sin</span> <i>θ</i> = λ`,
       sub: `sin θ = ${lam} nm / ${fmt(st.a,1)} µm = ${sig(lam*1e-3/st.a,3)}`,
-      res: `${fmt(st.d/st.a,2)} fringes per envelope lobe`
+      res: `${2*Math.ceil(Math.min(st.d/st.a, st.d*1000/lam) - 1e-9) - 1} bright fringes in the central lobe`
     });
     out.push({
       cap: "Intensity, both effects together",
@@ -1076,8 +1080,8 @@ MODULES.grating = {
         res: probe ? `I / I₀ = ${fmt(probe.I,4)}` : "" },
       { cap:"Peaks sharpen as 1/N",
         sym:`Δ<i>θ</i> ≈ <span class="frac"><b>λ</b><s><i>Nd</i> <span class="op">cos</span><i>θ</i></s></span>`,
-        sub:`λ / (${N} × ${fmt(d,1)} µm) = ${sig(lam*1e-3/(N*d),3)} rad`,
-        res:`peak width ${fmt(lam*1e-3/(N*d)*180/Math.PI*1000,2)} mrad` },
+        sub:`λ / (${N} × ${fmt(d,1)} µm × cos θ₁) = ${sig(lam*1e-3/(N*d*Math.cos(Math.asin(clamp(lam*1e-3/d,-1,1)))),3)} rad`,
+        res:`peak width ${fmt(lam*1e-3/(N*d*Math.cos(Math.asin(clamp(lam*1e-3/d,-1,1))))*1000,2)} mrad at first order` },
       { cap:"Chromatic resolving power at first order",
         sym:`<span class="frac"><b>λ</b><s>δλ</s></span> = <i>mN</i>`,
         sub:`m = 1, N = ${N}`,
@@ -1093,7 +1097,7 @@ MODULES.grating = {
     return [
       ["lines per mm", fmt(1000/st.d,0)],
       ["orders visible", String(Math.floor(st.d*1000/st.lambda))],
-      ["peak width vs 2-slit", "1 / " + st.N],
+      ["peak width vs 2-slit", "2 / " + st.N],
       ["screen width shown", fmt(2*this.extent(),2) + " mm"]
     ];
   },
@@ -1156,9 +1160,9 @@ MODULES.ripple = {
         sub: probe ? `at ${fmt(probe.y,1)}°: Δr = ${fmt(probe.pathDiff,1)} units` : "hover the intensity strip",
         res: probe ? `${fmt(probe.pathDiff/st.lambda,2)} λ` : "" },
       { cap:"Number of nodal lines either side of centre",
-        sym:`<i>n</i> = ⌊<i>s</i> / λ⌋`,
-        sub:`${fmt(gap,0)} / ${st.lambda}`,
-        res:`${Math.floor(gap/st.lambda)} lines each side` },
+        sym:`<i>n</i> = ⌈<i>s</i> / λ − ½⌉`,
+        sub:`${fmt(gap,0)} / ${st.lambda} − 0.5`,
+        res:`${Math.max(0, Math.ceil(gap/st.lambda - 0.5 - 1e-9))} lines each side` },
       { cap:"Phase offset steers the beam",
         sym:`<span class="op">sin</span> <i>θ</i> = <span class="frac"><b>φλ</b><s>2π<i>s</i></s></span>`,
         sub:`φ = ${st.phase}° between adjacent sources, s = ${fmt(gap,0)}`,
@@ -1186,6 +1190,7 @@ MODULES.film = {
   params: [
     {k:"t", sym:"t", label:"Film thickness", min:0, max:1200, step:5, unit:"nm"},
     {k:"n", sym:"n", label:"Refractive index", min:1.05, max:2.6, step:.01, unit:""},
+    {k:"ns", sym:"n<sub>s</sub>", label:"Index below the film", min:1.00, max:2.6, step:.01, unit:""},
     {k:"ang", sym:"θ", label:"Incidence angle", min:0, max:80, step:1, unit:"°"},
     {k:"lambda", sym:"λ", label:"Wavelength", min:390, max:720, step:1, unit:"nm"},
     {k:"tmax", sym:"", label:"Wedge max thickness", min:300, max:2500, step:50, unit:"nm"},
@@ -1200,7 +1205,12 @@ MODULES.film = {
   Iat(thickness, nm){
     const st = S.film;
     const delta = TAU * 2 * st.n * thickness * this.cosT() / nm;
-    return Math.pow(Math.sin(delta/2), 2);
+    return this.oneFlip() ? Math.pow(Math.sin(delta/2), 2) : Math.pow(Math.cos(delta/2), 2);
+  },
+  oneFlip(){
+    const st = S.film;
+    const top = st.n > 1, bottom = st.ns > st.n;
+    return top !== bottom;
   },
   profile(n){
     const st = S.film;
@@ -1229,22 +1239,22 @@ MODULES.film = {
         sym:`Δ = 2<i>nt</i> <span class="op">cos</span> <i>θ</i><sub class="op">t</sub>`,
         sub:`2 × ${fmt(st.n,2)} × ${fmt(st.t,0)} nm × ${fmt(ct,4)}`,
         res:`Δ = ${fmt(opd,1)} nm = ${fmt(opd/lam,2)} λ` },
-      { cap:"The top surface flips phase by half a wavelength",
-        sym:`<i>δ</i> = <span class="frac"><b>2π Δ</b><s>λ</s></span> + π`,
-        sub:`going from n = 1.00 into n = ${fmt(st.n,2)} is a hard reflection`,
-        res:`δ = ${fmt((TAU*opd/lam + Math.PI) % TAU, 3)} rad` },
+      { cap: this.oneFlip() ? "One surface flips phase by half a wavelength" : (st.ns > st.n ? "Both surfaces flip phase, so the flips cancel" : "Neither flip counts, so no extra half wave"),
+        sym: this.oneFlip() ? `<i>δ</i> = <span class="frac"><b>2π Δ</b><s>λ</s></span> + π` : `<i>δ</i> = <span class="frac"><b>2π Δ</b><s>λ</s></span>`,
+        sub:`air n = 1.00 → film n = ${fmt(st.n,2)} → below n = ${fmt(st.ns,2)}`,
+        res:`δ = ${fmt((TAU*opd/lam + (this.oneFlip() ? Math.PI : 0)) % TAU, 3)} rad` },
       { cap:"Bright reflection when",
-        sym:`2<i>nt</i> <span class="op">cos</span> <i>θ</i><sub class="op">t</sub> = (<i>m</i> + ½)λ`,
-        sub:`nearest order: m = ${Math.max(0,Math.round(opd/lam - .5))}`,
-        res:`I / I₀ = ${fmt(this.Iat(st.t, lam),4)}` },
+        sym: this.oneFlip() ? `2<i>nt</i> <span class="op">cos</span> <i>θ</i><sub class="op">t</sub> = (<i>m</i> + ½)λ` : `2<i>nt</i> <span class="op">cos</span> <i>θ</i><sub class="op">t</sub> = <i>m</i>λ`,
+        sub:`nearest order: m = ${this.oneFlip() ? Math.max(0,Math.round(opd/lam - .5)) : Math.round(opd/lam)}`,
+        res:`fringe brightness ${fmt(this.Iat(st.t, lam),4)} (0 dark, 1 brightest)` },
       { cap:"Snell's law sets the internal angle",
         sym:`<span class="op">sin</span> <i>θ</i><sub class="op">i</sub> = <i>n</i> <span class="op">sin</span> <i>θ</i><sub class="op">t</sub>`,
         sub:`θi = ${st.ang}° → θt = ${fmt(Math.asin(clamp(Math.sin(st.ang*Math.PI/180)/st.n,-1,1))*180/Math.PI,2)}°`,
         res:`cos θt = ${fmt(ct,4)}` },
       { cap:"Colour cancelled at this thickness",
-        sym:`λ<sub class="op">dark</sub> = <span class="frac"><b>2<i>nt</i> <span class="op">cos</span><i>θ</i></b><s><i>m</i></s></span>`,
-        sub: probe ? `probing t = ${fmt(th,0)} nm` : `m = 1, 2, 3 …`,
-        res: opd > 390 ? `${fmt(opd,0)} nm, ${fmt(opd/2,0)} nm, ${fmt(opd/3,0)} nm` : "none in the visible band" }
+        sym: this.oneFlip() ? `λ<sub class="op">dark</sub> = <span class="frac"><b>2<i>nt</i> <span class="op">cos</span><i>θ</i></b><s><i>m</i></s></span>` : `λ<sub class="op">dark</sub> = <span class="frac"><b>2<i>nt</i> <span class="op">cos</span><i>θ</i></b><s><i>m</i> + ½</s></span>`,
+        sub: probe ? `probing t = ${fmt(th,0)} nm` : (this.oneFlip() ? `m = 1, 2, 3 …` : `m = 0, 1, 2 …`),
+        res: (() => { const L = []; for (let m = this.oneFlip() ? 1 : 0; m < 60 && L.length < 3; m++){ const w = opd/(m + (this.oneFlip() ? 0 : 0.5)); if (w >= 390 && w <= 720) L.push(fmt(w,0) + " nm"); } return L.length ? L.join(", ") : "none in the visible band"; })() }
     ];
   },
   readout(){
@@ -1281,7 +1291,7 @@ MODULES.openfield = {
     }
     const base = fieldTint();
     for (let i = 0; i < n; i++){
-      const v = Math.sqrt(raw[i]/peak); I[i] = v;
+      const v = Math.sqrt(raw[i]/peak); I[i] = raw[i]/peak;
       rgb.push([base[0]*v|0, base[1]*v|0, base[2]*v|0]);
     }
     return { xs, I, rgb, label:"across the far wall", unit:"cells", extent: FH/2 };
@@ -1305,7 +1315,7 @@ MODULES.openfield = {
       out.push({ cap:"Drive period and cells per wavelength",
         sym:`<i>T</i> = λ / <i>c</i>`,
         sub: em.map(q => `${q.kind === "plane" ? "plane" : "point"} λ=${q.lam} → T=${fmt(q.lam/C,1)} steps`).slice(0,3).join("  "),
-        res: e.lam >= 10 ? `${e.lam} cells per λ — dispersion under 1%`
+        res: e.lam >= 12 ? `${e.lam} cells per λ — dispersion under 1%`
                          : `only ${e.lam} cells per λ — the grid will distort this` });
     }
     if (world.media.length){
@@ -1344,9 +1354,9 @@ MODULES.openfield = {
     const b = world.barriers[0];
     if (b) out.push({ cap:"Barrier aperture against wavelength",
       sym:`<i>w</i> / λ`,
-      sub:`gap ${fmt(b.slits[0].w,1)} cells, λ = ${st.lambda} cells`,
-      res: b.slits[0].w < st.lambda ? "under one λ — the slit acts as a fresh point source"
-                                    : `${fmt(b.slits[0].w/st.lambda,1)} λ — a beam with soft edges` });
+      sub:`gap ${fmt(b.slits[0].w,1)} cells, λ = ${ofLambda()} cells`,
+      res: b.slits[0].w < ofLambda() ? "under one λ — the slit acts as a fresh point source"
+                                    : `${fmt(b.slits[0].w/ofLambda(),1)} λ — a beam with soft edges` });
     if (probe) out.push({ cap:"Far wall reading",
       sym:`<i>I</i> ∝ ⟨<i>u</i><sup class="op">2</sup>⟩`,
       sub:`${fmt(probe.y,0)} cells off axis`,
@@ -1400,6 +1410,7 @@ for (const key of Object.keys(MODULES)){
   els.tabs.appendChild(b);
 }
 function syncTabs(){
+  S.probe = null;
   [...els.tabs.children].forEach((b,i) => {
     b.setAttribute("aria-selected", Object.keys(MODULES)[i] === S.module ? "true":"false");
   });
@@ -1413,6 +1424,7 @@ function buildControls(){
   els.scopeBlock.style.display = m.custom ? "" : "none";
   els.surfaceBlock.style.display = m.custom ? "" : "none";
   if (m.custom){ buildOpenFieldControls(); return; }
+  const shows = {}, inputs = {};
   for (const p of m.params){
     const wrap = document.createElement("div");
     wrap.className = "ctl";
@@ -1425,11 +1437,18 @@ function buildControls(){
          <span class="val"></span></div>
          <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${st[p.k]}">`;
       const out = wrap.querySelector(".val"), inp = wrap.querySelector("input");
-      const show = () => out.textContent = `${p.step < 1 ? fmt(st[p.k], String(p.step).split(".")[1].length) : st[p.k]}${p.unit?" "+p.unit:""}`;
+      const show = () => out.textContent = `${p.step < 1 ? fmt(st[p.k], String(p.step).split(".")[1].length) : st[p.k]}${p.unit?" "+p.unit:""}`
+        + (S.module === "ripple" && p.k === "sep" && rippleSpacing() < st.sep ? ` (using ${fmt(rippleSpacing(),0)})` : "");
+      shows[p.k] = show; inputs[p.k] = inp;
       show();
       inp.oninput = e => {
         st[p.k] = parseFloat(e.target.value);
+        if ((S.module === "doubleslit" || S.module === "grating") && (p.k === "a" || p.k === "d") && st.a >= st.d){
+          st.a = Math.max(Math.floor((st.d - 0.1)*10)/10, 0.1);
+          if (inputs.a){ inputs.a.value = st.a; shows.a(); }
+        }
         show();
+        if (S.module === "ripple" && shows.sep) shows.sep();
         if (S.module === "ripple") rebuildRipple();
         clearPhotons();
         redraw();
@@ -1757,7 +1776,7 @@ function drawOpenField(){
   if (els.cursorBadge){
     if (OF.cursor){
       const cx = Math.round(OF.cursor.x), cy = Math.round(OF.cursor.y);
-      const lam = Math.max(st.lambda, 1);
+      const lam = Math.max(ofLambda(), 1);
       const what = OF.hover ? (OF.hover.kind === "handle" ? OF.hover.h.tip : OF.hover.kind) : "";
       els.cursorBadge.textContent =
         `x ${cx}  y ${cy}   ${fmt(cx/lam,2)}λ  ${fmt(cy/lam,2)}λ${what ? "   • " + what : ""}`;
@@ -1956,7 +1975,7 @@ function buildAxes(){
   L.push({ p:[-1.30,0,0], t:"y  (cells)", a:"center" });
   L.push({ p:[-1.16,1.10,zf], t: S.openfield.surfSrc === "wave" ? "displacement" : "rms amplitude", a:"center" });
 
-  const lam = S.openfield.lambda;
+  const lam = ofLambda();
   const x0 = cellX(MARGIN + 20), x1 = cellX(MARGIN + 20 + lam), zb2 = zf + 0.15;
   push(x0,0,zb2, x1,0,zb2);
   push(x0,0,zb2-0.03, x0,0,zb2+0.03);
@@ -1970,7 +1989,7 @@ function buildAxes(){
   for (let i = 1; i < n.length; i += 3) n[i] = 1;
   gl.bindBuffer(gl.ARRAY_BUFFER, G.axPos); gl.bufferData(gl.ARRAY_BUFFER, G.axVerts, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, G.axNrm); gl.bufferData(gl.ARRAY_BUFFER, n, gl.STATIC_DRAW);
-  G.axKey = `${S.openfield.lambda}|${S.openfield.surfSrc}`;
+  G.axKey = `${ofLambda()}|${S.openfield.surfSrc}`;
 }
 
 function buildSurface(){
@@ -2016,7 +2035,7 @@ function drawSurface(){
   }
   const st = S.openfield, tint = fieldTint();
   buildSurface();
-  if (G.axKey !== `${st.lambda}|${st.surfSrc}`) buildAxes();
+  if (G.axKey !== `${ofLambda()}|${st.surfSrc}`) buildAxes();
 
   gl.viewport(0,0,W,H);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -2583,7 +2602,7 @@ function rle(mask){
   return { first: mask[0], runs: out };
 }
 function exportWorld(){
-  const step = 2, gw = Math.floor(FW/step), gh = Math.floor(FH/step);
+  const step = 1, gw = Math.floor(FW/step), gh = Math.floor(FH/step);
   const m = accMax(), w = driveOmega(), grid = [];
   for (let y = 0; y < gh; y++){
     const row = [];
@@ -3120,28 +3139,32 @@ function probeFromEvent(e, el){
   return o;
 }
 for (const el of [els.screen, els.graph]){
-  el.addEventListener("mousemove", e => { S.probe = probeFromEvent(e, el); drawScreen(); drawGraph(); drawMath(); });
-  el.addEventListener("mouseleave", () => { S.probe = null; drawScreen(); drawGraph(); drawMath(); });
+  const probeAt = e => { S.probe = probeFromEvent(e, el); drawScreen(); drawGraph(); drawMath(); };
+  el.addEventListener("pointermove", probeAt);
+  el.addEventListener("pointerdown", probeAt);
+  el.addEventListener("pointerleave", e => { if (e.pointerType === "touch" || e.pointerType === "pen") return; S.probe = null; drawScreen(); drawGraph(); drawMath(); });
+  el.style.touchAction = "pan-y";
 }
 
 /* dragging ripple sources */
 let dragging = null;
-els.field.addEventListener("mousedown", e => {
+els.field.addEventListener("pointerdown", e => {
   if (S.module !== "ripple") return;
   const r = els.field.getBoundingClientRect();
   const x = (e.clientX-r.left)/r.width*GW, y = (e.clientY-r.top)/r.height*GH;
-  let best = null, bd = 14;
+  let best = null, bd = e.pointerType === "mouse" ? 14 : 24;
   for (const s of rippleSources){ const d = Math.hypot(s.x-x, s.y-y); if (d < bd){ bd = d; best = s; } }
-  if (best) dragging = best;
+  if (best){ dragging = best; e.preventDefault(); if (els.field.setPointerCapture) els.field.setPointerCapture(e.pointerId); }
 });
-window.addEventListener("mousemove", e => {
+window.addEventListener("pointermove", e => {
   if (!dragging) return;
   const r = els.field.getBoundingClientRect();
   dragging.x = clamp((e.clientX-r.left)/r.width*GW, 8, GW-8);
   dragging.y = clamp((e.clientY-r.top)/r.height*GH, 8, GH-8);
   redraw();
 });
-window.addEventListener("mouseup", () => { dragging = null; });
+window.addEventListener("pointerup", () => { dragging = null; });
+window.addEventListener("pointercancel", () => { dragging = null; });
 els.field.style.cursor = "default";
 
 /* ---------- photons ---------- */
@@ -3249,11 +3272,12 @@ function redraw(){
 
 let last = 0, phAcc = 0, frame = 0;
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (reduced){ S.playing = false; $("playing").checked = false; }
 function loop(ts){
   const dt = Math.min((ts - last)/1000, .05); last = ts;
   frame++;
   if (S.module === "openfield"){
-    if (S.playing && !reduced){
+    if (S.playing){
       const n = S.openfield.speed;
       for (let i = 0; i < n; i++) stepSim();
     }
@@ -3262,7 +3286,7 @@ function loop(ts){
     if (frame % 10 === 0) redrawSecondary();
     if (S.openfield.marks && frame % 45 === 0) findMerges();
   } else {
-    if (S.playing && !reduced){
+    if (S.playing){
       S.t += dt * 5.2;
       if (S.module !== "film" && S.nearView === "field") drawNear();
     }
@@ -3334,7 +3358,7 @@ const TOUR = [
     enter(){ S.module = "openfield"; OF.tool = "select"; syncTabs(); seedWorld();
              rebuildSolid(); rebuildMedia(); resetField(); buildControls(); redraw(); } },
 
-  { title:"Ten tools", target:"of-tools",
+  { title:"Eleven tools", target:"of-tools",
     body:`<p>Sources, obstacles, refractive regions and probes. Everything you place stays exactly where
           you put it and can be dragged later with Select.</p>
           <p>The note under the palette explains whichever tool is active.</p>` },
@@ -3453,6 +3477,8 @@ function showTourStep(i){
 }
 function openTour(){
   const t = tourEls();
+  if (!TOURSTATE.open) TOURSTATE.saved = { module: S.module,
+    doubleslit: { ...S.doubleslit }, grating: { ...S.grating }, ripple: { ...S.ripple }, film: { ...S.film } };
   TOURSTATE.open = true;
   t.card.hidden = false;
   const w = $("welcome"); if (w) w.style.display = "none";
@@ -3462,6 +3488,13 @@ function closeTour(){
   const t = tourEls();
   TOURSTATE.open = false;
   t.card.hidden = true; t.spot.hidden = true;
+  const sv = TOURSTATE.saved;
+  if (sv && sv.module !== "openfield"){
+    Object.assign(S.doubleslit, sv.doubleslit); Object.assign(S.grating, sv.grating);
+    Object.assign(S.ripple, sv.ripple); Object.assign(S.film, sv.film);
+    S.module = sv.module; syncTabs(); buildControls(); clearPhotons(); redraw();
+  }
+  TOURSTATE.saved = null;
 }
 $("tour-start").onclick = openTour;
 $("tour-next").onclick = () => TOURSTATE.i === TOUR.length-1 ? closeTour() : showTourStep(TOURSTATE.i+1);
