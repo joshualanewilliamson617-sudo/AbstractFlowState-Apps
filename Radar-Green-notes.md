@@ -67,3 +67,11 @@ Open **Go**, then **Signals: microphone and camera**.
 - The bottom bar has eight buttons now. Each is sized by its own word so none is cut off.
 - The colour keys are a guide. The weather radar and lightning keys were not checked against the sources number by number.
 - Checked in a cloud browser at 320, 390, 844 and 1440 wide with real layer pictures. Not tried on a real phone.
+
+## Added 2027-01-02, later (Lane's request): the aircraft switch
+
+- In the **Layers** menu the **Aircraft** button is now a switch. It is on at first.
+- Off: no planes are drawn, none can be tapped, none ping, and no emergency alert shows. The top right says "Aircraft off".
+- The app keeps following the planes while they are off, so they are back at once when switched on.
+- The app remembers the setting. "All layers off" does not touch it.
+- Checked in a cloud browser at phone, tablet and desktop size with simulated planes. Not tried on a real phone.

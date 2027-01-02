@@ -15,3 +15,8 @@
 - **Moved:** the layer switches from the Go sheet into that menu. Go keeps a button that opens it.
 - **Changed:** bottom bar buttons are sized by their own word.
 - The page before this change is `before-2027-01-02-menu.html`.
+
+## 2027-01-02, later: the aircraft switch (Lane's request)
+
+- **Changed:** the Aircraft button in the Layers menu is now an on and off switch.
+- The page before this change is `before-2027-01-02-aircraft.html`.

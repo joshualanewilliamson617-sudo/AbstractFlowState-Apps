@@ -48,3 +48,9 @@ It is not an emergency service.
 - The copy of Radar Green inside was put in again. It now has the Layers pop-up menu. See `Radar-Green-notes.md`.
 - The page before this change is `docs/fleet/history/sos-beacon/before-2027-01-02-menu.html`.
 - Inside "Where are you going?" this is **Update 2**.
+
+## Changed 2027-01-02, later (Lane's request): Radar Green's aircraft switch
+
+- The copy of Radar Green inside was put in again, with the aircraft switch. See `Radar-Green-notes.md`.
+- The page before this change is `docs/fleet/history/sos-beacon/before-2027-01-02-aircraft.html`.
+- Inside "Where are you going?" this is **Update 3**.
