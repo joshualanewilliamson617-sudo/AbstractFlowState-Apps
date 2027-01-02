@@ -293,6 +293,7 @@ Named in STATUS.md but not counted, because they look like saved web pages or do
 |---|---|---|---|---|---|---|---|
 | Ladder count | Tools (Claude chat) | tools/ladder-count.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/tools/ladder-count.html | Single file | 11 KB | 2026-12-31 | yes, tools/ladder-count-notes.md |
 | Cube center lines | Tools (Claude chat) | tools/cube-center-lines.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/tools/cube-center-lines.html | Single file | 75 KB | 2026-12-31 | yes, tools/cube-center-lines-notes.md |
+| Cube center lines (merged) | Tools, Merge projects (Claude Duet) | tools/cube-center-lines-merged.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/tools/cube-center-lines-merged.html | Single file | 424 KB | 2027-01-02 | yes, tools/cube-center-lines-merged-notes.md |
 | Samsung SGH-800 | Games (Claude chat) | samsung-sgh-800.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/samsung-sgh-800.html | Single file | 117 KB | 2026-12-31 | yes, samsung-sgh-800-notes.md |
 | Nokia 6111 | Tools (Claude chat) | tools/nokia-6111.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/tools/nokia-6111.html | Single file | 117 KB | 2026-12-31 | yes, tools/nokia-6111-notes.md |
 | iPhone 5S | Games (Claude chat) | iphone-5s.html | https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/iphone-5s.html | Single file | 116 KB | 2026-12-31 | yes, iphone-5s-notes.md |

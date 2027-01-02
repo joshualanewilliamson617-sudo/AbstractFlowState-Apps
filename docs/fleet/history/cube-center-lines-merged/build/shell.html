@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube center lines</title>
+<meta name="claude:search" content="Four measuring lines in 3D that cross at one center and run on without end, with ticks counting outward by fives. You turn and zoom the grid, place nodes, join them with colored lines and play their motion. Its Ladder count button opens a compass and many timed ladders standing in the grid around absolute 0. Each run is recorded as red, green and blue pixel lines in Rhythm, in 2D or 3D layers. Ring Stack opens from here too. A rotatable node map and number ladder in gray on white.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+__CSS__
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Ladder count and Ring Stack" hidden>
+  <button type="button" id="goCube" data-part="cube-center-lines">Back to Cube center lines</button>
+  <span class="forLadderCount">
+    <button type="button" id="goCompass" data-part="compass" aria-pressed="false">Ladders in the grid</button>
+    <button type="button" id="goLadder" data-part="ladder-count" aria-pressed="false">Single ladder</button>
+    <button type="button" id="goRhythm" data-part="rhythm" aria-pressed="false">Rhythm</button>
+  </span>
+</nav>
+
+<section id="partCompass" aria-label="Cube center lines">
+__CUBE_HTML__
+</section>
+
+<section id="partLadder" aria-label="Ladder count" hidden>
+__CLASSIC_HTML__
+</section>
+
+<section id="partRhythm" aria-label="Rhythm" hidden>
+__RHYTHM_HTML__
+</section>
+
+<section id="partRings" aria-label="Ring Stack" hidden>
+  <iframe id="ringFrame" title="Ring Stack"></iframe>
+</section>
+
+<script>
+// Which part is on screen. The name after the # in the address is the part, so the Back button goes back through them.
+var Shell = (function(){
+  // Cube center lines is the app. Its ladders stand in its own grid, so those two are the same part of the page.
+  var HOME = 'cube-center-lines', PARTS = {'cube-center-lines':'partCompass', 'ladder-count':'partLadder', 'compass':'partCompass', 'rhythm':'partRhythm', 'ring-stack':'partRings'};
+  var at = '', ringsIn = false, watchers = [];
+  function byId(id){ return document.getElementById(id); }
+  function ringRun(on){ try { var w = byId('ringFrame').contentWindow; if (w && w.__ringRun) w.__ringRun(on); } catch (err) {} }
+  function show(){
+    var want = location.hash.slice(1);
+    if (!PARTS[want]) want = HOME;
+    if (want === at) return;
+    at = want;
+    ['partCompass', 'partLadder', 'partRhythm', 'partRings'].forEach(function(id){ byId(id).hidden = id !== PARTS[want]; });
+    document.querySelectorAll('#nav [aria-pressed]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.part === want)); });
+    document.querySelector('.forLadderCount').hidden = want === 'ring-stack';
+    if (want === 'ring-stack' && !ringsIn){ byId('ringFrame').srcdoc = RING_PAGE; ringsIn = true; }
+    ringRun(want === 'ring-stack');
+    chrome(true);
+    watchers.forEach(function(f){ f(want); });
+  }
+  // Cube center lines has its own title strip. Hiding the controls also hides these buttons, so nothing but the ladder is left
+  function chrome(on){ byId('nav').hidden = !on || at === HOME; }
+  function go(part){ if (location.hash.slice(1) !== part) location.hash = part; show(); }
+  document.querySelectorAll('#nav .forLadderCount button').forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.part); }); });
+  // Back to Cube center lines, by its button or with Escape, as its own Ladder count did
+  function home(){ var from = at; go(HOME); byId(from === 'ring-stack' ? 'ringOpen' : 'ladderOpen').focus(); }
+  byId('goCube').addEventListener('click', home);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && at !== HOME) home(); });
+  window.addEventListener('hashchange', show);
+  byId('ringFrame').addEventListener('load', function(){ ringRun(at === 'ring-stack'); });
+  return {show:show, go:go, chrome:chrome, part:function(){ return at; }, watch:function(f){ watchers.push(f); }};
+})();
+// The whole Ring Stack app. It is put in its own frame the first time its button is pressed.
+var RING_PAGE = __RING_PAGE__;
+</script>
+
+<script>
+__CLASSIC_JS__
+</script>
+
+<script>
+__CUBE_JS__
+</script>
+
+<script>
+__RHYTHM_JS__
+</script>
+
+<script>
+// Start. Inside Claude, what is typed carries over when the page is updated; everywhere else this is skipped.
+(function(){
+  var hot = window.claude && window.claude.hot;
+  function start(d){
+    d = d || {};
+    LadderClassic.start(d.classic);
+    Rhythm.start(d.rhythm);
+    Compass.start(d.cube, d.compass);
+    Shell.show();
+  }
+  if (hot && hot.snapshot) hot.snapshot(function(){ return {classic: LadderClassic.state(), cube: Compass.cubeState(), compass: Compass.state(), rhythm: Rhythm.state()}; });
+  if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+})();
+</script>
+</body>
+</html>
