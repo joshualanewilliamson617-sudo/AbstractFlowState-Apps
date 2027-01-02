@@ -215,7 +215,7 @@ input[type=range]{flex:1;min-width:110px;accent-color:var(--pen-1);background:tr
 .pad button b{font-size:12.5px;font-variant-numeric:tabular-nums;font-weight:600}
 .pad button.has{border-color:var(--pen-3)}
 .pad button.has b{color:var(--pen-3)}
-.pad .mid{border-style:dashed;cursor:default}
+.pad .mid{border-style:dashed;cursor:pointer}
 .pad .mid b{color:var(--zero)}
 .padnote{flex:1;min-width:120px;font-size:12.5px;color:var(--ink-dim);line-height:1.5}
 #capbar{position:absolute;left:0;bottom:0;height:2px;background:var(--pen-1);border-radius:0 0 0 12px}
@@ -924,6 +924,12 @@ function drawGridTool(ox, oy, cs, cols, rows){
     ctx.arc(x0 + (mid+0.5)*cs, y0 + (mid+0.5)*cs, cs*0.42, 0, 6.2832);
     ctx.stroke();
     ctx.globalAlpha = 1;
+    // the cursor says what a tap on it does
+    if(cs >= 44 && centre && centre.n !== null){
+      ctx.fillStyle = cssv("--pen-3"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "600 " + Math.max(8, Math.min(11, cs*0.12)) + "px ui-monospace,Menlo,monospace";
+      ctx.fillText("LEDGER", x0 + (mid+0.5)*cs, y0 + (mid+0.8)*cs);
+    }
   }
 
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1940,7 +1946,7 @@ function inspect(n){
 }
 
 /* ---------- input ---------- */
-let drag = null, pinch = false, moved = 0, touchDist = 0, ttDrag = null, ttTapKey = null;
+let drag = null, pinch = false, moved = 0, touchDist = 0, ttDrag = null, ttTapKey = null, ttTapMid = false;
 // With no keyboard there is no way to fill a slot, so a press and hold on a cell
 // does what pressing its letter does. A short tap still recalls.
 let holdTimer = 0, holdCell = null, holdFired = false;
@@ -1953,12 +1959,14 @@ cv.addEventListener("pointerdown", function(e){
   const ex = pxOf(e), ey = pyOf(e);
   drag = { x:ex, y:ey }; moved = 0;
   ttDrag = null;
-  ttTapKey = null;
+  ttTapKey = null; ttTapMid = false;
   cancelHold(); holdFired = false;
   if(S.ttOn && TTRECT && S.view === "grid"){
     const t = TTRECT;
     if(ex >= t.x && ex <= t.x + t.w && ey >= t.y && ey <= t.y + t.h){
       ttDrag = { x:ex, y:ey, r:t.r0, c:t.c0, cs:t.cs };
+      // Added 2027-01-02 (Lane): Exact Ledger is in the cursor. A tap on the ringed middle cell opens it on that number.
+      if(t.K % 2){ const mm = (t.K - 1)/2; if(Math.floor((ey - t.y)/t.cs) === mm && Math.floor((ex - t.x)/t.cs) === mm) ttTapMid = true; }
       if(t.K === 3){
         const rr = Math.floor((ey - t.y)/t.cs), cc = Math.floor((ex - t.x)/t.cs);
         const kk = SLOTAT[rr + "," + cc];
@@ -2005,10 +2013,12 @@ cv.addEventListener("pointermove", function(e){
 cv.addEventListener("pointerup", function(e){
   if(ttDrag){
     const tapped = (moved < 8 && !holdFired) ? ttTapKey : null;
+    const midTap = moved < 8 && !holdFired && ttTapMid && TTCENTRE !== null && TTCENTRE !== undefined; ttTapMid = false;
     cancelHold();
     ttDrag = null; ttTapKey = null; drag = null;
     const wasHold = holdFired; holdFired = false;
     if(tapped) restoreSlot(tapped);
+    else if(midTap){ buildPanel(); draw(); openLedger(TTCENTRE); }
     else if(!wasHold){ buildPanel(); draw(); }
     return;
   }
@@ -2724,8 +2734,10 @@ function buildPanel(){
           const b = document.createElement("button");
           if(kk === null){
             b.className = "mid";
-            b.innerHTML = "<i>CENTRE</i><b>" + (TTCENTRE === null || TTCENTRE === undefined ? "\u2014" : TTCENTRE) + "</b>";
-            b.title = "The number the cursor is over";
+            b.innerHTML = "<i>CENTRE</i><b>" + (TTCENTRE === null || TTCENTRE === undefined ? "\u2014" : TTCENTRE) + "</b><i>LEDGER</i>";
+            b.title = "The number the cursor is over. Tap to open Exact Ledger on it.";
+            b.id = "padCentre";
+            b.addEventListener("click", function(){ openLedger(TTCENTRE); });
             pad.appendChild(b);
             return;
           }
@@ -2758,11 +2770,10 @@ function buildPanel(){
       padwrap.appendChild(pad);
       // Exact Ledger, opened on the number the cursor is over
       const lb = document.createElement("button");
-      lb.className = "go"; lb.id = "btnLedger"; lb.style.cssText = "width:100%;margin-top:10px";
+      lb.className = "go"; lb.id = "btnLedger"; lb.style.cssText = "width:100%;margin:0 0 10px;min-height:44px";
       lb.textContent = "Open Exact Ledger";
       lb.title = "Open Exact Ledger with the cursor's number typed in";
       lb.addEventListener("click", function(){ openLedger(TTCENTRE); });
-      padwrap.appendChild(lb);
       const note = h("div","padnote","");
       let noteHtml = "This pad is the board. Tap an empty square to drop in the centre\u2019s number together with every rule, " +
         "the colours, and the table\u2019s layout and size. Tap a filled one to put all of that back, or hold it to overwrite.";
@@ -2779,6 +2790,7 @@ function buildPanel(){
       note.innerHTML = noteHtml;
       padwrap.appendChild(note);
       gt.appendChild(padwrap);
+      gt.appendChild(lb);      // full width, under the pad and its note
       if(vals.length){
         const row = h("div","presets");
         for(let i = 0; i < SLOTKEYS.length; i++){

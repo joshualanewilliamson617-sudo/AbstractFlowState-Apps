@@ -19,6 +19,18 @@ Whole numbers drawn as a picture, with the ones that follow a rule marked. Ten v
 - History and notes made there are the same ones the Exact Ledger page uses on this device.
 - Nothing was removed from Number Field. Exact Ledger's own page is unchanged.
 
+## Exact Ledger in the cursor (2027-01-02, Lane's request)
+
+Lane's words: "exact ledger didnt make it into the coursor on number field". The ledger was in the page, but only as a button far down the Controls, squeezed beside the pad.
+
+- **Tap the cursor.** With the Board on, a tap on the ringed middle cell opens Exact Ledger on that number. The cell now says LEDGER under its number.
+- A drag on the cursor still moves it. A tap on the other eight cells still does what it did.
+- **The pad's CENTRE square** opens it too, and says LEDGER.
+- The **Open Exact Ledger** button is now full width, under the pad and its note.
+- Nothing was removed. Exact Ledger's own page is unchanged.
+- The page before this change is `docs/fleet/history/number-field/before-2027-01-02.html`.
+- Tested 2027-01-02 in a windowless browser at 1276x808 and in a true 390x800 phone frame: a tap on the cursor opens the ledger on its number, a drag moves the cursor and does not open it, a corner tap does not open it, the CENTRE square opens it, Back returns. 0 script errors. Not tried on a real phone.
+
 ## For the next session
 
 - It is still one file. The whole of `Exact-Ledger.html` is carried as text in `LEDGER_PAGE`, in the block marked "Added 2027-01-01" just before the end of the page, and shown in a frame.
