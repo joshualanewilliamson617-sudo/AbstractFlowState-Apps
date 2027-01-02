@@ -123,3 +123,26 @@
 | Great hammerhead | Stevelaycock21 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Great_hammerhead_feeding,_Bimini.jpg |
 | Japanese spider crab | Takashi Hososhima from Tokyo, Japan | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Japanese_spider_crab_(15340536895).jpg |
 | Giant clam | Charles J. Sharp | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Giant_clam_(Tridacna_gigas)_Michaelmas_Cay.jpg |
+
+## Birds
+
+| Animal | Photo by | Licence | Photo page |
+|---|---|---|---|
+| Bald eagle | Paul Danese | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:20240905_bald_eagle_south_meadows_PD202813.jpg |
+| Scarlet macaw | NATUWA | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:NATUWA,_Macaw_Sanctuary.jpg |
+| Andean condor | Sir Edward Antoine | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:C%C3%B3ndor_sobrevolando_en_la_Pampa_de_Achala.jpg |
+| Atlantic puffin | Romaniviatores | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:03_Couple_of_atlantic_puffins_on_Treshnish_Isles_by_Romaniviatores.jpg |
+| Snowy owl | David Syzdek | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Bubo_scandiacus_Delta_1.jpg |
+| Ruby-throated hummingbird | Paul Danese | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:20240707_ruby_throated_hummingbird_bafflin_sanctuary_PD204642_34.jpg |
+| Greater flamingo | Diego Delso | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Flamenco_com%C3%BAn_(Phoenicopterus_roseus),_parque_nacional_de_Amboseli,_Kenia,_2024-05-22,_DD_35.jpg |
+| Common ostrich | Stephen Temple from Cape Town, South Africa | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:1M2A4860_(44158694950).jpg |
+| Shoebill | Eric Inafuku | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Balaeniceps_rex_-East_Africa-8.jpg |
+| Secretarybird | Sumeet Moghe | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Secretary_bird_Mara_for_WC.jpg |
+| Lilac-breasted roller | EGilham | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LilacBreastedRollerFlying.jpg |
+| Indian peafowl | Giles Laurent | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:089_Indian_peafowl_in_the_rain_in_Jim_Corbett_National_Park_Photo_by_Giles_Laurent.jpg |
+| Mandarin duck | Cricrivar1955 | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Canard_mandarin_au_lac_du_carouge.jpg |
+| Southern cassowary | Chris Olszewski | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Cassowary_at_Coquette_Point,_Queensland,_2025,_05.jpg |
+| Laughing kookaburra | Lordtatting | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kookaburra_in_the_gum_tree.jpg |
+| North Island brown kiwi | Tomáš Divilek | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:59_2017_kivi_hn%C4%9Bd%C3%BD.jpg |
+| Wandering albatross | JJ Harrison (https://www.jjharrison.com.au/) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Diomedea_exulans_-_SE_Tasmania.jpg |
+| Common kingfisher | Luc Viatour | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:04--Martin-Pecheur-20-01-24-Halois-Belgium-Luc_viatour.jpg |

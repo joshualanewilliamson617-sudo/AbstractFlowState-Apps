@@ -33,3 +33,9 @@
 - The five group buttons now wrap onto two rows.
 - List in `animal-photos/ocean.py`. Credits in `animal-photos/CREDITS.md`.
 - The version before this is commit f9a9dcb.
+
+## 2027-01-02: bird photo pins (Lane's request)
+
+- A sixth group of photo pins, Birds, with 18 birds. 113 pins in all.
+- List in `animal-photos/birds.py`. Credits in `animal-photos/CREDITS.md`.
+- The version before this is commit 8822d40.
