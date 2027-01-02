@@ -92,3 +92,16 @@ Tested 2027-01-02 (Edge, no window, at 1300 by 900, a true 390 by 800 phone fram
 ## Next (Lane's plan)
 
 - A filing system for what the games record. Not built yet.
+
+## Tap to place a node, and the full location readout (2027-01-02)
+
+Lane's words: "next impliment prism pop up to give the full mearuse ment readouts for the prisms location and remove the nodal location system it will be at touch a node is located the node here". Asked where a tapped node lands, he said: "in reference to a tap make it 7 metric units out".
+
+- **The matrix of 64 dots is gone.** Lines above that describe the 4 by 4 by 4 lattice tell how it was before this change.
+- **A tap places a node.** It lands on the line of sight through the tap, 7 grid units out from the eye (the camera). This is Claude's reading of "7 metric units out"; it is one number in the source (`OUT`).
+- Turn, zoom or slide the view between taps to reach any place.
+- Moving a node is the same: tap the node, then tap a new place.
+- **Full location readout** for each prism and for the next prism, mapped: centre of its 4 points, how far that is from the grid centre, the centre of its triangle, its turn in degrees, its lowest and highest points, its 4 points, and after Measure all 6 sides.
+- Builds saved with the matrix still open: each dot number is turned into the place it stood for. New builds save the places themselves, under the same name `prism_pop_v1`.
+- Nothing else was removed: the grid, zoom, echo, Measure, Next prism and the centre line rings are as before.
+- Tested 2027-01-02 in a windowless browser at 1276x808 and in a true 390x800 phone frame: a tap lands exactly 7 out and shows under the tap; 3 taps and a point make a prism with 6 equal sides; a drag does not place a node; Measure, Next prism, saving, an old matrix save and damaged saved data all checked; 0 script errors; no sideways scroll. Moving a node was checked at desktop size. Not tried with real fingers.

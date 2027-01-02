@@ -51,3 +51,6 @@
 ## 2027-01-02 (Prism Pop-Up update)
 
 - Rebuilt to take in the new Prism Pop-Up: Roadmap grid, pinch and wheel zoom, smaller nodes, sharper lines. See `node-games/prism-pop-up-notes.md`. No other tab changed.
+
+## 2027-01-02: Prism Pop-Up tab, tap to place
+- Rebuilt so the Prism Pop-Up tab has the tap-to-place nodes (7 units out) and the full location readout. No other tab changed.
