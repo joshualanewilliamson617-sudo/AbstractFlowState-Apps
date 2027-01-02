@@ -17,7 +17,7 @@
 
 ## How it was merged, and why
 
-- Each app runs whole, in its own frame, inside one page, the same way as Math Pro and Bio Lab + 3D Lab Works. Nothing was removed from either app.
+- Each app runs whole, in its own frame, inside one page, the same way as Math Pro and 3D Bio Cell. Nothing was removed from either app.
 - Both apps are packed React and three.js builds. Joining them into one 3D scene would mean writing both again.
 - Both apps are still on the home page on their own.
 - An app is not loaded until its tab is first opened. A hidden app does not draw. An app keeps its nodes while you are on another tab.

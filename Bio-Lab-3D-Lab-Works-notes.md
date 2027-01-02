@@ -1,10 +1,10 @@
-# Bio Lab + 3D Lab Works: notes
+# 3D Bio Cell: notes
 
 ## What it is
 
 - One page that holds two science apps: Bio Lab (biology for grades 1 to 12) and 3D Lab Works (a first-person 3D science lab game).
 - Lane asked on 2026-12-31 to merge them together, right after the Math Pro merge.
-- The name "Bio Lab + 3D Lab Works" is Claude's working name. Lane can rename it.
+- Lane named it 3D Bio Cell on 2027-01-02. Before that it had Claude's working name, "Bio Lab + 3D Lab Works". The file name did not change, so old links still work.
 - Live link: https://joshualanewilliamson617-sudo.github.io/AbstractFlowState-Apps/Bio-Lab-3D-Lab-Works.html
 
 ## How it was merged, and why
