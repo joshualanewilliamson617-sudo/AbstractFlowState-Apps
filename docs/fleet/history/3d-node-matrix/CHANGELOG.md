@@ -34,3 +34,12 @@
 ## 2027-01-01 (Compass Step)
 
 - Lane named the Compass Walker tab: it is now **Compass Step**. The file name did not change. Rebuilt.
+
+## 2027-01-01 (Open Board)
+
+- **New tab: Open Board.** Lane asked for the node systems "stacked" inside 3D Node Matrix in an open framework like the CP3 canvas: movable, viewable, scalable.
+- What it is: one work space. Each app is a frame you can move, resize, overlap and zoom. Drag the background to move the view, pinch or scroll to zoom.
+- It starts with Compass Step, Line Link and Prism Pop-Up, all running at once. Add puts any other app on it.
+- Auto view: the board fits itself to the window until you move the view. A link ending in `#board` opens straight on the board.
+- Changed: `build/shell.html` only, then rebuilt. No app file was edited. Nothing was removed: every tab is still there.
+- "Open Board" is a working name.

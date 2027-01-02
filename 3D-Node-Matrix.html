@@ -11,7 +11,28 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 #stage{flex:1;min-height:0;position:relative}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
-#stage iframe[hidden],#opt[hidden]{display:none}
+#stage iframe[hidden],#opt[hidden],#board[hidden],#bcover[hidden],#bEmpty[hidden]{display:none}
+/* open board: one work space where each app is a frame you can move, resize and zoom */
+#board{position:absolute;inset:0;display:flex;flex-direction:column}
+#bbar{flex:none;display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--bar);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin}
+#bbar .btn,#bbar select{flex:none;min-height:44px;padding:6px 11px}
+#bbar select{font:600 12px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.06em;color:var(--ink);background:#13233a;border:1px solid #2f5b8a;border-radius:12px;max-width:170px}
+#bbar .btn[aria-pressed="true"]{color:#04121a;background:#ffd54a;border-color:#fff3b0}
+#bChips{display:flex;gap:6px;flex:none}
+#bZ{flex:none;font:12px ui-monospace,Consolas,monospace;color:#a5f3fc;min-width:46px;text-align:center}
+#bview{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background-color:var(--bg);background-image:radial-gradient(circle,rgba(56,189,248,.32) 1.2px,transparent 1.6px)}
+#bworld{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#bcover{position:absolute;inset:0;z-index:5;cursor:grab;background:rgba(255,213,74,.04);box-shadow:inset 0 0 0 2px rgba(255,213,74,.55)}
+#bEmpty{position:absolute;left:0;right:0;top:40%;margin:0;padding:0 20px;text-align:center;color:var(--dim);pointer-events:none}
+.bf{position:absolute;display:flex;flex-direction:column;border:1px solid #2f5b8a;border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.bf.top{border-color:var(--cy);box-shadow:0 8px 30px rgba(0,0,0,.6),0 0 18px rgba(34,211,238,.35)}
+.bh{flex:none;display:flex;align-items:center;gap:4px;height:46px;padding:0 4px 0 12px;background:#0f1826;border-bottom:1px solid var(--line);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+.bh:focus-visible,.bb:focus-visible,#bbar select:focus-visible{outline:2px solid #ffd54a;outline-offset:-2px}
+.bn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#a5f3fc}
+.bb{flex:none;width:44px;height:38px;font:600 16px/1 system-ui,sans-serif;color:var(--ink);background:#13233a;border:1px solid #2f5b8a;border-radius:9px;cursor:pointer;padding:0}
+#stage .bf iframe{position:static;flex:1 1 0;min-height:0;width:100%;height:auto;border:0;background:var(--bg)}
+.bz{position:absolute;right:0;bottom:0;width:36px;height:36px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 52%,rgba(34,211,238,.75) 52%)}
+#bview.drag iframe{pointer-events:none}
 /* bottom menu */
 #menu{flex:none;display:flex;gap:6px;align-items:stretch;height:calc(var(--barh) + env(safe-area-inset-bottom,0px));padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));background:var(--bar);border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 .tab{flex:1 0 auto;min-width:96px;min-height:44px;font:600 12px/1.15 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);background:#0f1826;border:1px solid var(--line);border-radius:12px;padding:6px 12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
@@ -60,6 +81,23 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
   <iframe id="f_lines" title="Line Link" role="tabpanel" hidden></iframe>
   <iframe id="f_walk" title="Compass Step" role="tabpanel" hidden></iframe>
   <iframe id="f_shape" title="Build the Shape" role="tabpanel" hidden></iframe>
+  <div id="board" role="tabpanel" hidden>
+    <div id="bbar" role="toolbar" aria-label="Board controls">
+      <button class="btn pri" id="bAll" type="button">Fit all</button>
+      <span id="bChips"></span>
+      <button class="btn" id="bOut" type="button" aria-label="Zoom out">&minus;</button>
+      <output id="bZ">100%</output>
+      <button class="btn" id="bIn" type="button" aria-label="Zoom in">+</button>
+      <button class="btn" id="bMove" type="button" aria-pressed="false">Move view: off</button>
+      <select id="bAdd" aria-label="Add an app to the board"></select>
+      <button class="btn" id="bReset" type="button">Reset board</button>
+    </div>
+    <div id="bview">
+      <div id="bworld"></div>
+      <div id="bcover" hidden></div>
+      <p id="bEmpty" hidden>The board is empty. Use "Add" in the bar above to put an app on it.</p>
+    </div>
+  </div>
   <div id="opt" role="tabpanel" hidden>
     <div class="in">
       <h1>3D NODE MATRIX</h1>
@@ -101,10 +139,12 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 'use strict';
 /* One page, several apps. Each app runs whole in its own frame; this page adds the load screen, the bubble sound and the bottom menu.
    An app is not loaded until its tab is first opened, and a hidden frame does not draw.
+   The Open Board tab shows several apps at once as frames on one work space.
    To add a tab: add one entry to APPS in build.py (it fills TABS below) and run build.py. */
 const $ = id => document.getElementById(id);
 const TABS = [{"id": "cube", "label": "Cube Lattice", "note": "place, join and delete glowing nodes in a 3D cube"}, {"id": "orb", "label": "Orbital Matrix", "note": "3D nodes on a sphere round a glowing core"}, {"id": "chain", "label": "Chain Pop", "note": "game: one tap starts a chain of popping nodes"}, {"id": "link", "label": "Link the Nodes", "note": "game: join nodes of one colour before they float away"}, {"id": "number", "label": "Number Pop", "note": "game: pop the numbers that fit the rule"}, {"id": "prism", "label": "Prism Pop-Up", "note": "pop up an equal-sided prism, then build the next one inside it"}, {"id": "lines", "label": "Line Link", "note": "endless lines that cross at a sharp angle, and a node that finds each crossing"}, {"id": "walk", "label": "Compass Step", "note": "two endless crossed lines that walk across a 3D grid like a drawing compass"}, {"id": "shape", "label": "Build the Shape", "note": "game: copy a shape onto a 3D lattice"}];   /* [{id,label,note}] from build.py, in menu order */
-TABS.push({ id: 'opt', label: 'Options', note: 'Sound and load screen settings', panel: true });
+TABS.push({ id: 'board', label: 'Open Board', note: 'one open work space: each app is a frame you can move, resize and zoom', panel: 'board' });
+TABS.push({ id: 'opt', label: 'Options', note: 'Sound and load screen settings', panel: 'opt' });
 const KEY = 'node_matrix_v1';
 const ST = Object.assign({ tab: TABS[0].id, sound: true, vol: 70, echo: 55, nodeSnd: true, intro: true }, (() => {
   try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; }
@@ -113,7 +153,7 @@ const num = (v, d, lo, hi) => (typeof v === 'number' && isFinite(v)) ? Math.min(
 ST.vol = num(ST.vol, 70, 0, 100); ST.echo = num(ST.echo, 55, 0, 100);
 ['sound', 'nodeSnd', 'intro'].forEach(k => { ST[k] = ST[k] !== false; });
 if (!TABS.some(t => t.id === ST.tab)) ST.tab = TABS[0].id;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ tab: ST.tab, sound: ST.sound, vol: ST.vol, echo: ST.echo, nodeSnd: ST.nodeSnd, intro: ST.intro })); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ tab: ST.tab, sound: ST.sound, vol: ST.vol, echo: ST.echo, nodeSnd: ST.nodeSnd, intro: ST.intro, board: boardState() })); } catch (e) {} };
 
 /* ---------- bubble sound with echo ---------- */
 const SND = { ctx: null, chain: null, count: 0 };
@@ -178,9 +218,10 @@ function show(id) {
   ST.tab = id; save();
   TABS.forEach(t => {
     const on = t.id === id; $('t_' + t.id).setAttribute('aria-selected', on ? 'true' : 'false'); $('t_' + t.id).tabIndex = on ? 0 : -1;
-    if (t.panel) $('opt').hidden = !on; else FR[t.id].frame.hidden = !on;
+    if (t.panel) $(t.panel).hidden = !on; else FR[t.id].frame.hidden = !on;
   });
   if (FR[id]) load(id);
+  if (id === 'board') boardOpen();
   const b = $('t_' + id); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 /* an app tells this page its node count; a new node plays a bubble */
@@ -191,6 +232,150 @@ addEventListener('message', e => {
   if (typeof was !== 'number' || d.n <= was || !ST.nodeSnd || ST.tab !== d.app) return;
   const k = Math.min(d.n - was, 6); for (let i = 0; i < k; i++) bubble(d.n + i, i * 0.07, 0.4);
 });
+
+/* ---------- open board ----------
+   One work space, like a drawing canvas: drag the background to move the view, pinch or scroll to zoom.
+   Each app on it is a frame: drag its title bar to move it, drag its corner to resize it. Frames can overlap; a tap brings one to the front.
+   A board frame is its own copy of the app, loaded only when it is put on the board, and it stops drawing while the board tab is hidden.
+   "Auto" view: until you move the view yourself, the board fits every frame to whatever window or page it is opened in. */
+const BMIN = [260, 320], BMAX = [1400, 1300], ZMIN = 0.12, ZMAX = 3;
+const APPIDS = TABS.filter(t => !t.panel).map(t => t.id);
+const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function boardDefault() {
+  const wide = innerWidth >= innerHeight;
+  return ['walk', 'lines', 'prism'].filter(id => APPIDS.includes(id)).map((id, i) => ({ id, x: wide ? i * 450 : 0, y: wide ? 0 : i * 650, w: 420, h: 620 }));
+}
+function boardRead(o) {   /* saved board -> a clean one, or null; anything of the wrong kind is dropped */
+  if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return null;
+  const seen = new Set(), items = [];
+  for (const it of o.items) {
+    if (!it || typeof it !== 'object' || !APPIDS.includes(it.id) || seen.has(it.id)) continue;
+    seen.add(it.id);
+    items.push({ id: it.id, x: num(it.x, 0, -20000, 20000), y: num(it.y, 0, -20000, 20000), w: num(it.w, 420, BMIN[0], BMAX[0]), h: num(it.h, 620, BMIN[1], BMAX[1]) });
+  }
+  return { items, auto: o.auto !== false, z: num(o.z, 1, ZMIN, ZMAX), x: num(o.x, 0, -100000, 100000), y: num(o.y, 0, -100000, 100000) };
+}
+const BD = Object.assign({ el: {}, built: false, move: false, top: '' }, boardRead(ST.board) || { items: boardDefault(), auto: true, z: 1, x: 0, y: 0 });
+function boardState() { return { items: BD.items.map(it => ({ id: it.id, x: Math.round(it.x), y: Math.round(it.y), w: Math.round(it.w), h: Math.round(it.h) })), auto: BD.auto, z: BD.z, x: BD.x, y: BD.y }; }
+const bLabel = id => TABS.find(t => t.id === id).label;
+function viewApply() {
+  $('bworld').style.transform = 'translate(' + BD.x + 'px,' + BD.y + 'px) scale(' + BD.z + ')';
+  const v = $('bview'), g = Math.max(10, 40 * BD.z); v.style.backgroundSize = g + 'px ' + g + 'px'; v.style.backgroundPosition = BD.x + 'px ' + BD.y + 'px';
+  $('bZ').textContent = Math.round(BD.z * 100) + '%';
+}
+function fit(ids) {   /* put these frames in the middle of the view, as big as they will go */
+  const v = $('bview'), W = v.clientWidth, H = v.clientHeight, its = BD.items.filter(it => !ids || ids.includes(it.id));
+  if (!W || !H) return false;
+  if (!its.length) { BD.z = 1; BD.x = 0; BD.y = 0; viewApply(); return true; }
+  const x0 = Math.min(...its.map(i => i.x)), y0 = Math.min(...its.map(i => i.y)), x1 = Math.max(...its.map(i => i.x + i.w)), y1 = Math.max(...its.map(i => i.y + i.h)), pad = 14;
+  BD.z = clampN(Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0)), ZMIN, 1.6);
+  BD.x = (W - (x1 - x0) * BD.z) / 2 - x0 * BD.z; BD.y = (H - (y1 - y0) * BD.z) / 2 - y0 * BD.z; viewApply(); return true;
+}
+function fitAll() { BD.auto = true; fit(null); save(); }
+function zoomAt(px, py, k) {   /* zoom about a point of the view, so what is under it stays under it */
+  const z = clampN(BD.z * k, ZMIN, ZMAX), wx = (px - BD.x) / BD.z, wy = (py - BD.y) / BD.z;
+  BD.z = z; BD.x = px - wx * z; BD.y = py - wy * z; BD.auto = false; viewApply(); save();
+}
+function bfPlace(it) { const s = BD.el[it.id].style; s.left = it.x + 'px'; s.top = it.y + 'px'; s.width = it.w + 'px'; s.height = it.h + 'px'; }
+function bfFront(id) {
+  if (BD.top === id) return;
+  BD.top = id; const k = BD.items.findIndex(i => i.id === id); if (k < 0) return;
+  BD.items.push(BD.items.splice(k, 1)[0]);   /* the list is kept in stacking order, back to front */
+  BD.items.forEach((it, n) => { const f = BD.el[it.id]; if (f) { f.style.zIndex = n + 1; f.classList.toggle('top', it.id === id); } });
+}
+function bfSize(it, k) {   /* bigger or smaller about the frame's own centre */
+  const w = clampN(it.w * k, BMIN[0], BMAX[0]), h = clampN(it.h * k, BMIN[1], BMAX[1]);
+  it.x -= (w - it.w) / 2; it.y -= (h - it.h) / 2; it.w = w; it.h = h; bfPlace(it); if (BD.auto) fit(null); save();
+}
+function dragger(el, start, move) {
+  el.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    const s = start(e); e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    $('bview').classList.add('drag');
+    const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
+    const mv = ev => { if (ev.pointerId === id) move((ev.clientX - x0) / BD.z, (ev.clientY - y0) / BD.z, s); };
+    const up = ev => { if (ev.pointerId !== id) return; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); $('bview').classList.remove('drag'); save(); };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+}
+function bfMake(it) {
+  const label = bLabel(it.id), f = document.createElement('section'); f.className = 'bf'; f.dataset.id = it.id; f.setAttribute('aria-label', label + ' frame');
+  const h = document.createElement('div'); h.className = 'bh'; h.tabIndex = 0; h.setAttribute('role', 'group'); h.setAttribute('aria-label', label + ': drag to move, or use the arrow keys'); h.title = 'Drag to move';
+  const nm = document.createElement('span'); nm.className = 'bn'; nm.textContent = label;
+  const mk = (txt, lab, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'bb'; b.textContent = txt; b.title = lab; b.setAttribute('aria-label', lab + ': ' + label); b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('click', fn); return b; };
+  h.append(nm, mk('\u2212', 'Smaller', () => bfSize(it, 1 / 1.15)), mk('+', 'Bigger', () => bfSize(it, 1.15)), mk('\u2197', 'Open as a full tab', () => show(it.id)), mk('\u2715', 'Take off the board', () => bfRemove(it.id)));
+  const fr = document.createElement('iframe'); fr.title = label + ' on the board';
+  const g = document.createElement('div'); g.className = 'bz'; g.title = 'Drag to resize';
+  f.append(h, fr, g); $('bworld').append(f); BD.el[it.id] = f; bfPlace(it);
+  f.addEventListener('pointerdown', () => bfFront(it.id), true);
+  dragger(h, () => { h.focus({ preventScroll: true }); return { x: it.x, y: it.y }; }, (dx, dy, s) => { it.x = s.x + dx; it.y = s.y + dy; bfPlace(it); });
+  dragger(g, () => ({ w: it.w, h: it.h }), (dx, dy, s) => { it.w = clampN(s.w + dx, BMIN[0], BMAX[0]); it.h = clampN(s.h + dy, BMIN[1], BMAX[1]); bfPlace(it); });
+  h.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]; if (!d || e.target !== h) return;
+    it.x += d[0]; it.y += d[1]; bfPlace(it); save(); e.preventDefault(); e.stopPropagation();
+  });
+  fr.srcdoc = JSON.parse($('src_' + it.id).textContent);
+}
+function bfRemove(id) {
+  const k = BD.items.findIndex(i => i.id === id); if (k < 0) return;
+  BD.items.splice(k, 1); if (BD.el[id]) BD.el[id].remove(); delete BD.el[id]; if (BD.top === id) BD.top = '';
+  boardBar(); if (BD.auto) fit(null); save(); $('bAdd').focus();
+}
+function bfAdd(id) {
+  if (!APPIDS.includes(id) || BD.items.some(i => i.id === id)) return;
+  const v = $('bview'), n = BD.items.length, w = 420, h = 620;   /* new frames land in the middle of what you are looking at, stepped so they do not hide each other */
+  const it = { id, x: (v.clientWidth / 2 - BD.x) / BD.z - w / 2 + 36 * (n % 5), y: (v.clientHeight / 2 - BD.y) / BD.z - h / 2 + 36 * (n % 5), w, h };
+  BD.items.push(it); bfMake(it); bfFront(id); boardBar(); if (BD.auto) fit(null); save();
+}
+function boardBar() {   /* the chips (one for each frame) and the Add list */
+  const c = $('bChips'); c.textContent = '';
+  BD.items.slice().sort((a, b) => APPIDS.indexOf(a.id) - APPIDS.indexOf(b.id)).forEach(it => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = bLabel(it.id); b.dataset.id = it.id; b.title = 'Zoom to ' + bLabel(it.id);
+    b.addEventListener('click', () => { BD.auto = false; bfFront(it.id); fit([it.id]); save(); }); c.append(b);
+  });
+  const a = $('bAdd'); a.textContent = ''; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Add\u2026'; a.append(o0);
+  APPIDS.filter(id => !BD.items.some(i => i.id === id)).forEach(id => { const o = document.createElement('option'); o.value = id; o.textContent = bLabel(id); a.append(o); });
+  a.disabled = a.options.length < 2; $('bEmpty').hidden = BD.items.length > 0;
+}
+function boardMove(on) { BD.move = on; $('bcover').hidden = !on; $('bMove').setAttribute('aria-pressed', on ? 'true' : 'false'); $('bMove').textContent = 'Move view: ' + (on ? 'on' : 'off'); }
+function boardOpen() {
+  if (!BD.built) { BD.built = true; BD.items.slice().forEach(bfMake); BD.items.forEach((it, n) => { BD.el[it.id].style.zIndex = n + 1; }); if (BD.items.length) { const t = BD.items[BD.items.length - 1].id; BD.top = t; BD.el[t].classList.add('top'); } boardBar(); }
+  if (BD.auto) fit(null); else viewApply();
+}
+function boardWire() {
+  const v = $('bview'), cover = $('bcover'), P = new Map(); let pan = null, pin = null;
+  const mine = e => e.target === v || e.target === cover;
+  const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  v.addEventListener('pointerdown', e => {
+    if (!mine(e) || e.button) return;
+    e.preventDefault(); try { v.setPointerCapture(e.pointerId); } catch (x) {}
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY }); v.classList.add('drag');
+    if (P.size === 1) pan = { x: e.clientX, y: e.clientY, vx: BD.x, vy: BD.y };
+    else if (P.size === 2) { pan = null; pin = Object.assign(two(), { z: BD.z, vx: BD.x, vy: BD.y }); }
+  });
+  v.addEventListener('pointermove', e => {
+    if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pin && P.size >= 2) {
+      const r = v.getBoundingClientRect(), n = two(), z = clampN(pin.z * n.d / pin.d, ZMIN, ZMAX), wx = (pin.mx - r.left - pin.vx) / pin.z, wy = (pin.my - r.top - pin.vy) / pin.z;
+      BD.z = z; BD.x = n.mx - r.left - wx * z; BD.y = n.my - r.top - wy * z; BD.auto = false; viewApply();
+    } else if (pan) { BD.x = pan.vx + e.clientX - pan.x; BD.y = pan.vy + e.clientY - pan.y; BD.auto = false; viewApply(); }
+  });
+  const up = e => {
+    if (!P.has(e.pointerId)) return; P.delete(e.pointerId); pin = null;
+    if (P.size === 1) { const a = [...P.values()][0]; pan = { x: a.x, y: a.y, vx: BD.x, vy: BD.y }; }
+    if (P.size === 0) { pan = null; v.classList.remove('drag'); save(); }
+  };
+  v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
+  v.addEventListener('wheel', e => { if (!mine(e)) return; e.preventDefault(); const r = v.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-clampN(e.deltaY, -120, 120) * 0.0015)); }, { passive: false });
+  const mid = k => zoomAt(v.clientWidth / 2, v.clientHeight / 2, k);
+  $('bIn').addEventListener('click', () => mid(1.25)); $('bOut').addEventListener('click', () => mid(1 / 1.25));
+  $('bAll').addEventListener('click', fitAll);
+  $('bMove').addEventListener('click', () => boardMove(!BD.move));
+  $('bAdd').addEventListener('change', e => { const id = e.target.value; e.target.value = ''; if (id) bfAdd(id); });
+  $('bReset').addEventListener('click', () => { BD.items.slice().forEach(it => { if (BD.el[it.id]) BD.el[it.id].remove(); }); BD.el = {}; BD.top = ''; BD.items = boardDefault(); BD.built = false; boardMove(false); BD.auto = true; boardOpen(); save(); });
+  addEventListener('resize', () => { if (ST.tab === 'board' && BD.auto) fit(null); });
+}
 
 /* ---------- options ---------- */
 function syncOpt() {
@@ -272,13 +457,14 @@ function introClose() {
 }
 
 /* ---------- start ---------- */
-buildMenu(); wireOpt(); syncOpt(); introModel();
+buildMenu(); wireOpt(); boardWire(); syncOpt(); introModel();
 $('iStart').addEventListener('click', introStart);
 $('iSkip').addEventListener('click', () => { IN.done = true; if (SND.ctx && SND.chain) { SND.chain.master.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.05); setTimeout(() => SND.chain && SND.chain.set(ST.vol, ST.echo), 1600); } introClose(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && IN.open) { IN.done = true; introClose(); } });
-show(ST.tab);
-if (ST.intro) introOpen(false); else $('intro').hidden = true;
-window.__NM = { ST, TABS, FR, SND, IN, COUNT, show, bubble, buildChain, bloop, note, introOpen, introStart, introClose };
+const DIRECT = location.hash === '#board';   /* a link that ends in #board opens straight on the board, with no load screen: for putting the board inside another page */
+show(DIRECT ? 'board' : ST.tab);
+if (ST.intro && !DIRECT) introOpen(false); else $('intro').hidden = true;
+window.__NM = { ST, TABS, FR, SND, IN, COUNT, BD, fit, fitAll, zoomAt, bfAdd, bfRemove, boardRead, boardState, show, bubble, buildChain, bloop, note, introOpen, introStart, introClose };
 </script>
 </body>
 </html>
