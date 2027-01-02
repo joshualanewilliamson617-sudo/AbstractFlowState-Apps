@@ -1,5 +1,15 @@
 # Earth Scope changelog
 
+## 2027-01-02: animals around the world (elephant button)
+- New elephant button at the top of the controls: "Animals around the world". Press it again, or Esc, to close.
+- It opens on spots on the globe. The Layout row switches between four layouts: 1 Panel, 2 Spots, 3 Full, 4 Tour. Lane is comparing them and will say which to keep.
+- Four topics: every animal group (with insects and amphibians), regions of the world, animals against heat, drought and storms, and the food chain.
+- At-risk numbers are left out, and the cards say so. They belong to the IUCN Red List, which must give written permission first. The cards link to its own site.
+- The sources (Catalogue of Life, Living Planet Index, GBIF, NOAA, US Fish and Wildlife Service and two studies) are named on the cards and in Settings, Sources.
+- While the spots or the animal tour are open, the globe is fully lit, stops spinning and moves beside the card. Your settings come back when you close it.
+- Nothing was removed. The version before this is commit f6f320f.
+- Tested in a simulated page at five screen sizes, every new button and the main older ones. Not yet seen on a real screen.
+
 ## 2026-12-20: tablet crash when zooming in
 - Lane reported the app crashing on a tablet when zooming in. Cause: it used more and more memory with every zoom, until the tablet closed it.
 - Fixed on every device: old zoomed-in pictures are now really let go. Before, a switched-off picture was loaded straight back and never freed.
