@@ -98,6 +98,14 @@ ring = swap(ring, [
     ('<head>\n', '<head>\n' + gate + '\n'),
     ('var KEY_NOW = "ringStack.current.v1", KEY_SAVED = "ringStack.saved.v1";', 'var KEY_NOW = "cubeMerged.ringStack.current.v1", KEY_SAVED = "cubeMerged.ringStack.saved.v1";'),
     ("var v = JSON.parse(localStorage.getItem(key));", "var s = localStorage.getItem(key), v = JSON.parse(s === null ? localStorage.getItem(key.replace('cubeMerged.', '')) : s);"),
+    # Lane, Jan 2, 2027: while a timer or a countdown runs down, the number button goes once round its ring, at one steady
+    # speed set by the clock. It starts at the anchor and is back there when the time is up. Spin, Watch and Stopwatch are as before.
+    ('  var now = Date.now();\n  function drag(r, ev){',
+     '  var now = Date.now();\n  function travel(r){ if (r.mode !== "timer" && r.mode !== "countdown") return 0; var t = timeOf(r, now); return t ? ((1 - t.frac) * 360) % 360 : 0; }\n  function drag(r, ev){'),
+    ('p.update(r.id, { anchor: Math.round((a + 360) % 360) });', 'p.update(r.id, { anchor: Math.round(((a - travel(r)) % 360 + 360) % 360) % 360 });'),
+    ('var a = ((r.anchor === null ? p.anchor : r.anchor) - 90) * Math.PI / 180, x = 400 + Math.cos(a) * r.radius * k',
+     'var a = ((r.anchor === null ? p.anchor : r.anchor) + travel(r) - 90) * Math.PI / 180, x = 400 + Math.cos(a) * r.radius * k'),
+    ('style: { left: x / 800 * 100 + "%", top: y / 800 * 100 + "%" } },', 'style: { left: x / 800 * 100 + "%", top: y / 800 * 100 + "%", transition: travel(r) ? "left .2s linear, top .2s linear" : "none" } },'),
 ], 'Ring Stack')
 ring_json = json.dumps(ring, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '\\u003c!--').replace('<script', '\\u003cscript')
 
