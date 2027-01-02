@@ -24,3 +24,8 @@
 - Changed in `build/`: `rhythm.js`, `rhythm.html`, `rhythm.css`, `ladders.js`, `ladders.html`. `build.py` and the four original apps are not changed.
 - The page before this change is `steps/3-before-filing-system.html`.
 - Nothing was removed. Play ladders records set, play and playback as before.
+
+## 2027-01-02, Ring Stack number button travels
+- Lane asked that a timer or countdown in Ring Stack shows as the number button going round the ring at a slow, controlled speed, in the Ring Stack inside this app.
+- Changed: `build/build.py` (four listed changes to Ring Stack's code). The Ring Stack app on its own and the copy in `original/` are not changed.
+- The page before this change is `steps/4-before-ring-stack-travel.html`.

@@ -52,6 +52,17 @@ Readings that are Claude's, not Lane's words (each is easy to change):
 - A run to file holds at most 5,000 steps.
 - "Separate files" is three files for each run, one for each readout, not one file for each step.
 
+## Ring Stack: the number button travels during a countdown (added 2027-01-02, Lane's request)
+
+Lane's words: "for ring stack do the timer counot down as the number button going around the ring happens in a slow controled mannor of speed", and that it goes "inside cube center lines seperate from cube in the top menu".
+
+- Only in the Ring Stack inside this app, which opens from the Ring Stack button in the top strip. The Ring Stack app on its own is not changed.
+- On a ring set to Timer or Countdown, the number button goes once round its ring while the time runs down, at one steady speed set by the clock. It starts at the ring's anchor and is back there when the time is up. A paused timer holds its place.
+- Spin, Watch and Stopwatch rings are as before. Dragging a number button still sets where it starts.
+- Claude's reading: "slow controlled speed" is one lap over the whole time.
+- It is four small changes to Ring Stack's code, listed in `build.py`. The page before it is `steps/4-before-ring-stack-travel.html`.
+- Tested 2027-01-02 in a windowless browser: a 60 second timer half way was at 195 degrees after 2.5 more seconds, 231 after 8.5 and 303 after 20.5, which is the right place each time; a countdown came back to its anchor at zero; a ready timer, a spinning ring and a stopwatch did not move. 0 script errors.
+
 ## What it loads, saves and needs
 
 - Loads Google fonts, and three.js from cdnjs only when 3D layers is opened.
