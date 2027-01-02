@@ -18,3 +18,8 @@
 
 - The copy of Radar Green inside was put in again, with the Layers pop-up menu.
 - The page before this change is `before-2027-01-02-menu.html`.
+
+## 2027-01-02, later: Radar Green's aircraft switch (Lane's request)
+
+- The copy of Radar Green inside was put in again, with the aircraft switch.
+- The page before this change is `before-2027-01-02-aircraft.html`.

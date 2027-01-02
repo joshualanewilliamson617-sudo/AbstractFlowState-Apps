@@ -156,7 +156,7 @@ button[aria-pressed="true"]{color:var(--bg);background:var(--ink);border-color:v
 
 <section class="sheet" id="freq">
   <h2>Layers<button class="x" data-close="freq">Close</button></h2>
-  <div class="lyr"><button disabled aria-pressed="true">Aircraft</button><p><b>1,090 MHz and 978 MHz.</b> The main view. Each plane radios its own position, and it is drawn at that spot. Always on.</p></div>
+  <div class="lyr"><button id="ly-planes" aria-pressed="true">Aircraft</button><p><b>1,090 MHz and 978 MHz.</b> The main view. Each plane radios its own position, and it is drawn at that spot. Switch it off to see the other layers alone.</p></div>
   <div id="lyr-list"></div>
   <div class="grid"><button id="b-signals">Signals: microphone and camera</button><button id="lyr-off">All layers off</button></div>
   <p class="hint">Each layer is another band of the spectrum laid over the same map, under the planes. They come over the internet from public US sources. Nothing is sent out. The colour keys are a guide.</p>
@@ -749,6 +749,7 @@ const label = p => p.flight || p.reg || p.hex.toUpperCase();
 let visible = [];
 function project(now) { // screen positions of everything near the view
   visible = [];
+  if (prefs.planes === false) return;          // Aircraft switched off in the Layers menu: nothing to draw, tap or ping
   const latTop = iY(wy(-60)), latBot = iY(wy(H + 60));
   for (const p of planes.values()) {
     const [lon, lat] = posNow(p, now);
@@ -888,7 +889,7 @@ function distBrg(lat, lon) {
 }
 let lastAlertKey = "", alertTarget = null;
 function updateAlerts() {
-  const em = [...planes.values()].filter(isEmergency);
+  const em = prefs.planes === false ? [] : [...planes.values()].filter(isEmergency);
   const key = em.map(p => p.hex + p.sq).join();
   if (key === lastAlertKey) return; lastAlertKey = key;
   const box = $("alert");
@@ -944,7 +945,7 @@ setInterval(() => {
   const d = new Date();
   $("clock").textContent = d.toLocaleTimeString([], { hour12: false });
   $("utc").textContent = d.toISOString().slice(11, 16) + " UTC";
-  $("count").textContent = `${visible.length.toLocaleString()} in view`;
+  $("count").textContent = prefs.planes === false ? "Aircraft off" : `${visible.length.toLocaleString()} in view`;
   if (!sim && wide.at && feedText.startsWith("Live: OpenSky")) {
     const age = Math.round((Date.now() - wide.at) / 1000);
     setFeed(`Live: OpenSky, ${age < 60 ? age + "s" : Math.round(age / 60) + "m"} old`, false);
@@ -1309,6 +1310,13 @@ tick();
   $("b-signals").onclick = () => openSheet("signals");
   $("b-freq").onclick = () => openSheet($("freq").style.display === "block" ? null : "freq");
   $("go-freq").onclick = () => openSheet("freq");
+  const syncPlanes = () => { $("ly-planes").setAttribute("aria-pressed", prefs.planes !== false); $("count").textContent = prefs.planes === false ? "Aircraft off" : "…"; };
+  $("ly-planes").onclick = () => {
+    prefs.planes = prefs.planes === false;       // off -> on, on -> off
+    if (prefs.planes === false && selected) { selected = null; following = false; }
+    savePrefs(); syncPlanes(); updateAlerts();
+  };
+  syncPlanes();
   $("lyr-off").onclick = () => { for (const L of LAYERS) { prefs.layers[L.id] = false; $("ly-" + L.id).setAttribute("aria-pressed", "false"); } savePrefs(); sync(true); };
   $("sig-close").addEventListener("click", () => { stopSound(); stopLight(); });
   window.RG_EXTRA = { LAYERS, st, viewBox, startSound, startLight, stopSound, stopLight, hueToNm, readColor, sync };

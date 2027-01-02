@@ -38,3 +38,8 @@
 
 - Added `versions/Sos/update-2.html` and its line in `versions.json`. `base.html` and `update-1.html` are unchanged.
 - Rebuilt. Size 3413323 bytes.
+
+## 2027-01-02, later: SOS Beacon Update 3
+
+- Added `versions/Sos/update-3.html` and its line in `versions.json`. The older versions are unchanged.
+- Rebuilt. Size 4492258 bytes.

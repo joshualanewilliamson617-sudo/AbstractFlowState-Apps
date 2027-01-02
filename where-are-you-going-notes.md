@@ -82,3 +82,9 @@ For the latest jump, in tile edges (one side of a floor tile is 1):
 - SOS Beacon's Updates menu now lists **Base line**, **Update 1** and **Update 2**. The page opens Update 2.
 - Update 2 is SOS Beacon with Radar Green's Layers pop-up menu.
 - The page is now about 3.4 MB, because it carries three SOS Beacon versions.
+
+## Added 2027-01-02, later (Lane's request): SOS Beacon, Update 3
+
+- SOS Beacon's Updates menu now lists Base line and Updates 1, 2 and 3. The page opens Update 3.
+- Update 3 is SOS Beacon with Radar Green's aircraft switch.
+- The page is now about 4.5 MB, because it carries four SOS Beacon versions at about 1 MB each.
