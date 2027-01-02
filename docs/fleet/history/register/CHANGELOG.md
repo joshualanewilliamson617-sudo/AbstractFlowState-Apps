@@ -8,3 +8,9 @@
 - **Added:** a Tone sets tool, so any square can have its own tone set. New tone set: Plate resonances, from Cymatics Plate.
 - **Changed:** colours to lime green and indigo. A Hide controls button. The page scrolls on phones so the grid is full width.
 - Nothing was removed. Size 88199 bytes before, 105268 after.
+
+## 2027-01-02, later: the Tour (Lane's request)
+
+- **Added:** six Tour cards for Fill grid, Erase, the grid size, Tone sets, Hide controls and Play.
+- **Changed:** the first and last cards, and a line on two others, to cover the screen way and tone sets.
+- The page before this change is `before-2027-01-02-tour.html`.
