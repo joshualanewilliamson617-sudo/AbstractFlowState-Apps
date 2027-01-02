@@ -1,5 +1,14 @@
 # Earth Scope changelog
 
+## 2027-01-02: bird photo pins
+- New group of photo pins: **Birds**. 18 birds, each where it lives: bald eagle, scarlet macaw, Andean condor, Atlantic puffin, snowy owl, ruby-throated hummingbird, greater flamingo, ostrich, shoebill, secretarybird, lilac-breasted roller, Indian peafowl, mandarin duck, southern cassowary, laughing kookaburra, North Island brown kiwi, wandering albatross and common kingfisher.
+- In Controls, Layers, "Animal photos" now has six group buttons: Mammals, Amphibians, Fish, Reptiles, Ocean, Birds.
+- There are now 113 animal photo pins in all.
+- Left out: keel-billed toucan and red-crowned crane. No good free photo was found yet.
+- The app file grew from 25.3 MB to 25.7 MB.
+- Nothing was removed. The version before this is commit 8822d40.
+- Tested in a simulated page at phone and desktop size. Not yet seen on a real screen.
+
 ## 2027-01-02: ocean animal photo pins
 - New group of photo pins: **Ocean**. 19 sea animals, each where it lives: blue whale, orca, bottlenose dolphin, sperm whale, narwhal, beluga, sea otter, dugong, manatee, emperor penguin, giant Pacific octopus, cuttlefish, nautilus, moon jellyfish, Portuguese man o' war, hawksbill turtle, great hammerhead, Japanese spider crab and giant clam.
 - In Controls, Layers, "Animal photos" now has five group buttons: Mammals, Amphibians, Fish, Reptiles, Ocean. They sit on two rows so every word fits.

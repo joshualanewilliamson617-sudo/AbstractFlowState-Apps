@@ -30,7 +30,7 @@ JS = r'''
 /* APH-JS-START animal photo pins (added 2027-01-02, Lane's request): animals as round photos where they live.
    Mammals, amphibians, fish and reptiles. One group shows at a time. The switch and the group buttons are in Layers.
    Photos are from Wikimedia Commons; each card names the photographer and the licence. Built in by animal-photos/build.py. */
-const APH={on:recall("aph")!=="0",g:Math.max(0,Math.min(4,+(recall("aphG")||0)||0)),made:false,list:null,groups:["Mammals","Amphibians","Fish","Reptiles","Ocean"]};
+const APH={on:recall("aph")!=="0",g:Math.max(0,Math.min(5,+(recall("aphG")||0)||0)),made:false,list:null,groups:["Mammals","Amphibians","Fish","Reptiles","Ocean","Birds"]};
 function aphData(){return APH.list||(APH.list=JSON.parse($("aphData").textContent));}
 function aphMake(){if(APH.made)return;APH.made=true;
   aphData().forEach((a,i)=>{const L=mkLabel("","aph",a.lat,a.lon,0,99,()=>aphOpen(i)),e=L.e;a.L=L;
