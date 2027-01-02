@@ -47,3 +47,7 @@
 ## 2027-01-01 (Wholulood)
 
 - Lane named the Open Board tab: it is now **Wholulood**. Name only. Rebuilt.
+
+## 2027-01-02 (Prism Pop-Up update)
+
+- Rebuilt to take in the new Prism Pop-Up: Roadmap grid, pinch and wheel zoom, smaller nodes, sharper lines. See `node-games/prism-pop-up-notes.md`. No other tab changed.

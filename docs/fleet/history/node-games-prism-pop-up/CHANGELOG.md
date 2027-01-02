@@ -9,3 +9,13 @@
 
 - Lane said this is mathematics, not a game. The Help panel title is now "HOW IT WORKS" and its button says "Carry on". On the home page it moved from Games to Science & math.
 - Nothing else changed. The version before this is in git (commit 00d88bd).
+
+## 2027-01-02 (Roadmap grid, zoom, smaller nodes, sharper lines)
+
+- Lane asked for smaller nodes, sharper lines, a pinch zoom, and the layout grid, scale and zoom system of Mathematics Roadmap v2. His words and how they were read are in the notes file.
+- The floor is now the Roadmap grid (-5 to 5, a line every half). The matrix stands on it at the same scale, and the readout uses grid numbers.
+- Zoom: pinch, mouse wheel, + - Fit buttons, + - 0 keys. Slide: two fingers, right-drag or Shift-drag. Turning has the Roadmap's soft stop.
+- Nodes are smaller and have no glow. Lines are thinner and crisp. The canvas uses up to 3 screen dots per point.
+- Nothing was removed. Old saved builds still open.
+- The page before this change is `before-2027-01-02.html` in this folder.
+- 3D Node Matrix was rebuilt so its Prism Pop-Up tab has the same change.

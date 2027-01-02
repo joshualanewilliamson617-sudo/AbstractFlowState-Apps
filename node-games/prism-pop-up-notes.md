@@ -20,7 +20,7 @@
 ## How Claude read that (tell Claude if any part is not what you meant)
 
 - "Prism" is the 4-point shape: a triangle and one point. With every side equal it has 6 equal sides.
-- The matrix is a 4 by 4 by 4 lattice of dots. Spots are shown as (across, up, deep), each from 0 to 3.
+- The matrix is a 4 by 4 by 4 lattice of dots. Since 2027-01-02 it stands on the grid of Mathematics Roadmap v2, and spots are shown in that grid's numbers as (x across, up, z deep): across and deep from -1.5 to 1.5, up from 0 to 3. Before that they were shown from 0 to 3 each way.
 - Steps:
   1. Pick 3 spots. A node pops up at each. They are the triangle.
   2. Pick the final spot. It is the point.
@@ -44,10 +44,35 @@
 
 ## Shared with the other node games
 
-- One file, no outside parts. Touch and mouse. Drag turns the matrix.
+- One file, no outside parts. Touch and mouse. Drag turns the matrix. Zoom and slide: see the 2027-01-02 section.
 - Sound: the same bubble with an echo as 3D Node Matrix, and it follows that page's Sound, Volume and Echo settings.
 - "Most" (the most prisms in one build) is saved under `node_games_v1`.
 - Test hook: `window.__G`.
+
+## Grid, zoom and sharper look (2027-01-02)
+
+Lane's words: "look at prism pop up the nodes need to be smaller and the lines sharper also a pinch zoom well the whole thing as the same scale and all of mathematics roadmap v2 so prism pop up with a layout grid and zoom system of mathmettics"
+
+How Claude read that (tell Claude if any part is not what you meant):
+
+- **Layout grid.** The floor is now the grid of Mathematics Roadmap v2: from -5 to 5 both ways, a line every half, the two centre lines in cyan, whole-number lines brighter than half lines, numbers along both centre lines, and the three short axis lines at the centre. The paper is the Roadmap's plain dark (#0f1015). The far grid fades the way the Roadmap picture's fog does (from 8 to 20 away).
+- **Same scale.** One step between matrix dots is one grid unit. The dots sit on the grid's half lines (-1.5, -0.5, 0.5, 1.5) and the bottom layer stands on the grid. The camera is the Roadmap picture's camera: 7.26 from what it looks at, 45 degrees round, 28.8 degrees up, 45 degree lens.
+- **Zoom system.** The same moves as the Roadmap 3D picture (three.js OrbitControls): one finger or the mouse turns it, two fingers pinch to zoom and slide, the mouse wheel zooms 5 percent a notch, right-drag or Shift-drag slides, and turning comes to a soft stop (damping 0.08). Added so nobody is stuck: +, - and Fit buttons at the right, and the keys +, - and 0. Zoom runs from 0.2 to 40 times on top of the app's own move-in on each new prism. A new prism, Next prism and New put the zoom and slide back.
+- **Smaller nodes.** Lattice dots are about 1 to 2 screen dots, picked nodes 2.5 to 4.5, prism corners 1.75 to 3.5. Tap areas are the same size as before.
+- **Sharper lines.** No glow. Outlines are 1 to 1.75 wide (they were 1.5 to 3), the echo rings 1 wide. The canvas now uses up to 3 screen dots per point on a phone (it used 2 at most). Lines that pass behind the camera are cut cleanly.
+- Nothing was removed: picks, moving a node, centre line rings, forming, echo, Measure, Next prism, 6 deep, readout, saved builds. Old saved builds open as before.
+- The page before this change: `docs/fleet/history/node-games-prism-pop-up/before-2027-01-02.html`.
+
+Tested 2027-01-02 (Edge, no window, at 1300 by 900, a true 390 by 800 phone frame, and sideways):
+
+- Camera numbers match the Roadmap picture. The matrix fits the view. Grid centre line is cyan and the paper is #0f1015, read from the drawn picture.
+- Wheel: one notch is exactly 1/0.95. Pinch: fingers twice as far apart gives exactly 2 times, back gives 1, the view slides with the fingers, and a pinch never picks a spot. Limits hold at 0.2 and 40. Every line stays a real number at both ends.
+- +, -, Fit and the three keys. All three buttons are 44 by 44, on screen, clear of the top bar and the readout.
+- Turning follows the finger and comes to rest. Shift-drag and right-drag slide the view by exactly the dragged distance.
+- A full build by taps to prism 6, with a wheel zoom on the way. Measured node size on screen: 3.7 (desktop), 2.5 (phone). Readout shows grid numbers.
+- A build saved by the old version came back the same. All 64 dots can be tapped (60 straight, 4 sit right behind a nearer dot).
+- 0 script errors. No sideways scroll.
+- Not tested: real fingers on a real phone (pinch was tested with made-up touch points), and a laptop touch pad.
 
 ## Tested (2027-01-01, Edge, no window, at 1300 by 900 and a true 390 by 800 phone frame)
 
