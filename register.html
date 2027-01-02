@@ -2194,7 +2194,25 @@ setMeter('open a scan, or draw a grid to print');
    =================================================================== */
 const TOUR=[
   {title:'What this thing does',
-   body:'You draw a grid, fill cells in by hand, photograph it, and this reads the page back as music. Filled cells become notes. Where a cell sits decides its pitch; what color it is decides its voice.'},
+   body:'A grid of filled cells is read back as music. Filled cells become notes. Where a cell sits decides its pitch; what color it is decides its voice. There are two ways to fill a grid: on screen, or on paper. The tour shows the screen way first.'},
+  {tab:'fill', el:'#inkRow',
+   title:'Fill a grid on screen',
+   body:'This is the Fill grid tab. Pick an ink, then tap a cell to fill it, or drag across a row of cells. Each ink color is its own voice.'},
+  {tab:'fill', el:'#fToolErase',
+   title:'Take ink off',
+   body:'Erase takes ink off the cells you tap. Clear grid, at the end of this bar, empties the whole grid.'},
+  {tab:'fill', el:'#fCols',
+   title:'Set the size',
+   body:'Columns and rows, up to 64 by 64. The three buttons under here jump to common sizes. Changing the size keeps the cells that still fit. Your grid is kept on this device.'},
+  {tab:'fill', el:'#fToolTone',
+   title:'A tone set for any cell',
+   body:'Press Tone sets, pick a set in the bar that appears, then tap or drag across cells. Each of those cells plays from that set: harmonic series, just intonation, a scale, chromatic, or plate resonances. A small letter marks the cell. Its place in its section still picks which note it plays.'},
+  {el:'#panelBtn',
+   title:'More room for the grid',
+   body:'Hide controls puts the controls panel away so the grid gets the space. Press it again, when it says Controls, to bring the panel back.'},
+  {tab:'fill', el:'#playBtn',
+   title:'Hear it straight away',
+   body:'Press Play. A grid filled on screen needs no printing and no photo. The next steps show the paper way.'},
   {tab:'grid', el:'#gCols',
    title:'Start with the paper',
    body:'Set how many columns and rows you want. 72 by 68 fills a tabloid sheet nicely. The preset buttons under here jump to common sizes.'},
@@ -2224,8 +2242,8 @@ const TOUR=[
    body:'The reader clusters the actual colors it found, so two slightly different reds from the same marker land in one voice. Each ink gets an instrument, and you can reassign any of them.'},
   {tab:'read', el:'#secList',
    title:'Carve the page up',
-   body:'Switch to the Sections tool in the bar above the page and drag a box, or press Split grid for an even carve. Each section is read separately, and they can run one after another or all at once.'},
-  {tab:'read', el:'#secMode',
+   body:'Switch to the Sections tool in the bar above the page and drag a box, or press Split grid for an even carve. Each section is read separately, and they can run one after another or all at once. The Tone sets tool works on a photographed grid too.'},
+  {tab:'read', el:'#secMode', fallback:'#secList',
    title:'Each section keeps its own time and tuning',
    body:'One block can stay locked to the tempo while another free scans beside it. Harmonic series tunes the lanes to partials of one root, which is why stacked notes stay consonant instead of beeping. The reading path decides the order: rows, columns, diagonals, or a spiral.'},
   {el:'#playBtn',
@@ -2233,9 +2251,9 @@ const TOUR=[
    body:'Space bar works too. Cells light up as they sound, so you can watch the page play itself. Notes hold rather than retrigger, so a run of filled cells is one long note, not a stutter.'},
   {el:'#expJson', openAll:true,
    title:'Take it with you',
-   body:'MIDI and a rendered WAV for use elsewhere, or the score as JSON if you want the raw numbers. Save setup keeps your thresholds, corners and sections for the next page.'},
-  {title:'That is the whole loop',
-   body:'Draw grid, print, fill, photograph, read, arrange, play. The Tour button up top brings this back any time.'}
+   body:'MIDI and a rendered WAV for use elsewhere, or the score as JSON if you want the raw numbers. Save setup keeps your thresholds, corners, sections and tone sets for the next page. It also saves a grid you filled on screen.'},
+  {title:'That is both loops',
+   body:'On screen: Fill grid, fill, play. On paper: Draw grid, print, fill, photograph, read, arrange, play. The Tour button up top brings this back any time.'}
 ];
 let tourAt=-1, tourEls=null;
 
@@ -2283,6 +2301,7 @@ function gotoStep(i){
   const n=tourNodes(), step=TOUR[i];
   tourAt=i;
   if(step.tab) setTab(step.tab);
+  if(step.el&&step.el!=='#panelBtn'&&document.body.classList.contains('nopanel')) $('panelBtn').click();   // a step may point into the panel
   n.h.textContent=step.title;
   n.p.textContent=step.body;
   n.count.textContent=(i+1)+' of '+TOUR.length;

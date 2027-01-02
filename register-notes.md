@@ -47,7 +47,6 @@
 - The code for Fill grid and tone sets is one block near the end of the script, marked "FILL GRID, TONE SETS".
 - Tone sets are kept in `S.tones` ("row_col" to a tuning). `buildScore` reads them.
 - The colour names in the style sheet are the old ones (`--copper` is now lime). This kept the change small.
-- The Tour was not changed. It still describes the paper way.
 
 ## Checked 2027-01-02
 
@@ -56,3 +55,10 @@
 - A square set to Plate resonances played 440 Hz in place of 220 Hz. One set to Chromatic played 123.47 Hz in place of 330 Hz. Both match the maths.
 - Play ran. Hide controls worked. Draw grid still draws. A test photo still read correctly and took a tone set.
 - Not tried on a real phone or tablet, and not listened to by ear.
+
+## Changed 2027-01-02, later (Lane's request): the Tour
+
+- The Tour now shows the screen way first: Fill grid, Erase and Clear, the grid size, Tone sets, Hide controls, and Play.
+- Then it shows the paper way as before. Three of the old cards gained a line about tone sets and saving.
+- It has 21 cards, up from 15.
+- If the controls are hidden when a card points into them, the Tour brings them back.
