@@ -9,6 +9,7 @@
   var COUNTS_PER_RUNG = 1;            // stand-in: every rung counts as 1, as Ladder count does now (1 or 5)
   var RUNS = 10;                      // Lane: "a group of 10 different numbers". Each ladder can be given another count.
   var MOST_RUNS = 200;
+  var MOST_FILE = 5000;               // the most steps one run to file holds
   // stand-in: what "the cube's location and directional path" belongs to. Here: the end of the ladder just set.
   function cubeRecord(ld){
     var d = aim(ld.turn, ld.tilt), N = Number(ld.digits) * NOTCHES_PER_COUNT;
@@ -138,18 +139,21 @@
   function busy(st){ return st.name === 'waiting' || st.name === 'set' || st.name === 'play' || st.name === 'back' || (st.after != null && st.after < FADE * 5); }
 
   // ----- Setting and playing -----
-  function begin(ld, at){
+  // fileMin: a run to file (Lane, Jan 2, 2027). The ladder keeps stepping out and back for that many minutes, and
+  // every step is filed. Any other play runs the ladder's own count of runs, as before.
+  function begin(ld, at, fileMin){
     stopRun(ld);
     ld.placed = true;
-    var list = [], from = 0;
-    for (var i = 0; i < (ld.timer ? ld.runs : 1); i++){
-      var q = planned(ld, i);
-      q.from = from; from += q.set + q.play + q.back;
+    var list = [], from = 0, file = !!(fileMin && ld.timer), most = file ? MOST_FILE : (ld.timer ? ld.runs : 1);
+    for (var i = 0; i < most; i++){
+      var q = planned(ld, i), whole = q.set + q.play + q.back;
+      if (file && i && from + whole > fileMin * 60) break;
+      q.from = from; from += whole;
       list.push(q);
     }
     // landed: how many of its runs have come back to 0 and been recorded
-    ld.run = {at:at, timer:ld.timer, list:list, landed:0, count:C.makeRun(ld.digits, ld.dir),
-      group: ld.timer ? Rhythm.startGroup({ladder:ld.id, plan:list, front:ld.id === LD.sel}) : null};
+    ld.run = {at:at, timer:ld.timer, list:list, landed:0, count:C.makeRun(ld.digits, ld.dir), file:file, digits:ld.digits,
+      group: ld.timer ? Rhythm.startGroup({ladder:ld.id, plan:list, front:ld.id === LD.sel, file: file ? {minutes:fileMin, digits:ld.digits, len:Number(ld.digits)} : null}) : null};
   }
   function stopRun(ld){
     if (ld.run && ld.run.group) Rhythm.endGroup(ld.run.group);
@@ -166,14 +170,23 @@
       for (; r.landed < r.list.length; r.landed++){
         var q = r.list[r.landed], after = r.list[r.landed + 1], back = r.at + (q.from + q.set + q.play + q.back) * 1000;
         if (now < back){ next = Math.min(next, back); break; }
-        LD.read = {name: 'L' + ld.id + ', run ' + (r.landed + 1) + ' of ' + r.list.length, read: readoutNumbers(q, true)};
-        Rhythm.reading(r.group, {set:q.set, play:q.play, back:q.back}, back, after ? after.set + after.play + after.back : 4);
+        var filed = r.file ? fileReading(r, q) : null;
+        LD.read = {name: 'L' + ld.id + (r.file ? ', step ' : ', run ') + (r.landed + 1) + ' of ' + r.list.length, read: filed ? filed.words : readoutNumbers(q, true)};
+        Rhythm.reading(r.group, filed ? filed.numbers : {set:q.set, play:q.play, back:q.back}, back, after ? after.set + after.play + after.back : 4);
         any = true;
       }
     });
     if (any){ paintRead(); keep(); }
     clearTimeout(bell);
     if (next < Infinity) bell = setTimeout(settle, Math.min(next - now + 5, 2e9));
+  }
+  // One step of a run to file. The three numbers are Lane's, Jan 2, 2027: the time to the absolute number, the time to
+  // move back to absolute 0, and the length. The way the step goes in the cube grid is picked at random, by the app.
+  function fileReading(r, q){
+    var dir = [Math.round(Math.random() * 3600) / 10, Math.round((Math.random() * 180 - 90) * 10) / 10];
+    var len = r.digits.length > 15 ? figures(r.digits) : Number(r.digits).toLocaleString('en-US');
+    return {numbers: {out:q.play, home:q.back, len:Number(r.digits), dir:dir},
+      words: [[secs(q.play), 'to the number'], [secs(q.back), 'back to 0'], [len, 'length']]};
   }
   // What is being recorded now, in words, for the Rhythm part
   function recording(){
@@ -187,12 +200,12 @@
   }
   // stand-in: what setting one ladder triggers. 'next': the moment a ladder is in position its own timer starts and the
   // next ladder starts going into position. 'own': only its own timer starts.
-  function chainFrom(i, now, all){
+  function chainFrom(i, now, all, fileMin){
     var at = now;
     for (var j = i; j < LD.list.length; j++){
       var ld = LD.list[j];
       if (j > i && !all && !ld.placed) continue;     // a ladder that was never set is not pulled in
-      begin(ld, at);
+      begin(ld, at, fileMin);
       if (LD.chain === 'next') at += ld.set * 1000;
       else if (!all) break;
     }
@@ -210,13 +223,15 @@
     LD.read = {name: rec.name, read: rec.read};
     camera(); keep(); paintList(); paintRecords(); paintRead(); wake();
   }
-  function playAll(){
+  function playAll(fileMin){
+    fileMin = typeof fileMin === 'number' ? fileMin : 0;
     // Says why in words when it can't play, for the Rhythm part's own Play button
     if (!LD.list.length){ note('Add a ladder first.'); return 'Add a ladder under Ladders in the grid first.'; }
     if (!readForm(true)) return $('ldMsg').textContent;
     var stuck = LD.list.map(badRun).filter(Boolean)[0];
     if (stuck){ note(stuck); return stuck; }
-    settle(); chainFrom(0, Date.now(), true); settle();
+    if (fileMin && !LD.list.some(function(x){ return x.timer; })){ stuck = 'A run to file needs a ladder with a timer. Tick "This ladder has a timer" on a ladder.'; note(stuck); return stuck; }
+    settle(); chainFrom(0, Date.now(), true, fileMin); settle();
     camera(); keep(); paintList(); wake();
     return '';
   }
@@ -238,6 +253,7 @@
   function cameraZoom(states){
     var far = 0;
     states.forEach(function(s){ if (s.n > far) far = s.n; });
+    far = Math.max(far, pathReach());
     var half = Math.hypot(REST, far * 1.2) * NOTCHES_PER_COUNT;
     return Math.min(400, 1 / (0.54 * NOTCH * half));
   }
@@ -270,6 +286,7 @@
     if (!LD.on) return;
     var k = scaleNow(), now = Date.now(), O = [W/2 + offX, H/2 + offY];
     if (LD.compass) drawCompass(O);
+    drawPaths(k, O);
     var states = LD.list.map(function(ld){ return phase(ld, now); });
     var shown = LD.list.filter(function(ld, i){ return states[i].name !== 'none' && states[i].name !== 'waiting'; }).length;
     var heads = [];
@@ -278,6 +295,53 @@
     ctx.font = '700 15px ui-monospace,Menlo,Consolas,monospace';
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     heads.forEach(function(h){ badge(h.text, h.x, h.y); });
+  }
+  // The paths of a run to file: from absolute 0, five steps to a path, each step as long as the ladder and aimed the
+  // way the app picked. The path being made is dark; the ones before it are faint.
+  function pathPoints(g, s, per){
+    var p = [0, 0], pts = [p];
+    for (var j = s; j < Math.min(g.dirs.length, s + 5); j++){
+      var d = flat(aim(g.dirs[j][0], g.dirs[j][1]));
+      p = [p[0] + d[0] * per * g.len, p[1] + d[1] * per * g.len]; pts.push(p);
+    }
+    return pts;
+  }
+  function drawPaths(k, O){
+    var per = k * NOTCH * NOTCHES_PER_COUNT;
+    Rhythm.paths().forEach(function(g){
+      var n = g.dirs.length, first = Math.max(0, (Math.ceil(n / 5) - 8) * 5);
+      for (var s = first; s < n; s += 5){
+        var last = s + 5 >= n, pts = pathPoints(g, s, per);
+        if (!pts.every(function(p){ return isFinite(p[0]) && isFinite(p[1]); })) continue;
+        ctx.save();
+        ctx.globalAlpha = last ? 1 : 0.22; ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = last ? 2.5 : 1.5; ctx.lineJoin = 'round'; ctx.setLineDash([]);
+        ctx.beginPath();
+        pts.forEach(function(p, i){ if (i) ctx.lineTo(O[0] + p[0], O[1] + p[1]); else ctx.moveTo(O[0] + p[0], O[1] + p[1]); });
+        ctx.stroke();
+        if (last){
+          ctx.font = '700 13px ui-monospace,Menlo,Consolas,monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          pts.slice(1).forEach(function(p, i){
+            ctx.beginPath(); ctx.arc(O[0] + p[0], O[1] + p[1], 4, 0, 7); ctx.fill();
+            ctx.fillText(String(i + 1), O[0] + p[0] + 8, O[1] + p[1] - 8);
+          });
+        }
+        ctx.restore();
+      }
+    });
+  }
+  // How far from absolute 0 the path being made reaches, in counts, so the camera can keep it in view
+  function pathReach(){
+    var far = 0;
+    Rhythm.paths().forEach(function(g){
+      if (!g.live || !g.dirs.length || !isFinite(g.len)) return;
+      var p = [0, 0, 0];
+      for (var j = Math.floor((g.dirs.length - 1) / 5) * 5; j < g.dirs.length; j++){
+        var d = aim(g.dirs[j][0], g.dirs[j][1]);
+        p = [p[0] + d[0] * g.len, p[1] + d[1] * g.len, p[2] + d[2] * g.len];
+        far = Math.max(far, Math.hypot(p[0], p[1], p[2]));
+      }
+    });
+    return far;
   }
   function badge(text, x, y){
     var w = ctx.measureText(text).width + 14;
@@ -685,7 +749,12 @@
     LD.sel = LD.list.length ? LD.list[Math.min(i, LD.list.length - 1)].id : null;
     keep(); paintList(); fillForm(); camera(); wake();
   });
-  $('ldPlay').addEventListener('click', playAll);
+  $('ldPlay').addEventListener('click', function(){ playAll(0); });
+  $('ldFile').addEventListener('click', function(){
+    var m = Rhythm.minutes();
+    if (!m){ note('Open Rhythm and set the minutes for the run to file, from 0.1 to 120.'); return; }
+    if (!playAll(m)) note('Recording to file for ' + m + (m === 1 ? ' minute.' : ' minutes.') + ' The files are in Rhythm, under Filing system.');
+  });
   $('ldReset').addEventListener('click', resetAll);
   $('ldChain').addEventListener('change', function(){ LD.chain = $('ldChain').value === 'own' ? 'own' : 'next'; keep(); });
   $('ldSave').addEventListener('click', saveProjection);
@@ -723,7 +792,7 @@
 
   // What the page's own start code calls
   window.Compass = {
-    play: playAll, reset: resetAll, settle: settle, recording: recording, unitChanged: paintRuns,
+    play: function(){ return playAll(0); }, playFile: function(minutes){ return playAll(minutes); }, redraw: function(){ if (LD.on) draw(); }, reset: resetAll, settle: settle, recording: recording, unitChanged: paintRuns,
     state: snapshot, cubeState: function(){ return exportState(); },
     start: function(cube, mine){
       start(cube || {});
